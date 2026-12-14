@@ -262,7 +262,7 @@ observation can be indexed by class without exporting the character name.
 | --- | --- | --- |
 | Client, class, level, faction, ruleset | `GetBuildInfo`, `UnitClassBase`, `UnitLevel`, `UnitFactionGroup`, `C_GameRules.GetActiveGameMode` | Exact build and interface gate. The observed base class must match a token in the pack manifest. Role, specialization and character preferences are independent. |
 | Active talent loadout | Camelot's talent frame reads `C_SpecializationInfo.GetActiveSpecGroup` and `GetCombatConfigIDForSpecGroup`. `C_Traits.GetConfigInfo` confirms the config identity. | A readable group can have an unavailable config. The player's intended role is a separate preference. Active config edits and swaps recheck current group confirmation. |
-| Committed talent points | The Camelot class talent headers pair `C_Traits.GetGroupDisplayInfoByTreeID` with `GetGroupCurrencyInfo`. WhatNow checks the reviewed tree, group, skill line and native order. | Deliberate views only. A staged edit, incomplete group, mismatched identity or unreadable currency leaves the split unavailable. The chosen group role remains independent. |
+| Committed talent points | The Camelot class talent headers pair `C_Traits.GetGroupDisplayInfoByTreeID` with `GetGroupCurrencyInfo`. WhatNow checks the reviewed tree, group, skill line and native order. | Auto reads the split for carried equipment. Deliberate views and raid gear also use it. A staged edit, incomplete group, mismatched identity or unreadable currency leaves the split unavailable. The chosen group role remains independent. |
 | Quest presence and status | `C_QuestLog.GetNumQuestLogEntries`, `GetInfo`, `IsOnQuest`, `IsFailed`, `IsEliteQuest`, `ReadyForTurnIn` in `QuestLogDocumentation.lua` | Partial or collapsed logs do not prove absence. Unreadable hard gates withhold execution. |
 | Level-cap activation | `UnitLevel("player")`, `PLAYER_LEVEL_UP` and `UNIT_LEVEL` in the [pinned build declarations](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua), and the [Forever level cap](https://news.blizzard.com/en-us/article/24315821/wow-foreverwhats-new-and-what-feels-familiar) | A readable player level at the pack's cap permits setup. The welcome waits for a safe state and saves an additive per-character completion flag before guidance starts. The event is a trigger to read the current player level. |
 | Shared quest destination | `GetNextWaypoint`, `GetQuestObjectives` and `GetRequiredMoney` | Two comparable solo quests can share Next when their current native waypoint and phase match, the objectives are monster counts, and the client reports zero required money. |
@@ -3051,6 +3051,28 @@ stats, with role-specific performance left for the player to assess.
 | Mage | Exercised | Learned self-teleports to six faction-scoped capitals with an available rune |
 | Shaman | Exercised | Learned Astral Recall with current usability, cooldown and confirmed bind |
 | Hunter, Paladin, Priest, Rogue, Warlock, Warrior | Exercised for each class | Common native travel, including current flight offers and Hearthstone |
+
+### Carried gear in Auto
+
+The packaged bag replay for [#713](https://github.com/felipebarbosa4/whatnow/issues/713) exercises the following synthetic comparisons at level 60 in Both, PvE and PvP. Each uses the same worn cloak, two exact carried links, one variable role stat and the same Stamina gain. Reversing the bag order leaves the stronger choice first. The comparison uses no location or faction benefit. Signed-in results remain open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
+| Class | Committed group in replay | Comparison profile | Variable stat |
+| --- | --- | --- | --- |
+| Druid | Restoration | Healer | Spirit |
+| Hunter | Marksmanship | Ranged | Ranged Attack Power |
+| Mage | Frost | Caster | Intellect |
+| Paladin | Protection | Tank | Defense |
+| Priest | Holy | Healer | Spell Healing |
+| Rogue | Combat | Melee | Melee Attack Power |
+| Shaman | Elemental Combat | Caster | Spell Damage |
+| Warlock | Affliction | Caster | Spell Damage |
+| Warrior | Protection | Tank | Block Value |
+
+These profiles are comparison policy. A saved loadout role takes precedence. Without one, a supported group needs at least 26 committed points and more than half the observed total. Mixed and staged builds retain generic guidance. This check does not predict throughput or establish a best-in-slot item. The Hunter replay also covers saved-set protection, a proc, mixed gains, unavailable stats, explicit role choices, queue and match transitions, and a Portuguese client.
+
+Build 71346 declarations checked on 2026-12-14 include the [item link stat query](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L949) and [group currency query](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L264).
+
+### Coverage by domain
 
 | Domain | Faction, level and geography | Packaged behavior |
 | --- | --- | --- |

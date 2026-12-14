@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.347 candidate compares carried role gains across nine classes, including PvP Auto. Alpha.346 missed the PvP review and queued competing cloaks. Release and signed-in checks are pending. [#713](https://github.com/felipebarbosa4/whatnow/issues/713)
+
 - Alpha.346 prefers the larger confirmed coin reward between otherwise tied free solo hand-ins at the same nearby waypoint. Check the amount, Details and progression after a real hand-in. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)

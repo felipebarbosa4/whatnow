@@ -165,6 +165,8 @@ The acquisition planner considers quest rewards, vendors, reputation, currency, 
 
 A reward review may highlight an option, but the player chooses the quest reward or purchase. The planner protects equipment the user has pinned for another role and does not sell, disenchant or equip it automatically.
 
+In Auto, a carried upgrade that improves stats for the chosen or supported inferred role can also serve PvP between matches. A live queue, invitation or match takes precedence in PvP. Compare alternatives against the same equipped variant and show only one replacement for that slot. Prefer the stronger role gain only when the other reported stats match or improve and the comparisons have no unresolved effect or enchantment tradeoff. Keep protected occupied slots out of fallback suggestions. [#713](https://github.com/felipebarbosa4/whatnow/issues/713) · [#428](https://github.com/felipebarbosa4/whatnow/issues/428) · [#190](https://github.com/felipebarbosa4/whatnow/issues/190)
+
 ## 8. Quest, reputation and unlock planner
 
 Represent progression as dependencies with alternatives, not a flat checklist. Each activity distinguishes pickup, objectives, ready-to-turn-in, reward/credit and later unlocks. Include class/faction variants, minimum/maximum applicability, mutually exclusive branches, timed/escort constraints, quest-log capacity and required item possession.

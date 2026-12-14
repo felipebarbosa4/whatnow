@@ -161,7 +161,7 @@ local function gainsInSlot(item, slot, requireComparable)
         if before ~= nil and after ~= nil then
             if after < before then return end
             if after > before then
-                gains[#gains + 1] = stat[2] .. " " .. string.format("%+g", after - before)
+                gains[#gains + 1] = app.Locale.text(stat[2]) .. " " .. string.format("%+g", after - before)
             end
         elseif (requireComparable or stat.guarded)
             and (beforeUnknown or afterUnknown or (not slot.empty and (before ~= nil or after ~= nil))) then
@@ -549,11 +549,12 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot, revie
             local review = enchant or reviewLoss or effectReview or not gains
             local actionable = (gains or setGain) and (not review or state.prefs.goal == "gear")
             local compareSet = reviewing and Gear.armorSets[item.setID] and worn.setID ~= item.setID
-            if actionable or compareSet then
+            local autoGain = actionable and not state.prefs.goal and not worn.empty and not review
+                and canReviewStatGain(item, worn, snapshot, state.prefs)
+            local deliberate = not state.prefs.goal and not worn.empty and not autoGain and key ~= state.pinned
+            if actionable and not review then carriedSlots[item.inventorySlot] = true end
+            if (actionable and (not deliberate or reviewing)) or compareSet then
                 if actionable and worn.empty then filled[item.inventorySlot] = true end
-                if actionable and not review then carriedSlots[item.inventorySlot] = true end
-                local autoGain = actionable and not state.prefs.goal and not worn.empty and not review
-                    and canReviewStatGain(item, worn, snapshot, state.prefs)
                 local detail = worn.empty and "This carried item fits an empty slot. "
                     or "Compare with " .. slotName(worn) .. ". "
                 local priority = state.prefs.goal == "gear" and (worn.empty and 4 or 2) or 1
@@ -578,7 +579,7 @@ local function carriedEquipment(state, snapshot, candidates, reservedSlot, revie
                     item = item.id, itemLink = item.link, itemName = item.title,
                     gearSlot = not review and item.inventorySlot or nil,
                     fillsEmptySlot = actionable and worn.empty and not review, carriedStatGain = autoGain,
-                    gearCarried = true, gearComparison = item, gearPlanReviewOnly = not actionable,
+                    gearCarried = true, gearComparison = item, gearPlanReviewOnly = not actionable or deliberate,
                     gearPinnable = actionable == true,
                     fallback = true, evidence = "Current carried variant and equipped slot",
                     reason = reason .. (effectReview and effectDetails(item, worn, snapshot)

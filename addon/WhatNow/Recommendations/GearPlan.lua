@@ -148,7 +148,7 @@ local function statEvidence(item, role, snapshot)
             if before ~= nil and after ~= nil then
                 local delta = after - before
                 fields[#fields + 1], deltas[token] = token, delta
-                if delta > 0 then gains[#gains + 1] = name
+                if delta > 0 then gains[#gains + 1] = app.Locale.text(name)
                 elseif delta < 0 then losses[#losses + 1] = name end
             elseif beforeUnknown or afterUnknown or after ~= nil or (before ~= nil and not worn[1].empty) then
                 missing[#missing + 1] = name
@@ -230,15 +230,59 @@ local function roleComparisonGroup(row)
     end
 end
 
-local function roleAdvantage(better, worse)
-    if better.item == worse.item then return end
+local function strongerStat(better, worse)
     local strongest
-    for _, field in ipairs(worse.roleStats.fields) do
-        local difference = better.roleStats.deltas[field] - worse.roleStats.deltas[field]
+    for _, field in ipairs(worse.fields) do
+        local difference = better.deltas[field] - worse.deltas[field]
         if difference < 0 then return end
         if difference > 0 and not strongest then strongest = field end
     end
     return strongest
+end
+
+local function clearEffects(step, snapshot)
+    local report = app.Character.equipmentEffects(step.itemLink, snapshot)
+    return report and report.complete and not report.restricted and #report.effects == 0
+end
+
+local function strongerCarriedItem(better, worse, snapshot)
+    local a, b = better.autoRoleStats, worse.autoRoleStats
+    if not a or a.slot ~= b.slot or a.worn ~= b.worn or #a.fields ~= #b.fields then return end
+    for index, field in ipairs(a.fields) do
+        if b.fields[index] ~= field then return end
+    end
+    local field = strongerStat(a, b)
+    if not field then return end
+    if Gear.permanentEnchant(better.itemLink) ~= 0 or Gear.permanentEnchant(worse.itemLink) ~= 0
+        or not clearEffects(better, snapshot) or not clearEffects(worse, snapshot) then return end
+    -- A larger role gain cannot offset another loss or an unmatched stat.
+    local left, right = better.gearComparison.stats, worse.gearComparison.stats
+    for token, value in pairs(left) do
+        local other = Gear.statValue(right, token)
+        if other == nil or value < other or (value ~= other and not Gear.statNames[token]) then return end
+    end
+    for token in pairs(right) do if left[token] == nil then return end end
+    return field
+end
+
+-- Scan only for a slot about to enter the queue. A mixed comparison keeps the
+-- stable choice, without introducing a partial order into table.sort.
+function GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
+    local first, best, advantage = eligible[index], eligible[index]
+    for other = index + 1, #eligible do
+        local candidate = eligible[other]
+        if priorityOrder(first, candidate) ~= nil then break end
+        local gain = strongerCarriedItem(candidate, best, snapshot)
+        if gain then
+            best, advantage = candidate, gain
+        elseif candidate.autoRoleStats and not advantage then
+            advantage = strongerCarriedItem(best, candidate, snapshot)
+        end
+    end
+    if advantage then
+        return best, "More " .. Gear.statNames[advantage] .. " than another item in your bags for the same slot."
+    end
+    return best
 end
 
 local function compareRoleOptions(rows, active)
@@ -255,7 +299,7 @@ local function compareRoleOptions(rows, active)
             local better, field
             for _, other in ipairs(options) do
                 if not better or other.key < better.key then
-                    local advantage = roleAdvantage(other, row)
+                    local advantage = other.item ~= row.item and strongerStat(other.roleStats, row.roleStats)
                     if advantage then better, field = other, advantage end
                 end
             end
@@ -408,9 +452,12 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         if statsByRole[comparisonRole] then
             for _, step in ipairs(candidates) do
                 if step.carriedStatGain and step.gearCarried and step.gearComparison then
-                    local weight, changes = statEvidence(step.gearComparison, comparisonRole, snapshot)
+                    local weight, changes, stats = statEvidence(step.gearComparison, comparisonRole, snapshot)
                     if weight == 3 then
                         step.gearRoleWeight = weight
+                        if stats and not step.costs and step.gearSlot == stats.slot and Gear.itemReference(step.itemLink) then
+                            step.autoRoleStats = stats
+                        end
                         if inferred then step.reason = step.reason .. "\nYour committed talents favor these stats." end
                         step.reason = step.reason .. "\n" .. changes
                     end
