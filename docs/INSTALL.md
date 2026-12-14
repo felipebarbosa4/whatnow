@@ -42,6 +42,31 @@ source of the point. For example, `guidance=quest marker` and
 be an intermediate stop. Check the next cue on arrival. The report omits
 quest names, IDs and coordinates.
 
+When the visible NPC menu and the log agree on a ready hand-in without
+a waypoint, look for `quest interaction=open hand-in`. Close the menu
+without taking the reward and check that the earlier route returns.
+After a real turn-in, `quest reward=confirmed` identifies the latest
+accepted quest for which WhatNow processed a matching turn-in event
+since loading. `current vs reward` compares the current task with that
+occurrence when you open the report. It can show `same occurrence`,
+`other task` or `no task`. The comparison alone cannot establish what
+caused the current selection.
+
+For a flight check, open the native map and run the report before
+selecting a route. `flight quote=reserved` means the planner has set
+aside a fare. Check again after landing. The report separates the
+tracked flight stage, fare and landing. A matched fare indicates
+the observed cash change matched the reserved fare during flight.
+A manual payment or release is labeled separately. An expected
+landing confirms the flight destination only. An unverified landing
+can mean a different destination or an unreadable distance.
+
+The report uses the pending tracked trip while its fare is unresolved,
+even if you take another flight. Otherwise it can show the last resolved
+flight or refusal until another selection or reload. Saved pending
+fares still survive reload. Missing lines supply no evidence of an
+outcome. The addon never sends this report.
+
 For a performance smoke check, use `/whatnow diagnose performance`. Close
 the window and play normally for 30 seconds. Open `/whatnow diagnose` again
 and copy the report. The sample measures up to 24 ordinary refreshes within

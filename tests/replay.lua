@@ -746,7 +746,12 @@ do
     assert(not detailsShown() and WhatNowCharacter.current == key)
     assert(ledger == WhatNowCharacter.flight and ledger.spent == 3 and ledger.totalSpent == 3
         and ledger.intent == key and not ledger.reservation)
+    local report = readDiagnostic()
+    assert(report:find("quest interaction=open hand-in", 1, true) and report:find("quest point=unknown", 1, true),
+        "The visible hand-in was indistinguishable from a missing point")
+    assert(not report:find(hand.title, 1, true) and not report:find(tostring(hand.id), 1, true))
     SlashCmdList.WHATNOW("done")
+    assert(not readDiagnostic():find("quest reward=confirmed", 1, true))
     assert(not WhatNowCharacter.progress[reward])
     SlashCmdList.WHATNOW("details")
     local body = namedFrame("WhatNowDetailsSummary"):GetText()
@@ -815,7 +820,17 @@ do
     body = namedFrame("WhatNowDetailsSummary"):GetText()
     assert(body:find("conversa aberta", 1, true), body)
     SlashCmdList.WHATNOW("details")
-    update("QUEST_TURNED_IN", hand.id)
+    update("QUEST_TURNED_IN", 910627)
+    assert(not readDiagnostic():find("quest reward=confirmed", 1, true))
+    update("QUEST_TURNED_IN", hand.id, 0, 985431)
+    update("QUEST_TURNED_IN", hand.id, 0, 985431)
+    report = readDiagnostic()
+    assert(report:find("quest reward=confirmed\ncurrent vs reward=other task", 1, true)
+        and not report:find("quest interaction=open hand-in", 1, true)
+        and not report:find(tostring(hand.id), 1, true) and not report:find("985431", 1, true)
+        and not report:find(hand.title, 1, true), report)
+    update = boot(nil, nil, nil, nil, { false, true })
+    assert(not readDiagnostic():find("quest reward=confirmed", 1, true))
     assert(WhatNowCharacter.progress[reward].client and not WhatNowCharacter.progress[key])
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     WhatNowCharacter, quests, C_QuestLog, C_GossipInfo, GossipFrame = saved, prior, log, api, panel
@@ -8029,6 +8044,7 @@ do
     flying = false
     SlashCmdList.WHATNOW("fare paid")
     assert(not ledger.pending and ledger.manualPayment and ledger.spent == 95 and ledger.totalSpent == 195)
+    assert(readDiagnostic():find("fare=manual paid\nlanding=unknown", 1, true))
     assert(ledger.intent == "quest:900701:1" and ledger.allowance == 100 and WhatNowCharacter.progress == progress)
     assert(not fareNoteVisible())
     SlashCmdList.WHATNOW("fare paid")
@@ -10352,9 +10368,17 @@ do
     event("PLAYER_CONTROL_GAINED")
     assert(WhatNowCharacter.flight.lastArrival == "expected destination")
     assert(not WhatNowCharacter.progress[questKey] and not WhatNowCharacter.flight.pending)
+    do
+        local report = readDiagnostic()
+        assert(report:find("tracked flight=landed\nfare=matched\nlanding=expected", 1, true)
+            and not report:find("flight quote=", 1, true) and not report:find("quest reward=", 1, true)
+            and not report:find(corridor.fromNode, 1, true) and not report:find(corridor.toNode, 1, true)
+            and not report:find("900105", 1, true) and not report:find("7102", 1, true), report)
+    end
     quests = {{ id = 900106, title = "Synthetic return objective", map = outboundMap, x = 0.4 }}
     event("QUEST_TURNED_IN", 900105, 0, 0)
     assert(hud() == "Use Hearthstone" and WhatNowCharacter.progress[questKey].client)
+    assert(readDiagnostic():find("quest reward=confirmed\ncurrent vs reward=other task", 1, true))
     assert(WhatNowCharacter.flight.totalSpent == 126)
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() == "Check flight")
@@ -10405,6 +10429,7 @@ do
         local ledger, originalCash = WhatNowCharacter.flight, cash
         local allowance = ledger.allowance
         assert(hud() == "Take flight" and ledger.reservation)
+        assert(readDiagnostic():find("flight quote=reserved", 1, true) and not readDiagnostic():find("landing=", 1, true))
         local queued
         C_Timer = { After = function(delay, callback)
             assert(delay == 0 and not queued)
@@ -10422,6 +10447,10 @@ do
         event("UI_ERROR_MESSAGE", refusal, "Synthetic refusal text")
         flush()
         assert(not ledger.pending and hud() == "Take flight", "A confirmed refusal should release the unused fare")
+        local deferred = C_Timer
+        C_Timer = originalTimer
+        assert(readDiagnostic():find("tracked flight=refused", 1, true))
+        C_Timer = deferred
         assert(ledger.spent == 0 and ledger.totalSpent == 0 and ledger.allowance == allowance)
 
         event("TAXIMAP_CLOSED")
@@ -10536,10 +10565,13 @@ do
 
     depart(fare)
     land(44, corridor.toMap, 0.25)
+    assert(readDiagnostic():find("tracked flight=landed\nfare=matched\nlanding=unverified", 1, true))
     assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.totalSpent == fare)
     openAtOrigin()
     depart(0)
+    assert(readDiagnostic():find("tracked flight=departed\nfare=unresolved\nlanding=unknown", 1, true))
     land(78, corridor.toMap, 0.65)
+    assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.pending)
     local originalPending = WhatNowCharacter.flight.pending
     openAtOrigin()
@@ -10548,15 +10580,19 @@ do
         "A later flight debit must not settle the earlier unresolved fare")
     land(70, corridor.toMap, 0.25)
     SlashCmdList.WHATNOW("fare release")
+    assert(readDiagnostic():find("fare=manual release", 1, true))
     openAtOrigin()
     depart(0)
     event("PLAYER_LEAVING_WORLD")
     cash = cash - fare
     event("PLAYER_ENTERING_WORLD")
     assert(WhatNowCharacter.flight.pending.paid, "A confirmed in-flight attempt can settle after same-session world entry")
+    assert(readDiagnostic():find("tracked flight=departed\nfare=matched\nlanding=unknown", 1, true))
     event("PLAYER_LEAVING_WORLD")
     event = boot()
     land(79, corridor.toMap, 0.65)
+    assert(readDiagnostic():find("tracked flight=landed\nfare=matched\nlanding=expected", 1, true))
+    print("PASS redacted flight report separates current quotes, payment, landing, reload and independent quest rewards")
     assert(#WhatNowCharacter.flightSamples == 2 and not WhatNowCharacter.flight.pending)
     openAtOrigin()
     depart(fare)

@@ -397,3 +397,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.355](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.355) | Translates access routes and key checks in Brazilian Portuguese | Details and the access tabs explain the current and next unlock while keeping native quest titles. |
 | [alpha.356](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.356) | Uses a nearby solo objective when a route is unconfirmed | Timed Auto can suggest progress within 30 yards while keeping the original route and flight spending. |
 | [alpha.357](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.357) | Recognizes ready hand-ins in an open NPC conversation | Auto can suggest a free delivery without a waypoint and keeps the previous route when the conversation closes. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.358 | Separates quest rewards, flight payments and landings in the diagnostic | One report can distinguish a ready hand-in from a reward and a paid ride from a confirmed landing without exposing private details. |

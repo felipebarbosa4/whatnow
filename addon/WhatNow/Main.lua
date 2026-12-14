@@ -25,6 +25,8 @@ local refresh, schedule, openPlayTime
 local cooldownCheck
 local playerMoving, movementTicker = false, nil
 local performanceSample
+-- These summaries last one UI load. Never export the occurrence key or raw ledger fields.
+local lastRewardKey, lastFlightReport
 local performanceSeconds, performanceLimit = 30, 24
 
 local function canGuide()
@@ -294,6 +296,31 @@ local function diagnosticGuidance(step)
     local source = step.mapMarker and "current map" or (step.point and step.questMapPin and "map pin")
         or (step.questWaypoint and step.point and "waypoint") or (step.point and "other") or "unknown"
     return " | guidance=quest " .. action .. " | quest point=" .. source
+        .. (step.conversationHandIn and " | quest interaction=open hand-in" or "")
+end
+
+local function flightReport(ledger, trip, settlement)
+    local stage = trip.arrived and "landed" or trip.departed and "departed" or "selected"
+    local payment = settlement or (trip.paid and "matched" or "unresolved")
+    local arrival = trip.arrived and (ledger.lastArrival == "expected destination" and "expected" or "unverified")
+        or "unknown"
+    return " | tracked flight=" .. stage .. " | fare=" .. payment .. " | landing=" .. arrival
+end
+
+local function diagnosticOutcomes(step)
+    if not state then return "" end
+    local report = ""
+    if lastRewardKey then
+        local current = not step and "no task" or step.key == lastRewardKey and "same occurrence" or "other task"
+        report = " | quest reward=confirmed | current vs reward=" .. current
+    end
+    local ledger = state.flight
+    if ledger and ledger.reservation and context.taxi and snapshot.taxi
+        and snapshot.taxiSession == context.taxiSession then
+        report = report .. " | flight quote=reserved"
+    end
+    if ledger and ledger.pending then return report .. flightReport(ledger, ledger.pending) end
+    return report .. (lastFlightReport or "")
 end
 
 local function dispatch(command, arg, extra)
@@ -369,6 +396,7 @@ local function dispatch(command, arg, extra)
                 .. " | content=" .. (state.prefs.content == "pvp" and "pvp" or state.prefs.content == "pve" and "pve" or "both")
                 .. " | pinned=" .. (state.pinned and "yes" or "no")) or "")
             .. diagnosticGuidance(step)
+            .. diagnosticOutcomes(step)
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")
@@ -704,7 +732,10 @@ local function dispatch(command, arg, extra)
                 line("Wait until WhatNow can confirm you are off the flight.")
                 return
             end
+            local ledger = state.flight
+            local trip = ledger and ledger.pending
             if not app.Budget.reconcile(state, arg == "paid") then return end
+            lastFlightReport = flightReport(ledger, trip, arg == "paid" and "manual paid" or "manual release")
         else
             line("Use /whatnow for details or /whatnow settings for controls.")
         end
@@ -822,7 +853,10 @@ refresh = function()
         local refused = selected and context.taxiRefusal == pending and attempt.session == context.taxiSession
         context.taxiRefusal = nil
         if app.Budget.observe(flight, E.value(snapshot, "flying"), position, E.value(snapshot, "cash"), selected, refused) then
+            lastFlightReport = " | tracked flight=refused"
             context.flightTiming = nil
+        elseif pending and not flight.pending and pending.arrived then
+            lastFlightReport = flightReport(flight, pending)
         end
         if not (selected and flight.pending == pending) then context.flightAttempt = nil end
         local flightArrival, flightGoal = app.Timing.observeFlight(state, context, snapshot)
@@ -1245,6 +1279,7 @@ local function startRuntime()
         for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
         for name in pairs(app.Bank.events) do pcall(events.RegisterEvent, events, name) end
         app.Forever.observeTaxiSelection(function(slot)
+            lastFlightReport = nil
             if not canGuide() then return end
             local flight = state.flight
             if flight and flight.pending then context.flightAttempt, context.taxiRefusal = nil, nil end
@@ -1551,6 +1586,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             end
             if rewarded then
                 local occurrence = state.accepted[id]
+                lastRewardKey = occurrence.key
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
                 app.Writs.record(state, id, occurrence)
             end
