@@ -36,6 +36,12 @@ commands and the copyable diagnostic report use the same syntax in both language
    Character names, coordinates, quest IDs and balances stay private. Run the
    report after landing and outside combat for the ordinary world reads.
 
+For a quest cue, `/whatnow diagnose` includes the guidance type and the
+source of the point. For example, `guidance=quest marker` and
+`quest point=current map` mean the game provided a nearby marker that may
+be an intermediate stop. Check the next cue on arrival. The report omits
+quest names, IDs and coordinates.
+
 For a performance smoke check, use `/whatnow diagnose performance`. Close
 the window and play normally for 30 seconds. Open `/whatnow diagnose` again
 and copy the report. The sample measures up to 24 ordinary refreshes within

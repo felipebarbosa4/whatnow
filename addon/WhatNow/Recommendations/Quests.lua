@@ -527,8 +527,21 @@ local function candidate(quest, occurrence, snapshot, state)
             phase, label, detail, priority, location = "verify", "Check quest cost", costCheck, 0, nil
         end
     end
+    local ordinary = not (entry or journey or weeklyQuest)
+    local incompleteWaypoint = ordinary and location and location.questWaypoint and not location.point
+    if incompleteWaypoint then location = nil end
     local missingDestination = not conflict and not location
         and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey)))
+    if missingDestination and ordinary and solo and quest.mapMarker and snapshot.questCoverage == "visible log"
+        and not (state.finish or (state.pinned and state.pinned ~= occurrence.key) or state.prefs.goal or (state.flight and
+            (state.flight.reservation or state.flight.pending or (state.flight.spent or 0) > 0))) then
+        return {
+            key = occurrence.key, quest = quest.id, goal = "quests", title = quest.title, destination = quest.title,
+            phase = "verify", label = "Check quest marker", travelLabel = "Follow quest marker",
+            priority = 0, fallback = true, mapMarker = quest.mapMarker, localRange = app.Routes.serviceRange,
+            reason = "The game shows a nearby marker for this quest. The final destination and completion time are unknown.",
+        }
+    end
     local missingAttunementDestination = not conflict and entry and entry.chain.rewardItem ~= nil
         and (phase == "turnIn" or phase == "objectives")
         and not (location and (location.point or location.inDungeon or location.npcApproach))
@@ -623,13 +636,15 @@ local function candidate(quest, occurrence, snapshot, state)
             and (dungeon and "dungeon" or "group") or nil,
         shareable = quest.shareable and not conflict,
         questWaypoint = location and location.questWaypoint,
+        questMapPin = location and location.mapPin,
         soloQuest = not journey and solo and questAction,
         ordinaryObjective = solo and phase == "objectives" and quest.ordinaryFrequency and quest.trivial == false
             and quest.requiredMoney == 0 and location and location.questWaypoint
             and not (entry or journey or weeklyQuest or fallback or conflict) or nil,
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         ordinaryCheck = ordinaryCheck and not conflict,
-        missingOrdinaryDestination = missingDestination and not (entry or journey or weeklyQuest),
+        missingOrdinaryDestination = missingDestination and ordinary,
+        incompleteHandIn = incompleteWaypoint and phase == "turnIn",
         missingAttunementDestination = missingAttunementDestination,
         trivialQuest = quest.trivial == true and not groupReady,
     }

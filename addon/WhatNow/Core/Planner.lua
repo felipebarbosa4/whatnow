@@ -584,6 +584,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
     local missingStage, localStart
+    local questMarker, markerDistance, pendingHandIn
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -627,7 +628,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local close = yards and yards <= app.Routes.arrivalRange and not (step.costs and step.costs.cash)
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
-            if step.unconfirmedStage and not (preference or step.key == state.pinned or finishing or currentFlight or hasPaidRoute) then
+            if step.mapMarker then
+                local distance = app.Routes.distance(position, step.mapMarker)
+                if distance and canImproveRoutine and (not limited or (remaining and remaining > 0
+                    and (distance <= app.Routes.arrivalRange or remaining >= localStartMinimum)))
+                    and (not questMarker or distance < markerDistance
+                        or (distance == markerDistance and step.key < questMarker.key)) then
+                    questMarker, markerDistance = step, distance
+                end
+            elseif step.unconfirmedStage and not (preference or step.key == state.pinned or finishing or currentFlight or hasPaidRoute) then
                 missingStage = true
             elseif marker and (not markerYards or markerYards > app.Routes.arrivalRange) then
                 -- Reserve a short local check only as a last resort. This is no estimate of quest duration.
@@ -638,6 +647,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             elseif routeMissing and not (step.key == state.pinned or finishing or currentFlight) then
                 missingDestination = true
+                if step.incompleteHandIn then pendingHandIn = true end
                 if retainedQuest then retainedDestination = true end
             elseif not incidental then
                 if canImproveRoutine and retainedQuest and hasPaidRoute and evidenceCheck(step) then
@@ -700,9 +710,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
     end
-    if #eligible == 0 and localStart then
-        eligible[1] = localStart
-        if plan.sessionRecheckAt then
+    local pinnedMarker = questMarker and questMarker.key == state.pinned
+    if pinnedMarker or (#eligible == 0 and (questMarker or localStart)) then
+        eligible[#eligible + 1] = questMarker or localStart
+        if questMarker and not pinnedMarker then plan.preserveCurrent = true end
+        if plan.sessionRecheckAt and (not questMarker or markerDistance > app.Routes.arrivalRange) then
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - localStartMinimum + 1)
         end
     end
@@ -855,7 +867,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if current then
         local nearbyDaily = current.soloQuest and current.resetIn
             and (app.Routes.distance(position, current.point) or math.huge) <= app.Routes.arrivalRange
-        if (retainedDestination and (current.fallback or nearbyDaily))
+        -- Do not let a temporary objective outrank a ready hand-in when its map becomes readable again.
+        if (pendingHandIn and state.current and canImproveRoutine and current.goal == "quests" and current.phase == "objectives"
+            and not (current.key == state.pinned or current.finish or current.progressionGoal))
+            or (retainedDestination and (current.fallback or nearbyDaily))
             or (retainedPaidCheck and current ~= retainedPaidCheck and current.key ~= state.pinned and not current.finish) then
             plan.preserveCurrent = true
         end

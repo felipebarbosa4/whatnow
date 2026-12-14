@@ -1,5 +1,21 @@
 # Forever 1.60.1 (71346) source and runtime evidence
 
+### Current-map quest markers
+
+Reviewed 2026-12-14 for [#724](https://github.com/felipebarbosa4/whatnow/issues/724).
+The [quest API](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L254)
+accepts a quest ID and map ID for `GetNextWaypointForMap`. The
+[map provider](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_SharedMapDataProviders/QuestDataProvider.lua#L135)
+uses this as a waypoint for a tracked quest. Neither establishes the final NPC or a completion time.
+
+Auto uses a local bearing only when the primary query returns no waypoint,
+the current map has no in-progress pin for the quest and a safe solo check
+is available outdoors. With a timed session, a walk requires five minutes
+left and at most 250 yards. These are planner limits. At the marker, check
+the quest again. Never award progress from coordinates. Verify the cue,
+the redacted diagnostic and the actual hand-in separately on the live
+client under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ### Auto refresh cost
 
 Alpha.349 reads each quest's [waypoint](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L237)

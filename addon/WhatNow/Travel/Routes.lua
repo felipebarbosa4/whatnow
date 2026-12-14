@@ -1052,6 +1052,10 @@ function Routes.guidance(state, plan, snapshot, home)
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
     step.approachAction, step.routeYards = nil, nil
     step.handInRide, step.pickupRide, step.attunementApproach = nil, nil, nil
+    if step.mapMarker then
+        Routes.localGuidance(step, E.value(snapshot, "position"), step.mapMarker)
+        return
+    end
     if step.npcApproach then
         guideApproach(step, E.value(snapshot, "position"), step.npcApproach)
         return
