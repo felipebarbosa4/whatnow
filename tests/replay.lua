@@ -31349,8 +31349,11 @@ do
     assert(not hands() and not next(WhatNowCharacter.progress))
     carried, extra, equipped = castingBlade, tome, { [16] = equippedStaff }
     if arg[2] then
+        local savedProfiles = WhatNowCharacter.gearProfiles
         boot(arg[2])
-        assert(hud() ~= "Review hand pair" and not next(WhatNowCharacter.progress))
+        assert(WhatNowCharacter.gearProfiles == savedProfiles and not WhatNowCharacter.pinned
+            and not next(WhatNowCharacter.progress) and equipped[16] == equippedStaff and writes == 0,
+            "Rollback must preserve the role profile, actual equipment and unrecorded progress")
     end
     event = boot()
     expect("Review hand pair", castingBlade)
