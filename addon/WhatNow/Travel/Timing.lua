@@ -1006,14 +1006,29 @@ function Timing.completeBattleground(state, context, duration)
     local seconds = math.ceil(now - attempt.queuedAt)
     local observedAt = F.read(GetServerTime)
     if duration > seconds or not E.integer(observedAt) or observedAt == 0 then return end
+    local inviteSeconds = math.ceil(now - attempt.invitedAt)
     state.battlegroundSamples = Timing.append(state.battlegroundSamples, {
         map = attempt.map, faction = faction, mode = mode, build = build, seconds = seconds, observedAt = observedAt,
         matchSeconds = duration,
+        inviteSeconds = duration <= inviteSeconds and inviteSeconds <= seconds and inviteSeconds or nil,
     })
 end
 
 function Timing.battlegroundPanel(context, isArena, id)
     context.battlegroundPanel = isArena == false and battlegroundMaps[id] and id or nil
+end
+
+local function inviteEstimate(state, snapshot, context, map)
+    local queue, attempt = snapshot.battleground, context.battlegroundTiming
+    if not queue or queue.status ~= "confirm" or queue.ambiguous or queue.grouped or queue.suspended
+        or E.value(snapshot, "groupSize") ~= 0 or not attempt or not attempt.invitedAt or attempt.inMatch
+        or attempt.slot ~= queue.slot or attempt.map ~= map or not E.finite(snapshot.observedAt)
+        or not sameBattlegroundScope(attempt, snapshot.build, E.value(snapshot, "faction"),
+            E.value(snapshot, "gameMode"), snapshot.observedAt) then return end
+    return Timing.estimate(state.battlegroundSamples, snapshot, function(sample)
+        return sample.map == map and E.integer(sample.matchSeconds) and sample.matchSeconds > 0
+            and E.finite(sample.seconds) and sample.inviteSeconds >= sample.matchSeconds and sample.inviteSeconds <= sample.seconds
+    end, nil, nil, "inviteSeconds")
 end
 
 function Timing.describeBattleground(state, snapshot, context, step)
@@ -1026,6 +1041,14 @@ function Timing.describeBattleground(state, snapshot, context, step)
     local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
     if not timing then return end
     step.matchTiming = timing
+    if step.matchInvite then
+        step.inviteTiming = inviteEstimate(state, snapshot, context, map)
+        if step.inviteTiming then
+            step.inviteBudget = Timing.segmentAllowance(step.inviteTiming, snapshot.serverTime, true)
+            step.reason = "The game has a match offer. Review it in the game's invite."
+        end
+        return
+    end
     local id = step.battleground
     local stop = (snapshot.battlemasters or {})[id]
     local offer = (snapshot.battlegroundOffers or {})[id]

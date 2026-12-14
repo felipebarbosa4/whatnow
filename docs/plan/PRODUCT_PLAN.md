@@ -262,6 +262,8 @@ For a covered active solo kill quest, a rewarded occurrence can retain its first
 
 A single eligible dungeon objective at the verified gate can be measured while a ready task remains the current recommendation. Entry, the exact encounter and return with the same group govern the sample. A later play window can use that sample when enough comparable visits are available. [#285](https://github.com/felipebarbosa4/whatnow/issues/285)
 
+When a current solo battleground invitation matches three recent completed visits, Details compares the recorded interval from invitation to match completion with the remaining play window. The interval includes the response, loading and preparation time. A measured follow-up needs room after this interval, and the game keeps control of the invitation. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
+
 When the current and follow-up activities both have a measured budget, the follow-up needs room for both activities. It must finish before its own known reset and its timing evidence must still apply at the forecast start. Details explains the recorded time fit. Travel and eligibility are checked again before the follow-up becomes current. [#618](https://github.com/felipebarbosa4/whatnow/issues/618)
 
 After a confirmed dungeon boss defeat, Details can estimate time back to the original entrance from compatible visits. The character must be stopped in the observed defeat area, and the same current visit and group must still be confirmed. A play-window comparison needs three matching return observations. [#285](https://github.com/felipebarbosa4/whatnow/issues/285)
