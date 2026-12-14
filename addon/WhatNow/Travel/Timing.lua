@@ -1095,11 +1095,8 @@ function Timing.describeBattleground(state, snapshot, context, step)
     if not map then return end
     if step.inBattleground then
         step.activeMatch = activeMatchEstimate(state, snapshot, context, map)
-        if step.activeMatch then return end
+        return
     end
-    local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
-    if not timing then return end
-    step.matchTiming = timing
     if step.matchInvite then
         step.inviteTiming = inviteEstimate(state, snapshot, context, map)
         if step.inviteTiming then
@@ -1108,6 +1105,9 @@ function Timing.describeBattleground(state, snapshot, context, step)
         end
         return
     end
+    local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
+    if not timing then return end
+    step.matchTiming = timing
     local id = step.battleground
     local stop = (snapshot.battlemasters or {})[id]
     local offer = (snapshot.battlegroundOffers or {})[id]

@@ -74,6 +74,8 @@ Alpha.338 revises Auto across both session modes and all content scopes. It rank
 
 Alpha.339 adds a compatible hand-in allowance to the measured flight, Hearthstone or tram route and any measured final walk. Timed Auto can choose a local reward when the remote one would miss the session or reset. Unknown interactions retain travel-only estimates. [Remote hand-in timing #693](https://github.com/felipebarbosa4/whatnow/issues/693)
 
+The alpha.340 candidate addresses a timed follow-up after an invitation without enough compatible observations. The published alpha.339 replay reproduced the premature reservation. Full verification and installation are pending. [Battleground timing #233](https://github.com/felipebarbosa4/whatnow/issues/233)
+
 ## Recovered work
 
 - At recovery, local `main`, remote `main` and the release tag pointed to the same runtime. The root and all four registered auxiliary worktrees were clean, the stash was empty and there were no open PRs or GitHub milestone objects. M0–M5 are the delivery stages defined in the [handoff](docs/plan/CODEX_HANDOFF.md).

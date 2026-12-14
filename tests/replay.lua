@@ -22928,21 +22928,56 @@ do
         assert(hud() == "Review match invite" and inviteDetails():find("This estimate needs a longer play window.", 1, true))
         assert(not originalPlan(WhatNowCharacter, inviteSnapshot, {capturedInvite, followUp}).next)
         SlashCmdList.WHATNOW("session 20")
-        assert(originalPlan(WhatNowCharacter, inviteSnapshot, {capturedInvite, followUp}).next == followUp)
+        followUp.costs = { cash = 1 }
+        local function afterInvite(other)
+            return originalPlan(WhatNowCharacter, inviteSnapshot, {followUp, capturedInvite, other})
+        end
+        local fits = afterInvite()
+        assert(fits.current == capturedInvite and fits.next == followUp and fits.reservations.cash == 1
+            and fits.timedFollowUp and fits.sessionRecheckAt == now + 40)
         local inviteSplit = learned[3].inviteSeconds
         learned[3].inviteSeconds = nil
         event("PLAYER_STOPPED_MOVING")
         assert(hud() == "Review match invite" and not capturedInvite.inviteBudget,
             "Two matches with a measured invitation interval cannot establish an allowance")
+        local function checkUnknown()
+            local plan = afterInvite()
+            assert(plan.current == capturedInvite and not plan.next and not plan.reservations.cash,
+                "An unmeasured invitation cannot promise or reserve a timed follow-up")
+            assert(not inviteDetails():find("from queue to match completion.", 1, true))
+        end
+        checkUnknown()
+        assert(inviteDetails():find("2 recent visits", 1, true)
+            and inviteDetails():find("More matching visits are needed to plan what comes next.", 1, true))
+        local review = { key = "review", title = "PvP rewards", label = "Check marks",
+            goal = "pvp", content = "pvp", priority = -1 }
+        assert(afterInvite(review).next == review, "Unmeasured alternatives remain available")
+        local savedTime = learned[1].observedAt
+        learned[1].observedAt = GetServerTime() - week + 1
+        event("PLAYER_STOPPED_MOVING")
+        assert(wake and wake.delay == 1)
+        local expires = wake
+        now = now + 1
+        expires.callback()
+        assert(capturedInvite.inviteTiming.count == 1 and not inviteDetails():find("2 recent visits", 1, true))
+        checkUnknown()
+        learned[1].observedAt = savedTime
         learned[3].inviteSeconds = inviteSplit
         otherQueue = true
         event("PLAYER_STOPPED_MOVING")
         assert(hud() == "Review match invite" and not inviteDetails():find("Recorded time from invite", 1, true))
+        checkUnknown()
         otherQueue = false
         app.Locale.use("ptBR")
+        learned[3].inviteSeconds = nil
+        event("PLAYER_STOPPED_MOVING")
+        assert(inviteDetails():find("É preciso registrar mais partidas semelhantes para planejar a próxima atividade.", 1, true))
+        learned[3].inviteSeconds = inviteSplit
         event("PLAYER_STOPPED_MOVING")
         assert(inviteDetails():find("Tempo registrado do convite ao fim da partida.", 1, true)
             and inviteDetails():find("Reserve 15 min 20 s desde o convite", 1, true), inviteDetails())
+        assert(afterInvite().next == followUp and writes == 0 and not next(WhatNowCharacter.progress))
+        print("PASS missing, expired and ambiguous invite timing withholds measured follow-ups and reservations")
         app.Locale.use("enUS")
         event("PLAYER_STOPPED_MOVING")
         print("PASS live battleground invite timing excludes completed queue time and compares measured follow-ups")
@@ -22984,6 +23019,7 @@ do
         matchMap = basin
         event("PLAYER_STOPPED_MOVING")
         assert(hud() == "Battleground active" and not inviteDetails():find("for the rest of the match", 1, true))
+        assert(inviteDetails():find("Remaining match time is unconfirmed.", 1, true))
         matchMap = gulch
         event("PLAYER_STOPPED_MOVING")
         assert(wake.delay == 60)

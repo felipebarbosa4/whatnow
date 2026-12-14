@@ -264,6 +264,8 @@ A single eligible dungeon objective at the verified gate can be measured while a
 
 When a current solo battleground invitation matches three recent completed visits, Details compares the recorded interval from invitation to match completion with the remaining play window. The interval includes the response, loading and preparation time. A measured follow-up needs room after this interval, and the game keeps control of the invitation. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 
+Without a qualifying invitation interval, keep the live cue and withhold any timed follow-up and its reservations. Partial history stays visible in Details until it expires. An invitation or active match with missing timing cannot use a previous queue duration as its remaining time. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
+
 For a solo battleground whose start was observed, Details compares the remaining durations from compatible matches that were still active at the same elapsed time. Three matching visits can support a play-window allowance. A timed follow-up after the match needs a measured allowance and room to finish. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 
 When the current and follow-up activities both have a measured budget, the follow-up needs room for both activities. It must finish before its own known reset and its timing evidence must still apply at the forecast start. Details explains the recorded time fit. Travel and eligibility are checked again before the follow-up becomes current. [#618](https://github.com/felipebarbosa4/whatnow/issues/618)
