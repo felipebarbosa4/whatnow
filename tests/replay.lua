@@ -13130,6 +13130,51 @@ do
         SlashCmdList.WHATNOW("details")
         assert(noteContains("This daily hand-in is ready") and noteContains("reset is in 2 min 20 sec"))
         SlashCmdList.WHATNOW("details")
+        do
+            local localQuest = { id = 9005563, title = "Synthetic local daily", x = second.x, frequency = 1,
+                account = false, repeatable = false, complete = false, ready = true }
+            local oldWaypoint, oldWeek, oldStart = C_QuestLog.GetNextWaypoint, nextWeek, weekStart
+            known[localQuest.id] = localQuest
+            C_QuestLog.GetNextWaypoint = function(id)
+                if id == localQuest.id then return originMap, localQuest.x, 0.5 end
+                return oldWaypoint(id)
+            end
+            quests = { first, localQuest }
+            event("QUEST_LOG_UPDATE")
+            local localKey = saved.accepted[localQuest.id].key
+            assert(saved.current == dailyKey and ledger.spent == 20, "Preserve the route with a paid leg")
+            ledger.spent = 0
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Turn in quest" and saved.current == localKey and not detailsShown(),
+                "Do not spend 90 seconds traveling past a free local hand-in with the same reset")
+            quests = { localQuest, first }
+            event("QUEST_LOG_UPDATE")
+            assert(saved.current == localKey and not ledger.reservation and not saved.progress[localKey])
+            SlashCmdList.WHATNOW("details")
+            local detail = namedFrame("WhatNowDetailsSummary")
+            assert(detail:GetText():find("Turn this in nearby before traveling.", 1, true)
+                and not detail:GetText():find("Both activities fit", 1, true))
+            app.Locale.use("ptBR")
+            event("QUEST_LOG_UPDATE")
+            assert(detail:GetText():find("Entregue esta missão aqui perto antes de viajar.", 1, true))
+            app.Locale.use("enUS")
+            SlashCmdList.WHATNOW("details")
+            nextWeek, weekStart = epoch + 110, epoch + 110 - 604800
+            quests = { first, localQuest, weekly }
+            event("QUEST_LOG_UPDATE")
+            assert(saved.current == saved.accepted[weekly.id].key and hud() == "Use Hearthstone",
+                "An earlier reachable reset still wins")
+            nextWeek, weekStart, quests = oldWeek, oldStart, { first, localQuest }
+            event("QUEST_LOG_UPDATE")
+            assert(saved.current == localKey)
+            quests = { first, second }
+            event("QUEST_TURNED_IN", localQuest.id, 0, 22)
+            assert(saved.progress[localKey].cashAward == 22 and not saved.progress[dailyKey]
+                and saved.current == dailyKey and hud() == "Use Hearthstone" and ledger.spent == 0)
+            ledger.spent = 20
+            known[localQuest.id], C_QuestLog.GetNextWaypoint = nil, oldWaypoint
+            print("PASS timed Auto takes a tied local daily before traveling and respects an earlier remote reset")
+        end
         local function checkPortugueseTravel(recurrence, deadline)
             app.Locale.use("ptBR")
             SlashCmdList.WHATNOW("details")
