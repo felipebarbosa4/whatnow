@@ -807,7 +807,28 @@ do
     SlashCmdList.WHATNOW("content pvp")
     update("GOSSIP_SHOW")
     assert(hud() ~= "Turn in quest")
+    Enum.QuestTag = { PvP = 41 }
+    local tag = { tagID = Enum.QuestTag.PvP }
+    C_QuestLog.GetQuestTagInfo = function(id)
+        if id == hand.id then return tag end
+        return secret
+    end
+    update("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest", "Confirmed PvP menu hand-in lost: " .. hud())
+    assert(readDiagnostic():find("quest interaction=open hand-in", 1, true))
+    tag = secret
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Turn in quest")
+    tag = nil
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Turn in quest")
     SlashCmdList.WHATNOW("content pve")
+    check("Turn in quest")
+    tag = { tagID = Enum.QuestTag.PvP }
+    update("QUEST_LOG_UPDATE")
+    assert(hud() ~= "Turn in quest")
+    C_QuestLog.GetQuestTagInfo = nil
+    update("QUEST_LOG_UPDATE")
     assert(hud() ~= "Turn in quest")
     SlashCmdList.WHATNOW("content both")
     check("Turn in quest")

@@ -402,4 +402,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 
 | Candidate | Change | Improvement |
 | --- | --- | --- |
-| alpha.358 | Separates quest rewards, flight payments and landings in the diagnostic | One report can distinguish a ready hand-in from a reward and a paid ride from a confirmed landing without exposing private details. |
+| alpha.358 | Recognizes confirmed PvP hand-ins without a waypoint and separates quest and flight outcomes in the diagnostic | Auto can suggest a ready delivery in the selected scope. The report distinguishes payment from landing and readiness from reward. |

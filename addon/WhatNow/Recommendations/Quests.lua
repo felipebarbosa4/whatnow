@@ -534,7 +534,7 @@ local function candidate(quest, occurrence, snapshot, state)
         and quest.complete == true and quest.ordinaryFrequency and quest.trivial == false and quest.requiredMoney == 0
         and snapshot.questCoverage == "visible log" and snapshot.conversationHandIns
         and snapshot.conversationHandIns[quest.id] == quest.title and E.value(snapshot, "groupSize") == 0
-        and state.prefs.content ~= "pvp" and not (state.prefs.goal or state.finish or state.pinned
+        and not (state.prefs.goal or state.finish or state.pinned
             or (state.flight and (state.flight.pending or state.flight.reservation)))
     if conversation then
         location = { name = quest.title }
