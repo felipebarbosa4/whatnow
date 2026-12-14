@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.363 candidate translates 65 travel explanations into Brazilian Portuguese. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - Alpha.362 compares timed flights and checks the total fare for a return. Only the current offer is reserved. Confirm multiple available landings at a live flight master. [#756](https://github.com/felipebarbosa4/whatnow/issues/756)
 - The [timed gear matrix](docs/validation/FOREVER_71346.md#timed-comparison-by-talent-group) exercises all 27 committed groups on alpha.361. It covers 81 synthetic scope comparisons and 27 staged talent checks. Five groups retain neutral comparisons. Signed-in class and role checks remain open in [#713](https://github.com/felipebarbosa4/whatnow/issues/713).
 - Alpha.361 adds `/whatnow report` and a Report button under Commands. Check the five reasons and manual copy on the live client. Feedback stays local and leaves the plan intact. [#752](https://github.com/felipebarbosa4/whatnow/issues/752)

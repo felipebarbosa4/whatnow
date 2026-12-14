@@ -402,3 +402,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.360](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.360) | Left-click an expired or pending session cue to choose play time | Restart or resume directly. Expiry preserves typed minutes and removes the obsolete Keep window choice. |
 | [alpha.361](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.361) | Adds five feedback reasons for the current recommendation | Review a short report before sharing. The cue can change without changing the report. |
 | [alpha.362](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.362) | Compares timed flights and checks the full journey fare | A closer landing can no longer hide a faster ride or the only affordable round trip. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.363 | Translates 65 travel explanations into Brazilian Portuguese | Flight, return and cooldown details keep their times, fares, names and commands. |
