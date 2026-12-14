@@ -394,3 +394,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.352](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.352) | Translates more Details text into Brazilian Portuguese | Prices, profession progress, gear comparisons and travel estimates keep their values and are easier to read. |
 | [alpha.353](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.353) | Compares matching objectives at one nearby quest stop | Auto picks the one with less left and shows both remaining counts in Details. |
 | [alpha.354](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.354) | Parses objective descriptions only when needed | Auto does less work during a refresh while keeping the current quest counts and guidance. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.355 | Translates access routes and key checks in Brazilian Portuguese | Details and the access tabs explain the current and next unlock while keeping native quest titles. |

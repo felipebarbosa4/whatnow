@@ -66,6 +66,11 @@ local function journeyStageDetails(stage, currentRewards, objectiveShown)
     return ""
 end
 
+local function stepTitle(step)
+    if step.attunement and not step.quest and step.title then return app.Locale.unlockTitle(step.title) end
+    return step.title or step.label
+end
+
 local function detailText(step, plan, marketNote, compactJourney)
     local rationale = step.reason or ""
     local reason, rest
@@ -100,7 +105,7 @@ local function detailText(step, plan, marketNote, compactJourney)
     elseif step.chainNext then
         text = text .. "\n\n|cfff2b85eNext in the chain|r\n" .. step.chainNext
     elseif plan.next then
-        text = text .. "\n\n|cfff2b85eNext|r\n" .. (plan.next.title or plan.next.label)
+        text = text .. "\n\n|cfff2b85eNext|r\n" .. stepTitle(plan.next)
         if plan.sharedQuestStop then text = text .. "\nSame quest destination." end
         if plan.timedFollowUp then
             text = text .. "\nBoth activities fit by recorded time. Travel and requirements will be checked again."
@@ -807,7 +812,7 @@ function Guidance.create(dispatch, prefs)
         drag:SetPoint("TOPRIGHT", 6 - headerInset, -6)
         if showLearningButton then learningButton:Show() else learningButton:Hide() end
         heading:SetText(app.Locale.text(settings and "Settings" or comparing and "Quest rewards"
-            or reviewingLegacy and "Legacy Points" or (step.title or step.label)))
+            or reviewingLegacy and "Legacy Points" or stepTitle(step)))
         if showRewardsButton then
             rewardsButton:SetText(app.Locale.text(comparing and "Details" or "Rewards"))
             rewardsButton:Show()

@@ -1486,6 +1486,38 @@ do
     attunements.render(tracks, notice)
     assert(hasText("Chegar a Dire Maul East"), "Translate the attunement verb and keep the dungeon name")
     assert(hasText("Coletar Crescent Key") and hasText("Pendente"))
+    assert(hasText("Chave de Scholomance") and hasText("Acesso à Onyxia")
+        and hasText("Chave de Upper Spire") and hasText("Prisão de Barrow Deeps"),
+        "Portuguese access tabs must translate authored route names")
+    assert(hasText("Abre o acesso a Dire Maul North e Dire Maul West."))
+    local byRoute = {}
+    for _, track in ipairs(tracks) do byRoute[track.id] = track end
+    local key, raid = byRoute["scholomance-alliance"], byRoute["onyxia-alliance"]
+    local quest = key.stages[1].quests[1].id
+    snapshot.quests = { { id = quest, title = "Onyxia attunement", failed = true } }
+    attunements.toggle(key.id)
+    attunements.render(app.Quests.attunements(state, snapshot))
+    assert(hasText("Onyxia attunement") and hasText("Ver missão fracassada"),
+        "Keep the native quest title even when it matches another route name")
+    snapshot.quests = {}
+
+    firstFrame = #frames + 1
+    local unlock = { key = "synthetic-key", title = key.name, attunement = key.id,
+        label = "Check inventory", reason = "Your earlier preparation is recorded. Check that you carry the Skeleton Key.",
+        unlockStock = "Turn-in items to check\nQuest item 1  Count unknown\nSynthetic reagent  Count unknown" }
+    local access = app.Guidance.create(function() end, state.prefs)
+    access.toggle("details")
+    local plan = { current = unlock, next = { title = raid.name, attunement = raid.id } }
+    access.render(plan, state, snapshot)
+    assert(hasText("Chave de Scholomance") and hasText("Acesso à Onyxia")
+        and hasText("Confira se você tem Skeleton Key nas bolsas."))
+    assert(not hasText(key.name) and not hasText(raid.name))
+    assert(hasText("Item da missão 1  Quantidade desconhecida") and hasText("Synthetic reagent  Quantidade desconhecida"))
+    app.Locale.use("enUS")
+    access.render(plan, state, snapshot)
+    assert(hasText("Scholomance key") and hasText("Onyxia attunement"))
+    app.Locale.use("ptBR")
+    print("PASS localized access tabs, current and next unlocks preserve native titles and item names")
 
     firstFrame = #frames + 1
     local nextStage = app.Pack.pvpJourney.stages[2]

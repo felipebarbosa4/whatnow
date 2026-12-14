@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.355 candidate translates access route titles and checks in Brazilian Portuguese. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - WN-T17 passed the [TomTom publisher integration replay](docs/plan/ACCEPTANCE_MATRIX.md#tomtom-provider-replay) on the exact alpha.354 package. Auto suppressed its direction, preserved the provider target through handoff and resumed on release. A signed-in handoff remains open in [#570](https://github.com/felipebarbosa4/whatnow/issues/570).
 
 - Alpha.354 parses objective descriptions on demand. The [34-quest simulation](docs/validation/FOREVER_71346.md#auto-refresh-cost) retained all objective reads. Recheck actual timing and guidance in-game. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
