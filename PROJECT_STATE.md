@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.372` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.372 on a level-60 Hunter in flight](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814441433)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.373` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.372 on a level-60 Hunter in flight](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814441433)
 
-[Alpha.372](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.372) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.371. Alpha.372 matched enUS in Auto with both content types and no pin during a confirmed taxi ride. Grounded recovery still needs signed-in verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814146792) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.373](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.373) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.372. Alpha.372 matched enUS in Auto with both content types and no pin during a confirmed taxi ride. Alpha.373 still needs signed-in verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814757315) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.373 candidate explains flight suspensions and hides a previous destination during a later taxi. Release and signed-in verification are pending. [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
-
+- Alpha.373 explains the in-flight read limit and hides the destination of an earlier unresolved fare. Check world reads during a flight and after landing. Confirm the current quest from the log. [#786](https://github.com/felipebarbosa4/whatnow/issues/786) [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
 - Alpha.372 distinguishes the cached price, current listing and checkout in ptBR and translates partial weapon stats. Compare one live quote and the equipped items in both locales. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.371 translates reputation progress, quest item counts, recipe requirements and 62 action cues in ptBR. Compare automatic ptBR and English with the same quest and character progress. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.370 uses measured trips for ready Twilight deliveries. Verify the final approach and a separate receipt. When time is unknown, check the destination in Details. [#778](https://github.com/felipebarbosa4/whatnow/issues/778)
@@ -47,7 +46,7 @@ The alpha.373 candidate explains flight suspensions and hides a previous destina
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.372 passed 471 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.371 rollback files were verified. Its ZIP SHA-256 is `e05596b798f4b5943b144242570a8b48d90c36834f197aa6fdba5427c0a7dd2e`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814146792)
+- Alpha.373 passed 472 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.372 rollback files were verified. Its ZIP SHA-256 is `a6b57340fe252e0c41feeb6c8a18e4af93800da373165ff5277ce9ffdd3a9107`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814757315)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
