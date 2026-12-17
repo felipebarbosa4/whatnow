@@ -26,6 +26,11 @@ local function place(step, stop, travel)
     step.point = app.Forever.mapPoint(stop.map, stop.x, stop.y, stop.id)
 end
 
+local function requireQuestTime(step)
+    step.sessionWork = "quest"
+    step.timedDestination = step.destination .. ", Silithus"
+end
+
 local function check(step, label, reason)
     step.label, step.reason = label, reason .. " " .. step.reason
     return step
@@ -67,7 +72,7 @@ local function objectives(step, profile, seen, state, snapshot)
         step.label = profile.repeatable and "Turn in texts" or "Turn in quest"
         place(step, data.givers[profile.handIn], travel)
         if not seen.ready and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange then
-            step.sessionWork = "quest"
+            requireQuestTime(step)
         end
         if quest and E.integer(quest.money) and quest.money > 0 then
             step.coinReward, step.progressionGoal = quest.money, step.progressionGoal or "gold"
@@ -77,9 +82,9 @@ local function objectives(step, profile, seen, state, snapshot)
     if quest and quest.ready == false and quest.complete == false and selected and not snapshot.questDialogue then
         material(step, selected)
         step.phase, step.priority, step.fallback, step.label = "objectives", 3, nil, selected.label
-        step.sessionWork = "quest"
         step.reason = selectedCount .. "/" .. selected.quantity .. " unreserved " .. selected.name .. ". " .. step.reason
         place(step, selected.point, selected.label)
+        requireQuestTime(step)
         return step
     end
     if unknown or reserved then

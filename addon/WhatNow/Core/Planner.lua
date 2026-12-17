@@ -743,7 +743,19 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
                 local keepActiveQuest = step.key == state.pinned or state.finish or committedTravel or hasPaidRoute
                     or step.handInContinuation or step.key == companion
-                if (limited and (step.sessionWork or step.timedPickupOnly) and not workFits)
+                -- A ready delivery can have measured travel even when the full quest cannot be timed.
+                if timedTravel and not close and (step.journeyReturn or (handIn and (step.resetIn or step.oneTimeQuest)))
+                    and app.Routes.requiresApproach(position, step.point, snapshot) then
+                    local limit = math.min(remaining, step.resetIn or remaining) - 1
+                    handInLimits[step] = limit
+                    measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
+                    if step.questRecheckAt and plan.sessionRecheckAt then
+                        plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, step.questRecheckAt)
+                    end
+                end
+                local deliveryFits = handIn and step.sessionWork == "quest" and step.oneTimeQuest
+                    and (measured[step] or step.handInContinuation)
+                if (limited and (step.sessionWork or step.timedPickupOnly) and not workFits and not deliveryFits)
                     or (lateQuest and not keepActiveQuest) then
                     if (step.sessionWork or lateQuest) and (not deferred or ahead(step, deferred)) then deferred = step end
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
@@ -752,14 +764,6 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     continuingQuestStop = continuingQuestStop or step.handInContinuation or step.pickupContinuation
                     if close then
                         nearby[step], immediateRewards[step] = true, reward or nil
-                    elseif timedTravel and (step.journeyReturn or (handIn and (step.resetIn or step.oneTimeQuest)))
-                        and app.Routes.requiresApproach(position, step.point, snapshot) then
-                        local limit = math.min(remaining, step.resetIn or remaining) - 1
-                        handInLimits[step] = limit
-                        measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
-                        if step.questRecheckAt and plan.sessionRecheckAt then
-                            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, step.questRecheckAt)
-                        end
                     end
                     if (nearby[step] or measured[step] or step.handInContinuation or (activeBudget and workFits)) and step.resetIn
                         and (not limited or (remaining and step.resetIn <= remaining)) then deadlines[step] = step.resetIn end
@@ -1131,6 +1135,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 reason = "Open " .. deferred.matchConfirmation .. "'s " .. activity
                     .. " queue to compare your recent runs with your play window."
             end
+            if deferred.timedDestination then reason = reason .. "\nQuest destination  " .. deferred.timedDestination end
             if work == "match" and deferred.quest then reason = reason .. "\n\n" .. deferred.reason end
             if (deferred.goal == "sets" and deferred.chainNext) or deferred.goal == "tier" then
                 reason = reason .. "\n\n" .. deferred.reason

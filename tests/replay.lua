@@ -32803,6 +32803,104 @@ do
     event("QUEST_LOG_UPDATE")
     expect("Return to giver", "Geologist Larksbane")
     assert(not WhatNowCharacter.progress[firstKey], "Ready objectives and a bearing cannot confirm a hand-in")
+    do
+        local oldGroup, oldTime, oldServer = GetNumGroupMembers, GetTime, GetServerTime
+        local epoch, elapsed, cooldown, zone, landingX = GetServerTime(), 0, nil, map, x
+        GetNumGroupMembers = function() return 0 end
+        GetTime = function() return 1000 + elapsed end
+        GetServerTime = function() return epoch + elapsed end
+        stock[6948] = 1
+        C_Item.GetItemSpell = function() return "Hearthstone", 8690 end
+        C_Item.GetItemCooldown = function() return cooldown or 0, cooldown and 3600 or 0, true end
+        C_Item.IsUsableItem = function() return true end
+        SlashCmdList.WHATNOW("bind")
+        local function depart()
+            map, x, cooldown = 900004, 0.35, nil
+            event("ZONE_CHANGED_NEW_AREA")
+        end
+        local function returnHome(index)
+            expect("Use Hearthstone")
+            local cast = "synthetic-twilight-" .. index
+            event("UNIT_SPELLCAST_START", "player", cast, 8690)
+            elapsed = elapsed + 10
+            cooldown = GetTime()
+            event("UNIT_SPELLCAST_SUCCEEDED", "player", cast, 8690)
+            event("PLAYER_LEAVING_WORLD")
+            elapsed, map, x = elapsed + 10, zone, landingX
+            event("PLAYER_ENTERING_WORLD", false, false)
+            expect("Return to giver", "Geologist Larksbane")
+            if index == 3 then assert(WhatNowCharacter.handInContinuation) end
+            elapsed, x, y = elapsed + 40, 0.497, 0.373
+            event("PLAYER_STOPPED_MOVING")
+            event("QUEST_LOG_UPDATE")
+            expect("Turn in quest")
+            assert(not WhatNowCharacter.progress[firstKey])
+        end
+        for index = 1, 2 do
+            depart()
+            returnHome(index)
+            y = 0.37
+        end
+        local character = WhatNowCharacter
+        assert(#character.hearthSamples == 2 and #character.handInApproachSamples == 2)
+        depart()
+        SlashCmdList.WHATNOW("session 1")
+        expect("Check quest time")
+        SlashCmdList.WHATNOW("details")
+        local why = namedFrame("WhatNowDetailsSummary").text
+        assert(why:find("Quest destination  Geologist Larksbane, Silithus", 1, true), why)
+        app.Locale.use("ptBR")
+        assert(app.Locale.text(why):find("Destino da missão  Geologist Larksbane, Silithus", 1, true))
+        app.Locale.use("enUS")
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("session 2")
+        expect("Use Hearthstone")
+        SlashCmdList.WHATNOW("keep " .. fragment .. " 1")
+        expect("No verified task")
+        assert(not character.progress[firstKey])
+        SlashCmdList.WHATNOW("keep " .. fragment .. " 0")
+        expect("Use Hearthstone")
+        local oldTaxi, oldMapID, oldFare, oldCash = C_TaxiMap, GetTaxiMapID, TaxiNodeCost, cash
+        Enum.UIMapType = { Zone = 3, Micro = 5 }
+        Enum.FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }
+        C_Map.GetMapInfoAtPosition = function() return { mapID = zone, mapType = 3 } end
+        local source, landing, fare = 940020, 940021, 5
+        GetTaxiMapID = function() return zone end
+        TaxiNodeCost = function(slot) if slot == 2 then return fare end end
+        C_TaxiMap = { GetAllTaxiNodes = function() return {
+            { nodeID = source, name = "Synthetic origin", state = 0 },
+            { nodeID = landing, name = "Synthetic stop", state = 1, slotIndex = 2,
+                useSpecialIcon = false, isMapLayerTransition = false,
+                position = { GetXY = function() return 0.497, 0.373 end } },
+        } end }
+        local function flight(seconds, ago)
+            return { origin = source, landing = landing, fare = fare, seconds = seconds, mode = 123,
+                observedAt = GetServerTime() - ago, build = tonumber(build), faction = faction,
+                point = app.Forever.mapPoint(zone, 0.497, 0.373) }
+        end
+        cooldown, cash = GetTime(), 1000
+        character.flightSamples = { flight(79, 100) }
+        event("TAXIMAP_OPENED")
+        expect("Check quest time")
+        character.flightSamples[2] = flight(75, 10)
+        event("TAXI_NODE_STATUS_CHANGED")
+        expect("Take flight")
+        assert(character.flight.reservation.fare == 5 and not character.progress[firstKey])
+        fare = 1001
+        event("TAXI_NODE_STATUS_CHANGED")
+        expect("Check quest time")
+        assert(not (character.flight and character.flight.reservation))
+        event("TAXIMAP_CLOSED")
+        C_TaxiMap, GetTaxiMapID, TaxiNodeCost, cash = oldTaxi, oldMapID, oldFare, oldCash
+        cooldown, character.flightSamples = nil, nil
+        event("BAG_UPDATE_COOLDOWN")
+        returnHome(3)
+        SlashCmdList.WHATNOW("session auto")
+        stock[6948], x, y = nil, landingX, 0.37
+        C_Item.GetItemSpell, C_Item.GetItemCooldown, C_Item.IsUsableItem = nil, nil, nil
+        GetNumGroupMembers, GetTime, GetServerTime = oldGroup, oldTime, oldServer
+        print("PASS ready Twilight item deliveries use matched travel and the observed final walk before the time gate")
+    end
     receive(mystery)
     assert(WhatNowCharacter.progress[firstKey].client)
     expect("Find quest giver", "Geologist Larksbane")
@@ -32857,6 +32955,13 @@ do
     print("PASS Auto excludes unconfirmed quest items while preserving explicit checks and nearby work")
     stock[tablet], quests[1].ready = 1, true
     event("BAG_UPDATE_DELAYED")
+    expect("Deliver restored tablet", "Hermit Ortell")
+    SlashCmdList.WHATNOW("session 60")
+    expect("Check quest time")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary").text:find("Quest destination  Hermit Ortell, Silithus", 1, true))
+    SlashCmdList.WHATNOW("details")
+    SlashCmdList.WHATNOW("session auto")
     expect("Deliver restored tablet", "Hermit Ortell")
     assert(not WhatNowCharacter.progress[deliveryKey])
     x, y, faction = 0.672, 0.698, "Horde"
