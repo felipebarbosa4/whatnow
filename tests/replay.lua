@@ -1958,11 +1958,35 @@ do
     assert(text("Set or review your cap with /whatnow materialbudget copper.")
         :find("/whatnow materialbudget copper.", 1, true))
     assert(text("Blue Linen Shirt") == "Blue Linen Shirt")
+    local pricesAndStock = "Cached Auctionator price for Runecloth is 87 copper each, saved yesterday."
+        .. " Current listings, selling fees and time to sell need a market check.\n"
+        .. "The open Auction House lists 6 linen for 54 copper in total. Check the current checkout to confirm the price.\n"
+        .. "Current checkout may cost up to 60 copper for 6 linen."
+    local cost = render(pricesAndStock)
+    assert(cost:find("Auctionator", 1, true) and cost:find("ontem", 1, true)
+        and cost:find("Runecloth", 1, true) and cost:find("87 cobres por unidade", 1, true)
+        and cost:find("6 de linho por 54 cobres", 1, true) and cost:find("até 60 cobres por 6 de linho", 1, true)
+        and not cost:find("copper", 1, true), cost)
+    local price = render("Pix Xizzix offers this for 30 Tarnished Undermine Reals. You have 18. You need 12 more Reals.")
+    assert(price:find("Pix Xizzix", 1, true) and price:find("30 Tarnished Undermine Reals", 1, true)
+        and price:find("Você tem 18. Faltam 12 Reals.", 1, true), price)
+    local accessory = app.Gear.reviewPvPAccessory({ITEM_MOD_STAMINA_SHORT = 9, RESISTANCE0_NAME = 17},
+        {empty = true}, {}, {}, {label = "back", noun = "cloak"})
+    local stats = render(accessory)
+    assert(stats:find("costas", 1, true) and stats:find("Vigor 9 neste item, Armadura 17 neste item.", 1, true), stats)
+    local access = render("Onyxia's Lair is a level 60 raid for up to 40 players in Dustwallow Marsh."
+        .. " Personal reset in under 1 min. Earn more Honor from PvP.")
+    assert(access:find("Onyxia's Lair", 1, true) and access:find("Dustwallow Marsh", 1, true)
+        and access:find("menos de 1 min", 1, true) and access:find("mais honra no PvP", 1, true), access)
+    assert(text("Look for Noxious Plaguebats near Eastwall Tower in Eastern Plaguelands.")
+        == "Procure Noxious Plaguebats perto de Eastwall Tower em Eastern Plaguelands.")
     assert(text("This slot is empty. Agility 6 on the carried item.") == "Este espaço está vazio. Agilidade 6 no item da bolsa.")
     assert(text("The open trainer lists 30 copper for the first rank. Learning this recipe requires Alchemy 290 and its recipe item.")
         :find("Alquimia 290", 1, true))
     app.Locale.use("enUS")
     assert(text(market) == market and text(craft) == craft and text(route) == route)
+    assert(text(pricesAndStock) == pricesAndStock)
+    print("PASS automatic ptBR separates cached prices, current listings and checkout, and explains gear and raid limits")
     GetLocale, WhatNowCharacter = oldLocale, oldCharacter
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     print("PASS Portuguese pricing caveats, craft progress, equipment and travel preserve names and values in Details")
@@ -14757,6 +14781,11 @@ do
         itemData[off][5][spellPower] = nil
         event("PLAYER_EQUIPMENT_CHANGED")
         assert(detailsWith("Spell Power 21 main hand") and not detailsWith("Spell Power +9"))
+        app.Locale.use("ptBR")
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(detailsWith("Poder mágico 21 na mão principal") and detailsWith("Atributos informados")
+            and not detailsWith("Poder mágico +9"), "A missing off-hand value cannot become a gain in ptBR")
+        app.Locale.use("enUS")
 
         worn[16], worn[17], choiceUsable = nil, nil, false
         SlashCmdList.WHATNOW("compare clear")

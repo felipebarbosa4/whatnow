@@ -586,6 +586,7 @@ app.Locale.registerPortuguese({
     { "%d–%d of %d", "{1}–{2} de {3}" },
     { "%s  ·  %d/%d raid pieces found", "{1}  ·  {2}/{3} peças de raide encontradas" },
     { "%s can drop the key.", "{1} pode deixar cair a chave." },
+    { "%s can drop the %s.", "{1} pode deixar {2} como saque." },
     { "%s in your bags.", "{1} nas suas bolsas." },
     { "%s   %s", "{1}   {2}" },
 })
