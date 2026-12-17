@@ -18,6 +18,7 @@ from build_addon import verify
 
 WORKLOAD = """
 class = "HUNTER"
+build = benchmark_build
 for id = 910001, 910032 do
     quests[#quests + 1] = { id = id, title = "Synthetic quest " .. id, ready = false, map = 90001 }
 end
@@ -82,10 +83,10 @@ return labelReads, sizeReads, times[4], heaps[4]
 """
 
 
-def benchmark(package, objectives=False):
+def benchmark(package, objectives, build):
     verify(package)
     source = (ROOT / "tests/replay.lua").read_text(encoding="utf-8")
-    prefix, separator, _ = source.partition("\ndo\n    local timers, logReads = {}, 0")
+    prefix, separator, _ = source.partition("\n-- Synthetic client setup ends here.\n")
     if not separator:
         raise RuntimeError("Could not identify the synthetic client setup in replay.lua")
     with tempfile.TemporaryDirectory() as directory:
@@ -95,8 +96,9 @@ def benchmark(package, objectives=False):
         lua.globals().arg = lua.table_from([str(Path(directory).resolve() / "WhatNow")])
         lua.globals().benchmark_now = perf_counter
         lua.globals().benchmark_objectives = objectives
+        lua.globals().benchmark_build = build
         labels, sizes, elapsed, allocated = lua.execute(prefix + WORKLOAD, name="Auto benchmark")
-    print(package.name, hashlib.sha256(package.read_bytes()).hexdigest())
+    print(package.name, "build", build, hashlib.sha256(package.read_bytes()).hexdigest())
     counter = "34 objective reads, " if objectives else ""
     print(f"34 rows, 34 waypoints, {counter}{labels} map names, {sizes} map sizes, "
           f"{elapsed:.3f} ms and {allocated:.2f} KiB per synthetic refresh (median batch)")
@@ -105,7 +107,8 @@ def benchmark(package, objectives=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--objectives", action="store_true", help="Include monster counters behind a ready hand-in")
+    parser.add_argument("--build", default="71346", choices=("71346", "71427"))
     parser.add_argument("packages", type=Path, nargs="+")
     args = parser.parse_args()
     for package in args.packages:
-        benchmark(package, args.objectives)
+        benchmark(package, args.objectives, args.build)

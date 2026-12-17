@@ -214,6 +214,7 @@ local function readDiagnostic()
     return text
 end
 
+-- Synthetic client setup ends here.
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldClass, oldBuild, oldSave, oldTime = class, build, WhatNowCharacter, GetServerTime
