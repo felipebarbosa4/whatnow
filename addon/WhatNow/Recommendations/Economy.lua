@@ -854,7 +854,7 @@ function Economy.candidate(state, snapshot)
         local seconds = math.floor(math.min(snapshot.autoFarmWindow, comparisonPeriod, betterRange.shortest, baseline.shortest))
         local low = math.floor(betterRange.vendorLow * seconds / comparisonPeriod)
         local high = math.ceil(math.max(0, baseline.vendorHigh) * seconds / comparisonPeriod)
-        if low > high and seconds >= app.FarmTravel.minimumWorkTime then
+        if high > 0 and low >= high * 1.5 and seconds >= app.FarmTravel.minimumWorkTime then
             autoValue = { seconds = seconds, low = low, high = high }
         else
             betterArea, betterProfile, betterRange = nil, nil, nil

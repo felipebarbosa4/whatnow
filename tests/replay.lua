@@ -1390,6 +1390,9 @@ do
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() ~= "Gather Felcloth")
     SlashCmdList.WHATNOW("content both")
+    stronger[1].unsoldVendorValue = 120
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Do quest objectives", "A modest gain does not displace ordinary work as an outstanding farm")
     stronger[1].unsoldVendorValue = 75
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Do quest objectives", "Overlapping returns do not justify replacing the quest")
