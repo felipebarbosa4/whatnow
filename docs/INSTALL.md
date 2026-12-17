@@ -528,6 +528,16 @@ the Mooncloth you actually carry.
 For a readable Felcloth shortage, WhatNow can suggest Ruins of Constellas
 in Felwood or Legashi Stronghold in Azshara. Gold focus can suggest the
 same farms from level 55 when they apply to your current map.
+With a play window set, Auto learns from repeated outdoor looting at covered
+solo farm sites. You can keep playing without starting a timer. Each interval
+lasts at least two minutes. Quiet intervals count too. Pausing, changing
+areas, switching to a group, trading or going more than 45 seconds between
+observed loots interrupts the measurement. The last six intervals per material
+stay on this character, separate from manual runs. Auto needs at least two
+recent, comparable observations per option and a clear advantage before it
+promotes a farm. Details explains when automatic observations contributed.
+Other activity can affect the recorded changes in bags and money.
+
 `/whatnow farm start` measures Felcloth inside the matching named area.
 Details keep the change in your purse separate from cloth you still hold.
 Leaving the area, changing game mode or opening a character or account

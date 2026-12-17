@@ -1149,6 +1149,8 @@ app.Locale.registerPortuguese({
     ["These estimates include observed wallet changes."] = "As estimativas incluem as variações de saldo observadas.",
     ["You reached the higher-value farm."] = "Você chegou ao local de maior rendimento.",
     ["Actual drops may vary."] = "Os itens obtidos podem variar.",
+    ["Includes automatic solo loot observations."] = "Inclui medições automáticas de saque em jogo solo.",
+    ["Other activity may affect the totals."] = "Outras atividades podem afetar os totais.",
     ["These ranges cover active farming."] = "As faixas cobrem o tempo de coleta ativa.",
     ["Drops and future returns can vary."] = "Os saques e rendimentos futuros podem variar.",
     ["Travel, supplies from stock and future sale proceeds remain outside these measurements."] = "Deslocamento, uso de materiais do estoque e vendas futuras ficam fora das medições.",

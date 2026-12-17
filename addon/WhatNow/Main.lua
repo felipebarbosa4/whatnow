@@ -868,6 +868,7 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
+        app.Economy.observeAutoFarm(state, snapshot, context)
         local reviewingGear = view.gearPlanVisible()
         local raidGear = (reviewingGear or state.prefs.goal == "gear") and app.GearPlan.focus(state, snapshot) == "raid"
         local pvpGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
@@ -1533,6 +1534,18 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             view.nameplateChanged(unit, event == "NAME_PLATE_UNIT_REMOVED")
         end
     elseif view and state and canGuide() then
+        if context.autoFarm or context.autoLoot then
+            local inventory = event == "BAG_UPDATE_DELAYED" or event == "PLAYER_MONEY"
+            local observed = inventory and app.Forever.read(GetTime)
+            if farmComparisonEvents[event] or event == "PLAYER_DEAD" or event == "ZONE_CHANGED_NEW_AREA"
+                or (inventory and (not context.autoLoot or not app.Evidence.finite(observed)
+                    or observed < context.autoLoot or observed - context.autoLoot > 5))
+                or event == "TRADE_SKILL_SHOW" or event == "TAXIMAP_OPENED" or event == "QUEST_ACCEPTED"
+                or event == "COMMODITY_PURCHASE_SUCCEEDED" or app.Bank.opened(event, value)
+                or (event == "PLAYER_FLAGS_CHANGED" and app.Forever.read(UnitIsAFK, "player") ~= false) then
+                context.autoFarm, context.autoLoot = nil, nil
+            end
+        end
         if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
             view.reflowCue()
             return
@@ -1690,6 +1703,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "LOOT_OPENED" then
             local F, goal = app.Forever, state.prefs.goal
             local fromItem = F.plain(...)
+            if fromItem ~= false then
+                context.autoFarm, context.autoLoot = nil, nil
+            elseif not goal and state.prefs.sessionSeconds and state.prefs.content ~= "pvp"
+                and not context.farm and not app.State.isPaused(state) then
+                local now = F.read(GetTime)
+                if app.Evidence.finite(now) then context.autoLoot = now end
+            end
             local observed = app.DungeonSets.observeLoot(state, snapshot, context, event, fromItem)
             local previousLoot = context.realLoot
             local dungeonLoot
@@ -1706,7 +1726,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not context.realLoot or not id then return end
             context.realLoot.cleared[id] = true
         elseif event == "LOOT_CLOSED" then
-            if not app.DungeonSets.observeLoot(state, snapshot, context, event) and not context.realLoot then return end
+            local quiet = context.autoFarm and context.autoLoot and context.autoLoot ~= context.autoFarm.last
+            if not app.DungeonSets.observeLoot(state, snapshot, context, event) and not (context.realLoot or quiet) then return end
             context.realLoot = nil
         elseif event == "GOSSIP_SHOW" then
             context.gossip = true

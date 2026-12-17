@@ -233,6 +233,7 @@ local function autoDeparture(state, snapshot, step, home, here, remote, remainin
         "Over %d seconds, the vendor estimate after travel is at least %d copper versus up to %d here.",
         best.seconds, best.low, best.high)
         .. " These estimates include observed wallet changes. Return costs, supplies from stock and auction proceeds and fees are unknown."
+    if here.passive or remote.passive then step.reason = step.reason .. Economy.passiveNote end
     return action, offer
 end
 

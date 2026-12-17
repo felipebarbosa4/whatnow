@@ -1404,6 +1404,109 @@ do
     stronger[1].observedAt = now - 7 * 86400
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Do quest objectives", "One fresh run does not qualify a superior farm")
+    do
+        local ticks, away, money = GetTime, UnitIsAFK, GetMoney
+        local activeBuild, stock, afk, purse = build, {}, false, 10000
+        build, WhatNowCharacter = "71427", nil
+        UnitIsAFK = function() return afk end
+        GetTime = function() return now - 1799999000 end
+        GetMoney = function() return purse end
+        C_Item.GetItemCount = function(id) return stock[id] or 0 end
+        C_Item.GetItemInfo = function(id)
+            return "Synthetic material", nil, nil, nil, nil, nil, nil, nil, nil, nil, 10
+        end
+        update = boot()
+        syntheticSources()
+        local fresh = WhatNowCharacter
+        SlashCmdList.WHATNOW("session 30")
+        local high, low
+        for _, option in ipairs(app.Economy.materials) do
+            if option.key == "felcloth" then high = option.item end
+            if option.key == "runecloth" then low = option.item end
+        end
+        local function loot(seconds, gain, container)
+            now = now + seconds
+            update("LOOT_OPENED", true, container == true)
+            if gain then
+                stock[high], stock[low] = (stock[high] or 0) + 5, (stock[low] or 0) + 1
+                purse = purse + 1
+            end
+            update("LOOT_CLOSED")
+            update("BAG_UPDATE_DELAYED")
+        end
+        for _ = 1, 6 do loot(30, true, true) end
+        assert(not fresh.autoFarmSamples, "Opening items must not start an outdoor observation")
+        loot(10)
+        loot(30, true)
+        update("MERCHANT_SHOW")
+        update("MERCHANT_CLOSED")
+        loot(30, true)
+        loot(30, true)
+        loot(30, true)
+        assert(not fresh.autoFarmSamples, "A merchant visit must discard the interval")
+        afk = true
+        update("PLAYER_FLAGS_CHANGED", "player")
+        afk = false
+        loot(30)
+        loot(30, true)
+        assert(not fresh.autoFarmSamples, "AFK interrupts an interval")
+        loot(30, true)
+        loot(30, true)
+        loot(30, true)
+        assert(fresh.autoFarmSamples and #fresh.autoFarmSamples[high] == 1,
+            "Timed Auto should learn a scoped interval without a manual timer")
+        assert(hud() == "Do quest objectives" and not fresh.felclothSamples)
+        for _ = 1, 4 do loot(30, true) end
+        local history = fresh.autoFarmSamples[high]
+        assert(#history == 2 and history[2].seconds == 120 and history[2].felclothDelta == 20
+            and history[2].unsoldVendorValue == 200 and history[2].purseDelta == 4)
+        assert(hud() == "Gather Felcloth" and not detailsShown() and not next(fresh.progress),
+            "Two compatible intervals should feed the normal value comparison without granting progress")
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("automatic solo loot", 1, true))
+        SlashCmdList.WHATNOW("details")
+        app.Locale.use("ptBR")
+        update("BAG_UPDATE_DELAYED")
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("medições automáticas de saque", 1, true))
+        SlashCmdList.WHATNOW("details")
+        app.Locale.use("enUS")
+        for _ = 1, 4 do
+            now = now + 30
+            update("LOOT_OPENED", true, false)
+            update("LOOT_CLOSED")
+        end
+        assert(#history == 3 and history[3].felclothDelta == 0 and hud() == "Do quest objectives",
+            "Include quiet looting intervals in the conservative outcome")
+        loot(30, true)
+        update("QUEST_TURNED_IN", quest.id)
+        for _ = 1, 3 do loot(30, true) end
+        assert(#history == 3, "A quest receipt may not contribute to farm value")
+        loot(70, true)
+        loot(70, true)
+        assert(#history == 3, "Long gaps between loots do not count as active farming")
+        now = now + 10
+        stock[high] = stock[high] + 200
+        update("BAG_UPDATE_DELAYED")
+        for _ = 1, 4 do loot(30, true) end
+        assert(#history == 3, "Unrelated inventory changes cannot be attributed to a farm")
+        SlashCmdList.WHATNOW("pause")
+        for _ = 1, 6 do loot(30, true) end
+        assert(#history == 3)
+        SlashCmdList.WHATNOW("pause")
+        fresh.prefs.materialReserve = { [high] = 1 }
+        for _ = 1, 5 do loot(30, true) end
+        assert(#history == 3 and #fresh.autoFarmSamples[low] == 4, "Reserved stock stays outside Auto learning")
+        fresh.prefs.materialReserve = nil
+        SlashCmdList.WHATNOW("goal gold")
+        for _ = 1, 5 do loot(30, true) end
+        assert(#history == 3 and #fresh.autoFarmSamples[low] == 4 and not fresh.runeclothSamples)
+        local reopened, valid = app.State.open(fresh)
+        assert(valid and reopened.autoFarmSamples[high][2].felclothDelta == 20,
+            "The character save must preserve the separate history")
+        GetTime, UnitIsAFK, GetMoney, build = ticks, away, money, activeBuild
+        print("PASS timed Auto learns repeated solo loot intervals separately from manual history and keeps quiet runs")
+    end
     WhatNowCharacter, quests, Enum, C_Container, C_Item, C_Timer = saved, oldQuests, enums, bags, items, timer
     GetServerTime, GetNumGroupMembers, GetLocale = clock, group, locale
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
