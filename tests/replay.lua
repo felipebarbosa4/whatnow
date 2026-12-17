@@ -3141,10 +3141,7 @@ do
     capturePlan()
     local ordinary = { id = 900701, title = "Fixture local work", map = originMap, ready = false }
     C_QuestLog.GetNextWaypoint = function(id)
-        if id == ordinary.id then
-            if ordinary.map == campMap then return campMap, landingX, campY end
-            return originMap, 0.36, campY
-        end
+        if id == ordinary.id and ordinary.map == campMap then return campMap, landingX, campY end
         return saved.C_QuestLog.GetNextWaypoint(id)
     end
     stock[12360], stock[16203], stock[277153] = 2, 1, 1

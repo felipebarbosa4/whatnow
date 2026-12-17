@@ -692,7 +692,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local close = yards and yards <= app.Routes.arrivalRange and not (step.costs and step.costs.cash)
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
-            local untimedWalk = limited and timedTravel and canImproveRoutine and not (hasPaidRoute or step.key == companion)
+            local untimedWalk = limited and timedTravel and canImproveRoutine and step.questMapPin
+                and not (hasPaidRoute or step.key == companion)
                 and unmeasuredOrdinaryObjective(step) and sameMapObjectiveDistance(step, position, snapshot)
             if step.mapMarker then
                 local distance = app.Routes.distance(position, step.mapMarker)

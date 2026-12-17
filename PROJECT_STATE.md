@@ -12,7 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.379 candidate bounds unmeasured same-map walks to ordinary objectives in timed Auto. Release and signed-in verification are pending. [#803](https://github.com/felipebarbosa4/whatnow/issues/803)
+The alpha.379 candidate bounds unmeasured ordinary quests with only a native map pin in timed Auto. Release and signed-in verification are pending. [#803](https://github.com/felipebarbosa4/whatnow/issues/803)
 
 - Alpha.378 checks ground evidence at the predicted and actual landing. Check a timed taxi, Hearthstone or tram trip and the subsequent native receipt in-game. [#800](https://github.com/felipebarbosa4/whatnow/issues/800)
 - Alpha.377 reduces unnecessary result filtering on quest reads. The benchmark compares exact packages on either supported build. Measure a signed-in refresh separately. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)

@@ -423,4 +423,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 
 | Candidate | Change | Improvement |
 | --- | --- | --- |
-| alpha.379 | Bounds untimed ordinary quest walks on the current map | Auto looks for other work when the only evidence for a long walk is a map pin. |
+| alpha.379 | Limits long quest walks based only on a map pin | Auto can find a nearby objective or a supported alternative during a timed session. |
