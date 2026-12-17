@@ -331,6 +331,8 @@ function Guidance.createPlayTime(onChoose)
     local function expire()
         if not canKeep then return end
         canKeep = false
+        title:SetText(app.Locale.text("Add play time"))
+        start:SetText(app.Locale.text("Add time"))
         skip:SetText(app.Locale.text("Close"))
         note:SetText(app.Locale.text("Your previous window ended."))
     end
@@ -340,6 +342,7 @@ function Guidance.createPlayTime(onChoose)
             if frame:IsShown() then return end
             canKeep = hasWindow and not resumeSeconds
             edit:SetText("")
+            start:SetText(app.Locale.text("Start"))
             for _, control in ipairs(durationControls) do
                 if resumeSeconds then control:Hide() else control:Show() end
             end

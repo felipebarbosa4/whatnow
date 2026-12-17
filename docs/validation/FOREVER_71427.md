@@ -67,6 +67,16 @@ The report leaves the destination, fare, landing and grounded Auto choice
 unverified. [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
 tracks the distinction between the flight map and a taxi ride.
 
+### World reads and expired play time
+
+The [alpha.374 diagnostic](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815271796)
+confirmed normal world reads on a level-60 Hunter, including the visible
+quest log, position and play window. The player identified the active cue
+as **Session time elapsed** and requested the option to add time.
+The packaged expiry replay checks the prompt, dismissal, reload,
+deferred opening after a taxi and combat, and selection of additional
+minutes. Verify the prompt and next recommendation in game for [#792](https://github.com/felipebarbosa4/whatnow/issues/792).
+
 Check flight offers and measured routes on the new build before relying on
 timing. The [acceptance matrix](../plan/ACCEPTANCE_MATRIX.md) separates
 simulations from observations on a signed-in client.

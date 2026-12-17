@@ -20,6 +20,8 @@ app.Locale.registerPortuguese({
     ["Both quests list the same objective here."] = "As duas missões indicam o mesmo objetivo aqui.",
     ["Completion time is unknown."] = "Ainda não dá para estimar o tempo de conclusão.",
     ["How long will you play?"] = "Quanto tempo você vai jogar?",
+    ["Add play time"] = "Adicionar tempo de jogo",
+    ["Add time"] = "Adicionar",
     ["Minutes"] = "Minutos",
     ["Start"] = "Começar",
     ["Skip"] = "Pular",

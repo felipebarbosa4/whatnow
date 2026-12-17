@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.374` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.372 on a level-60 Hunter in flight](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814441433)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.374` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.374 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815271796)
 
-[Alpha.374](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.374) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.373. Alpha.372 matched enUS in Auto with both content types and no pin during a confirmed taxi ride. Alpha.374 still needs signed-in verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815132207) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.374](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.374) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.373. Alpha.374 read the log, position and play window and showed the expired-session cue. An actual objective and reward still need verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815132207) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -11,6 +11,8 @@
 3. Check the session prompt on a real login. Choose 30 minutes, log out normally and verify that resuming preserves the unused time. Compare open and timed Auto with a blocked offer and a mapped objective. Recheck after freeing a quest slot and with a deliberate pin. Verify one default cue, the reason and follow-up in Details, and progress after the real reward. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 ## Current changes and evidence
+
+The alpha.375 candidate offers extra time when the active play window ends. Release and signed-in verification are pending. [#792](https://github.com/felipebarbosa4/whatnow/issues/792)
 
 - Alpha.374 leads to a nearby quest marker or giver when other candidates only need evidence. Confirm the cue with a full log and recheck when an objective or hand-in becomes available. [#789](https://github.com/felipebarbosa4/whatnow/issues/789)
 - Alpha.373 explains the in-flight read limit and hides the destination of an earlier unresolved fare. Check world reads during a flight and after landing. Confirm the current quest from the log. [#786](https://github.com/felipebarbosa4/whatnow/issues/786) [#785](https://github.com/felipebarbosa4/whatnow/issues/785)

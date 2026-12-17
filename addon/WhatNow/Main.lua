@@ -2,7 +2,7 @@ local addon, app = ...
 local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local level, welcome, welcomeOffered
-local playTimePrompt, playTimePending
+local playTimePrompt, playTimePending, activePlayWindow
 local worldExitClock
 local context = {}
 local home
@@ -806,7 +806,12 @@ openPlayTime = function()
         dispatch("session", value)
         return true
     end)
-    playTimePrompt.show(state.prefs.sessionSeconds ~= nil, app.State.sessionRemaining(state, snapshot.serverTime),
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    if remaining == 0 then
+        activePlayWindow = nil
+        if playTimePrompt.visible() then playTimePrompt.expire() end
+    end
+    playTimePrompt.show(state.prefs.sessionSeconds ~= nil, remaining,
         app.State.sessionToResume(state))
 end
 
@@ -1199,12 +1204,15 @@ refresh = function()
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
     watchRecheck(recheck)
+    local remaining = state and app.State.sessionRemaining(state, snapshot.serverTime)
+    if remaining and remaining > 0 then activePlayWindow = state.playWindow end
+    local offerMoreTime = remaining == 0 and activePlayWindow == state.playWindow
+        and plan.status and plan.status.choosePlayTime
     if app.Evidence.value(snapshot, "unsafe") ~= false then
         suspendPlayTime()
-    elseif playTimePending then
+    elseif playTimePending or offerMoreTime then
         openPlayTime()
-    elseif playTimePrompt and playTimePrompt.visible() and state
-        and app.State.sessionRemaining(state, snapshot.serverTime) == 0 then
+    elseif remaining == 0 and playTimePrompt and playTimePrompt.visible() then
         playTimePrompt.expire()
     end
     watchMovement()
