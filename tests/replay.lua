@@ -5924,6 +5924,90 @@ do
             local link = questByID(q).link
             return { type = 0, id = id(link), hyperlink = link }
         end
+        do
+            local oldGroup, group = GetNumGroupMembers, 0
+            GetNumGroupMembers = function() return group end
+            local ordinary = { id = 973483, title = "Synthetic hand-in", ready = true, reward = 0 }
+            quests, links = { ordinary }, { lower, higher }
+            GetNumQuestLogRewards = function() return 0 end
+            local key
+            for i = #roleCases, 1, -1 do
+                local row = roleCases[i]
+                class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                WhatNowCharacter = nil
+                start()
+                SlashCmdList.WHATNOW("session 30")
+                assert(selected() == higher and plan.next and plan.next.quest == ordinary.id,
+                    class .. " should review the better carried upgrade before the ordinary hand-in, got " .. hud())
+                assert(hud() == "Review stat gain" and not detailsShown() and not next(plan.reservations))
+                key = plan.next.key
+                assert(not WhatNowCharacter.progress[key])
+            end
+            SlashCmdList.WHATNOW("details")
+            local body = namedFrame("WhatNowDetailsSummary"):GetText()
+            assert(body:find("No purchase or travel needed", 1, true) and body:find("Ranged Attack Power", 1, true), body)
+            SlashCmdList.WHATNOW("details")
+            local function handIn()
+                assert(plan.current.quest == ordinary.id and hud() == "Turn in quest", hud())
+            end
+            protected = true
+            event("EQUIPMENT_SETS_CHANGED")
+            handIn()
+            SlashCmdList.WHATNOW("pin")
+            protected = false
+            event("EQUIPMENT_SETS_CHANGED")
+            handIn()
+            SlashCmdList.WHATNOW("pin")
+            assert(selected() == higher)
+            SlashCmdList.WHATNOW("goal quests")
+            handIn()
+            SlashCmdList.WHATNOW("goal auto")
+            assert(selected() == higher)
+            local previousPanel = QuestFrameProgressPanel
+            QuestFrameProgressPanel = { IsVisible = function() return true end }
+            event("QUEST_LOG_UPDATE")
+            handIn()
+            QuestFrameProgressPanel = previousPanel
+            event("QUEST_LOG_UPDATE")
+            assert(selected() == higher)
+            group = 2
+            event("GROUP_ROSTER_UPDATE")
+            handIn()
+            group = nil
+            event("GROUP_ROSTER_UPDATE")
+            handIn()
+            group, ordinary.reward = 0, 100
+            event("QUEST_LOG_UPDATE")
+            handIn()
+            ordinary.reward, staged = 0, true
+            event("TRAIT_CONFIG_UPDATED", 98001)
+            handIn()
+            staged, links, proc = false, { higher }, higher
+            event("BAG_UPDATE_DELAYED")
+            handIn()
+            proc, other = nil, 3
+            event("BAG_UPDATE_DELAYED")
+            handIn()
+            other, locale, WhatNowCharacter = 6, "ptBR", nil
+            start()
+            SlashCmdList.WHATNOW("session 30")
+            assert(selected() == higher)
+            SlashCmdList.WHATNOW("details")
+            body = namedFrame("WhatNowDetailsSummary"):GetText()
+            assert(body:find("Sem precisar comprar nem viajar", 1, true) and not body:find("No purchase", 1, true), body)
+            SlashCmdList.WHATNOW("details")
+            local previous = worn
+            worn, links = higher, { previous }
+            event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+            assert(plan.current.quest == ordinary.id and not WhatNowCharacter.progress[key])
+            quests = {}
+            event("QUEST_TURNED_IN", ordinary.id, 0, 0)
+            assert(WhatNowCharacter.progress[key].client)
+            GetNumGroupMembers = oldGroup
+            worn, links, locale, quests = previous, {}, "enUS", { a, b }
+            GetNumQuestLogRewards = function() return 1 end
+            print("PASS timed Auto reviews a free carried role gain before a routine hand-in and returns on equipment change")
+        end
         for i = #roleCases, 1, -1 do
             local row = roleCases[i]
             class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"

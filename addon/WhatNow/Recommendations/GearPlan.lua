@@ -240,9 +240,15 @@ local function strongerStat(better, worse)
     return strongest
 end
 
-local function clearEffects(step, snapshot)
-    local report = app.Character.equipmentEffects(step.itemLink, snapshot)
+local function clearEffects(link, snapshot)
+    local report = app.Character.equipmentEffects(link, snapshot)
     return report and report.complete and not report.restricted and #report.effects == 0
+end
+
+function GearPlan.clearCarriedGain(step, snapshot)
+    local worn = step.gearComparison.worn[1]
+    return Gear.permanentEnchant(step.itemLink) == 0 and Gear.permanentEnchant(worn.link) == 0
+        and clearEffects(step.itemLink, snapshot) and clearEffects(worn.link, snapshot)
 end
 
 local function strongerRoleItem(better, worse, snapshot, a, b)
@@ -253,7 +259,7 @@ local function strongerRoleItem(better, worse, snapshot, a, b)
     local field = strongerStat(a, b)
     if not field then return end
     if Gear.permanentEnchant(better.itemLink) ~= 0 or Gear.permanentEnchant(worse.itemLink) ~= 0
-        or not clearEffects(better, snapshot) or not clearEffects(worse, snapshot) then return end
+        or not clearEffects(better.itemLink, snapshot) or not clearEffects(worse.itemLink, snapshot) then return end
     -- A larger role gain cannot offset another loss or an unmatched stat.
     local left, right = better.gearComparison.stats, worse.gearComparison.stats
     if type(left) ~= "table" or type(right) ~= "table" then return end

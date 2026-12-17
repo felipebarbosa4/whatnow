@@ -43,6 +43,7 @@ app.Locale.registerPortuguese({
     ["Restored Twilight Tablet"] = "Tábua do Crepúsculo restaurada",
     ["Turn this in nearby before traveling. Both quests reset together and there may not be time for both."] = "Entregue esta missão aqui perto antes de viajar. As duas missões reiniciam juntas e talvez só dê tempo de entregar uma.",
     ["The reward is ready nearby and its reset is approaching."] = "A recompensa está pronta por perto e falta pouco para o reset.",
+    ["No purchase or travel needed. This item in your bags improves your role stats. You can turn in the quest afterward."] = "Sem precisar comprar nem viajar, você já tem nas bolsas um item que melhora os atributos da sua função. Entregue a missão depois.",
     ["Your committed talents favor these stats."] = "Seus talentos ativos favorecem estes atributos.",
     ["Review enhancements, effects and role-specific value before changing gear."] = "Confira as melhorias, os efeitos e a utilidade para sua função antes de trocar de equipamento.",
     ["Attack Power"] = "Poder de ataque",

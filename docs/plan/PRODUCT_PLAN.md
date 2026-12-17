@@ -179,6 +179,8 @@ Ranking tiers:
 
 The acquisition planner considers quest rewards, vendors, reputation, currency, crafting, auction listings and dungeon/raid drops when verified. Include prerequisites, availability, budget, grouping and time. Do not promise that a random drop will arrive within a particular session. A small guaranteed upgrade can be the right next step while a larger uncertain target remains a long-term goal.
 
+In a timed solo Auto session, review a verified role upgrade in the bags before an ordinary nearby one-time quest hand-in with no confirmed coin, equipment or progression benefit. Require a free comparison against the worn item with clear tooltips, no enchant or set trade and no drop in reported stats. Keep explicit goals, open conversations, expiring rewards, group activities, travel commitments and other urgent actions ahead. The player decides whether to equip. Recheck the quest on an equipment change and wait for its own receipt. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
+
 For tied free solo hand-ins at the same nearby stop in timed Auto, compare single confirmed gear rewards against the same worn slot. Prefer the stronger role gain only when every other reported stat and the known coin reward hold or improve. Require the same time and reset conditions, room for the item, and no unresolved set, effect or enchantment trade. Keep the other quest available until its own receipt. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 
 A reward review may highlight an option, but the player chooses the quest reward or purchase. The planner protects equipment the user has pinned for another role and does not sell, disenchant or equip it automatically.
