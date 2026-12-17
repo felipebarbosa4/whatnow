@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.379**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.380**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **374 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.379 are the published updates after project recovery.
+GitHub lists **375 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.380 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.379
+## Alpha.271–alpha.380
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -419,9 +419,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.377](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.377) | Reduces work during quest refreshes and repairs the benchmark | The same quest evidence is checked with fewer result-filter calls. Older and newer packages can be compared again. |
 | [alpha.378](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.378) | Checks the final walk at predicted and actual arrival | Auto can pick other work when the evidence will expire in transit. A walk that starts on time keeps its full allowance. |
 | [alpha.379](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.379) | Limits long quest walks based only on a map pin | Auto can find a nearby objective or a supported alternative during a timed session. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.380 | Ranks verified gear gains and strongly better measured gold work | Auto can choose a useful upgrade or a clearly more valuable local farm ahead of an ordinary quest. |
+| [alpha.380](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.380) | Ranks verified gear gains and strongly better measured gold work | Auto can choose a useful upgrade or a clearly more valuable local farm ahead of an ordinary quest. |
