@@ -3065,6 +3065,34 @@ do
     app.Locale.use("ptBR")
     assert(app.Locale.text(currentPlan.priorityNote):find("Reserve 5 min para o trajeto e esta etapa", 1, true))
     app.Locale.use("enUS")
+    do
+        local trips = state.hearthSamples
+        local low, high, oldFare = trips[1].seconds, trips[2].seconds, fare
+        local spent = state.flight.totalSpent
+        trips[1].seconds, trips[2].seconds = 95, 100
+        SlashCmdList.WHATNOW("hearth auto")
+        assert(hud() == "Take flight" and currentPlan.current.quest == pickup
+            and currentPlan.pickupTravelLimit == 126 and currentPlan.sessionRecheckAt == now + 60
+            and state.flight.reservation.fare == fare and state.flight.totalSpent == spent,
+            "The 126-second flight and walk should set the budget instead of the 150-second Hearthstone route")
+        assert(currentPlan.priorityNote:find("Allow 5 min for travel and this stage", 1, true))
+        app.Locale.use("ptBR")
+        assert(app.Locale.text(currentPlan.priorityNote):find("Reserve 5 min para o trajeto e esta etapa", 1, true))
+        app.Locale.use("enUS")
+        fare = cash + 1
+        update("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Use Hearthstone" and currentPlan.pickupTravelLimit == 150
+            and currentPlan.sessionRecheckAt == now + 36 and not state.flight.reservation)
+        fare, trips[1].seconds = oldFare, 80
+        update("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Use Hearthstone" and currentPlan.pickupTravelLimit == 150
+            and not state.flight.reservation and state.flight.totalSpent == spent,
+            "Overlapping 120-126 and 125-150 second ranges should preserve the free return")
+        trips[1].seconds, trips[2].seconds = low, high
+        SlashCmdList.WHATNOW("hearth save")
+        assert(hud() == "Take flight" and currentPlan.pickupTravelLimit == 126 and state.flight.totalSpent == spent)
+        print("PASS Auto budgets the selected pickup route and rechecks fare and overlapping travel times")
+    end
     local observations = state.questTimingSamples.attunement
     observations[3] = sample(54, 28 * 86400 - 126)
     update("QUEST_LOG_UPDATE")

@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.368 candidate uses the selected measured route for timed quest planning and guidance. Release and signed-in verification are pending. [#772](https://github.com/felipebarbosa4/whatnow/issues/772)
+
 - Alpha.367 reconciles carried daily and weekly quests across builds 71346 and 71427. Verify a visible quest, the current reset, the pin and the actual reward after updating. [#769](https://github.com/felipebarbosa4/whatnow/issues/769)
 - Alpha.366 adds [Forever 71427](docs/validation/FOREVER_71427.md). Verify saved progress and fresh timing on the updated client. The alpha.365 file backup can guide only on 71346. [#766](https://github.com/felipebarbosa4/whatnow/issues/766)
 - Alpha.365 prefers the nearby hand-in when two free solo quests tie at the same reset. Check the cue, explanation, local reward and remaining travel time on a live character. [#763](https://github.com/felipebarbosa4/whatnow/issues/763)
