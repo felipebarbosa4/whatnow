@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.371**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.372**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **366 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.371 are the published updates after project recovery.
+GitHub lists **367 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.372 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.371
+## Alpha.271–alpha.372
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -411,9 +411,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.369](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.369) | Skips unresolved quest item checks in Auto | A usable action or nearby marker can lead instead. Details explains an unconfirmed item when no action qualifies. |
 | [alpha.370](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.370) | Checks travel for ready Twilight deliveries | Auto can use a measured return. Details keeps the destination visible when the trip time is uncertain. |
 | [alpha.371](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.371) | Translates quest progress and 62 more action cues in ptBR | Players can see how many items or reputation points remain and which recipe requirements apply. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.372 | Translates prices, gear comparisons and activity requirements in ptBR | Players can distinguish a saved price from a current quote and see which weapon stats are missing. |
+| [alpha.372](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.372) | Translates prices, gear comparisons and activity requirements in ptBR | Players can distinguish a saved price from a current quote and see which weapon stats are missing. |
