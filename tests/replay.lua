@@ -5289,9 +5289,43 @@ do
             local plan = app.Planner.plan(state, snapshot, { ready, action })
             assert(plan.current == ready and plan.reservations.questSlots == 1 and not state.progress[key])
         end
+        local localLead = { key = "local-marker", quest = 901117, goal = "quests", content = "pve",
+            label = "Check quest marker", phase = "verify", fallback = true, priority = 0, mapMarker = action.point }
+        for _, cadence in ipairs({ "daily", "weekly" }) do
+            local id, key = 901115, "quest-offer:901115"
+            local windowKey = cadence == "daily" and "dailyWindow" or "weeklyOfferWindow"
+            snapshot.ordinaryOffers = { [id] = { title = "Open recurring offer", ready = true, [cadence] = true } }
+            snapshot[windowKey] = nil
+            local review = candidate(key)
+            assert(review.label == "Review " .. cadence .. " quest")
+            local plan = app.Planner.plan(state, snapshot, { review, localLead })
+            assert(plan.current == localLead and not plan.next and not plan.reservations.questSlots,
+                "An unconfirmed recurring offer displaced a usable local marker: " .. cadence)
+            plan = app.Planner.plan(state, snapshot, { review, action })
+            assert(plan.current == action and not plan.next and not plan.reservations.questSlots)
+            assert(app.Planner.plan(state, snapshot, { review }).current == review)
+            state.pinned = key
+            assert(app.Planner.plan(state, snapshot, { review, action }).current == review)
+            state.pinned = nil
+
+            snapshot[windowKey] = { resetIn = 3600, boundary = snapshot.serverTime + 3600 }
+            local ready = candidate(key)
+            plan = app.Planner.plan(state, snapshot, { ready })
+            assert(plan.current == ready and ready.label == "Accept " .. cadence .. " quest"
+                and plan.reservations.questSlots == 1 and not state.accepted[id])
+            if limited then
+                local now = snapshot.serverTime
+                snapshot.serverTime = nil
+                review = candidate(key)
+                plan = app.Planner.plan(state, snapshot, { review, action })
+                assert(plan.current == action and not plan.next and not plan.reservations.questSlots)
+                snapshot.serverTime = now
+            end
+        end
     end
     print("PASS Auto keeps blocked chain, mail and weekly offers behind real objectives until eligible")
     print("PASS Auto uses local quest leads before blocked checks without taking over active choices")
+    print("PASS ordinary recurring offers with unresolved resets or clocks stay behind usable objectives and markers")
 end
 
 do

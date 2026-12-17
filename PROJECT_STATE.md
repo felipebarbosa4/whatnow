@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.376 candidate keeps ordinary recurring offers with unconfirmed resets behind usable quest work. Release and signed-in verification are pending. [#795](https://github.com/felipebarbosa4/whatnow/issues/795)
+
 - Alpha.375 offers more time once at expiry and replans when the player chooses. Verify the prompt and the next recommendation on a signed-in character. [#792](https://github.com/felipebarbosa4/whatnow/issues/792)
 - Alpha.374 leads to a nearby quest marker or giver when other candidates only need evidence. Confirm the cue with a full log and recheck when an objective or hand-in becomes available. [#789](https://github.com/felipebarbosa4/whatnow/issues/789)
 - Alpha.373 explains the in-flight read limit and hides the destination of an earlier unresolved fare. Check world reads during a flight and after landing. Confirm the current quest from the log. [#786](https://github.com/felipebarbosa4/whatnow/issues/786) [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
