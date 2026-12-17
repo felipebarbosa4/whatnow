@@ -12625,6 +12625,61 @@ do
     end
     C_QuestLog.GetRequiredMoney = function() return 0 end
 
+    do
+        local savedBuild, savedCash, savedX, savedEpoch, savedBoundary = build, cash, x, epoch, dailyBoundary
+        local savedWeek, savedNext = weekStart, nextWeek
+        for _, frequency in ipairs({1, 2}) do
+            build, mode, cash, x, epoch = "71346", 123, 1000, first.x, 1800000000
+            dailyBoundary, weekStart, nextWeek = epoch + 300, epoch - 100, epoch + 604700
+            first.frequency, quests, WhatNowCharacter = frequency, { first }, nil
+            local update = boot()
+            local prior = WhatNowCharacter.accepted[first.id]
+            assert(hud() == "Turn in quest" and prior.calendar.build == 71346)
+            SlashCmdList.WHATNOW("pin")
+            WhatNowCharacter.flight.spent, WhatNowCharacter.flight.totalSpent = 21, 41
+            build, epoch = "71427", epoch + 10
+            update = boot()
+            local saved = WhatNowCharacter
+            local carried = saved.accepted[first.id]
+            assert(hud() == "Turn in quest" and carried.key == prior.key and carried.calendar.build == 71427,
+                "A current matching reset must survive the client patch: " .. tostring(hud()))
+            assert(saved.pinned == prior.key and saved.flight.spent == 21 and not saved.progress[prior.key])
+            local observed = carried.calendar
+            build, epoch = "71346", epoch + 10
+            update = boot()
+            saved = WhatNowCharacter
+            assert(saved.accepted[first.id].calendar.build == 71346 and saved.pinned == prior.key)
+            assert(not app.QuestCalendar.reward(saved, first.id, 99, observed) and not saved.progress[prior.key],
+                "A receipt alone cannot transfer progress between builds")
+            quests = {}
+            update("QUEST_TURNED_IN", first.id, 0, 72)
+            update("QUEST_TURNED_IN", first.id, 0, 99)
+            assert(saved.progress[prior.key].cashAward == 72)
+            build, quests, epoch = "71427", { first }, epoch + 604800
+            dailyBoundary, weekStart, nextWeek = epoch + 300, nextWeek, nextWeek + 604800
+            update = boot()
+            saved = WhatNowCharacter
+            local fresh = saved.accepted[first.id]
+            assert(fresh.key ~= prior.key and fresh.calendar.build == 71427 and hud() == "Turn in quest"
+                and not saved.progress[fresh.key] and saved.progress[prior.key].cashAward == 72)
+            local window = fresh.calendar
+            local function uncertain(kind, patch, clock, boundary, ruleset)
+                local other = {kind = kind, build = patch, observedAt = clock, boundary = boundary, mode = ruleset}
+                assert(app.QuestCalendar.observe(saved, first.id, other) == fresh and fresh.calendar == window
+                    and not app.QuestCalendar.matches(fresh, other))
+            end
+            uncertain(window.kind, 71346, epoch, nil, mode)
+            uncertain(window.kind, 71346, epoch - 1, window.boundary, mode)
+            uncertain(window.kind, 71346, epoch, window.boundary, mode + 1)
+            uncertain(window.kind, 99999, epoch, window.boundary, mode)
+            uncertain("weekly", 71346, epoch, epoch - 1, mode)
+            uncertain("daily", 71346, epoch, epoch + 500, mode)
+        end
+        build, cash, x, epoch, dailyBoundary = savedBuild, savedCash, savedX, savedEpoch, savedBoundary
+        weekStart, nextWeek, first.frequency = savedWeek, savedNext, 0
+        print("PASS supported patch migration keeps the visible daily and weekly quest and records one receipt")
+    end
+
     quests, WhatNowCharacter = { first, second }, nil
     local event = boot()
     SlashCmdList.WHATNOW("bind")
