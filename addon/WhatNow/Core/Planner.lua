@@ -598,14 +598,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if handInLimits[step] then return 12 end
         if step.journeyReturn and canImproveRoutine then return 7 end
         if step.hyjalTravel or step.blastedFocus then return 7 end
+        local knownGear = step.goal == "gear" and step.gearComparison
         if preference or (canImproveRoutine
-            and (step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory)) then return 8 end
+            and (step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory
+                or (timedFit[step] and knownGear) or step.measuredAutoFarm)) then return 8 end
         if immediateRewards[step] or (canImproveRoutine
             and (step.merchantGearReview or step.readyBankGear or step.study or step.transmuteReview or step.saltReview
                 or step.argentReward or step.blastedReady
                 or step.fishingTournament or step.darkmoonReady or (limited and step.readyAttunementOffer)
                 or (step.writForDelivery and not step.fallback))) then return 9 end
-        if timedFit[step] and canImproveRoutine then return 9 end
+        if canImproveRoutine and (timedFit[step] or (limited and remaining and knownGear and step.phase == "objectives"
+            and nearbyObjectiveDistance(step, position, snapshot))) then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
         if canImproveRoutine and evidenceCheck(step) then return evidenceCheckTier end
@@ -616,6 +619,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local function priorityOrder(col, other)
         local first, second = ranks[col] or tier(col), ranks[other] or tier(other)
         if first ~= second then return first < second end
+        if first == 8 and (col.measuredAutoFarm == true) ~= (other.measuredAutoFarm == true) then
+            return not col.measuredAutoFarm
+        end
         if continuingQuestStop and first == 3 then
             local active, otherActive = activeActivity(col), activeActivity(other)
             if active ~= otherActive then return active == true end

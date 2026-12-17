@@ -2555,10 +2555,11 @@ function Character.capture(snapshot, state, context)
         end
     end
     snapshot.farmTarget = app.FarmTravel.active(state, snapshot)
+    snapshot.autoFarmWindow = app.Economy.autoFarmWindow(state, snapshot)
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
     local goldAreas = {}
-    if prefs.goal == "gold" and position then
+    if (prefs.goal == "gold" or snapshot.autoFarmWindow) and position then
         for _, profile in ipairs(app.Economy.materials) do
             goldAreas[profile.item] = app.Economy.materialArea(snapshot, profile.item, true)
         end
