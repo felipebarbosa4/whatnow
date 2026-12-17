@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.380 candidate compares supported equipment gains and stronger measured local gold returns in timed Auto. Release and signed-in verification are pending. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
+
 - Alpha.379 avoids a long walk to an unmeasured ordinary quest during timed Auto. Confirm the 30-minute choice with the same native map pin. [#803](https://github.com/felipebarbosa4/whatnow/issues/803)
 - Alpha.378 checks ground evidence at the predicted and actual landing. Check a timed taxi, Hearthstone or tram trip and the subsequent native receipt in-game. [#800](https://github.com/felipebarbosa4/whatnow/issues/800)
 - Alpha.377 reduces unnecessary result filtering on quest reads. The benchmark compares exact packages on either supported build. Measure a signed-in refresh separately. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
