@@ -410,3 +410,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.368](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.368) | Uses the selected route to budget timed quest pickups | The time estimate and recheck now agree with the flight or free return shown in the cue. |
 | [alpha.369](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.369) | Skips unresolved quest item checks in Auto | A usable action or nearby marker can lead instead. Details explains an unconfirmed item when no action qualifies. |
 | [alpha.370](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.370) | Checks travel for ready Twilight deliveries | Auto can use a measured return. Details keeps the destination visible when the trip time is uncertain. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.371 | Translates quest progress and 62 more action cues in ptBR | Players can see how many items or reputation points remain and which recipe requirements apply. |
