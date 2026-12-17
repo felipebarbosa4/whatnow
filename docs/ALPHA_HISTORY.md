@@ -406,3 +406,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.364](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.364) | Adds Brazilian Portuguese for 498 sentences and six templates | Session completion, crafting limits and gear comparisons keep the commands, numbers and game names visible. |
 | [alpha.365](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.365) | Prefers the nearby hand-in when two free solo quests tie at the same reset | Auto avoids an unnecessary trip before the local reward and rechecks the route afterward. |
 | [alpha.366](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.366) | Adds Forever build 71427 while retaining 71346 | Auto resumes on the updated client and keeps measured durations separate by build. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.367 | Rechecks visible daily and weekly quests after a client patch | An unchanged reset preserves the pin and permits turn-in. A new period keeps its own reward. |

@@ -18,11 +18,20 @@ local function changedScope(previous, current)
         or (E.integer(previous.mode) and E.integer(current.mode) and previous.mode ~= current.mode)
 end
 
-local function order(previous, current)
-    if not known(previous) or not known(current) or changedScope(previous, current)
+-- Reconcile only an observed log entry on the reviewed Forever patch pair.
+-- Receipts, journal filters and duration samples still require the exact build.
+local function reviewedPatch(previous, current)
+    return previous.kind == current.kind and previous.mode == current.mode
+        and ((previous.build == 71346 and current.build == 71427)
+            or (previous.build == 71427 and current.build == 71346))
+end
+
+local function order(previous, current, patch)
+    if not known(previous) or not known(current) or (not patch and changedScope(previous, current))
         or current.observedAt < previous.observedAt then return end
     local delta = current.boundary - previous.boundary
     if current.kind == "weekly" then
+        if patch and delta > 0 and current.boundary <= previous.observedAt then return end
         if delta >= 0 then return delta == 0 and 0 or 1 end
         return
     end
@@ -56,9 +65,13 @@ function Calendar.observe(state, id, period, accepted)
     end
     if type(older) ~= "table" then return previous end
 
-    local relation = order(older, period)
+    local patch = confirmed and reviewedPatch(older, period)
+    local relation = order(older, period, patch)
+    if patch and relation == 0 and not previous.removed and not previous.rewarded then
+        return attach(previous, period)
+    end
     local newPeriod = relation == 1 and (not previous.removed or previous.rewarded or accepted or reaccepted)
-    if newPeriod or (relation == 0 and reaccepted) or (accepted and confirmed and changedScope(older, period))
+    if newPeriod or (relation == 0 and reaccepted) or (accepted and confirmed and not patch and changedScope(older, period))
         or (accepted and previous.removed and not previous.rewarded and (relation == 0 or not confirmed)) then
         return attach(app.State.newQuestOccurrence(state, id), period)
     end

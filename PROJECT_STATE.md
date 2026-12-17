@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.367 candidate rechecks carried daily and weekly quests across the reviewed patch. Release and signed-in verification are pending. [#769](https://github.com/felipebarbosa4/whatnow/issues/769)
+
 - Alpha.366 adds [Forever 71427](docs/validation/FOREVER_71427.md). Verify saved progress and fresh timing on the updated client. The alpha.365 file backup can guide only on 71346. [#766](https://github.com/felipebarbosa4/whatnow/issues/766)
 - Alpha.365 prefers the nearby hand-in when two free solo quests tie at the same reset. Check the cue, explanation, local reward and remaining travel time on a live character. [#763](https://github.com/felipebarbosa4/whatnow/issues/763)
 - Alpha.364 translates 498 guidance sentences and six templates. Verify the end of a play window, crafting limits and gear comparisons in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
