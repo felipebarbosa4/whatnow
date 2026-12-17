@@ -77,6 +77,23 @@ The packaged expiry replay checks the prompt, dismissal, reload,
 deferred opening after a taxi and combat, and selection of additional
 minutes. Verify the prompt and next recommendation in game for [#792](https://github.com/felipebarbosa4/whatnow/issues/792).
 
+### Automatic refresh benchmark
+
+Run `python tests/benchmark_auto.py --build 71427 --objectives <alpha.376.zip> <alpha.377.zip>`
+with the verified packages. The benchmark uses the shared synthetic client
+setup and compares a 30-minute Hunter play window with 34 visible quests.
+Omit `--objectives` to exercise the same route without monster counters.
+The default benchmark build remains 71346 for historical packages.
+
+With objective counters, the alpha.376 batches measured 2.571 and 1.927 ms
+per synthetic refresh. Alpha.377 measured 2.282 and 1.920 ms with identical
+223.70 KiB heap growth per refresh. Each run reports the median of seven
+batches of 20 refreshes with collection suspended. A separate Lua call
+trace counted 1,621 value-filter calls on alpha.376 and 1,281 on alpha.377.
+Both packages read all 34 log entries, waypoints and objective rows and
+selected the same ready hand-in. The batches without counters gave mixed
+timing results. Measure signed-in frame time separately. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
+
 Check flight offers and measured routes on the new build before relying on
 timing. The [acceptance matrix](../plan/ACCEPTANCE_MATRIX.md) separates
 simulations from observations on a signed-in client.

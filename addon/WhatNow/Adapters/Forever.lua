@@ -613,7 +613,7 @@ local function guaranteedRewards(id)
 end
 
 local function objectiveRemaining(api, id, required)
-    local rows = read(api.GetQuestObjectives, id)
+    local rows = readOne(api.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows ~= 1 then return end
     local row = plain(rows[1])
     local done = field(row, "numFulfilled", "number")
@@ -651,7 +651,7 @@ local function shareableQuestStop(api, quest, captureProgress)
     if not location or not location.questWaypoint or not location.point or quest.failed ~= false
         or quest.task ~= false or quest.elite ~= false or (quest.groupSize ~= 0 and quest.groupSize ~= 1)
         or not (quest.ready == true or (quest.ready == false and quest.complete == false)) then return end
-    local rows = read(api.GetQuestObjectives, quest.id)
+    local rows = readOne(api.GetQuestObjectives, quest.id)
     if type(rows) ~= "table" or #rows == 0 then return end
     local finished, progress = true
     for index = 1, #rows do
@@ -684,12 +684,12 @@ local function questTrackerItem(api, index, quest)
     local link, icon, _, showWhenComplete = read(GetQuestLogSpecialItemInfo, index)
     if complete and showWhenComplete ~= true then return end
     local _, id = app.Gear.itemReference(link)
-    if not E.integer(id) or id == 0 or read(api.GetLogIndexForQuestID, quest.id) ~= index then return end
+    if not E.integer(id) or id == 0 or readOne(api.GetLogIndexForQuestID, quest.id) ~= index then return end
     return { id = id, link = link, texture = E.integer(icon) and icon > 0 and icon or nil }
 end
 
 function Forever.weeklyWindow()
-    local start = read(C_DateAndTime and C_DateAndTime.GetWeeklyResetStartTime)
+    local start = readOne(C_DateAndTime and C_DateAndTime.GetWeeklyResetStartTime)
     if E.integer(start) and start > 0 then return start end
 end
 
@@ -769,9 +769,9 @@ end
 
 function Forever.characterQuestCompletion(id, active)
     local api = C_QuestLog
-    if not api or Forever.questActive(id) ~= active or read(api.IsAccountQuest, id) ~= false
-        or read(api.IsRepeatableQuest, id) ~= false then return end
-    local complete = read(api.IsQuestFlaggedCompleted, id)
+    if not api or Forever.questActive(id) ~= active or readOne(api.IsAccountQuest, id) ~= false
+        or readOne(api.IsRepeatableQuest, id) ~= false then return end
+    local complete = readOne(api.IsQuestFlaggedCompleted, id)
     if type(complete) == "boolean" then return complete end
 end
 
@@ -923,7 +923,7 @@ end
 function Forever.collectionItem(snapshot, id, observed)
     local items = collectionProfiles[id] or (observed and observed.items)
     if not items or not activeCollectionQuest(snapshot, id) then return end
-    local rows = read(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
+    local rows = readOne(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
     if type(rows) ~= "table" or #rows < #items or #rows > 32 then return end
     local locale = read(GetLocale)
     local english = locale == "enUS" or locale == "enGB"
@@ -990,7 +990,7 @@ function Forever.collectionRoute(snapshot, quest)
 end
 
 local function countedQuestItems(api, id, targets, token, quantities)
-    local rows = read(api.GetQuestObjectives, id)
+    local rows = readOne(api.GetQuestObjectives, id)
     if type(rows) ~= "table" then return end
     local includesToken = token and #rows == #targets + 1
     if #rows ~= #targets and not includesToken then return end
@@ -1051,7 +1051,7 @@ local function weeklyApproach(target, position, context, window)
 end
 
 local function currentPvpObjective(api, id, preferFinished)
-    local objectives = read(api.GetQuestObjectives, id)
+    local objectives = readOne(api.GetQuestObjectives, id)
     if type(objectives) ~= "table" or #objectives > 10 then return end
     local complete
     for _, objective in ipairs(objectives) do
@@ -1278,7 +1278,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 location = location,
                 requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
                 money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
-                    and read(GetQuestLogRewardMoney, id) or nil,
+                    and readOne(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
                 remaining = required and objectiveRemaining(api, id, required) or nil,
                 carriesHandInItems = handInReady,
