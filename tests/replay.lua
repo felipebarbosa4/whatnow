@@ -216,6 +216,57 @@ end
 
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldClass, oldBuild, oldSave, oldTime = class, build, WhatNowCharacter, GetServerTime
+    local oldMessages, oldQuests, now = messages, quests, 1800003500
+    GetServerTime = function() return now end
+    local oldInfo, oldProject, oldForever = GetBuildInfo, WOW_PROJECT_ID, WOW_PROJECT_CAMELOT
+    build, WhatNowCharacter = "71427", nil
+    GetBuildInfo = function() return "1.60.1", build, "", 16000 end
+    boot()
+    assert(hud() == "Unsupported client" and not WhatNowCharacter)
+    GetBuildInfo, WOW_PROJECT_ID, WOW_PROJECT_CAMELOT = oldInfo, 1001, 1002
+    boot()
+    assert(hud() == "Unsupported client" and not WhatNowCharacter)
+    WOW_PROJECT_ID, WOW_PROJECT_CAMELOT = oldProject, oldForever
+    for _, token in ipairs({ "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }) do
+        class, build, WhatNowCharacter, quests, messages = token, "71346", nil, oldQuests, {}
+        local event = boot(arg[2])
+        SlashCmdList.WHATNOW("session 30")
+        local completed = assert(WhatNowCharacter.current)
+        quests = { oldQuests[2] }
+        event("QUEST_TURNED_IN", oldQuests[1].id, 0, 27)
+        SlashCmdList.WHATNOW("pin")
+        local pin = assert(WhatNowCharacter.pinned)
+        local ledger = assert(WhatNowCharacter.flight)
+        ledger.spent, ledger.totalSpent = 12, 29
+        now, build, messages = now + 600, "71427", {}
+        event = boot()
+        assert(app.Forever.compatibility() and hud() == "Do quest objectives" and not detailsShown(),
+            token .. " must resume on 71427")
+        local report = readDiagnostic()
+        assert(report:find("build=71427\npack=" .. app.Pack.revision, 1, true)
+            and report:find("\nclass=" .. token .. "\n", 1, true))
+        local saved = WhatNowCharacter
+        assert(saved.current == pin and saved.pinned == pin and saved.progress[completed].cashAward == 27
+            and saved.flight.spent == 12 and saved.flight.totalSpent == 29
+            and app.State.sessionRemaining(saved, now) == 1200, token .. " lost progress during the client update")
+        build = "71428"
+        event = boot()
+        event("QUEST_TURNED_IN", oldQuests[2].id, 0, 0)
+        assert(hud() == "Unsupported client" and saved == WhatNowCharacter and not saved.progress[pin])
+        build = "71346"
+        boot(arg[2])
+        assert(WhatNowCharacter.pinned == pin and WhatNowCharacter.progress[completed].client
+            and app.State.sessionRemaining(WhatNowCharacter, now) == 1200)
+    end
+    class, build, WhatNowCharacter, GetServerTime = oldClass, oldBuild, oldSave, oldTime
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    messages, quests = oldMessages, oldQuests
+    print("PASS Forever 71427 resumes all nine classes with progress, time and fares intact and rejects unknown builds")
+end
+
+do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldSave, oldTimer, oldLocale, oldTime, oldQuests = WhatNowCharacter, C_Timer, GetLocale, GetServerTime, quests
     local client, now = "enUS", 1800003500
     GetLocale, GetServerTime = function() return client end, function() return now end
@@ -239,7 +290,7 @@ do
         assert(edit and dialog:IsShown() and edit.focused and edit.selection)
         local report = edit:GetText()
         assert(report:find("WhatNow feedback\nreason=" .. reason .. "\n", 1, true), report)
-        assert(report:find("build=71346") and report:find("pack=forever%-71346") and report:find("addon="))
+        assert(report:find("build=71346") and report:find("pack=" .. app.Pack.revision, 1, true) and report:find("addon="))
         for _, private in ipairs({ "PRIVATE", "901828", "90001", key, "1800003500", "cash=", "spent=", "class=" }) do
             assert(not report:find(private, 1, true), "Private context in player report")
         end
@@ -2649,6 +2700,15 @@ do
     assert(selected and selected.count == 3 and selected.mean == 50,
         "Prior pack timings must still qualify when the timing inputs are compatible")
     assert(app.Timing.matchesPack(app.Pack.revision) and not app.Timing.matchesPack(nil))
+    snapshot.build = 71427
+    assert(not estimate(), "A compatible predecessor cannot transfer quest durations between client builds")
+    local current = { quest = quest, kind = "attunement", class = "PRIEST", build = 71427,
+        mode = 1, faction = "Alliance", point = point, turnIn = point, pack = app.Pack.revision,
+        seconds = 75, observedAt = now - 5 }
+    rows[#rows + 1] = current
+    assert(estimate().count == 1 and estimate().mean == 75, "Only the matching build can contribute timing")
+    snapshot.build = 71346
+    assert(estimate().count == 3 and estimate().mean == 50)
     snapshot.facts.class = E.observed("MAGE", "synthetic different class", 1)
     assert(not estimate(), "Pack compatibility cannot override class matching")
     snapshot.facts.class = E.observed("PRIEST", "synthetic class", 1)

@@ -53,9 +53,13 @@ def pack_digest(pack):
     return hashlib.sha256(canonical).hexdigest()
 
 
-def timing_digest(pack, added_creatures=()):
+def timing_digest(pack, added_creatures=(), added_builds=()):
     metadata = {"revision", "predecessor", "timingPredecessor", "sha256", "coverage", "sources"}
     inputs = {name: value for name, value in pack.items() if name not in metadata}
+    # Reconstruct the predecessor for comparison. Runtime samples still have
+    # to match the actual client build, even on an unchanged interface.
+    if added_builds:
+        inputs["builds"] = [build for build in pack["builds"] if build not in added_builds]
     dungeon = {name: value for name, value in pack["dungeonTiming"].items() if name != "sources"}
     dungeon["creatures"] = [row for row in dungeon.get("creatures", []) if row["creature"] not in added_creatures]
     inputs["dungeonTiming"] = dungeon
@@ -66,7 +70,7 @@ def validate_timing_predecessor(pack):
     claim = pack.get("timingPredecessor")
     if claim is None:
         return
-    if (not isinstance(claim, dict) or set(claim) != {"revision", "digest", "addedCreatures"}
+    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds"} != {"revision", "digest", "addedCreatures"}
             or not isinstance(claim["revision"], str) or claim["revision"] != pack.get("predecessor")
             or claim["revision"] == pack["revision"] or not isinstance(claim["digest"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", claim["digest"])):
@@ -75,7 +79,11 @@ def validate_timing_predecessor(pack):
     creature_ids = {row["creature"] for row in pack["dungeonTiming"].get("creatures", [])}
     if (not isinstance(added, list) or (added and not valid_item_ids(added)) or not set(added) <= creature_ids):
         raise ValueError("Timing compatibility may exclude only explicitly added timed creatures.")
-    if timing_digest(pack, added) != claim["digest"]:
+    builds = claim.get("addedBuilds", [])
+    if (not isinstance(builds, list) or (builds and not valid_item_ids(builds))
+            or not set(builds) < set(pack["builds"])):
+        raise ValueError("Timing compatibility may exclude only newly supported builds.")
+    if timing_digest(pack, added, builds) != claim["digest"]:
         raise ValueError("Timing predecessor is incompatible because existing timing inputs changed.")
 
 

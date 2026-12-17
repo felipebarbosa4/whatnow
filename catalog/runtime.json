@@ -1,15 +1,16 @@
 {
   "contract": 1,
-  "revision": "forever-71346.154",
-  "predecessor": "forever-71346.153",
+  "revision": "forever-71427.155",
+  "predecessor": "forever-71346.154",
   "timingPredecessor": {
-    "revision": "forever-71346.153",
-    "digest": "35efee5debcda33792e260d59add4b2392de34a76528d0771c9c4e1e334db971",
-    "addedCreatures": [10264]
+    "revision": "forever-71346.154",
+    "digest": "9b3b33e36c192a42a679f65fc834bd3f35a580d4057065e20be41b4ecc30bb35",
+    "addedCreatures": [],
+    "addedBuilds": [71427]
   },
   "edition": "Forever",
   "interface": 16001,
-  "builds": [71346],
+  "builds": [71346, 71427],
   "levelCap": 60,
   "levelCapSource": "https://worldofwarcraft.blizzard.com/en-us/news/24315820/world-of-warcraft-forever-goes-live-globally-november-4",
   "classes": [

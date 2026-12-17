@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-14 · **Current release:** `0.1.0-alpha.365` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-16 · **Current release:** `0.1.0-alpha.365` · **Pack:** `forever-71346.154` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 [Alpha.365](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.365) is installed for WoW Forever 1.60.1 build 71346, interface 16001. The verified rollback is alpha.364. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7713160351) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -11,6 +11,8 @@
 3. Check the session prompt on a real login. Choose 30 minutes, log out normally and verify that resuming preserves the unused time. Compare open and timed Auto with a blocked offer and a mapped objective. Recheck after freeing a quest slot and with a deliberate pin. Verify one default cue, the reason and follow-up in Details, and progress after the real reward. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 ## Current changes and evidence
+
+The alpha.366 candidate adds build 71427. The installed Forever client has updated and alpha.366 cannot guide on it. Release and signed-in verification are pending. [#766](https://github.com/felipebarbosa4/whatnow/issues/766)
 
 - Alpha.365 prefers the nearby hand-in when two free solo quests tie at the same reset. Check the cue, explanation, local reward and remaining travel time on a live character. [#763](https://github.com/felipebarbosa4/whatnow/issues/763)
 - Alpha.364 translates 498 guidance sentences and six templates. Verify the end of a play window, crafting limits and gear comparisons in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)

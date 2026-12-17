@@ -114,6 +114,18 @@ def check_route_pack_update(stage, manifest):
     boat["fromFlightNodes"]["Alliance"] = 2
 
     with patch("build_addon.PACK", fixture):
+        if pack.get("timingPredecessor", {}).get("addedBuilds"):
+            for excluded in ([99999], pack["builds"], [71346], [71427, 71427]):
+                invalid = deepcopy(pack)
+                invalid["timingPredecessor"]["addedBuilds"] = excluded
+                fixture.write_text(json.dumps(invalid), encoding="utf-8")
+                try:
+                    compile_pack(manifest["interface"])
+                except ValueError as error:
+                    if "Timing compatibility" not in str(error) and "existing timing inputs changed" not in str(error):
+                        raise
+                else:
+                    raise RuntimeError(f"Unexpected predecessor build exclusion accepted: {excluded}")
         for invalid, expected in (
             (retired, "current faction-compatible nodes"),
             (disconnected, "current directed path"),
