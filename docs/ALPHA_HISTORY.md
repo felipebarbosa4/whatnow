@@ -414,3 +414,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.372](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.372) | Translates prices, gear comparisons and activity requirements in ptBR | Players can distinguish a saved price from a current quote and see which weapon stats are missing. |
 | [alpha.373](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.373) | Explains taxi travel and suspended reads | An old fare cannot supply the next flight destination. Details explains when quest guidance will refresh. |
 | [alpha.374](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.374) | Prefers nearby quest leads over blocked checks | Auto can show a usable local destination when the other candidates only need evidence. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.375 | Offers more time when a play window ends | Adding minutes replans from the current state and can resume an eligible objective. |

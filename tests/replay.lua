@@ -3875,6 +3875,18 @@ do
     x, epoch = 0.55, epoch + 60
     event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Session time elapsed" and held.current == timedIntent)
+    local timePrompt = assert(namedFrame("WhatNowPlayTime"))
+    assert(timePrompt:IsShown())
+    quests[1].map = 90001
+    event("QUEST_LOG_UPDATE")
+    for _, control in ipairs(frames) do
+        if control.parent == timePrompt and control.kind == "Button" and control.text == "15 min" then
+            control.scripts.OnClick()
+            break
+        end
+    end
+    assert(not timePrompt:IsShown() and app.State.sessionRemaining(held, epoch) == 900)
+    assert(held.current == timedIntent and namedFrame("WhatNowObjectiveIcon").target.title == otherTitle)
     assert(held.flight == timedLedger and held.flight.spent == 5 and held.flight.totalSpent == 23
         and not held.progress[timedIntent] and writes == 0)
     GetServerTime = priorClock
@@ -28843,6 +28855,7 @@ end
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldSave, oldTime, oldLocale, oldTimer, oldQuests = WhatNowCharacter, GetServerTime, GetLocale, C_Timer, quests
+    local oldCombat, oldTaxi = combat, onTaxi
     local now, client = 1800003000, "enUS"
     GetServerTime, GetLocale = function() return now end, function() return client end
     WhatNowCharacter, C_Timer, quests = nil, nil, {}
@@ -28859,13 +28872,30 @@ do
                 and control.text == text then return control end
         end
     end
+    local expiry
+    C_Timer = { NewTimer = function(delay, callback)
+        local timer = { delay = delay, fire = callback }
+        function timer:Cancel() self.cancelled = true end
+        expiry = timer
+        return timer
+    end }
     SlashCmdList.WHATNOW("session 1")
     local saved = WhatNowCharacter
     saved.flight = { intent = "quest:901827:1", allowance = 35, spent = 7, totalSpent = 15 }
     saved.progress["quest:901826:1"] = { client = true }
     now = now + 60
+    assert(expiry and expiry.delay == 60 and not expiry.cancelled)
+    expiry.fire()
+    C_Timer = nil
+    assert(hud() == "Session time elapsed" and namedFrame("WhatNowPlayTime") and namedFrame("WhatNowPlayTime"):IsShown(),
+        "Expiry did not offer more time")
+    assert(not option("Keep window") and option("No time limit") and option("Add time"))
+    option("Close").scripts.OnClick()
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Session time elapsed" and not namedFrame("WhatNowPlayTime"), hud())
+    assert(not namedFrame("WhatNowPlayTime"):IsShown() and app.State.sessionRemaining(saved, now) == 0)
+    event = boot(nil, nil, nil, nil, {false, true})
+    saved = WhatNowCharacter
+    assert(hud() == "Session time elapsed" and not namedFrame("WhatNowPlayTime"))
     click("RightButton")
     assert(detailsShown())
     click("RightButton")
@@ -28880,6 +28910,26 @@ do
     click()
     assert(detailsShown() and not namedFrame("WhatNowPlayTime"):IsShown())
     click()
+    SlashCmdList.WHATNOW("session 1")
+    now = now + 60
+    GetServerTime = function() return secret end
+    event("QUEST_LOG_UPDATE")
+    assert(not namedFrame("WhatNowPlayTime"):IsShown() and app.State.sessionRemaining(saved) == nil)
+    GetServerTime = function() return now end
+    onTaxi = true
+    event("PLAYER_CONTROL_LOST")
+    now = now + 61
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "In transit" and not namedFrame("WhatNowPlayTime"):IsShown())
+    onTaxi, combat = false, true
+    event("PLAYER_CONTROL_GAINED")
+    assert(hud() == "Waiting" and not namedFrame("WhatNowPlayTime"):IsShown())
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    assert(hud() == "Session time elapsed" and option("Add time"))
+    namedFrame("WhatNowPlayTimeMinutes"):SetText("30")
+    option("Add time").scripts.OnClick()
+    assert(app.State.sessionRemaining(saved, now) == 1800)
     now = now + 600
     event("PLAYER_LEAVING_WORLD")
     event("PLAYER_LOGOUT")
@@ -28902,6 +28952,7 @@ do
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Sessão encerrada" and prompt:IsShown() and minutes:GetText() == "45", hud())
     assert(option("Fechar") and not option("Manter tempo"), "The open prompt kept an expired window")
+    assert(option("Adicionar"))
     option("Fechar").scripts.OnClick()
     assert(not prompt:IsShown())
     click()
@@ -28912,6 +28963,8 @@ do
         and WhatNowCharacter.progress["quest:901826:1"].client)
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     WhatNowCharacter, GetServerTime, GetLocale, C_Timer, quests = oldSave, oldTime, oldLocale, oldTimer, oldQuests
+    combat, onTaxi = oldCombat, oldTaxi
+    print("PASS expiry offers more play time once and defers the offer until grounded and outside combat")
     print("PASS session cue reopens time choices after expiry or dismissal without replacing progress or flight spending")
 end
 

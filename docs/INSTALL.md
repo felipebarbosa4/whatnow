@@ -32,8 +32,10 @@ commands and the copyable diagnostic report use the same syntax in both language
    starts after **Start WhatNow**. Below the cap, the HUD stays hidden.
    The play-time prompt opens once at a safe character login. Choose a preset,
    enter your own minutes, or skip. Use `/whatnow session` to open it on demand.
-   A reload keeps the same window. Left-click **Session time elapsed** to
-   choose a new duration or **No time limit**. If you dismiss the resume
+   A reload keeps the same window. When the timer ends, **Add play time**
+   opens once when the character is ready. Choose more minutes or
+   **No time limit** to update the plan. Left-click **Session time elapsed**
+   to reopen the choices after closing the prompt. If you dismiss the resume
    question, left-click **Choose play time** to return to it. Right-click
    either cue for Details.
 5. For a live smoke check, use a cap-level character with a readable accepted
