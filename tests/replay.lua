@@ -8562,6 +8562,8 @@ end
 
 do
     local saved, taxiAPI = WhatNowCharacter, UnitOnTaxi
+    local priorWaypoint = waypoint
+    waypoint = true
     local flying = false
     UnitOnTaxi = function() return flying end
     WhatNowCharacter = app.State.open(nil)
@@ -8577,6 +8579,9 @@ do
     SlashCmdList.WHATNOW("fare release")
     assert(ledger.pending == pending and ledger.spent == 75,
         "A stale grounded snapshot cannot release a fare during a current taxi ride")
+    assert(hud() == "Map marker active" and readDiagnostic():find("world reads=taxi flight", 1, true))
+    waypoint = false
+    update("USER_WAYPOINT_UPDATED")
     assert(hud() == "In transit" and not select(2, hud()) and not pending.departed,
         "A saved selection alone cannot confirm the destination of the current taxi")
     flying = false
@@ -8604,7 +8609,7 @@ do
     assert(not fareNoteVisible())
     SlashCmdList.WHATNOW("fare paid")
     assert(ledger.spent == 95 and ledger.totalSpent == 195)
-    WhatNowCharacter, UnitOnTaxi = saved, taxiAPI
+    WhatNowCharacter, UnitOnTaxi, waypoint = saved, taxiAPI, priorWaypoint
     print("PASS current taxi evidence protects pending fares, explains recovery and reconciles once after landing")
 end
 
