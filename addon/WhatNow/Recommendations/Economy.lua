@@ -569,15 +569,18 @@ local function measuredLocalFarm(state, snapshot, area, profile)
         or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "level") ~= app.Pack.levelCap
         or not E.integer(snapshot.serverTime) or not E.integer(E.value(snapshot, "gameMode")) then return end
     local position = E.value(snapshot, "position")
-    if not atMeasurementSite(snapshot, area, position) then return end
-    local baseline = farmRange(sampleHistory(state, profile), snapshot, area, profile)
-    if not (baseline and baseline.vendorHigh) or (auto and not materialRoom(snapshot, profile)) then return end
+    local baseline, baselineProfile = nil, profile
+    if not auto then
+        if not atMeasurementSite(snapshot, area, position) then return end
+        baseline = farmRange(sampleHistory(state, profile), snapshot, area, profile)
+        if not (baseline and baseline.vendorHigh) then return end
+    end
     local best, bestArea, bestProfile
     local comparisons = auto and {}
     local reserves = state.prefs.materialReserve or {}
     for _, option in ipairs(Economy.materials) do
         local id = option.item
-        if option ~= profile and materialRoom(snapshot, option) and E.integer(snapshot[option.stockField])
+        if (auto or option ~= profile) and materialRoom(snapshot, option) and E.integer(snapshot[option.stockField])
             and (reserves[id] or 0) == 0 and not committedToCraft(state, snapshot, id) then
             local nearby = Economy.materialArea(snapshot, id, true)
             if nearby and not state.later[nearby.id] and atMeasurementSite(snapshot, nearby, position)
@@ -588,23 +591,21 @@ local function measuredLocalFarm(state, snapshot, area, profile)
                     sampleRecheck(snapshot, range.expiresAt)
                 end
                 if range and range.vendorLow and range.clothLow > 0
-                    and range.vendorLow > math.max(0, baseline.vendorHigh)
+                    and range.vendorLow > (auto and 0 or math.max(0, baseline.vendorHigh))
                     and (not best or range.vendorLow > best.vendorLow) then
                     best, bestArea, bestProfile = range, nearby, option
                 end
             end
         end
     end
-    local baselineProfile = profile
     if comparisons then
-        sampleRecheck(snapshot, baseline.expiresAt)
         for _, comparison in ipairs(comparisons) do
-            if comparison.profile ~= bestProfile and comparison.range.vendorHigh > baseline.vendorHigh then
+            if comparison.profile ~= bestProfile and (not baseline or comparison.range.vendorHigh > baseline.vendorHigh) then
                 baseline, baselineProfile = comparison.range, comparison.profile
             end
         end
     end
-    if best then return bestArea, bestProfile, best, baseline, baselineProfile end
+    if best and baseline then return bestArea, bestProfile, best, baseline, baselineProfile end
 end
 
 local function describeRange(area, range, material)
