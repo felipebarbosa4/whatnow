@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.374` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.374 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815271796)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.375` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.374 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815271796)
 
-[Alpha.374](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.374) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.373. Alpha.374 read the log, position and play window and showed the expired-session cue. An actual objective and reward still need verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815132207) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.375](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.375) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.374. Alpha.374 read the log, position and play window and showed the expired-session cue. The alpha.375 expiry prompt and an actual objective and reward still need signed-in verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815576712) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.375 candidate offers extra time when the active play window ends. Release and signed-in verification are pending. [#792](https://github.com/felipebarbosa4/whatnow/issues/792)
-
+- Alpha.375 offers more time once at expiry and replans when the player chooses. Verify the prompt and the next recommendation on a signed-in character. [#792](https://github.com/felipebarbosa4/whatnow/issues/792)
 - Alpha.374 leads to a nearby quest marker or giver when other candidates only need evidence. Confirm the cue with a full log and recheck when an objective or hand-in becomes available. [#789](https://github.com/felipebarbosa4/whatnow/issues/789)
 - Alpha.373 explains the in-flight read limit and hides the destination of an earlier unresolved fare. Check world reads during a flight and after landing. Confirm the current quest from the log. [#786](https://github.com/felipebarbosa4/whatnow/issues/786) [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
 - Alpha.372 distinguishes the cached price, current listing and checkout in ptBR and translates partial weapon stats. Compare one live quote and the equipped items in both locales. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
@@ -49,7 +48,7 @@ The alpha.375 candidate offers extra time when the active play window ends. Rele
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.374 passed 473 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.373 rollback files were verified. Its ZIP SHA-256 is `6b1a947d2aeca6e95ccabb4fa1392dcb6df53596919edaea9fbd277e2e96998d`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815132207)
+- Alpha.375 passed 474 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.374 rollback files were verified. Its ZIP SHA-256 is `160dec1d7081fc087383d599d40e68e465a05d4371fc08b65c2cfacb4353e9d5`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815576712)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks

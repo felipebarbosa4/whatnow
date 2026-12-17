@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.374**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.375**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **369 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.374 are the published updates after project recovery.
+GitHub lists **370 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.375 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.374
+## Alpha.271–alpha.375
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -414,9 +414,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.372](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.372) | Translates prices, gear comparisons and activity requirements in ptBR | Players can distinguish a saved price from a current quote and see which weapon stats are missing. |
 | [alpha.373](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.373) | Explains taxi travel and suspended reads | An old fare cannot supply the next flight destination. Details explains when quest guidance will refresh. |
 | [alpha.374](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.374) | Prefers nearby quest leads over blocked checks | Auto can show a usable local destination when the other candidates only need evidence. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.375 | Offers more time when a play window ends | Adding minutes replans from the current state and can resume an eligible objective. |
+| [alpha.375](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.375) | Offers more time when a play window ends | Adding minutes replans from the current state and can resume an eligible objective. |
