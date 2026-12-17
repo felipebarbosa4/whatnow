@@ -496,7 +496,7 @@ app.Locale.registerPortuguese({
     ["Get writ goods"] = "Obter bens",
     ["Handed in Tastyfish"] = "Peixes entregues",
     ["Handed in trophies"] = "Troféus entregues",
-    ["In transit"] = "Em trânsito",
+    ["In transit"] = "Em voo",
     ["Keep professions"] = "Manter profissões",
     ["Loot Reals"] = "Saquear Reais",
     ["Main hand"] = "Mão principal",

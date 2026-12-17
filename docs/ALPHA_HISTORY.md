@@ -412,3 +412,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.370](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.370) | Checks travel for ready Twilight deliveries | Auto can use a measured return. Details keeps the destination visible when the trip time is uncertain. |
 | [alpha.371](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.371) | Translates quest progress and 62 more action cues in ptBR | Players can see how many items or reputation points remain and which recipe requirements apply. |
 | [alpha.372](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.372) | Translates prices, gear comparisons and activity requirements in ptBR | Players can distinguish a saved price from a current quote and see which weapon stats are missing. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.373 | Explains taxi travel and suspended reads | An old fare cannot supply the next flight destination. Details explains when quest guidance will refresh. |

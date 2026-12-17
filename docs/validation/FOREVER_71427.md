@@ -54,6 +54,19 @@ tracks the Auto selection defect. The [Forever quest entry](https://db.icy-veins
 identifies the tablet and recipient. Only the client can establish available
 stock, readiness and a reward. No new performance sample was supplied.
 
+### In-flight report
+
+The [December 17 alpha.372 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814441433)
+confirms the same build and pack on a level-60 Hunter with automatic
+enUS, Auto, both content scopes and no pin. The player confirmed taxi
+travel. The report showed status guidance with no bearing. Cash and the
+play window were readable. The quest log, talents, position, chain history,
+weekly window and flight map were unknown. This is consistent with the
+[early return during flight](https://github.com/felipebarbosa4/whatnow/blob/d4c0baba4db63032b34d176dcc0edbccb85b67aa/addon/WhatNow/Adapters/Forever.lua#L2634-L2653).
+The report leaves the destination, fare, landing and grounded Auto choice
+unverified. [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
+tracks the distinction between the flight map and a taxi ride.
+
 Check flight offers and measured routes on the new build before relying on
 timing. The [acceptance matrix](../plan/ACCEPTANCE_MATRIX.md) separates
 simulations from observations on a signed-in client.

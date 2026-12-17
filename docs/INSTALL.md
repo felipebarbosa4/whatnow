@@ -65,6 +65,19 @@ occurrence when you open the report. It can show `same occurrence`,
 `other task` or `no task`. The comparison alone cannot establish what
 caused the current selection.
 
+From alpha.373, `world reads` describes the last planning snapshot.
+`taxi flight`, `combat` and `dead or ghost` explain why WhatNow skipped
+ordinary quest and position reads. `unknown` means it could not confirm
+that those reads were safe. `enabled` means the checks ran. Individual
+fields can still be unknown. The separate `taxi` field describes the
+flight map. It can be unknown throughout a ride.
+
+During a taxi ride the cue says **In transit** (**Em voo** in ptBR).
+An expected destination appears only for a tracked departure that has
+yet to arrive. A previous unpaid or unconfirmed fare can remain on the
+report without supplying a destination. Check the new cue and the log
+after landing before treating a quest as ready.
+
 For a flight check, open the native map and run the report before
 selecting a route. `flight quote=reserved` means the planner has set
 aside a fare. Check again after landing. The report separates the
