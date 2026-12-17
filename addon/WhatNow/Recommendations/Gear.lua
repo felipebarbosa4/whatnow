@@ -425,6 +425,7 @@ function Gear.decorateQuest(step, quest, snapshot, prefs)
         and Gear.merchantStatGain(reward, snapshot, prefs, true) then
         step.gearComparison = reward
         step.gearRewardSlots = quest.gearRewardSlots
+        step.gearRewardMoney = E.integer(quest.money) and quest.money or nil
         step.gearStatus = "Quest reward"
         step.gearActivity = quest.title
     end

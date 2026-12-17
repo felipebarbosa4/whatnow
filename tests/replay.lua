@@ -5751,12 +5751,13 @@ do
         assert(hud() == "Review stat gain" and not detailsShown() and not next(plan.reservations))
         assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == higher)
     end
-    for _, row in ipairs({
+    local roleCases = {
         {"HUNTER", 163, "RANGED_ATTACK_POWER"}, {"DRUID", 573, "SPIRIT"}, {"MAGE", 6, "INTELLECT"},
         {"PALADIN", 267, "DEFENSE_SKILL_RATING"}, {"PRIEST", 56, "SPELL_HEALING_DONE"},
         {"ROGUE", 38, "MELEE_ATTACK_POWER"}, {"SHAMAN", 375, "SPELL_DAMAGE_DONE"},
         {"WARLOCK", 355, "SPELL_DAMAGE_DONE"}, {"WARRIOR", 257, "BLOCK_VALUE"},
-    }) do
+    }
+    for _, row in ipairs(roleCases) do
         class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
         WhatNowCharacter = nil
         start()
@@ -5891,6 +5892,109 @@ do
     links = { lower }
     event("BAG_UPDATE_DELAYED")
     assert(selected() == lower and not plan.selectionNote)
+    do
+        local oldTime = GetServerTime
+        GetServerTime = function() return 1800000000 end
+        local oldBuild, oldLog, oldMoney = build, C_QuestLog, GetQuestLogRewardMoney
+        local count, choices, info, choiceInfo = GetNumQuestLogRewards, GetNumQuestLogChoices, GetQuestLogRewardInfo, GetQuestLogChoiceInfo
+        local a = { id = 973481, title = "Synthetic first cape", ready = true, link = lower, reward = 0 }
+        local b = { id = 973482, title = "Synthetic second cape", ready = true, link = higher, reward = 0 }
+        build, WhatNowCharacter, links, locale = "71427", nil, {}, "enUS"
+        quests, Enum.QuestFrequency = { a, b }, { Default = 0 }
+        local room = 1
+        C_Container.GetContainerNumFreeSlots = function() return room, 0 end
+        C_Item.GetItemUniquenessByID = function() return false end
+        C_QuestLog = setmetatable({
+            GetInfo = function(index)
+                local row = oldLog.GetInfo(index)
+                row.frequency = 0
+                return row
+            end,
+            ShouldShowQuestRewards = function() return true end,
+            GetNextWaypoint = function(q) return 90001, questByID(q).x or 0.4, 0.5 end,
+            GetQuestObjectives = function()
+                return {{ type = "monster", finished = true, numFulfilled = 1, numRequired = 1 }}
+            end,
+        }, { __index = oldLog })
+        GetQuestLogRewardMoney = function(q) return questByID(q).reward end
+        GetNumQuestLogRewards = function() return 1 end
+        GetNumQuestLogChoices = function() return 0 end
+        GetQuestLogRewardInfo = function(_, q) return "Synthetic cape", nil, 1, 2, true, id(questByID(q).link) end
+        C_TooltipInfo.GetQuestLogItem = function(_, _, q)
+            local link = questByID(q).link
+            return { type = 0, id = id(link), hyperlink = link }
+        end
+        for i = #roleCases, 1, -1 do
+            local row = roleCases[i]
+            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+            WhatNowCharacter = nil
+            start()
+            SlashCmdList.WHATNOW("session 30")
+            assert(plan.current.quest == b.id and plan.next.quest == a.id and plan.sharedQuestStop,
+                class .. " should prefer the larger role gain among free ready rewards at the same stop")
+        end
+        assert(hud() == "Turn in quest" and not detailsShown() and not next(plan.reservations))
+        assert(plan.priorityNote:find("More Ranged Attack Power", 1, true), plan.priorityNote)
+        quests = { b, a }
+        event("QUEST_LOG_UPDATE")
+        assert(plan.current.quest == b.id)
+        SlashCmdList.WHATNOW("pin")
+        secondGain = 4
+        event("QUEST_LOG_UPDATE")
+        assert(plan.current.quest == b.id, "Do not replace a pinned reward")
+        SlashCmdList.WHATNOW("pin")
+        assert(plan.current.quest == a.id)
+        local function neutral()
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == a.id and not (plan.priorityNote and plan.priorityNote:find("More ", 1, true)))
+        end
+        secondGain, other = 8, 5
+        neutral()
+        other, proc = 6, lower
+        neutral()
+        proc, extra = nil, 1
+        neutral()
+        extra, staged = nil, true
+        neutral()
+        WhatNowCharacter.gearProfiles = { ["1:98001"] = { role = 5 } }
+        event("TRAIT_CONFIG_UPDATED", 98001)
+        assert(plan.current.quest == b.id, "A deliberate Ranged profile remains usable while talents are staged")
+        WhatNowCharacter.gearProfiles["1:98001"].role = 7
+        neutral()
+        WhatNowCharacter.gearProfiles = nil
+        staged, room = false, 0
+        neutral()
+        room, b.x = 1, 0.401
+        neutral()
+        b.x, a.reward = nil, 10
+        neutral()
+        a.reward = secret
+        neutral()
+        a.reward, locale = 0, "ptBR"
+        start()
+        SlashCmdList.WHATNOW("session 30")
+        assert(plan.current.quest == b.id and hud() == "Entregar missão")
+        SlashCmdList.WHATNOW("details")
+        local body = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(body:find("Mais Poder de ataque à distância que outra recompensa", 1, true)
+            and body:find("Recompensa fixa  Synthetic cape 970273", 1, true), body)
+        GetNumQuestLogRewards = function() return 0 end
+        GetNumQuestLogChoices = function() return 1 end
+        GetQuestLogChoiceInfo = GetQuestLogRewardInfo
+        event("QUEST_LOG_UPDATE")
+        body = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(plan.current.quest == b.id and body:find("Recompensa à escolha  Synthetic cape 970273", 1, true), body)
+        SlashCmdList.WHATNOW("details")
+        local key = plan.current.key
+        assert(not WhatNowCharacter.progress[key])
+        quests = { a }
+        event("QUEST_TURNED_IN", b.id, 0, 0)
+        assert(WhatNowCharacter.progress[key].client and plan.current.quest == a.id)
+        GetServerTime = oldTime
+        build, C_QuestLog, GetQuestLogRewardMoney = oldBuild, oldLog, oldMoney
+        GetNumQuestLogRewards, GetNumQuestLogChoices, GetQuestLogRewardInfo, GetQuestLogChoiceInfo = count, choices, info, choiceInfo
+        print("PASS timed Auto compares equal-cost quest equipment at the same stop using exact role gains")
+    end
     for _, name in ipairs(globals) do _G[name] = original[name] end
     class, quests, WhatNowCharacter = oldClass, oldQuests, oldState
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
