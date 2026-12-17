@@ -32790,7 +32790,10 @@ do
     assert(namedFrame("WhatNowObjectiveIcon").target.item == fragment)
     badCount = true
     event("QUEST_LOG_UPDATE")
+    expect("No verified task")
+    SlashCmdList.WHATNOW("goal reputation")
     expect("Check quest items")
+    SlashCmdList.WHATNOW("goal auto")
     badCount = false
     SlashCmdList.WHATNOW("session 30")
     expect("Check quest time")
@@ -32808,6 +32811,50 @@ do
     SlashCmdList.WHATNOW("details")
 
     local deliveryKey = accept(deserter)
+    SlashCmdList.WHATNOW("content both")
+    SlashCmdList.WHATNOW("session 60")
+    expect("No verified task")
+    local report = readDiagnostic()
+    assert(report:find("guidance=status") and report:find("quest items=unconfirmed")
+        and not report:find("The Deserter", 1, true) and not report:find("Restored Twilight Tablet", 1, true))
+    SlashCmdList.WHATNOW("details")
+    local why = namedFrame("WhatNowDetailsSummary").text
+    assert(why:find(names[tablet], 1, true) and why:find("Once ready, turn in to Hermit Ortell, Silithus", 1, true)
+        and not why:find(titles[lexicon], 1, true) and not WhatNowCharacter.progress[deliveryKey], why)
+    app.Locale.use("ptBR")
+    local localized = app.Locale.text(why)
+    assert(localized:find("O Auto não conseguiu", 1, true) and localized:find("entregue a missão", 1, true)
+        and not localized:find("Once ready", 1, true), localized)
+    app.Locale.use("enUS")
+    SlashCmdList.WHATNOW("details")
+    WhatNowCharacter.pinned = deliveryKey
+    event("QUEST_LOG_UPDATE")
+    expect("Check quest items")
+    assert(readDiagnostic():find("guidance=quest items"))
+    WhatNowCharacter.pinned = nil
+    local alternate = 900003
+    quests[2] = { id = alternate, title = "Another ready quest", ready = true }
+    C_QuestLog.GetNextWaypoint = function(id) if id == alternate then return map, x, y end end
+    event("QUEST_LOG_UPDATE")
+    expect("Turn in quest")
+    assert(not WhatNowCharacter.progress[deliveryKey])
+    local oldGroup = GetNumGroupMembers
+    GetNumGroupMembers = function() return 0 end
+    C_QuestLog.IsQuestTrivial = function() return false end
+    C_QuestLog.GetNextWaypoint = function() end
+    C_QuestLog.GetNextWaypointForMap = function(id, zone)
+        if id == alternate and zone == map then return x + 0.04, y end
+    end
+    event("QUEST_LOG_UPDATE")
+    expect("Follow quest marker")
+    assert(not WhatNowCharacter.progress[deliveryKey] and not (WhatNowCharacter.flight and WhatNowCharacter.flight.pending))
+    GetNumGroupMembers = oldGroup
+    C_QuestLog.IsQuestTrivial, C_QuestLog.GetNextWaypointForMap = nil, nil
+    quests[2] = nil
+    event("QUEST_LOG_UPDATE")
+    expect("No verified task")
+    SlashCmdList.WHATNOW("session auto")
+    print("PASS Auto excludes unconfirmed quest items while preserving explicit checks and nearby work")
     stock[tablet], quests[1].ready = 1, true
     event("BAG_UPDATE_DELAYED")
     expect("Deliver restored tablet", "Hermit Ortell")

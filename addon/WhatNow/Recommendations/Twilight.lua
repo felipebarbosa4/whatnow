@@ -84,6 +84,8 @@ local function objectives(step, profile, seen, state, snapshot)
     end
     if unknown or reserved then
         material(step, unknown or reserved)
+        step.unconfirmedQuestItems = true
+        step.conditionalHandIn = data.givers[profile.handIn].name .. ", Silithus"
         return check(step, reserved and not unknown and "Check item reserve" or "Check quest items",
             "Confirm the current requirement and your unreserved carried items.")
     end

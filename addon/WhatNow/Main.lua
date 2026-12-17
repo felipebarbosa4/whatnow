@@ -291,7 +291,7 @@ end
 local function diagnosticGuidance(step)
     if not step then return " | guidance=status" end
     if not step.quest then return " | guidance=other" end
-    local action = step.mapMarker and "marker" or step.phase == "turnIn" and "hand-in"
+    local action = step.unconfirmedQuestItems and "items" or step.mapMarker and "marker" or step.phase == "turnIn" and "hand-in"
         or step.phase == "objectives" and "objective" or "other"
     local source = step.mapMarker and "current map" or (step.point and step.questMapPin and "map pin")
         or (step.questWaypoint and step.point and "waypoint") or (step.point and "other") or "unknown"
@@ -432,6 +432,7 @@ local function dispatch(command, arg, extra)
                 .. " | content=" .. (state.prefs.content == "pvp" and "pvp" or state.prefs.content == "pve" and "pve" or "both")
                 .. " | pinned=" .. (state.pinned and "yes" or "no")) or "")
             .. diagnosticGuidance(step)
+            .. (plan and plan.status and plan.status.unconfirmedQuestItems and " | quest items=unconfirmed" or "")
             .. diagnosticOutcomes(step)
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")

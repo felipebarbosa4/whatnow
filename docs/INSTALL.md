@@ -50,6 +50,11 @@ source of the point. For example, `guidance=quest marker` and
 be an intermediate stop. Check the next cue on arrival. The report omits
 quest names, IDs and coordinates.
 
+From alpha.369, `guidance=status` with `quest items=unconfirmed` means
+Auto set aside an item check and found no better action. Open Details to
+see the requirement. A pinned or explicitly selected check can instead
+show `guidance=quest items`. Neither confirms a shortage or a reward.
+
 When the visible NPC menu and the log agree on a ready hand-in without
 a waypoint, look for `quest interaction=open hand-in`. Close the menu
 without taking the reward and check that the earlier route returns.

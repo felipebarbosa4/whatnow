@@ -35,9 +35,25 @@ objective, prior receipt and flight spending. It also checks refusal on a
 different build, interface or project and restoration on 71346.
 The timing regression separates old and new observations for the same quest.
 
-Signed-in checks remain open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
-Start with a level-60 character on the ground. Verify the build, pack, class,
-language, current cue and saved progress with `/whatnow diagnose` and Details.
+## Signed-in Hunter
+
+The [December 17 diagnostic](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7806440083)
+confirms that alpha.368 loaded pack `forever-71427.155` on a level-60 Hunter.
+Automatic language selection matched enUS. Auto included PvE and PvP with
+no pin. The log was visible. Position, talent configuration, weekly and play
+windows and chain history were readable. WhatNow owned navigation and the
+game waypoint was clear.
+
+The report showed `guidance=quest other`, `quest point=unknown` and
+`direction=none`. [Alpha.368](https://github.com/felipebarbosa4/whatnow/blob/b871268416f0c60f91e0ad3c26861c67157337ce/addon/WhatNow/Main.lua#L291-L300)
+groups several phases under this label. A subsequent view of Details
+identified The Deserter with “Check quest items” and 58 min 19 sec remaining.
+It showed a reputation benefit and the successor without confirming that
+the required item was available. [#775](https://github.com/felipebarbosa4/whatnow/issues/775)
+tracks the Auto selection defect. The [Forever quest entry](https://db.icy-veins.com/wow-forever/quests/8285)
+identifies the tablet and recipient. Only the client can establish available
+stock, readiness and a reward. No new performance sample was supplied.
+
 Check flight offers and measured routes on the new build before relying on
 timing. The [acceptance matrix](../plan/ACCEPTANCE_MATRIX.md) separates
 simulations from observations on a signed-in client.
