@@ -1,14 +1,19 @@
 # Install the WhatNow candidate
 
-Download the candidate ZIP for WoW: Forever 1.60.1 build 71346,
+Download the candidate ZIP for WoW: Forever 1.60.1 builds 71346 and 71427,
 interface 16001. The release notes identify the exact archive and test scope.
 [Download](https://github.com/felipebarbosa4/whatnow/releases) ·
-[Build coverage](validation/FOREVER_71346.md#supported-scope) ·
+[Build 71427](validation/FOREVER_71427.md) · [Build 71346](validation/FOREVER_71346.md#supported-scope) ·
 [Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.
+
+Build 71427 requires alpha.366 or a later release that lists this build.
+Restoring alpha.365 restores the previous addon files. On 71427 that version
+shows **Unsupported client** and cannot guide your character. Keep your
+SavedVariables when updating or restoring the addon.
 
 WhatNow uses Brazilian Portuguese when the WoW client reports `ptBR`. English
 is the fallback for other client languages and lines that lack a Portuguese
