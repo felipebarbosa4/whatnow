@@ -197,6 +197,23 @@ local function sampleHistory(state, profile)
     return type(history) == "table" and history or {}
 end
 
+function Economy.autoFarmWindow(state, snapshot)
+    if state.prefs.goal or state.prefs.content == "pvp" or state.pinned or state.finish
+        or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview or snapshot.taxiOpen
+        or (state.flight and (state.flight.pending or state.flight.reservation or (state.flight.spent or 0) > 0))
+        or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "flying") ~= false
+        or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "level") ~= app.Pack.levelCap then return end
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    if not remaining or remaining <= app.FarmTravel.minimumWorkTime then return end
+    local measured
+    for _, profile in ipairs(Economy.materials) do
+        if #sampleHistory(state, profile) >= 2 then
+            if measured then return remaining end
+            measured = true
+        end
+    end
+end
+
 function Economy.observePurse(sample, cash, atMailbox)
     if atMailbox and (not E.integer(cash) or cash ~= sample.lastCash) then sample.externalCash = true end
     if sample.lastCash == nil or not E.integer(cash) then
@@ -485,13 +502,14 @@ local function farmRange(history, snapshot, area, profile)
     local deltaKey = profile.deltaField
     local count, clothLow, clothHigh, cashLow, cashHigh = 0, math.huge, -math.huge, math.huge, -math.huge
     local quoted, vendorLow, vendorHigh = 0, math.huge, -math.huge
-    local oldest
+    local oldest, shortest
     for _, sample in ipairs(history) do
         if comparableSample(sample, snapshot, profile, area) then
             local clothRate = sample[deltaKey] / sample.seconds * comparisonPeriod
             local cashRate = sample.purseDelta / sample.seconds * comparisonPeriod
             count = count + 1
             oldest = math.min(oldest or sample.observedAt, sample.observedAt)
+            shortest = math.min(shortest or sample.seconds, sample.seconds)
             clothLow, clothHigh = math.min(clothLow, clothRate), math.max(clothHigh, clothRate)
             cashLow, cashHigh = math.min(cashLow, cashRate), math.max(cashHigh, cashRate)
             if sample[deltaKey] >= 0 then
@@ -510,6 +528,7 @@ local function farmRange(history, snapshot, area, profile)
             count = count, clothLow = math.floor(clothLow), clothHigh = math.ceil(clothHigh),
             cashLow = math.floor(cashLow), cashHigh = math.ceil(cashHigh),
             expiresAt = oldest + sampleFreshness,
+            shortest = shortest,
             vendorLow = quoted == count and math.floor(vendorLow) or nil,
             vendorHigh = quoted == count and math.ceil(vendorHigh) or nil,
         }
@@ -533,40 +552,60 @@ local function preferFarmArea(snapshot, area, history, profile, here)
     return best or fallback, bestRange or fallbackRange, best ~= nil
 end
 
+local function materialRoom(snapshot, profile)
+    local room = snapshot.farmRoom
+    if profile.herb then room = snapshot.herbRoom end
+    if profile.mining then room = snapshot.miningRoom end
+    return room and room[profile.item] == true
+end
+
 local function measuredLocalFarm(state, snapshot, area, profile)
     local remaining, unreadable = app.State.sessionRemaining(state, snapshot.serverTime)
-    if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" or state.pinned or state.finish
+    local auto = snapshot.autoFarmWindow
+    if (state.prefs.goal ~= "gold" and not auto) or state.prefs.content == "pvp" or state.pinned or state.finish
         or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview or snapshot.taxiOpen
         or (state.flight and state.flight.pending) or unreadable or (remaining and remaining <= app.FarmTravel.minimumWorkTime)
         or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "flying") ~= false
         or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "level") ~= app.Pack.levelCap
         or not E.integer(snapshot.serverTime) or not E.integer(E.value(snapshot, "gameMode")) then return end
     local position = E.value(snapshot, "position")
-    if not atMeasurementSite(snapshot, area, position) then return end
-    local baseline = farmRange(sampleHistory(state, profile), snapshot, area, profile)
-    if not (baseline and baseline.vendorHigh) then return end
+    local baseline, baselineProfile = nil, profile
+    if not auto then
+        if not atMeasurementSite(snapshot, area, position) then return end
+        baseline = farmRange(sampleHistory(state, profile), snapshot, area, profile)
+        if not (baseline and baseline.vendorHigh) then return end
+    end
     local best, bestArea, bestProfile
+    local comparisons = auto and {}
     local reserves = state.prefs.materialReserve or {}
     for _, option in ipairs(Economy.materials) do
         local id = option.item
-        local room = (snapshot.farmRoom or {})[id]
-        if option.herb then room = (snapshot.herbRoom or {})[id] end
-        if option.mining then room = (snapshot.miningRoom or {})[id] end
-        if option ~= profile and room == true and E.integer(snapshot[option.stockField])
+        if (auto or option ~= profile) and materialRoom(snapshot, option) and E.integer(snapshot[option.stockField])
             and (reserves[id] or 0) == 0 and not committedToCraft(state, snapshot, id) then
             local nearby = Economy.materialArea(snapshot, id, true)
             if nearby and not state.later[nearby.id] and atMeasurementSite(snapshot, nearby, position)
                 and (not nearby.wholeMap or searchPoint(nearby, position)) then
                 local range = farmRange(sampleHistory(state, option), snapshot, nearby, option)
+                if comparisons and range and range.vendorHigh then
+                    comparisons[#comparisons + 1] = { profile = option, range = range }
+                    sampleRecheck(snapshot, range.expiresAt)
+                end
                 if range and range.vendorLow and range.clothLow > 0
-                    and range.vendorLow > math.max(0, baseline.vendorHigh)
+                    and range.vendorLow > (auto and 0 or math.max(0, baseline.vendorHigh))
                     and (not best or range.vendorLow > best.vendorLow) then
                     best, bestArea, bestProfile = range, nearby, option
                 end
             end
         end
     end
-    if best then return bestArea, bestProfile, best, baseline end
+    if comparisons then
+        for _, comparison in ipairs(comparisons) do
+            if comparison.profile ~= bestProfile and (not baseline or comparison.range.vendorHigh > baseline.vendorHigh) then
+                baseline, baselineProfile = comparison.range, comparison.profile
+            end
+        end
+    end
+    if best and baseline then return bestArea, bestProfile, best, baseline, baselineProfile end
 end
 
 local function describeRange(area, range, material)
@@ -810,8 +849,18 @@ function Economy.candidate(state, snapshot)
         }
     end
     if not area then return end
-    local betterArea, betterProfile, betterRange, baseline = measuredLocalFarm(state, snapshot, area, profile)
-    local original = profile
+    local betterArea, betterProfile, betterRange, baseline, baselineProfile = measuredLocalFarm(state, snapshot, area, profile)
+    local autoValue
+    if betterRange and snapshot.autoFarmWindow then
+        local seconds = math.floor(math.min(snapshot.autoFarmWindow, comparisonPeriod, betterRange.shortest, baseline.shortest))
+        local low = math.floor(betterRange.vendorLow * seconds / comparisonPeriod)
+        local high = math.ceil(math.max(0, baseline.vendorHigh) * seconds / comparisonPeriod)
+        if high > 0 and low >= high * 1.5 and seconds >= app.FarmTravel.minimumWorkTime then
+            autoValue = { seconds = seconds, low = low, high = high }
+        else
+            betterArea, betterProfile, betterRange = nil, nil, nil
+        end
+    end
     if betterArea then area, profile = betterArea, betterProfile end
     if snapshot.farmRoom and snapshot.farmRoom[profile.item] == false and not (snapshot.farmActive or recentRun) then
         if not goal and state.pinned ~= area.id then return end
@@ -872,9 +921,18 @@ function Economy.candidate(state, snapshot)
             .. "and the vendor value of unreserved gains."
             .. string.format("\n%s (%d runs)  %.0f to %.0f copper.\n%s (%d runs)  %.0f to %.0f copper.",
                 profile.name, betterRange.count, betterRange.vendorLow, betterRange.vendorHigh,
-                original.name, baseline.count, baseline.vendorLow, baseline.vendorHigh)
+                baselineProfile.name, baseline.count, baseline.vendorLow, baseline.vendorHigh)
             .. rangeScope .. " Travel and supplies consumed from stock may add costs."
         step.evidence = "Current reachable source and recent comparable solo runs"
+        if autoValue then
+            step.measuredAutoFarm = true
+            step.reason = source .. "\n" .. string.format(
+                "For %d seconds here, the observed vendor estimate is at least %d copper for %s and up to %d for %s.",
+                autoValue.seconds, autoValue.low, profile.name, autoValue.high, baselineProfile.name)
+                .. "\nThe comparison includes recorded wallet changes and possible vendor proceeds. Supply use from stock is unconfirmed."
+            local cutoff = snapshot.serverTime + snapshot.autoFarmWindow - app.FarmTravel.minimumWorkTime
+            sampleRecheck(snapshot, math.min(betterRange.expiresAt, baseline.expiresAt, cutoff))
+        end
     end
     if (profile.mining and not (snapshot.miningRoom or {})[profile.item])
         or (profile.herb and not run and not (snapshot.herbRoom or {})[profile.item]) then

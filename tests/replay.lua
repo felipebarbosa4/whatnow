@@ -1311,6 +1311,106 @@ do
 end
 
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local saved, oldQuests, enums, bags, items, timer = WhatNowCharacter, quests, Enum, C_Container, C_Item, C_Timer
+    local clock, group, locale = GetServerTime, GetNumGroupMembers, GetLocale
+    local now, client, free = 1800000000, "enUS", 8
+    local quest = { id = 910629, title = "Synthetic incidental objective", map = 90001, ready = false }
+    GetServerTime = function() return now end
+    GetLocale = function() return client end
+    GetNumGroupMembers = function() return 0 end
+    Enum = setmetatable({ BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 } },
+        { __index = enums or {} })
+    C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end,
+        GetContainerNumFreeSlots = function(bag) return bag == 0 and free or 0, 0 end,
+    }
+    C_Item = {
+        GetItemCount = function() return 0 end,
+        GetItemFamily = function() return 0 end,
+        GetItemMaxStackSizeByID = function() return 20 end,
+    }
+    WhatNowCharacter, quests, C_Timer = nil, { quest }, nil
+    local function syntheticSources()
+        for _, name in ipairs({ "Felcloth", "Runecloth" }) do
+            for _, profile in ipairs(app.Economy.materials) do
+                if profile.name == name then
+                    profile.areas = {{
+                        id = "fixture:" .. profile.key, map = 90001, zone = "Synthetic zone 90001",
+                        destination = "Synthetic local source", targets = "Synthetic enemies",
+                        searchArea = true, point = { x = 0.4, y = 0.5 }, faction = "Neutral", minimumLevel = 60,
+                    }}
+                end
+            end
+        end
+    end
+    local update = boot()
+    syntheticSources()
+    local state = WhatNowCharacter
+    local function farmRun(key, proceeds, age)
+        return { build = tonumber(build), mode = 123, faction = "Alliance", level = 60, map = 90001,
+            subzone = "Synthetic local source", site = "fixture:" .. key, seconds = 120,
+            observedAt = now - age, cashIn = 30, cashOut = 20, purseDelta = 10, unsoldVendorValue = proceeds - 10,
+            [key .. "Delta"] = 2 }
+    end
+    local weaker = { farmRun("runecloth", 80, 90), farmRun("runecloth", 100, 30) }
+    local stronger = { farmRun("felcloth", 500, 90), farmRun("felcloth", 600, 30) }
+    state.runeclothSamples, state.felclothSamples = weaker, stronger
+    SlashCmdList.WHATNOW("session 1")
+    assert(hud() == "Do quest objectives")
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "Gather Felcloth", "A confirmed superior local return should take priority over incidental quest work")
+    assert(not detailsShown() and not next(state.progress) and not (state.flight and state.flight.reservation))
+    SlashCmdList.WHATNOW("details")
+    local body = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(body:find("For 120 seconds here", 1, true) and body:find("500 copper", 1, true)
+        and body:find("up to 100", 1, true) and body:find("Supply use from stock is unconfirmed", 1, true), body)
+    SlashCmdList.WHATNOW("details")
+    app.Locale.use("ptBR")
+    update("BAG_UPDATE_DELAYED")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Para 120 segundos aqui", 1, true))
+    SlashCmdList.WHATNOW("details")
+    app.Locale.use("enUS")
+    local compute = app.Planner.plan
+    app.Planner.plan = function(current, snapshot, candidates, ...)
+        candidates[#candidates + 1] = {
+            key = "fixture:carried-upgrade", label = "Review upgrade", reason = "Synthetic confirmed carried stats.",
+            goal = "gear", priority = 0, carriedStatGain = true,
+        }
+        return compute(current, snapshot, candidates, ...)
+    end
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Review upgrade", "A verified free carried improvement keeps priority over the measured farm")
+    app.Planner.plan = compute
+    free = 0
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Do quest objectives", "A farm without bag space cannot displace ordinary work")
+    free = 8
+    SlashCmdList.WHATNOW("content pvp")
+    assert(hud() ~= "Gather Felcloth")
+    SlashCmdList.WHATNOW("content both")
+    weaker[1].unsoldVendorValue, weaker[2].unsoldVendorValue = 990, 1090
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Gather Runecloth", "The default local source can also qualify as the best measured return")
+    weaker[1].unsoldVendorValue, weaker[2].unsoldVendorValue = 70, 90
+    stronger[1].unsoldVendorValue = 120
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Do quest objectives", "A modest gain does not displace ordinary work as an outstanding farm")
+    stronger[1].unsoldVendorValue = 75
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Do quest objectives", "Overlapping returns do not justify replacing the quest")
+    stronger[1].unsoldVendorValue = 490
+    stronger[1].observedAt = now - 7 * 86400
+    update("BAG_UPDATE_DELAYED")
+    assert(hud() == "Do quest objectives", "One fresh run does not qualify a superior farm")
+    WhatNowCharacter, quests, Enum, C_Container, C_Item, C_Timer = saved, oldQuests, enums, bags, items, timer
+    GetServerTime, GetNumGroupMembers, GetLocale = clock, group, locale
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS timed Auto compares a stronger measured local gold return with ordinary quest work")
+end
+
+do
     local oldApp, oldFrames, oldSlash, oldCharacter = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
     local orig, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
     local oldGroup, oldLocale = GetNumGroupMembers, GetLocale
