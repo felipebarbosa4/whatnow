@@ -420,3 +420,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.378](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.378) | Checks the final walk at predicted and actual arrival | Auto can pick other work when the evidence will expire in transit. A walk that starts on time keeps its full allowance. |
 | [alpha.379](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.379) | Limits long quest walks based only on a map pin | Auto can find a nearby objective or a supported alternative during a timed session. |
 | [alpha.380](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.380) | Ranks verified gear gains and strongly better measured gold work | Auto can choose a useful upgrade or a clearly more valuable local farm ahead of an ordinary quest. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.381 | Compares staying, flying and using Hearthstone for measured farms | Auto recommends travel only when the conservative return after time and fare still beats the local estimate by at least 50 percent. |

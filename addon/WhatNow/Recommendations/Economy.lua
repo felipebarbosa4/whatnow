@@ -198,17 +198,20 @@ local function sampleHistory(state, profile)
 end
 
 function Economy.autoFarmWindow(state, snapshot)
+    local travel = state.farmTravel
+    local quoted = type(travel) == "table" and travel.autoDeadline and state.current == "farm-route:" .. tostring(travel.site)
     if state.prefs.goal or state.prefs.content == "pvp" or state.pinned or state.finish
-        or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview or snapshot.taxiOpen
-        or (state.flight and (state.flight.pending or state.flight.reservation or (state.flight.spent or 0) > 0))
+        or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview
+        or (state.flight and (state.flight.pending or (state.flight.reservation and not quoted) or (state.flight.spent or 0) > 0))
         or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "flying") ~= false
         or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "level") ~= app.Pack.levelCap then return end
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     if not remaining or remaining <= app.FarmTravel.minimumWorkTime then return end
     local measured
     for _, profile in ipairs(Economy.materials) do
-        if #sampleHistory(state, profile) >= 2 then
-            if measured then return remaining end
+        local count = #sampleHistory(state, profile)
+        if count >= 2 then
+            if measured or count >= 4 then return remaining end
             measured = true
         end
     end
@@ -559,11 +562,19 @@ local function materialRoom(snapshot, profile)
     return room and room[profile.item] == true
 end
 
+function Economy.autoRemoteRange(state, snapshot, area, profile)
+    local id = profile.item
+    if state.later[area.id] or ((state.prefs.materialReserve or {})[id] or 0) > 0
+        or committedToCraft(state, snapshot, id) then return end
+    local range = farmRange(sampleHistory(state, profile), snapshot, area, profile)
+    if range and range.clothLow > 0 and range.vendorLow and range.vendorLow > 0 then return range end
+end
+
 local function measuredLocalFarm(state, snapshot, area, profile)
     local remaining, unreadable = app.State.sessionRemaining(state, snapshot.serverTime)
     local auto = snapshot.autoFarmWindow
     if (state.prefs.goal ~= "gold" and not auto) or state.prefs.content == "pvp" or state.pinned or state.finish
-        or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview or snapshot.taxiOpen
+        or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview or (snapshot.taxiOpen and not auto)
         or (state.flight and state.flight.pending) or unreadable or (remaining and remaining <= app.FarmTravel.minimumWorkTime)
         or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "flying") ~= false
         or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "level") ~= app.Pack.levelCap
@@ -599,11 +610,17 @@ local function measuredLocalFarm(state, snapshot, area, profile)
         end
     end
     if comparisons then
+        local here = { seconds = math.min(auto, comparisonPeriod), high = 0, expiresAt = math.huge }
         for _, comparison in ipairs(comparisons) do
+            local range = comparison.range
+            here.seconds = math.min(here.seconds, math.floor(range.shortest))
+            here.high = math.max(here.high, range.vendorHigh)
+            here.expiresAt = math.min(here.expiresAt, range.expiresAt)
             if comparison.profile ~= bestProfile and (not baseline or comparison.range.vendorHigh > baseline.vendorHigh) then
                 baseline, baselineProfile = comparison.range, comparison.profile
             end
         end
+        if here.high > 0 then snapshot.autoFarmBaseline = here end
     end
     if best and baseline then return bestArea, bestProfile, best, baseline, baselineProfile end
 end
@@ -621,6 +638,24 @@ end
 local function sourceCheckLabel(profile)
     if profile.mining then return "Check mining source" end
     return profile.gathering and "Check Skinning source" or ("Check " .. profile.term .. " source")
+end
+
+function Economy.autoTripValue(here, remote, travel, fare)
+    local seconds = math.min(here.seconds, math.floor(remote.shortest))
+    local function returns(window)
+        return math.floor(remote.vendorLow * (window - travel) / comparisonPeriod) - fare,
+            math.ceil(here.high * window / comparisonPeriod)
+    end
+    local low, high = returns(seconds)
+    if seconds <= travel + app.FarmTravel.minimumWorkTime or low < high * 1.5 then return end
+    -- Integer coin rounding can move the threshold. Find the first failing second
+    -- within the bounded observation interval, without polling the client.
+    local cutoff = travel + app.FarmTravel.minimumWorkTime
+    for window = seconds - 1, cutoff + 1, -1 do
+        local projected, localHigh = returns(window)
+        if projected < localHigh * 1.5 then cutoff = window break end
+    end
+    return { low = low, high = high, seconds = seconds, cutoff = cutoff }
 end
 
 function Economy.farmTravelComparison(alternative, fare, remaining, seconds)
@@ -916,7 +951,14 @@ function Economy.candidate(state, snapshot)
         reason = source .. " Measure what you collect before comparing sources.",
         evidence = "Forever drop observations and current character",
     }
-    if betterRange then
+    if not goal and snapshot.farmTarget and snapshot.farmTarget.autoDeadline and area.id == snapshot.farmTarget.site
+        and not snapshot.farmActive and E.value(snapshot, "unsafe") == false and E.value(snapshot, "flying") == false
+        and E.value(snapshot, "groupSize") == 0 and E.value(snapshot, "level") == app.Pack.levelCap
+        and step.farmAtSite and materialRoom(snapshot, profile) and Economy.autoRemoteRange(state, snapshot, area, profile) then
+        step.measuredAutoFarm = true
+        step.reason = source .. "\nYou reached the higher-value farm. Actual drops may vary."
+        sampleRecheck(snapshot, snapshot.farmTarget.evidenceUntil)
+    elseif betterRange then
         step.reason = source .. "\nRecent solo runs scaled to ten minutes, including wallet change "
             .. "and the vendor value of unreserved gains."
             .. string.format("\n%s (%d runs)  %.0f to %.0f copper.\n%s (%d runs)  %.0f to %.0f copper.",
@@ -945,7 +987,7 @@ function Economy.candidate(state, snapshot)
         return step
     end
     local sample = latest or legacy
-    if sample and not betterRange then
+    if sample and not betterRange and not step.measuredAutoFarm then
         local lead = latest and "The latest local sample" or "An older map sample"
         step.reason = step.reason .. "\n" .. lead .. " recorded " .. sample[deltaKey] .. " net " .. material .. " and "
             .. sample.purseDelta .. " copper purse change over " .. math.floor(sample.seconds) .. " seconds."

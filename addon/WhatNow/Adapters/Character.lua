@@ -2495,6 +2495,8 @@ function Character.capture(snapshot, state, context)
     local farm = context.farm
     snapshot.farmActive = farm ~= nil
     snapshot.farmItem = farm and farm.item
+    snapshot.farmTarget = app.FarmTravel.active(state, snapshot)
+    snapshot.autoFarmWindow = app.Economy.autoFarmWindow(state, snapshot)
     local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
     local position = E.value(snapshot, "position")
     local recipe = activeCraft and app.Professions.stockRecipe(craft, snapshot.nativeRecipe)
@@ -2516,7 +2518,8 @@ function Character.capture(snapshot, state, context)
                 snapshot.gatheringRanks[catalog.skill] = Character.gatheringRank(slots, catalog)
             end
         end
-        if prefs.goal == "gold" and E.value(snapshot, "groupSize") == 0 and read(IsInInstance) == false then
+        if (prefs.goal == "gold" or snapshot.autoFarmWindow or (snapshot.farmTarget and snapshot.farmTarget.autoDeadline))
+            and E.value(snapshot, "groupSize") == 0 and read(IsInInstance) == false then
             for _, herb in ipairs(herbalism.herbs) do
                 for _, site in ipairs(herb.sites) do
                     if site.map == position.map then
@@ -2554,8 +2557,6 @@ function Character.capture(snapshot, state, context)
             end
         end
     end
-    snapshot.farmTarget = app.FarmTravel.active(state, snapshot)
-    snapshot.autoFarmWindow = app.Economy.autoFarmWindow(state, snapshot)
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
     local goldAreas = {}

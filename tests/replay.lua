@@ -21191,6 +21191,81 @@ do
         assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
             "An expired slow observation can leave two faster trips that overtake the paid route")
         print("PASS measured Gold travel compares ready Hearthstone and live flight net outcomes")
+        event("TAXIMAP_CLOSED")
+        local hearths = WhatNowCharacter.hearthSamples
+        local priorBuild = build
+        build = "71427"
+        for _, history in ipairs({ runs, flights, hearths }) do
+            for _, sample in ipairs(history) do sample.build = tonumber(build) end
+        end
+        WhatNowCharacter, hearth, price = nil, true, 10
+        map, x, y, subzone = targetMap, landingX, landingY, "Winterfall Village"
+        quests = {{ id = 910629, title = "Synthetic incidental objective", map = 1430, ready = false }}
+        event = boot()
+        event("HEARTHSTONE_BOUND")
+        map, x, y, subzone, hearth = 1430, 0.567, 0.650, "The Vice", false
+        event("ZONE_CHANGED_NEW_AREA")
+        local auto = WhatNowCharacter
+        auto.runeclothSamples, auto.flightSamples = runs, flights
+        for _, sample in ipairs(runs) do
+            sample.seconds = 300
+            sample.unsoldVendorValue = sample.unsoldVendorValue * 2.5
+        end
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() ~= "Check flight" and not auto.farmTravel)
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and auto.flight.reservation.fare == 10,
+            "Timed Auto should choose 28 copper after travel over up to 15 here, ahead of an ordinary quest")
+        assert(not detailsShown() and auto.farmTravel.autoDeadline == GetServerTime() + 300)
+        SlashCmdList.WHATNOW("details")
+        local body = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(body:find("at least 28 copper versus up to 15 here", 1, true), body)
+        SlashCmdList.WHATNOW("details")
+        app.Locale.use("ptBR")
+        event("PLAYER_MONEY")
+        SlashCmdList.WHATNOW("details")
+        body = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(body:find("pelo menos 28 cobres, contra até 15 aqui", 1, true), body)
+        SlashCmdList.WHATNOW("details")
+        app.Locale.use("enUS")
+        price = 16
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() ~= "Take flight" and not auto.flight.reservation, "A small net advantage must release the quote")
+        price = 15
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and wake.at == clock + 1)
+        clock = wake.at
+        wake.callback()
+        assert(hud() ~= "Take flight" and not auto.flight.reservation, "Losing the premium must release the quote on time")
+        SlashCmdList.WHATNOW("session 5")
+        price = 10
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight")
+        SlashCmdList.WHATNOW("session 3")
+        assert(hud() ~= "Take flight" and not auto.flight.reservation)
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() == "Take flight")
+        runs[3].externalCash = true
+        event("PLAYER_MONEY")
+        assert(hud() ~= "Take flight" and not auto.flight.reservation)
+        runs[3].externalCash = nil
+        auto.prefs.materialReserve = { [14047] = 1 }
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() ~= "Take flight")
+        auto.prefs.materialReserve = nil
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Take flight")
+        hearth, auto.hearthSamples = true, hearths
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Use Hearthstone" and not auto.flight.reservation,
+            "Free travel should win when it leaves the higher net return")
+        event("TAXIMAP_CLOSED")
+        map, x, y, subzone = targetMap, landingX, landingY, "Winterfall Village"
+        event("ZONE_CHANGED_NEW_AREA")
+        assert(hud() == "Gather Runecloth" and not auto.progress[auto.farmTravel.intent],
+            "Arrival should guide the farm without recording a gain")
+        build = priorBuild
+        print("PASS timed Auto compares measured farm journeys after time and fare and continues on arrival")
         C_TaxiMap.GetTaxiNodesForMap = readNodes
         C_Timer = nil
         print("PASS Gold farm comparison uses the offered fare and measured work time before recommending a paid change")
