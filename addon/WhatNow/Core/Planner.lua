@@ -622,6 +622,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if first == 8 and (col.measuredAutoFarm == true) ~= (other.measuredAutoFarm == true) then
             return not col.measuredAutoFarm
         end
+        if col.measuredAutoFarm and other.measuredAutoFarm and (col.farmTravel ~= nil) ~= (other.farmTravel ~= nil) then
+            return col.farmTravel ~= nil
+        end
         if continuingQuestStop and first == 3 then
             local active, otherActive = activeActivity(col), activeActivity(other)
             if active ~= otherActive then return active == true end

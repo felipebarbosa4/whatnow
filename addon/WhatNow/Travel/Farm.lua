@@ -31,6 +31,15 @@ end
 
 function FarmTravel.active(state, snapshot)
     local travel = scoped(state, snapshot)
+    if travel and not state.prefs.goal and state.prefs.content ~= "pvp" and not state.pinned and not state.finish
+        and E.integer(travel.autoDeadline) and E.integer(travel.evidenceUntil)
+        and not state.later["farm-route:" .. tostring(travel.site)] then
+        local remaining, _, deadline = app.State.sessionRemaining(state, snapshot.serverTime)
+        local site, position = byArea[travel.site], E.value(snapshot, "position")
+        if remaining and remaining > 0 and deadline == travel.autoDeadline and snapshot.serverTime < travel.evidenceUntil
+            and E.finite(snapshot.observedAt)
+            and site and position and position.map == site.area.map and not state.later[travel.site] then return travel end
+    end
     if travel and state.prefs.goal == "gold" and state.prefs.content ~= "pvp"
         and not state.later["farm-route:" .. tostring(travel.site)] then
         local position = E.value(snapshot, "position")
@@ -130,6 +139,7 @@ end
 
 local function prefer(choice, best, active)
     if not best then return true end
+    if choice.autoRate and best.autoRate and choice.autoRate ~= best.autoRate then return choice.autoRate > best.autoRate end
     if active then
         local a, b = choice.farmTravel, best.farmTravel
         local current = a.site == active.site and a.item == active.item
@@ -196,8 +206,39 @@ local function comparedDeparture(state, snapshot, step, home, localFarm, alterna
     if profitable then return label, offer end
 end
 
+local function autoDeparture(state, snapshot, step, home, here, remote, remaining)
+    local best, action, offer
+    for _, mode in ipairs({ "hearth", "taxi" }) do
+        local label, quote, seconds, estimate, approach = Routes.serviceTravelOption(state, snapshot, step, home, mode)
+        if label and seconds and estimate then
+            local fare = quote and quote.fare or 0
+            local value = Economy.autoTripValue(here, remote, seconds, fare)
+            if value then
+                local delay = math.min(remaining - value.cutoff, estimate.expiresAt - snapshot.serverTime,
+                    approach and approach.expiresAt - snapshot.serverTime or math.huge)
+                step.travelRecheckAt = math.min(step.travelRecheckAt or math.huge, snapshot.observedAt + delay)
+                if not best or value.low > best.low then
+                    best, action, offer = value, label, quote
+                end
+            end
+        end
+    end
+    if not best then return end
+    local travel = step.farmTravel
+    travel.autoDeadline = snapshot.serverTime + remaining
+    travel.sourceMap = E.value(snapshot, "position").map
+    travel.evidenceUntil = math.min(here.expiresAt, remote.expiresAt, snapshot.serverTime + best.seconds)
+    step.measuredAutoFarm, step.autoRate = true, best.low / best.seconds
+    step.reason = step.reason .. "\n" .. string.format(
+        "Over %d seconds, the vendor estimate after travel is at least %d copper versus up to %d here.",
+        best.seconds, best.low, best.high)
+        .. " These estimates include observed wallet changes. Return costs, supplies from stock and auction proceeds and fees are unknown."
+    return action, offer
+end
+
 function FarmTravel.candidate(state, snapshot, home, localFarm)
-    if state.prefs.goal ~= "gold" or state.prefs.content == "pvp" or app.State.isPaused(state)
+    local auto = not state.prefs.goal and (snapshot.autoFarmBaseline or (snapshot.farmTarget and snapshot.farmTarget.autoDeadline))
+    if (state.prefs.goal ~= "gold" and not auto) or state.prefs.content == "pvp" or app.State.isPaused(state)
         or snapshot.farmActive or state.finish or (state.flight and state.flight.pending)
         or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "flying") ~= false
         or E.value(snapshot, "groupSize") ~= 0 or not E.integer(snapshot.build)
@@ -209,7 +250,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
     if unknown or (remaining and remaining <= FarmTravel.minimumWorkTime) then return end
     local active = FarmTravel.active(state, snapshot)
     local alternative = localFarm and localFarm.farmAlternative
-    if localFarm and not (active or alternative) then return end
+    if localFarm and not (active or alternative or auto) then return end
     local slots = snapshot.professionSlots or app.Character.professionSlots() or {}
     local ranks = {}
     local best, checkedMaps = nil, {}
@@ -221,8 +262,14 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
             and (alternative.target == area.id or (alternative.excluded and not alternative.excluded[area.id]))
         local resume = continuing and (not localFarm or not localFarm.farmAtSite or position.map == area.map
             or state.pinned == key)
+        local remote
+        if snapshot.autoFarmBaseline and E.finite(snapshot.observedAt) and position.map ~= area.map and (snapshot.taxiOpen or home)
+            and (area.faction == faction or area.faction == "Neutral") and app.Pack.levelCap >= area.minimumLevel then
+            remote = Economy.autoRemoteRange(state, snapshot, area, profile)
+        end
         local allowed = not state.later[key] and (not state.pinned or state.pinned == key)
-            and (resume or not localFarm or alternate)
+            and ((auto and (remote or (continuing and Economy.autoRemoteRange(state, snapshot, area, profile))))
+                or (not auto and (resume or not localFarm or alternate)))
         if allowed and (continuing or position.map ~= area.map) and materialReady(area, profile, slots, ranks) then
             local point = F.mapPoint(area.map, area.point.x, area.point.y)
             local travel = intent(state, snapshot, area, profile)
@@ -230,6 +277,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                 travel.sourceMap, travel.evidenceUntil = position.map, alternative.expiresAt
             elseif continuing then
                 travel.sourceMap, travel.evidenceUntil = active.sourceMap, active.evidenceUntil
+                travel.autoDeadline = active.autoDeadline
             end
             local range = area.flightApproachRange or FarmTravel.approachRange
             local step = {
@@ -260,6 +308,10 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                         step.localRange, step.worldPin, step.travelLabel = range, point, step.label
                         step.travelCost, step.travelDistance = 0, distance
                         step.priority = 0.5
+                        if auto then
+                            step.measuredAutoFarm = true
+                            step.travelRecheckAt = math.min(step.travelRecheckAt, snapshot.observedAt + travel.evidenceUntil - snapshot.serverTime)
+                        end
                         step.reason = step.reason .. " Follow the local paths using the bearing to the reviewed area."
                     end
                 else
@@ -268,7 +320,12 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                         F.captureDirectFlightOffers(snapshot, area.map)
                         checkedMaps[area.map] = true
                     end
-                    local action, offer = comparedDeparture(state, snapshot, step, home, localFarm, alternate and alternative, remaining)
+                    local action, offer
+                    if remote then
+                        action, offer = autoDeparture(state, snapshot, step, home, snapshot.autoFarmBaseline, remote, remaining)
+                    else
+                        action, offer = comparedDeparture(state, snapshot, step, home, localFarm, alternate and alternative, remaining)
+                    end
                     if action then
                         step.farmTravelMode = offer and "taxi" or "hearth"
                         step.label, step.travelCost = action, offer and offer.fare or 0
