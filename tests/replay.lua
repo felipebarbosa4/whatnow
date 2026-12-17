@@ -608,7 +608,7 @@ do
     size, ready = secret, 3
     event("BAG_UPDATE_DELAYED")
     assert(snapshot.quests[2].ready == nil and not snapshot.quests[3].location.point)
-    assert(not current, "Unreadable local map geometry cannot fall back to an untimed objective on another map")
+    assert(current.quest == 911031 and current.phase == "objectives")
     assert(snapshot.quests[34].location.point.width == 2000)
     labels, sizes, waypoints = {}, {}, {}
     size = 1500
