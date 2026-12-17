@@ -144,11 +144,11 @@ local function statEvidence(item, role, snapshot)
             local before, beforeUnknown = Gear.statValue(worn[1].stats, token)
             if worn[1].empty then before, beforeUnknown = 0, nil end
             local after, afterUnknown = Gear.statValue(item.stats, token)
-            local name = Gear.statNames[token]
+            local name = app.Locale.text(Gear.statNames[token])
             if before ~= nil and after ~= nil then
                 local delta = after - before
                 fields[#fields + 1], deltas[token] = token, delta
-                if delta > 0 then gains[#gains + 1] = app.Locale.text(name)
+                if delta > 0 then gains[#gains + 1] = name
                 elseif delta < 0 then losses[#losses + 1] = name end
             elseif beforeUnknown or afterUnknown or after ~= nil or (before ~= nil and not worn[1].empty) then
                 missing[#missing + 1] = name
@@ -156,7 +156,7 @@ local function statEvidence(item, role, snapshot)
         end
     end
     if not worn[1].empty and Gear.weaponAttack(item, snapshot, role) then
-        local dps, name = item.weaponDPS, Gear.statNames[weaponDPSToken]
+        local dps, name = item.weaponDPS, app.Locale.text(Gear.statNames[weaponDPSToken])
         if dps then
             local delta = dps.after - dps.before
             fields[#fields + 1], deltas[weaponDPSToken] = weaponDPSToken, delta

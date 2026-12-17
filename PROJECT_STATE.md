@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.385 candidate localizes gear comparisons and recipe costs in ptBR. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - Alpha.384 prefers a confirmed free role gain already in the bags over an ordinary hand-in with no verified benefit. Check the review, equipment change and separate quest receipt in game. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 - Alpha.383 compares tied ready equipment rewards at the same stop against the worn slot and current role. Verify the selected hand-in and its receipt on a signed-in character. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 - Alpha.382 learns from repeated solo looting in timed Auto. Check the measured recommendation after two uninterrupted intervals at a covered site. [#810](https://github.com/felipebarbosa4/whatnow/issues/810)

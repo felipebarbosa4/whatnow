@@ -2345,6 +2345,48 @@ do
     nextPattern.firstCash = nil
     preview.scripts.OnEnter(preview)
     assert(lines[2] == "Desembolso estimado da primeira fabricação  desconhecido")
+    do
+        local function value(name)
+            for i = firstFrame, #frames do
+                if frames[i].name == name then return frames[i].text end
+            end
+        end
+        local offer = step.recipeLearning[1]
+        local function refresh()
+            view.render({ current = step }, state, snapshot)
+            return value("WhatNowLearningValue1")
+        end
+        assert(value("WhatNowLearningSource1") == "Estimativa de materiais incompleta", value("WhatNowLearningSource1"))
+        assert(value("WhatNowRecipeBatch") == "5 fabricações  ·  Bolsas / 1 fabricação", value("WhatNowRecipeBatch"))
+        offer.price, offer.firstCash = "1g 00s 00c (cached)", "2g 03s 04c"
+        offer.materials, offer.sale, offer.review = "1g 03s 04c", "0g 90s 00c", "No estimated profit"
+        local detail = refresh()
+        assert(detail:find("2 fabricações   Molde 1g 00s 00c (salvo)", 1, true)
+            and detail:find("Custo inicial estimado 2g 03s 04c com molde", 1, true)
+            and detail:find("Materiais 1g 03s 04c   Venda est. 0g 90s 00c", 1, true), detail)
+        assert(value("WhatNowLearningSource1") == "Sem lucro estimado" and not compare.enabled)
+        assert(value("WhatNowLearningName1") == "Runic Leather Pants")
+        offer.batch, offer.price, offer.review = 1, "0g 05s 00c (shop)", "Sale estimate incomplete"
+        step.recipeCard.batch, step.recipeCard.skillBatch = 1, true
+        assert(refresh():find("1 fabricação   Molde 0g 05s 00c (loja)", 1, true))
+        assert(value("WhatNowLearningSource1") == "Estimativa de venda incompleta")
+        assert(value("WhatNowRecipeBatch") == "1 fabricação restante  ·  Bolsas / 1 fabricação", value("WhatNowRecipeBatch"))
+        nextPattern.price = "45g 00s 00c (auction)"
+        preview.scripts.OnEnter(preview)
+        assert(title == "Wicked Leather Armor" and lines[1] == "Molde 45g 00s 00c (leilão)", lines[1])
+        offer.price = "unknown"
+        assert(refresh():find("Molde desconhecido", 1, true))
+        assert(app.Locale.text("The open merchant offers 10 Synthetic Coarse Thread for 40 copper.")
+            == "O vendedor oferece 10 Synthetic Coarse Thread por 40 cobres.")
+        app.Locale.use("enUS")
+        offer.price = nextPattern.price
+        local en = refresh()
+        assert(en:find("1 craft   Pattern 45g 00s 00c (auction)", 1, true)
+            and en:find("Materials 1g 03s 04c   Sale est. 0g 90s 00c", 1, true), en)
+        assert(value("WhatNowLearningSource1") == "Sale estimate incomplete" and not compare.enabled)
+        app.Locale.use("ptBR")
+        print("PASS recipe batch, pattern quote sources, missing costs and margin warnings in English and ptBR")
+    end
     snapshot.legacyMilestone.name = "Couraria"
     view.toggle("legacy")
     view.render({ current = step }, state, snapshot)
@@ -31848,6 +31890,10 @@ do
     assert(journalIcon(280937) and viewText("34 Protection points") and not WhatNowCharacter.prefs.tierItem)
     SlashCmdList.WHATNOW("role healer")
     assert(journalIcon(280936) and viewText("Chosen healer role · active Protection talents"))
+    app.Locale.use("ptBR")
+    updateTalents("TRAIT_CONFIG_UPDATED", 98001)
+    assert(journalIcon(280936) and viewText("Sugerido  Função escolhida de cura · talentos ativos de Protection"))
+    app.Locale.use("enUS")
     SlashCmdList.WHATNOW("role auto")
     currentGroup, points = 2, {0, 17, 34}
     updateTalents("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
@@ -41053,6 +41099,32 @@ do
         and not detailsShown())
 
     local state = WhatNowCharacter
+    do
+        local text = app.Locale.text
+        app.Locale.use("ptBR")
+        update("BAG_UPDATE_DELAYED")
+        local first, second = unpack(snapshot.gearPlan.rows)
+        assert(currentItem() == right and second.roleDominated)
+        local reason = text(second.roleNote)
+        assert(reason:find(first.title .. " oferece mais Índice de acerto", 1, true), reason)
+        local c = item(left, { [hit] = 4, [crit] = 1, ITEM_MOD_AGILITY_SHORT = 15 },
+            { [hit] = 6, [crit] = 3, ITEM_MOD_ATTACK_POWER_SHORT = 7 }, "HandsSlot")
+        local result = {}
+        app.GearPlan.compare(result, c, snapshot, {}, "Ranged")
+        local report = text(result.roleNote)
+        assert(not result.roleStats and result.roleWeight == -3 and report:find("Perdas para À distância", 1, true)
+            and report:find("Índice de acerto, Índice de acerto crítico", 1, true)
+            and report:find("Confira nos dois itens", 1, true) and report:find("Agilidade, Poder de ataque", 1, true), report)
+        local rewards = text(app.Gear.equipmentDetails(c, snapshot, {}, "on reward"))
+        assert(rewards:find("Agilidade 15 na recompensa", 1, true) and rewards:find("Índice de acerto -2", 1, true), rewards)
+        assert(text("Combined quoted cost  50 copper + 8 Tarnished Undermine Reals. Confirm both offers.")
+            == "Custo total cotado  50 cobres + 8 Tarnished Undermine Reals. Confirme as duas ofertas.")
+        app.Locale.use("enUS")
+        app.GearPlan.compare(result, c, snapshot, {}, "Ranged")
+        assert(result.roleNote:find("Ranged losses  Hit Rating, Critical Strike Rating.", 1, true)
+            and result.roleNote:find("Check both items for Agility, Attack Power.", 1, true), result.roleNote)
+        print("PASS gear offer order, role losses, missing stats, reward values and mixed currency in both locales")
+    end
     app.GearPlan.change(state, snapshot, "pin", second.key)
     update("BAG_UPDATE_DELAYED")
     assert(currentItem() == left and snapshot.gearPlan.rows[1].pinned)

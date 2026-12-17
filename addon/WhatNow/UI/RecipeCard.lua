@@ -350,10 +350,17 @@ function RecipeCard.renderLearning(card, offers, offset)
             if offer.pending then
                 row.summary:SetText(app.Locale.text("Purchase confirmed"))
             else
-                row.summary:SetText(app.Locale.text(offer.batch .. (offer.batch == 1 and " craft" or " crafts") .. "   Pattern " .. offer.price
-                    .. (offer.batch > 1 and ("\nFirst craft est. " .. (offer.firstCash or "unknown") .. " incl. pattern") or "")
-                    .. "\nEst. outlay " .. (offer.upfront or "unknown") .. "\nMaterials " .. (offer.materials or "unknown")
-                    .. "   Sale est. " .. (offer.sale or "unknown")))
+                local text = app.Locale.text
+                local count = text(offer.batch .. (offer.batch == 1 and " craft" or " crafts"))
+                local lines = { count .. "   " .. text("Pattern " .. offer.price) }
+                if offer.batch > 1 then
+                    lines[#lines + 1] = text("First craft est.") .. " " .. text(offer.firstCash or "unknown")
+                        .. " " .. text("incl. pattern")
+                end
+                lines[#lines + 1] = text("Est. outlay " .. (offer.upfront or "unknown"))
+                lines[#lines + 1] = text("Materials") .. " " .. text(offer.materials or "unknown")
+                    .. "   " .. text("Sale est.") .. " " .. text(offer.sale or "unknown")
+                row.summary:SetText(table.concat(lines, "\n"))
             end
             row.spread:SetPoint("TOPLEFT", 50, -66 - batchHeight)
             row.spread:SetPoint("TOPRIGHT", -8, -66 - batchHeight)
