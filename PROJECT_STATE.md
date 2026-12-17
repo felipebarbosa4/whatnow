@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.372` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.368 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7806440083)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.372` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.372 on a level-60 Hunter in flight](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814441433)
 
-[Alpha.372](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.372) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.371. Alpha.368 matched enUS in Auto with both content types and no pin. Alpha.372 still needs signed-in verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814146792) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.372](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.372) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.371. Alpha.372 matched enUS in Auto with both content types and no pin during a confirmed taxi ride. Grounded recovery still needs signed-in verification. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7814146792) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -11,6 +11,8 @@
 3. Check the session prompt on a real login. Choose 30 minutes, log out normally and verify that resuming preserves the unused time. Compare open and timed Auto with a blocked offer and a mapped objective. Recheck after freeing a quest slot and with a deliberate pin. Verify one default cue, the reason and follow-up in Details, and progress after the real reward. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 ## Current changes and evidence
+
+The alpha.373 candidate explains flight suspensions and hides a previous destination during a later taxi. Release and signed-in verification are pending. [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
 
 - Alpha.372 distinguishes the cached price, current listing and checkout in ptBR and translates partial weapon stats. Compare one live quote and the equipped items in both locales. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.371 translates reputation progress, quest item counts, recipe requirements and 62 action cues in ptBR. Compare automatic ptBR and English with the same quest and character progress. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)

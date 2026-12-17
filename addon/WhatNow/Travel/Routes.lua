@@ -1088,7 +1088,9 @@ function Routes.guidance(state, plan, snapshot, home)
         if plan.status and plan.status.label == "Waiting" and E.value(snapshot, "flying") == true then
             local trip = budget and budget.pending
             plan.status.label = "In transit"
-            plan.status.destination = trip and trip.name
+            plan.status.reason = "You are on a flight. WhatNow will check your quests and position again after landing."
+            -- An unresolved payment can outlive its flight.
+            plan.status.destination = trip and trip.departed and not trip.arrived and trip.name or nil
         end
         return
     end

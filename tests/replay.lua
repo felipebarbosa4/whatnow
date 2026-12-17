@@ -870,6 +870,57 @@ do
     quests = {}
     event("QUEST_TURNED_IN", first.id, 0, 0)
     assert(saved.progress[handIn].client and not readDiagnostic():find("quest point=current map"))
+    do
+        local oldBuild = build
+        build, locale, first.ready = "71427", "enUS", false
+        event = start()
+        local active = WhatNowCharacter.accepted[first.id].key
+        local startTime = WhatNowCharacter.playWindow.start
+        SlashCmdList.WHATNOW("pin")
+        assert(WhatNowCharacter.pinned == active)
+        onTaxi = true
+        event("PLAYER_CONTROL_LOST")
+        local report = readDiagnostic()
+        assert(hud() == "In transit" and not select(2, hud()) and not detailsShown(), hud())
+        assert(report:find("world reads=taxi flight", 1, true) and report:find("taxi=unknown", 1, true)
+            and report:find("quest coverage=unknown", 1, true) and report:find("position=unknown", 1, true)
+            and report:find("play window=readable", 1, true) and not report:find("tracked flight=", 1, true)
+            and not report:find(first.title, 1, true) and not report:find(tostring(first.id), 1, true), report)
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("after landing", 1, true))
+        locale = "ptBR"
+        event = boot(nil, nil, nil, nil, {false, true})
+        assert(hud() == "Em voo" and readDiagnostic():find("world reads=taxi flight", 1, true))
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("após o pouso", 1, true))
+        SlashCmdList.WHATNOW("details")
+        locale = "enUS"
+        event = boot(nil, nil, nil, nil, {false, true})
+        SlashCmdList.WHATNOW("pause")
+        assert(hud() == "Paused" and readDiagnostic():find("world reads=taxi flight", 1, true))
+        SlashCmdList.WHATNOW("pause")
+        onTaxi = secret
+        event("PLAYER_CONTROL_GAINED")
+        assert(hud() == "Waiting" and readDiagnostic():find("world reads=unknown", 1, true))
+        onTaxi, combat = false, true
+        event("PLAYER_REGEN_DISABLED")
+        assert(hud() == "Waiting" and readDiagnostic():find("world reads=combat", 1, true))
+        combat, dead = false, true
+        event("PLAYER_DEAD")
+        assert(hud() == "Waiting" and readDiagnostic():find("world reads=dead or ghost", 1, true))
+        dead, onTaxi = false, true
+        event("PLAYER_ALIVE")
+        assert(hud() == "In transit" and WhatNowCharacter.pinned == active)
+        onTaxi = false
+        event("PLAYER_CONTROL_GAINED")
+        report = readDiagnostic()
+        assert(report:find("world reads=enabled", 1, true) and report:find("quest coverage=visible log", 1, true)
+            and report:find("position=readable", 1, true) and report:find("guidance=quest objective", 1, true), report)
+        assert(WhatNowCharacter.pinned == active and WhatNowCharacter.current == active
+            and WhatNowCharacter.playWindow.start == startTime and not WhatNowCharacter.progress[active])
+        build = oldBuild
+        print("PASS a taxi without a tracked fare explains limited reads and revalidates the pinned quest after landing")
+    end
     quests, C_QuestLog, C_Map, GetServerTime, class, Enum = original, log, maps, clock, oldClass, oldEnum
     GetNumGroupMembers, GetLocale, IsInInstance = oldGroup, oldLocale, oldInstance
     app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, nil
@@ -8516,7 +8567,7 @@ do
     WhatNowCharacter = app.State.open(nil)
     WhatNowCharacter.flight = {
         intent = "quest:900701:1", allowance = 100, spent = 75, totalSpent = 175,
-        pending = { point = { map = 90001, x = 0.4, y = 0.5 }, fare = 20, cashBefore = 123 },
+        pending = { point = { map = 90001, x = 0.4, y = 0.5 }, fare = 20, cashBefore = 123, name = "Private landing" },
     }
     local update = boot()
     local ledger = WhatNowCharacter.flight
@@ -8526,6 +8577,8 @@ do
     SlashCmdList.WHATNOW("fare release")
     assert(ledger.pending == pending and ledger.spent == 75,
         "A stale grounded snapshot cannot release a fare during a current taxi ride")
+    assert(hud() == "In transit" and not select(2, hud()) and not pending.departed,
+        "A saved selection alone cannot confirm the destination of the current taxi")
     flying = false
     update("PLAYER_CONTROL_GAINED")
     SlashCmdList.WHATNOW("")
@@ -11074,12 +11127,16 @@ do
     openAtOrigin()
     depart(0)
     assert(readDiagnostic():find("tracked flight=departed\nfare=unresolved\nlanding=unknown", 1, true))
+    assert(WhatNowCharacter.flight.pending.name and select(2, hud()) == WhatNowCharacter.flight.pending.name)
     land(78, corridor.toMap, 0.65)
     assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.pending)
     local originalPending = WhatNowCharacter.flight.pending
     openAtOrigin()
     depart(fare)
+    assert(originalPending.arrived and originalPending.name and not select(2, hud()),
+        "A pending fare from a completed ride supplied a stale destination on the next flight")
+    assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(WhatNowCharacter.flight.pending == originalPending and not originalPending.paid,
         "A later flight debit must not settle the earlier unresolved fare")
     land(70, corridor.toMap, 0.25)
