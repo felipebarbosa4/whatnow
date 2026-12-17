@@ -12,7 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.366 candidate adds build 71427. The installed Forever client has updated and alpha.366 cannot guide on it. Release and signed-in verification are pending. [#766](https://github.com/felipebarbosa4/whatnow/issues/766)
+The alpha.366 candidate adds build 71427. The installed Forever client has updated and alpha.365 cannot guide on it. Release and signed-in verification are pending. [#766](https://github.com/felipebarbosa4/whatnow/issues/766)
 
 - Alpha.365 prefers the nearby hand-in when two free solo quests tie at the same reset. Check the cue, explanation, local reward and remaining travel time on a live character. [#763](https://github.com/felipebarbosa4/whatnow/issues/763)
 - Alpha.364 translates 498 guidance sentences and six templates. Verify the end of a play window, crafting limits and gear comparisons in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
