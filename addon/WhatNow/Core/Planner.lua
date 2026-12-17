@@ -3,6 +3,7 @@ local Planner = {}
 app.Planner = Planner
 local Evidence = app.Evidence
 local localStartMinimum = 5 * 60
+local evidenceCheckTier = 14
 
 local function status(label, reason, canFollowWhatNow)
     return { label = label, reason = reason, canFollowWhatNow = canFollowWhatNow }
@@ -596,7 +597,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if timedFit[step] and canImproveRoutine then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
-        if canImproveRoutine and evidenceCheck(step) then return 14 end
+        if canImproveRoutine and evidenceCheck(step) then return evidenceCheckTier end
         if step.key == state.current and not step.fallback then return 10 end
         return 11
     end
@@ -772,8 +773,23 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local pinnedMarker = questMarker and questMarker.key == state.pinned
-    if pinnedMarker or (#eligible == 0 and (questMarker or localStart)) then
-        eligible[#eligible + 1] = questMarker or localStart
+    local localLead = questMarker or localStart
+    local preferLead = localLead ~= nil
+    if preferLead and not pinnedMarker then
+        -- A blocked check should not prevent a useful local lead from being shown.
+        for _, step in ipairs(eligible) do
+            if tier(step) ~= evidenceCheckTier or step == retainedPaidCheck then
+                preferLead = false
+                break
+            end
+        end
+    end
+    if pinnedMarker or preferLead then
+        if pinnedMarker then
+            eligible[#eligible + 1] = localLead
+        else
+            eligible = { localLead }
+        end
         if questMarker and not pinnedMarker then plan.preserveCurrent = true end
         if plan.sessionRecheckAt and (not questMarker or markerDistance > app.Routes.arrivalRange) then
             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - localStartMinimum + 1)
@@ -861,7 +877,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local positionDependentTime = current and timedFit[step]
             and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
         if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
-            or ranks[step] == 14))
+            or ranks[step] == evidenceCheckTier))
             and not (positionDependentTime or sameQueue or sameMatch or sameVisit or sameGearSlot or pairConflict
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)

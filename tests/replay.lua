@@ -5230,6 +5230,41 @@ do
             snapshot.facts.questSlots = slots and E.observed(slots, "fixture", 19) or nil
             for _, key in ipairs(keys) do check(key) end
         end
+        do
+            local blocked = candidate(keys[1])
+            local position = { map = 90001, x = 0.5, y = 0.5, width = 1000, height = 1000 }
+            snapshot.facts.position = E.observed(position, "fixture", 19)
+            local marker = { key = "marker", goal = "quests", quest = 901113, label = "Check quest marker",
+                travelLabel = "Follow quest marker", priority = 0, phase = "verify", fallback = true,
+                mapMarker = action.point, localRange = app.Routes.serviceRange }
+            local offer = { key = "lead", goal = "quests", quest = 901114, label = "Check quest giver",
+                travelLabel = "Find quest giver", priority = 0, phase = "verify", fallback = true,
+                point = action.point, ordinaryPickup = true, localRange = app.Quests.pickupRange }
+            state.current = blocked.key
+            local plan = app.Planner.plan(state, snapshot, { blocked, marker })
+            assert(plan.current == marker and plan.preserveCurrent and not plan.next and not next(plan.reservations),
+                "A blocked offer displaced a nearby quest marker")
+            app.Routes.guidance(state, plan, snapshot)
+            assert(plan.current.label == "Follow quest marker" and marker.direction == "E")
+            assert(app.Planner.commit(state, plan, 19) and state.current == blocked.key and not next(state.progress))
+            assert(app.Planner.plan(state, snapshot, { marker, blocked, action }).current == action)
+            state.pinned = blocked.key
+            assert(app.Planner.plan(state, snapshot, { marker, blocked }).current == blocked)
+            state.pinned = nil
+            blocked.flightIntent, state.flight = blocked.key, { intent = blocked.key, spent = 5 }
+            assert(app.Planner.plan(state, snapshot, { marker, blocked }).current == blocked)
+            blocked.flightIntent, state.flight = nil, nil
+            snapshot.facts.position = E.observed(nil, "fixture", 19)
+            assert(app.Planner.plan(state, snapshot, { marker, blocked }).current == blocked)
+            snapshot.facts.position = E.observed(position, "fixture", 19)
+            if limited then
+                plan = app.Planner.plan(state, snapshot, { blocked, offer })
+                assert(plan.current == offer and not plan.next and not next(plan.reservations))
+                app.State.setSessionTime(state, 240, snapshot.serverTime)
+                assert(app.Planner.plan(state, snapshot, { marker, blocked, offer }).current == blocked)
+                app.State.setSessionTime(state, 1800, snapshot.serverTime)
+            end
+        end
         snapshot.facts.questSlots = E.observed(1, "fixture", 19)
         snapshot.completedQuests[93197] = false
         check("offer:93406")
@@ -5244,6 +5279,7 @@ do
         end
     end
     print("PASS Auto keeps blocked chain, mail and weekly offers behind real objectives until eligible")
+    print("PASS Auto uses local quest leads before blocked checks without taking over active choices")
 end
 
 do
