@@ -887,7 +887,8 @@ local function ordinaryPickups(candidates, snapshot, state)
         local known = (offer.weekly and knownWeek) or (offer.daily and knownDay)
         if not (cadence and rewardedOccurrence(state, id, period)) then
             local label, reason = "Review quest offer", "The open quest pane offers this quest. Check the requirements there."
-            local ready = hasSpace and offer.ready and (not cadence or (known and hasTime))
+            local pickupAvailable = hasSpace and (not cadence or (known and hasTime))
+            local ready = pickupAvailable and offer.ready
             if not hasSpace then
                 label = "Check quest space"
                 reason = roomReason(slots)
@@ -913,9 +914,9 @@ local function ordinaryPickups(candidates, snapshot, state)
             candidates[#candidates + 1] = {
                 key = pickupKey(id), quest = id, goal = journey and "pvp" or "quests", title = offer.title,
                 label = label, destination = offer.giver or "Quest offer",
-                priority = hasSpace and (journey and 4 or ordinaryPickupPriority) or 0,
+                priority = pickupAvailable and (journey and 4 or ordinaryPickupPriority) or 0,
                 phase = ready and "pickup" or "verify", fallback = true, costs = ready and { questSlots = 1 } or nil,
-                reason = reason, evidence = "Current native quest pane", ordinaryPickup = hasSpace, journeyStage = journeyStages[id],
+                reason = reason, evidence = "Current native quest pane", ordinaryPickup = pickupAvailable, journeyStage = journeyStages[id],
                 timingKind = not journey and cadence or nil, timingOffer = cadence ~= nil,
                 timingResetIn = known and period.resetIn or nil,
                 questSpace = slots == 0,
