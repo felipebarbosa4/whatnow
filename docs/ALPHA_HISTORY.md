@@ -424,3 +424,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.382](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.382) | Learns from repeated solo looting in timed Auto | The planner can compare farms without a manual timer and includes quiet intervals in the estimate. |
 | [alpha.383](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.383) | Compares ready equipment rewards at the same stop | Timed Auto can choose the larger role gain without trading away another stat or a known coin reward. |
 | [alpha.384](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.384) | Checks carried role upgrades before routine turn-ins | Timed Auto can show a free stat gain first and return to the quest after the equipment change. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.385 | Translates equipment comparisons and recipe costs in ptBR | Players can distinguish stat losses, missing data, saved prices and current offers when reviewing a purchase. |

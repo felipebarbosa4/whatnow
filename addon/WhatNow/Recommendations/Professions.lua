@@ -1286,7 +1286,7 @@ local function skillRecipeComparison(choices, route, shopping)
         local spread, cost = choice.estimate.spread, choice.estimate.cost
         local price = spread and ("Est. spread " .. (spread > 0 and "+" or "") .. coins(spread))
             or (cost and ("Est. materials " .. coins(cost)) or "Price incomplete")
-        rows[#rows + 1] = choice.recipe.name .. "  -  " .. choice.color .. "  -  " .. price
+        rows[#rows + 1] = choice.recipe.name .. "  -  " .. app.Locale.text(choice.color) .. "  -  " .. app.Locale.text(price)
     end
     rows[#rows + 1] = ""
     rows[#rows + 1] = "Auctionator prices are cached from today or yesterday. The original market is unconfirmed."
