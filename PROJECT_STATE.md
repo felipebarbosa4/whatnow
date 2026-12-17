@@ -1,16 +1,18 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-16 · **Current release:** `0.1.0-alpha.368` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.368` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.368 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7806440083)
 
-[Alpha.368](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.368) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.367. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7794811933) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.368](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.368) loaded on WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.367. Automatic language selection matched enUS. Auto covered both PvE and PvP with no pin. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7794811933) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
 1. Check `git status`, `git worktree list`, the [Epic](https://github.com/felipebarbosa4/whatnow/issues/2) and the latest [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11). The uncommitted replay draft on `fix/693-budget-remote-hand-ins` was preserved separately. The integrated remote hand-in fix is [#696](https://github.com/felipebarbosa4/whatnow/pull/696).
-2. On a level-60 character, use `/reload` then `/whatnow diagnose`. Confirm version, class, build, pack, automatic language, focus, content and pin state. Verify the Auto cue and Details after choosing 30 minutes with incomplete unlock history. Record only redacted results in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+2. The [Hunter report and Details](docs/validation/FOREVER_71427.md#signed-in-hunter) confirmed that alpha.368 chose an unverified item check for The Deserter. After `/reload`, verify the installed version, Auto cue and Why with the same quest. Check another usable destination, a missing or protected tablet and a confirmed hand-in separately. Record only redacted results in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 3. Check the session prompt on a real login. Choose 30 minutes, log out normally and verify that resuming preserves the unused time. Compare open and timed Auto with a blocked offer and a mapped objective. Recheck after freeing a quest slot and with a deliberate pin. Verify one default cue, the reason and follow-up in Details, and progress after the real reward. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 ## Current changes and evidence
+
+The alpha.369 candidate sets aside unresolved quest item checks in Auto. Release and signed-in verification are pending. [#775](https://github.com/felipebarbosa4/whatnow/issues/775)
 
 - Alpha.368 uses the selected journey for timed pickup estimates. Check an eligible flight against a measured Hearthstone trip with the same quest destination, then check the fare and countdown after changing the offer. [#772](https://github.com/felipebarbosa4/whatnow/issues/772)
 - Alpha.367 reconciles carried daily and weekly quests across builds 71346 and 71427. Verify a visible quest, the current reset, the pin and the actual reward after updating. [#769](https://github.com/felipebarbosa4/whatnow/issues/769)

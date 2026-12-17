@@ -635,7 +635,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         return col.key < other.key
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
-    local missingStage, localStart
+    local missingStage, localStart, blockedItems
     local questMarker, markerDistance, pendingHandIn
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
@@ -688,6 +688,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         or (distance == markerDistance and step.key < questMarker.key)) then
                     questMarker, markerDistance = step, distance
                 end
+            elseif step.unconfirmedQuestItems and not (preference or step.key == state.pinned or finishing
+                or currentFlight or hasPaidRoute or itemGoal
+                or (snapshot.groupQuest == step.quest and snapshot.groupOccurrence == step.key)) then
+                -- An inventory check cannot displace a usable route or even a nearby map lead.
+                if not blockedItems or ahead(step, blockedItems) then blockedItems = step end
             elseif step.unconfirmedStage and not (preference or step.key == state.pinned or finishing or currentFlight or hasPaidRoute) then
                 missingStage = true
             elseif marker and (not markerYards or markerYards > app.Routes.arrivalRange) then
@@ -1151,6 +1156,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             end
             plan.status = status("Check requirements", reason)
+        elseif blockedItems then
+            local reason = "Auto could not confirm the required items are available. It will check again when your bags or quest log change."
+            if blockedItems.title then reason = reason .. "\n" .. blockedItems.title end
+            if blockedItems.itemName then reason = reason .. "\n" .. blockedItems.itemName end
+            if blockedItems.conditionalHandIn then reason = reason .. "\nOnce ready, turn in to " .. blockedItems.conditionalHandIn end
+            plan.status = status("No verified task", reason)
+            plan.status.unconfirmedQuestItems = true
         elseif missingStage then
             plan.status = status("No verified task", "The next quest for this unlock is unclear. Auto will check again when a quest marker or offer appears.")
         elseif missingDestination then

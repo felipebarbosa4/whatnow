@@ -323,6 +323,7 @@ local function acceptedTurnIn(step, route, seen, exchange, state, snapshot, canP
     local supply = seen.dungeon and E.integer(available) and (available < route.quantity or not seen.giverFrame)
     if step.phase == "turnIn" or step.phase == "objectives" or supply then
         if not E.integer(available) then
+            step.unconfirmedQuestItems = true
             step.label, step.reason = "Check quest items", "Check the required stock for the current exchange."
             step.phase, step.point, step.costs, step.manual = "verify", nil, nil, nil
             if not exchange then step.priority, step.fallback = 0, true end

@@ -408,12 +408,13 @@ local function candidate(quest, occurrence, snapshot, state)
         local reviewed, item = app.Forever.collectionRoute(snapshot, quest)
         location, collectionItem = reviewed or location, item
     end
-    local requiredItem, requiredName
+    local requiredItem, requiredName, unconfirmedQuestItems
     local followingMatch
     local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
     if weeklyQuest then
         phase, label, detail, priority, location = weeklyAction(quest, occurrence, snapshot, weeklyQuest)
     elseif ready and authored.handInItems and quest.carriesHandInItems ~= true then
+        unconfirmedQuestItems = true
         label, detail, location = "Check quest items", "Confirm the required items in your carried inventory before the hand-in.", nil
         requiredItem = firstMissingItem(authored.handInItems, quest.handInCounts)
     elseif ready and trade and authored.startItem and not (labelCount and labelCount > 0) then
@@ -451,6 +452,7 @@ local function candidate(quest, occurrence, snapshot, state)
                 materialReason or "Review the required carried goods for the Brooch of the Wardens.", vendor
             priority = 2
         else
+            unconfirmedQuestItems = true
             label, detail, location = "Check quest items", "Confirm the materials and current hand-in in your quest log.", nil
         end
     elseif quest.complete == true then
@@ -654,6 +656,7 @@ local function candidate(quest, occurrence, snapshot, state)
             and not (entry or journey or weeklyQuest or fallback or conflict) or nil,
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         ordinaryCheck = ordinaryCheck and not conflict,
+        unconfirmedQuestItems = unconfirmedQuestItems and not conflict,
         missingOrdinaryDestination = missingDestination and ordinary,
         incompleteHandIn = incompleteWaypoint and phase == "turnIn",
         missingAttunementDestination = missingAttunementDestination,
@@ -717,6 +720,7 @@ function Quests.observeCollection(state, snapshot, context)
 end
 
 local function checkHandInStock(step, item, reason)
+    step.unconfirmedQuestItems = true
     step.label, step.reason = "Check quest items", reason
     step.phase, step.manual, step.fallback, step.priority = "verify", false, true, 0
     step.point, step.road, step.destination = nil, nil, nil
