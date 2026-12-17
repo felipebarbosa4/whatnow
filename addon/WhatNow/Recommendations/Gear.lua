@@ -143,9 +143,9 @@ local function combinedHands(main, off)
             local knownValue = mainValue or offValue
             if knownValue and knownValue ~= 0 then
                 local hand = mainValue and "main hand" or "off hand"
-                partial[#partial + 1] = stat[2] .. " " .. knownValue .. " " .. hand
+                partial[#partial + 1] = app.Locale.text(stat[2]) .. " " .. knownValue .. " " .. app.Locale.text(hand)
             elseif mainUnknown or offUnknown then
-                partial[#partial + 1] = stat[2] .. " unavailable"
+                partial[#partial + 1] = app.Locale.text(stat[2]) .. " " .. app.Locale.text("unavailable")
             end
         end
     end

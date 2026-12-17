@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.372 candidate translates auction costs, equipment comparisons and activity requirements. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - Alpha.371 translates reputation progress, quest item counts, recipe requirements and 62 action cues in ptBR. Compare automatic ptBR and English with the same quest and character progress. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.370 uses measured trips for ready Twilight deliveries. Verify the final approach and a separate receipt. When time is unknown, check the destination in Details. [#778](https://github.com/felipebarbosa4/whatnow/issues/778)
 - Alpha.369 sets aside unresolved quest item checks in Auto. Compare an available action and local map marker with an unconfirmed quest requirement. [#775](https://github.com/felipebarbosa4/whatnow/issues/775)
