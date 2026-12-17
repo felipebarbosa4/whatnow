@@ -453,6 +453,7 @@ app.Locale.registerPortuguese({
     { "%s/%s  ·  %d crafts left  ·  Bags / 1 craft", "{1}/{2}  ·  {3} fabricações restantes  ·  Bolsas / 1 fabricação" },
     { "Est. first craft +%s vs current", "Primeira fabricação estimada em +{1} em relação à atual" },
     { "Time for %s is unconfirmed.", "O tempo de {1} ainda não foi confirmado." },
+    { "Quest destination  %s", "Destino da missão  {1}" },
     { "Allow %s based on your longest recent run plus two minutes.", "Reserve {1} com base na partida recente mais longa, mais dois minutos." },
     { "Allow %s for the gate-to-gate visit with the planning margin.", "Reserve {1} para ir da entrada ao objetivo e voltar, incluindo a margem." },
     { "Recorded returns after defeating %s.", "Retornos registrados após derrotar {1}." },
