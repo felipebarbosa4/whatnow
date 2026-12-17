@@ -717,12 +717,14 @@ local function travelSeconds(estimate, distance)
     end
 end
 
-local function includingApproach(estimate, ground)
+local function includingApproach(estimate, ground, now, arrivalAllowance)
     if not (ground and estimate and estimate.count >= 2) then return estimate end
+    local departureExpiry = ground.expiresAt - (arrivalAllowance or estimate.maximum)
+    if departureExpiry <= now then return estimate end
     return {
         minimum = estimate.minimum + ground.minimum, maximum = estimate.maximum + ground.maximum,
         count = math.min(estimate.count, ground.count), ground = ground.maximum, groundExpiresAt = ground.expiresAt,
-        expiresAt = math.min(estimate.expiresAt, ground.expiresAt),
+        expiresAt = math.min(estimate.expiresAt, departureExpiry),
     }
 end
 
@@ -744,7 +746,7 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
     local function timingFor(node)
         local ground = questApproach and app.Timing.questApproachEstimate(state, snapshot, questApproach, node.point, node.id)
         local trip = app.Timing.flightEstimate(state, snapshot, offers.origin, node.id, node.point)
-        local estimate = includingApproach(trip, ground)
+        local estimate = includingApproach(trip, ground, snapshot.serverTime)
         if not estimate or estimate.count < 2 then return estimate end
         return app.Timing.includeHandIn(state, snapshot, questApproach, estimate, node.point)
     end
@@ -794,7 +796,7 @@ local function hearthTravel(state, snapshot, point, position, home, reserved, qu
         and app.Timing.questApproachEstimate(state, snapshot, questApproach, home.point, nil, home.bind)
     local estimate = available and not reserved and label == "Use Hearthstone" and (not sameMap or origin)
         and app.Timing.hearthEstimate(state, snapshot, home, nil, ground, origin and origin.stop or nil)
-    estimate = includingApproach(estimate, ground)
+    estimate = includingApproach(estimate, ground, snapshot.serverTime)
     if estimate and estimate.count >= 2 then
         estimate = app.Timing.includeHandIn(state, snapshot, questApproach, estimate, home.point)
     end
@@ -811,8 +813,8 @@ local function tramTravel(state, snapshot, point, position, questApproach)
     local distance = Routes.distance(landing, point)
     if not distance then return end
     local ground = questApproach and app.Timing.questApproachEstimate(state, snapshot, questApproach, landing, nil, nil, position.map)
-    if distance + spread > Routes.arrivalRange and not ground then return end
-    local timing = includingApproach(ride, ground)
+    local timing = includingApproach(ride, ground, snapshot.serverTime, allowance)
+    if distance + spread > Routes.arrivalRange and not timing.ground then return end
     local travel = { tram = position.map, point = landing, ride = ride, maximum = allowance + (timing.ground or 0),
         ground = timing.ground, groundExpiresAt = timing.groundExpiresAt, expiresAt = timing.expiresAt }
     return app.Timing.includeHandIn(state, snapshot, questApproach, travel, landing)
@@ -1212,12 +1214,12 @@ function Routes.guidance(state, plan, snapshot, home)
         if timing and ((timing.ground and step.phase == "turnIn") or (sessionLimit and step.measurePickupApproach)) then
             local ride = mode == "tram" and { point = tram.point, tram = tram.tram }
                 or (byHearth and { point = home.point, bind = home.bind } or { point = taxi.point, landing = taxi.id })
-            ride.ground = timing.ground or 0
+            ride.ground, ride.expiresAt = timing.ground or 0, timing.groundExpiresAt
             if step.phase == "turnIn" then
                 step.handInRide = ride
             else
                 ride.goal, ride.content = prefs.goal, prefs.content
-                ride.expiresAt, ride.timedWork = timing.groundExpiresAt, plan.pickupTravelLimit ~= nil
+                ride.timedWork = plan.pickupTravelLimit ~= nil
                 step.pickupRide = ride
             end
         end

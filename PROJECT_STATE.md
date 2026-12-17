@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.378 candidate checks whether measured walking evidence will still be valid at the next landing. Release and signed-in verification are pending. [#800](https://github.com/felipebarbosa4/whatnow/issues/800) [#800](https://github.com/felipebarbosa4/whatnow/issues/800)
+
 - Alpha.377 reduces unnecessary result filtering on quest reads. The benchmark compares exact packages on either supported build. Measure a signed-in refresh separately. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
 - Alpha.376 keeps daily and weekly offer checks out of Next while their reset or play window is unconfirmed. Verify the local objective and check that the offer returns with a readable reset. [#795](https://github.com/felipebarbosa4/whatnow/issues/795)
 - Alpha.375 offers more time once at expiry and replans when the player chooses. Verify the prompt and the next recommendation on a signed-in character. [#792](https://github.com/felipebarbosa4/whatnow/issues/792)

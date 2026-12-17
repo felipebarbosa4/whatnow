@@ -3178,6 +3178,11 @@ do
     assert(hud() == "Use Hearthstone" and currentPlan.pickupTravelLimit == 70
         and currentPlan.sessionRecheckAt == now + 56,
         "The faster route can reach the pickup before the work evidence expires")
+    local hearthWalk = state.pickupApproachSamples[3]
+    assert(hearthWalk.bind == "Fixture inn")
+    hearthWalk.observedAt = GetServerTime() - 7 * 86400 + 21
+    update("BAG_UPDATE_COOLDOWN")
+    assert(hud() == "Use Hearthstone")
     local cast = "fixture-timed-pickup"
     update("UNIT_SPELLCAST_START", "player", cast, spell)
     now = now + 10
@@ -3193,7 +3198,8 @@ do
         ordinary.map, ordinary.ready = campMap, true
     end
     local hold = assert(state.pickupContinuation)
-    assert(currentPlan.current.pickupWalk.maximum == 50 and not currentPlan.next and not state.accepted[pickup])
+    assert(currentPlan.current.pickupWalk.maximum == 50 and not currentPlan.next and not state.accepted[pickup],
+        "A grounded pickup begins with the full measured walk when evidence is still fresh at landing")
     assert(app.Locale.text(currentPlan.priorityNote):find("quest pickup you traveled here for", 1, true))
     app.Locale.use("ptBR")
     assert(app.Locale.text(currentPlan.priorityNote):find("Esta é a missão que você veio aceitar.", 1, true))
@@ -13748,7 +13754,7 @@ do
             local function advance(seconds)
                 uptime, epoch = uptime + seconds, epoch + seconds
             end
-            local function flight(sideQuest, offset)
+            local function flight(sideQuest, offset, seconds)
                 map, x = originMap, 0.35
                 event("ZONE_CHANGED_NEW_AREA")
                 event("TAXIMAP_OPENED")
@@ -13757,7 +13763,7 @@ do
                 cash, onTaxi = cash - fare, true
                 event("PLAYER_CONTROL_LOST")
                 event("TAXIMAP_CLOSED")
-                advance(75)
+                advance(seconds or 75)
                 map, x, onTaxi = handInMap, landingX + (offset or 0), false
                 if sideQuest then quests = {selected, sideQuest} end
                 event("PLAYER_CONTROL_GAINED")
@@ -13831,12 +13837,13 @@ do
             quests = {selected}
             local oldest = character.handInApproachSamples[1]
             local observedAt = oldest.observedAt
-            oldest.observedAt = epoch - 7 * 86400 + 4
+            oldest.observedAt = epoch - 7 * 86400 + 75 + 4
             event("TAXI_NODE_STATUS_CHANGED")
-            assert(wake.at == uptime + 4)
+            assert(hud() == "Take flight" and wake.at == uptime + 4,
+                "Recheck the departure when the walk evidence will expire at the predicted landing")
             advance(4)
             wake.run()
-            assert(hud() ~= "Take flight" and not character.flight.reservation, "Replan when a matching walk ages out")
+            assert(hud() ~= "Take flight" and not character.flight.reservation, "Do not reserve a flight that arrives after the walk evidence expires")
             oldest.observedAt = observedAt
             event("TAXIMAP_CLOSED")
 
@@ -13884,6 +13891,8 @@ do
             local side = { id = 900566, title = "Synthetic quest near the landing", x = landingX,
                 frequency = 0, account = false, repeatable = false, complete = false, ready = true }
             known[side.id] = side
+            local hearthWalk = character.handInApproachSamples[3]
+            hearthWalk.observedAt = epoch - 7 * 86400 + 21
             hearth(3, side)
             local function assertApproach()
                 assert(character.current == key and hud() == "Go to destination" and namedFrame("WhatNowDirectionArrow"):IsShown(),
@@ -13891,6 +13900,8 @@ do
                 assert(character.handInContinuation and not character.progress[key])
             end
             assertApproach()
+            assert(character.handInContinuation.endsAt == epoch + 48,
+                "A verified start preserves the full walk allowance after the observations age out")
             advance(5)
             x = landingX - 0.01
             event("PLAYER_STOPPED_MOVING")
@@ -13914,6 +13925,15 @@ do
                 "A displaced arrival near the other quest must not pin the hand-in")
 
             quests, side.x = {selected}, landingX
+            SlashCmdList.WHATNOW("session 3")
+            oldest = character.handInApproachSamples[1]
+            oldest.observedAt = epoch - 7 * 86400 + 79
+            flight(side, nil, 79)
+            assert(character.current == sideKey and not character.handInContinuation
+                and not character.progress[key] and character.flight.totalSpent == spent + 2 * fare,
+                "A late arrival cannot start an expired measured walk or undo the fare")
+            oldest.observedAt = observedAt
+            quests = {selected}
             SlashCmdList.WHATNOW("session 3")
             flight(side)
             assertApproach()
@@ -13941,7 +13961,7 @@ do
             quests = {side}
             event("QUEST_TURNED_IN", selected.id)
             assert(character.progress[key].client and not character.handInContinuation
-                and character.flight.totalSpent == spent + 4 * fare,
+                and character.flight.totalSpent == spent + 5 * fare,
                 "Only the native turn-in completes the held quest, independently of its fares")
             TakeTaxiNode, hooksecurefunc = taxiCall, hookAPI
             print("PASS measured final approaches gate quest travel by exact landing, hand-in, total time, scope and expiry")
@@ -35479,6 +35499,11 @@ do
     local atLimit, attempt = deadline(261)
     assert(atLimit == "Enter tram station" and attempt.sessionRecheckAt == clock + 1
         and attempt.travelEvidenceExpiresAt > now)
+    local firstWalk, firstObservedAt = walks[1], walks[1].observedAt
+    firstWalk.observedAt = now - 7 * 86400 + 220
+    assert(deadline(261) ~= "Enter tram station",
+        "The walk needs evidence newer than the predicted tram arrival including its margin")
+    firstWalk.observedAt = firstObservedAt
     local samples = {}
     for _, duration in ipairs({10, 15, 20}) do
         samples[#samples + 1] = { quest = task.id, kind = "daily", pack = app.Pack.revision,
