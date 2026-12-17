@@ -418,3 +418,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.376](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.376) | Defers daily and weekly offers when the reset is unclear | Auto keeps a usable quest objective or local marker in view and restores the offer when the game confirms the window. |
 | [alpha.377](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.377) | Reduces work during quest refreshes and repairs the benchmark | The same quest evidence is checked with fewer result-filter calls. Older and newer packages can be compared again. |
 | [alpha.378](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.378) | Checks the final walk at predicted and actual arrival | Auto can pick other work when the evidence will expire in transit. A walk that starts on time keeps its full allowance. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.379 | Limits long quest walks based only on a map pin | Auto can find a nearby objective or a supported alternative during a timed session. |

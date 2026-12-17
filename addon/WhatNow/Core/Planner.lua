@@ -81,10 +81,27 @@ local function preferLocalDeadline(eligible, deadlines, nearby, measured, priori
     end
 end
 
-local function plainObjective(step)
-    return step.ordinaryObjective and step.goal == "quests" and step.phase == "objectives" and step.point
+local function unmeasuredOrdinaryObjective(step)
+    return step.soloQuest and (step.questWaypoint or step.questMapPin)
+        and step.goal == "quests" and step.phase == "objectives" and step.point
         and not (step.costs or step.resetKind or step.questTiming or step.progressionGoal or step.legacyPoint
-            or step.attunement or step.conflict or step.fallback or step.trivialQuest)
+            or step.attunement or step.tradeFollowUp or step.conflict or step.fallback or step.trivialQuest)
+end
+
+local function plainObjective(step)
+    return step.ordinaryObjective and unmeasuredOrdinaryObjective(step)
+end
+
+local function sameMapObjectiveDistance(step, position, snapshot)
+    local routes = app.Routes
+    if not routes.requiresApproach(position, step.point, snapshot) then
+        return routes.distance(position, step.point)
+    end
+end
+
+local function nearbyObjectiveDistance(step, position, snapshot)
+    local yards = sameMapObjectiveDistance(step, position, snapshot)
+    if yards and yards <= app.Routes.serviceRange then return yards end
 end
 
 -- Only break ties among ordinary objectives. Index the points within this
@@ -95,16 +112,10 @@ local function preferLocalObjectives(eligible, ranks, position, snapshot, state)
         or (ranks[first] ~= 10 and ranks[first] ~= 11) or Evidence.value(snapshot, "groupSize") ~= 0
         or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then return end
     local routes = app.Routes
-    local function nearbyDistance(step)
-        local yards = routes.distance(position, step.point)
-        if yards and yards <= routes.serviceRange and not routes.requiresApproach(position, step.point, snapshot) then
-            return yards
-        end
-    end
     -- Keep a live local choice stable as the player moves. Only a timed
     -- window can replace a distant automatic selection from an earlier scan.
     if ranks[first] == 10 then
-        if nearbyDistance(first) then return first end
+        if nearbyObjectiveDistance(first, position, snapshot) then return first end
         if not state.prefs.sessionSeconds then return end
     end
     local stops = {}
@@ -112,7 +123,7 @@ local function preferLocalObjectives(eligible, ranks, position, snapshot, state)
     for index, step in ipairs(eligible) do
         if index > 1 and (ranks[step] ~= 11 or step.priority ~= first.priority) then break end
         if plainObjective(step) then
-            local yards = nearbyDistance(step)
+            local yards = nearbyObjectiveDistance(step, position, snapshot)
             if yards then
                 local match
                 if step.shareable then
@@ -636,7 +647,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         return col.key < other.key
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
-    local missingStage, localStart, blockedItems
+    local missingStage, localStart, blockedItems, untimedObjective
     local questMarker, markerDistance, pendingHandIn
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
@@ -681,6 +692,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local close = yards and yards <= app.Routes.arrivalRange and not (step.costs and step.costs.cash)
             local incidental = step.trivialQuest and not (preference or step.progressionGoal or step.goal ~= "quests" or step.legacyPoint
                 or step.key == state.pinned or finishing or currentFlight or (close and reward))
+            local untimedWalk = limited and timedTravel and canImproveRoutine and step.questMapPin
+                and not (hasPaidRoute or step.key == companion)
+                and unmeasuredOrdinaryObjective(step) and sameMapObjectiveDistance(step, position, snapshot)
             if step.mapMarker then
                 local distance = app.Routes.distance(position, step.mapMarker)
                 if distance and canImproveRoutine and (not limited or (remaining and remaining > 0
@@ -707,6 +721,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 missingDestination = true
                 if step.incompleteHandIn then pendingHandIn = true end
                 if retainedQuest then retainedDestination = true end
+            elseif untimedWalk and untimedWalk > app.Routes.serviceRange then
+                untimedObjective = true
             elseif not incidental then
                 if canImproveRoutine and retainedQuest and hasPaidRoute and evidenceCheck(step) then
                     retainedPaidCheck = step
@@ -980,6 +996,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 plan.selectionNote = "The measured travel fits. The time to turn in the quest is unconfirmed."
             elseif current.ordinaryPickup then
                 plan.selectionNote = "You can check this nearby quest offer. Its completion time is unconfirmed."
+            elseif canImproveRoutine and unmeasuredOrdinaryObjective(current)
+                and nearbyObjectiveDistance(current, position, snapshot) then
+                plan.selectionNote = "This nearby objective is within 250 yards on your map. Completion time is unknown."
             elseif current.quest and not current.fallback and current.phase == "objectives" and not current.questTiming then
                 plan.selectionNote = "This is a confirmed next step. The time to finish the quest is unknown."
             end
@@ -1188,6 +1207,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("No verified task", "The next quest for this unlock is unclear. Auto will check again when a quest marker or offer appears.")
         elseif missingDestination then
             plan.status = status("No verified task", "There is no confirmed destination for this quest. The planner will check for other work.")
+        elseif untimedObjective then
+            plan.status = status("No verified task", "Auto could not confirm a nearby objective or a time estimate for this quest.")
         elseif preference == "gear" then
             plan.status = status("Check equipment", "Review the items you carry and the equipment you wear.")
         elseif preference == "legacy" then

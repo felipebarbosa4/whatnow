@@ -1,16 +1,18 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.378` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.374 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7815271796)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.378` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.378 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7819565891)
 
 [Alpha.378](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.378) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.377. Alpha.374 read the log, position and play window and showed the expired-session cue. The expiry prompt, recurring-offer choice and actual quest rewards still need signed-in verification. Measure refresh cost and verify the final walking approach at a live transport landing. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7817126940) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
 1. Check `git status`, `git worktree list`, the [Epic](https://github.com/felipebarbosa4/whatnow/issues/2) and the latest [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11). The uncommitted replay draft on `fix/693-budget-remote-hand-ins` was preserved separately. The integrated remote hand-in fix is [#696](https://github.com/felipebarbosa4/whatnow/pull/696).
-2. The [Hunter report and Details](docs/validation/FOREVER_71427.md#signed-in-hunter) confirmed that alpha.368 chose an unverified item check for The Deserter. After `/reload`, verify the installed version, Auto cue and Why with the same quest. Check another usable destination, a missing or protected tablet and a confirmed hand-in separately. Record only redacted results in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+2. The [Hunter report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7819565891) confirmed alpha.378 selected a mapped solo objective 568 yards away with almost 30 minutes left and unknown completion time. Verify the next timed Auto choice with the same map pin. A separate quest reward and translated client check remain open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11). The [earlier item check report](docs/validation/FOREVER_71427.md#signed-in-hunter) remains evidence for #775.
 3. Check the session prompt on a real login. Choose 30 minutes, log out normally and verify that resuming preserves the unused time. Compare open and timed Auto with a blocked offer and a mapped objective. Recheck after freeing a quest slot and with a deliberate pin. Verify one default cue, the reason and follow-up in Details, and progress after the real reward. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 ## Current changes and evidence
+
+The alpha.379 candidate bounds unmeasured ordinary quests with only a native map pin in timed Auto. Release and signed-in verification are pending. [#803](https://github.com/felipebarbosa4/whatnow/issues/803)
 
 - Alpha.378 checks ground evidence at the predicted and actual landing. Check a timed taxi, Hearthstone or tram trip and the subsequent native receipt in-game. [#800](https://github.com/felipebarbosa4/whatnow/issues/800)
 - Alpha.377 reduces unnecessary result filtering on quest reads. The benchmark compares exact packages on either supported build. Measure a signed-in refresh separately. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)

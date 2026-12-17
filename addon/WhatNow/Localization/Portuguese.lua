@@ -108,6 +108,7 @@ app.Locale.registerPortuguese({
     ["Your planned role is healer."] = "Sua função planejada é cura.",
     ["Your planned role is damage."] = "Sua função planejada é dano.",
     ["This is a confirmed next step. The time to finish the quest is unknown."] = "Esta etapa está confirmada. O tempo para terminar a missão ainda é desconhecido.",
+    ["Auto could not confirm a nearby objective or a time estimate for this quest."] = "O modo Auto não conseguiu confirmar um objetivo próximo ou o tempo estimado para esta missão.",
     ["WhatNow chooses your next step. Click the cue to see why."] = "O WhatNow escolhe o próximo passo. Clique na indicação para ver o motivo.",
     ["Preferences"] = "Preferências",
     ["Let's get started. WhatNow shows one next action and an arrow when there is a verified direction."]

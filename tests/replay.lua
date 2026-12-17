@@ -623,7 +623,7 @@ do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local original, log, maps, clock, oldClass, oldEnum = quests, C_QuestLog, C_Map, GetServerTime, class, Enum
     local oldGroup, oldLocale = GetNumGroupMembers, GetLocale
-    local far = { id = 911201, title = "Far objective", x = 0.96 }
+    local far = { id = 911201, title = "Far objective", x = 0.968 }
     local single = { id = 911202, title = "Single objective", x = 0.46 }
     local pair = { id = 911203, title = "Twin objective", x = 0.58 }
     local other = { id = 911204, title = "Second objective", x = 0.58 }
@@ -644,7 +644,13 @@ do
         end,
         GetNextWaypoint = function(id)
             local row = questByID(id)
+            if row.pin then return end
             return row.map or 90001, row.x, 0.5
+        end,
+        GetQuestsOnMap = function()
+            if far.pin then
+                return {{ questID = far.id, mapID = 90001, inProgress = true, isQuestStart = false, x = far.x, y = 0.5 }}
+            end
         end,
         IsQuestTrivial = function(id) return questByID(id).trivial == true end,
         GetRequiredMoney = function(id) return questByID(id).fee or 0 end,
@@ -669,7 +675,31 @@ do
         SlashCmdList.WHATNOW("details")
         return text
     end
-    local event = start({ far, single, other, pair })
+    far.pin = true
+    local event = start({ far })
+    assert(selected(far) and hud() == "Go to destination" and readDiagnostic():find("quest point=map pin", 1, true))
+    local ledger = WhatNowCharacter.flight
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "No verified task" and not select(2, hud()),
+        "A distant untimed ordinary objective cannot be the only timed Auto recommendation")
+    assert(details():find("a nearby objective or a time estimate", 1, true) and selected(far)
+        and WhatNowCharacter.flight == ledger and not ledger.reservation and not next(WhatNowCharacter.progress))
+    x = 0.8
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "Go to destination" and details():find("within 250 yards", 1, true),
+        "The same mapped objective can qualify as a nearby fallback")
+    x = 0.4
+    event("PLAYER_STOPPED_MOVING")
+    assert(hud() == "No verified task")
+    locale = "ptBR"
+    event = boot()
+    assert(details():find("um objetivo próximo ou o tempo estimado", 1, true))
+    locale = "enUS"
+    event = boot()
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Go to destination" and selected(far))
+    far.pin = nil
+    event = start({ far, single, other, pair })
     SlashCmdList.WHATNOW("session 30")
     assert(selected(pair), "30-minute Auto ignored a shared nearby objective for " .. tostring(WhatNowCharacter.current))
     local text = details()
