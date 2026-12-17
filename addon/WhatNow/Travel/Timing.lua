@@ -372,11 +372,11 @@ local function arrivedFromQuestRide(snapshot, departed, arrival, ride)
     local matching = ride and (ride.tram and (app.Routes.distance(ride.point, arrival.point) or math.huge) <= app.Routes.arrivalRange
         or (not ride.tram and samePoint(ride.point, arrival.point)))
     if not (ride and ride.landing == arrival.landing and ride.bind == arrival.bind and ride.tram == arrival.tram
-        and matching and distance and distance <= app.Routes.arrivalRange) then return end
-    local endsAt = snapshot.serverTime + ride.ground
+        and matching and distance and distance <= app.Routes.arrivalRange)
+        or (ride.expiresAt and ride.expiresAt <= snapshot.serverTime) then return end
     return {
         key = departed.key, quest = departed.quest, attunement = departed.attunement, point = departed.point,
-        startedAt = snapshot.serverTime, endsAt = math.min(endsAt, ride.expiresAt or endsAt), tram = ride.tram,
+        startedAt = snapshot.serverTime, endsAt = snapshot.serverTime + ride.ground, tram = ride.tram,
         build = arrival.build, mode = arrival.mode, faction = arrival.faction, pack = app.Pack.revision,
         resetKind = departed.resetKind, timedWork = ride.timedWork, goal = ride.goal, content = ride.content,
     }
