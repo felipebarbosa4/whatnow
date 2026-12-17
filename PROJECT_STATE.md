@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-16 · **Current release:** `0.1.0-alpha.366` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
+**Checkpoint:** 2026-12-16 · **Current release:** `0.1.0-alpha.367` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.347 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
-[Alpha.366](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.366) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.365. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7794398804) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.367](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.367) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.366. The current install still needs a signed-in smoke test. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7794560205) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.367 candidate rechecks carried daily and weekly quests across the reviewed patch. Release and signed-in verification are pending. [#769](https://github.com/felipebarbosa4/whatnow/issues/769)
-
+- Alpha.367 reconciles carried daily and weekly quests across builds 71346 and 71427. Verify a visible quest, the current reset, the pin and the actual reward after updating. [#769](https://github.com/felipebarbosa4/whatnow/issues/769)
 - Alpha.366 adds [Forever 71427](docs/validation/FOREVER_71427.md). Verify saved progress and fresh timing on the updated client. The alpha.365 file backup can guide only on 71346. [#766](https://github.com/felipebarbosa4/whatnow/issues/766)
 - Alpha.365 prefers the nearby hand-in when two free solo quests tie at the same reset. Check the cue, explanation, local reward and remaining travel time on a live character. [#763](https://github.com/felipebarbosa4/whatnow/issues/763)
 - Alpha.364 translates 498 guidance sentences and six templates. Verify the end of a play window, crafting limits and gear comparisons in both client languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
@@ -41,7 +40,7 @@ The alpha.367 candidate rechecks carried daily and weekly quests across the revi
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.366 passed 465 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.365 rollback files were verified. Its ZIP SHA-256 is `92810d216c172035801e55ca8266da1c137a45eac005e6175b7898eafcf77692`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7794398804)
+- Alpha.367 passed 466 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.366 rollback files were verified. Its ZIP SHA-256 is `6fe81e8866d4875d61411add793a36d2043f97e907705718c19f1f469da9e63c`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7794560205)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
