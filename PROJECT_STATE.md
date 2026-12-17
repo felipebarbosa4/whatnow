@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.374 candidate lets a nearby quest lead outrank a blocked check. Release and signed-in verification are pending. [#789](https://github.com/felipebarbosa4/whatnow/issues/789)
+
 - Alpha.373 explains the in-flight read limit and hides the destination of an earlier unresolved fare. Check world reads during a flight and after landing. Confirm the current quest from the log. [#786](https://github.com/felipebarbosa4/whatnow/issues/786) [#785](https://github.com/felipebarbosa4/whatnow/issues/785)
 - Alpha.372 distinguishes the cached price, current listing and checkout in ptBR and translates partial weapon stats. Compare one live quote and the equipped items in both locales. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.371 translates reputation progress, quest item counts, recipe requirements and 62 action cues in ptBR. Compare automatic ptBR and English with the same quest and character progress. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
