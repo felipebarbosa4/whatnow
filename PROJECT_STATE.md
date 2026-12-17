@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.371 candidate translates reputation progress, item counts and additional action cues in ptBR. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - Alpha.370 uses measured trips for ready Twilight deliveries. Verify the final approach and a separate receipt. When time is unknown, check the destination in Details. [#778](https://github.com/felipebarbosa4/whatnow/issues/778)
 - Alpha.369 sets aside unresolved quest item checks in Auto. Compare an available action and local map marker with an unconfirmed quest requirement. [#775](https://github.com/felipebarbosa4/whatnow/issues/775)
 - Alpha.368 uses the selected journey for timed pickup estimates. Check an eligible flight against a measured Hearthstone trip with the same quest destination, then check the fare and countdown after changing the offer. [#772](https://github.com/felipebarbosa4/whatnow/issues/772)
