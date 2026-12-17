@@ -917,6 +917,26 @@ local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
     end
 end
 
+-- Compare the same legs in the planner and the cue. Overlapping ranges favor
+-- the free return, unless a committed itinerary requires a different leg.
+local function travelEdges(taxi, flightEstimate, flightSeconds, canReturn, hearthEstimate, hearthSeconds,
+        tram, cap, chosen, secondLimit)
+    local clearlyFasterFlight = hearthSeconds and flightSeconds
+        and (flightEstimate.travelMaximum or flightSeconds) < hearthEstimate.minimum
+    local preferFreeReturn = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
+    local edges = {}
+    if taxi and (chosen == "taxi" or (not chosen and not preferFreeReturn)) then
+        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
+            seconds = (cap or secondLimit or clearlyFasterFlight) and flightSeconds or nil }
+    end
+    if canReturn then
+        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0,
+            seconds = (cap or secondLimit or clearlyFasterFlight) and hearthSeconds or nil }
+    end
+    if tram then edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "tram", fare = 0, seconds = tram.maximum } end
+    return edges, clearlyFasterFlight
+end
+
 function Routes.measuredApproach(state, snapshot, step, position, home, limit)
     if limit <= 0 then return end
     local acceptLanding
@@ -926,18 +946,25 @@ function Routes.measuredApproach(state, snapshot, step, position, home, limit)
         acceptLanding = function(node) return Routes.ferryShore(node.point) == target end
         if home and Routes.ferryShore(home.point) ~= target then home = nil end
     end
-    local _, _, distance, _, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false, step)
-    local seconds = travelSeconds(hearthEstimate, distance)
-    if seconds and seconds <= limit then return hearthEstimate end
+    local _, _, distance, canReturn, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false, step)
+    local hearthSeconds = travelSeconds(hearthEstimate, distance)
+    local taxi, flightEstimate, flightSeconds
     if snapshot.taxi then
         local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
         local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
-        local _, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit,
+        taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit,
             acceptLanding, step)
-        if flightSeconds and flightSeconds <= limit then return flightEstimate end
     end
     local tram = tramTravel(state, snapshot, step.point, position, step)
-    if tram and tram.maximum <= limit then return tram end
+    if not (hearthSeconds or flightSeconds or tram) then return end
+    local edges = travelEdges(taxi, flightEstimate, flightSeconds, canReturn, hearthEstimate, hearthSeconds, tram, limit)
+    local route = Routes.find(edges, "here", "goal", {
+        cash = E.value(snapshot, "cash"), saveHearth = state.prefs.saveHearth, seconds = limit,
+    })
+    if route then
+        local mode = route.edges[1].mode
+        return mode == "tram" and tram or (mode == "hearth" and hearthEstimate or flightEstimate)
+    end
 end
 
 function Routes.resetLimit(step)
@@ -1157,21 +1184,10 @@ function Routes.guidance(state, plan, snapshot, home)
     local canReturn = possibleReturn and (chosen == "hearth" or (not chosen and not plan.reserveHearth))
     hearthEstimate = canReturn and hearthEstimate
     local hearthSeconds = travelSeconds(hearthEstimate, atHomeGoal)
-    local clearlyFasterFlight = hearthSeconds and flightSeconds
-        and (flightEstimate.travelMaximum or flightSeconds) < hearthEstimate.minimum
-    local preferFreeReturn = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
     local tram = cap and not (plan.itinerary or plan.finishTravelPending or access or ferryTarget)
         and tramTravel(state, snapshot, step.point, position, questApproach)
-    local edges = {}
-    if taxi and (chosen == "taxi" or (not chosen and not preferFreeReturn)) then
-        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
-            seconds = (cap or secondLimit or clearlyFasterFlight) and flightSeconds or nil }
-    end
-    if canReturn then
-        edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0,
-            seconds = (cap or secondLimit or clearlyFasterFlight) and hearthSeconds or nil }
-    end
-    if tram then edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "tram", fare = 0, seconds = tram.maximum } end
+    local edges, clearlyFasterFlight = travelEdges(taxi, flightEstimate, flightSeconds, canReturn, hearthEstimate,
+        hearthSeconds, tram, cap, chosen, secondLimit)
     local mage = app.Pack.mageTeleports
     local rune = app.Professions.resource(mage.reagent)
     local reservedRunes = plan.reservations[rune] or 0

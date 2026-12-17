@@ -407,3 +407,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.365](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.365) | Prefers the nearby hand-in when two free solo quests tie at the same reset | Auto avoids an unnecessary trip before the local reward and rechecks the route afterward. |
 | [alpha.366](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.366) | Adds Forever build 71427 while retaining 71346 | Auto resumes on the updated client and keeps measured durations separate by build. |
 | [alpha.367](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.367) | Rechecks visible daily and weekly quests after a client patch | An unchanged reset preserves the pin and permits turn-in. A new period keeps its own reward. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.368 | Uses the selected route to budget timed quest pickups | The time estimate and recheck now agree with the flight or free return shown in the cue. |
