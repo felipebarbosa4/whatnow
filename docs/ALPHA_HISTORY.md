@@ -422,3 +422,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.380](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.380) | Ranks verified gear gains and strongly better measured gold work | Auto can choose a useful upgrade or a clearly more valuable local farm ahead of an ordinary quest. |
 | [alpha.381](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.381) | Compares staying, flying and using Hearthstone for measured farms | A trip must beat the local estimate by at least 50 percent after travel time and fare. |
 | [alpha.382](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.382) | Learns from repeated solo looting in timed Auto | The planner can compare farms without a manual timer and includes quiet intervals in the estimate. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.383 | Compares ready equipment rewards at the same stop | Timed Auto can choose the larger role gain without trading away another stat or a known coin reward. |

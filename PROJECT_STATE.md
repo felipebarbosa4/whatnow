@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.383 candidate compares free ready equipment rewards at one stop in timed Auto. Release and signed-in verification are pending. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
+
 - Alpha.382 learns from repeated solo looting in timed Auto. Check the measured recommendation after two uninterrupted intervals at a covered site. [#810](https://github.com/felipebarbosa4/whatnow/issues/810)
 - Alpha.381 subtracts measured travel time and live fares from timed Auto farm comparisons. Verify the current offer, Hearthstone alternative and arrival on a signed-in character. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 - Alpha.380 compares verified equipment gains and measured local gold value over the same usable time. Confirm the winning option in a signed-in timed Auto session. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)

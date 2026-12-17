@@ -245,9 +245,8 @@ local function clearEffects(step, snapshot)
     return report and report.complete and not report.restricted and #report.effects == 0
 end
 
-local function strongerCarriedItem(better, worse, snapshot)
-    local a, b = better.autoRoleStats, worse.autoRoleStats
-    if not a or a.slot ~= b.slot or a.worn ~= b.worn or #a.fields ~= #b.fields then return end
+local function strongerRoleItem(better, worse, snapshot, a, b)
+    if not a or not b or a.slot ~= b.slot or a.worn ~= b.worn or #a.fields ~= #b.fields then return end
     for index, field in ipairs(a.fields) do
         if b.fields[index] ~= field then return end
     end
@@ -257,11 +256,17 @@ local function strongerCarriedItem(better, worse, snapshot)
         or not clearEffects(better, snapshot) or not clearEffects(worse, snapshot) then return end
     -- A larger role gain cannot offset another loss or an unmatched stat.
     local left, right = better.gearComparison.stats, worse.gearComparison.stats
-    for token, value in pairs(left) do
-        local other = Gear.statValue(right, token)
-        if other == nil or value < other or (value ~= other and not Gear.statNames[token]) then return end
+    if type(left) ~= "table" or type(right) ~= "table" then return end
+    for token in pairs(left) do
+        local key = app.Forever.plain(token)
+        if type(key) ~= "string" then return end
+        local value, other = Gear.statValue(left, key), Gear.statValue(right, key)
+        if value == nil or other == nil or value < other or (value ~= other and not Gear.statNames[key]) then return end
     end
-    for token in pairs(right) do if left[token] == nil then return end end
+    for token in pairs(right) do
+        local key = app.Forever.plain(token)
+        if type(key) ~= "string" or left[key] == nil then return end
+    end
     return field
 end
 
@@ -272,11 +277,11 @@ function GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
     for other = index + 1, #eligible do
         local candidate = eligible[other]
         if priorityOrder(first, candidate) ~= nil then break end
-        local gain = strongerCarriedItem(candidate, best, snapshot)
+        local gain = strongerRoleItem(candidate, best, snapshot, candidate.autoRoleStats, best.autoRoleStats)
         if gain then
             best, advantage = candidate, gain
         elseif candidate.autoRoleStats and not advantage then
-            advantage = strongerCarriedItem(best, candidate, snapshot)
+            advantage = strongerRoleItem(best, candidate, snapshot, best.autoRoleStats, candidate.autoRoleStats)
         end
     end
     if advantage then
@@ -440,15 +445,53 @@ local function compareQuestRewards(rows, state, snapshot, saved)
     return deferred
 end
 
+local function autoRole(snapshot, role, entry)
+    local classRoles = autoRoles[E.value(snapshot, "class")]
+    local talents = E.value(snapshot, "talentPoints")
+    local inferred = not (entry and roles[entry.role]) and classRoles
+        and talents and talents.dominant and classRoles[talents.dominant.skill]
+    return inferred or role, inferred
+end
+
+-- Compare only the tied ready hand-ins selected by the planner. Resolve the
+-- role lazily so a single ordinary reward does not trigger a talent scan.
+function GearPlan.bestReadyReward(state, snapshot, rewards)
+    if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
+    local _, role, entry = profile(state, snapshot)
+    if not (entry and roles[entry.role]) and not snapshot.facts.talentPoints then
+        app.Character.captureTalentProfile(snapshot)
+    end
+    local selected = autoRole(snapshot, role, entry)
+    if not statsByRole[selected] then return end
+    local function evidence(step)
+        local item = step.gearComparison
+        if item.setID == nil or item.setID ~= rewards[1].gearComparison.setID then return end
+        local _, _, stats = statEvidence(item, selected, snapshot)
+        return stats
+    end
+    local best, stats, index, gain = rewards[1], evidence(rewards[1]), 1
+    if not stats then return end
+    for i = 2, #rewards do
+        local candidate = rewards[i]
+        local other = evidence(candidate)
+        if candidate.gearRewardMoney >= best.gearRewardMoney then
+            local field = strongerRoleItem(candidate, best, snapshot, other, stats)
+            if field then best, stats, index, gain = candidate, other, i, field end
+        end
+        if not gain and best.gearRewardMoney >= candidate.gearRewardMoney then
+            gain = strongerRoleItem(best, candidate, snapshot, stats, other)
+        end
+    end
+    if gain then
+        return index, "More " .. Gear.statNames[gain] .. " than another ready reward for the same slot here."
+    end
+end
+
 function GearPlan.prepare(state, snapshot, candidates, review)
     local active = state.prefs.goal == "gear"
     local saved, role, entry = profile(state, snapshot)
     if not state.prefs.goal then
-        local classRoles = autoRoles[E.value(snapshot, "class")]
-        local talents = E.value(snapshot, "talentPoints")
-        local inferred = not (entry and roles[entry.role]) and classRoles
-            and talents and talents.dominant and classRoles[talents.dominant.skill]
-        local comparisonRole = inferred or role
+        local comparisonRole, inferred = autoRole(snapshot, role, entry)
         if statsByRole[comparisonRole] then
             for _, step in ipairs(candidates) do
                 if step.carriedStatGain and step.gearCarried and step.gearComparison then

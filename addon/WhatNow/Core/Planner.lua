@@ -831,7 +831,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         and (not limited or (remaining and remaining > 0))
         and preferLocalObjectives(eligible, ranks, position, snapshot, state)
     if localObjective then localObjective = preferProgress(eligible, ranks, localObjective) end
-    -- Comparing coins pairwise inside ahead would give conflicting orders when
+    -- Comparing rewards pairwise inside ahead would give conflicting orders when
     -- an unrelated stop falls between two keys. Reorder only the matching slots.
     local function comparableReward(step)
         return step and immediateRewards[step] and step.coinReward and step.soloQuest
@@ -840,20 +840,35 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or (state.flight and state.flight.intent == step.flightIntent and (state.flight.spent or 0) > 0)
                 or step.legacyPoint or step.attunement or step.handInContinuation or step.key == companion)
     end
-    local firstReward, betterReward = eligible[1]
-    if comparableReward(firstReward) and firstReward.key ~= state.pinned and not state.finish then
+    local function comparableGear(step)
+        return step and immediateRewards[step] and step.soloQuest and step.shareable and step.goal == "gear"
+            and step.gearComparison and step.gearRewardSlots == 1 and step.gearRewardMoney ~= nil
+            and not (step.costs or step.progressionGoal or step.attunement or step.legacyPoint
+                or step.handInContinuation or step.conversationHandIn or step.key == companion)
+    end
+    local firstReward, betterReward, gearWinner, gearNote = eligible[1]
+    local gearTie = timedTravel and canImproveRoutine and not (itemGoal or selectedKey
+        or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))) and comparableGear(firstReward)
+    if (gearTie or comparableReward(firstReward)) and firstReward.key ~= state.pinned and not state.finish then
         local slots, rewards = { 1 }, { firstReward }
         for index = 2, #eligible do
             local step = eligible[index]
             if priorityOrder(firstReward, step) ~= nil then break end
-            if comparableReward(step) and sharesQuestStop(firstReward, step)
+            if ((gearTie and comparableGear(step) and step.gearComparison.inventorySlot == firstReward.gearComparison.inventorySlot)
+                or (not gearTie and comparableReward(step))) and sharesQuestStop(firstReward, step)
                 and step.resetKind == firstReward.resetKind and step.resetIn == firstReward.resetIn
                 and activeQuestBudget(step) == activeQuestBudget(firstReward)
                 and plannedTime(step) == plannedTime(firstReward) then
                 slots[#slots + 1], rewards[#rewards + 1] = index, step
             end
         end
-        if #rewards > 1 then
+        if gearTie then
+            local index, note = app.GearPlan.bestReadyReward(state, snapshot, rewards)
+            if index then
+                gearWinner, gearNote = rewards[index], note
+                eligible[1], eligible[slots[index]] = gearWinner, firstReward
+            end
+        elseif #rewards > 1 then
             table.sort(rewards, function(a, b)
                 if a.coinReward ~= b.coinReward then return a.coinReward > b.coinReward end
                 return a.key < b.key
@@ -1122,6 +1137,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local note = forecast and Planner.attunementTimingSummary(nil, forecast, remaining)
                 or "Time to finish the full attunement is unconfirmed."
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. note) or note
+        end
+        if gearNote and current == gearWinner then
+            plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. gearNote) or gearNote
         end
         if immediateRewards[current] and current.coinReward then
             local reward = "The quest log shows a reward of " .. current.coinReward .. " copper."
