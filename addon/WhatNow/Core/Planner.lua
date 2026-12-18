@@ -47,6 +47,11 @@ local function blocked(state, snapshot)
         return status("TomTom route active", "TomTom has a target or another addon controls its arrow. "
             .. "Choose Follow WhatNow to use its arrow when a route is available.", true)
     elseif Evidence.value(snapshot, "unsafe") ~= false then
+        if snapshot.worldReads == "combat" then
+            return status("In combat", "WhatNow will check your next step automatically after combat.")
+        elseif snapshot.worldReads == "dead or ghost" then
+            return status("Awaiting revival", "WhatNow will check your next step when you return to life.")
+        end
         return status("Waiting", "Guidance will refresh when the character is ready.")
     elseif app.State.sessionToResume(state) then
         return timeChoice("Choose play time", "Continue your saved play window or choose a new one.")

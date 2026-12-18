@@ -331,6 +331,83 @@ local function diagnosticOutcomes(step)
 end
 
 -- Freeze only fixed categories at the time of the request. The plan may change while the picker is open.
+-- One comparison per combat interval, held only until the next interval or world exit.
+-- A later plan can change before the player asks for the diagnostic.
+local function observeRecovery(current)
+    local key = current and current.key
+    if snapshot.worldReads == "combat" then
+        if not context.awaitingRecovery then
+            context.awaitingRecovery, context.combatKey = true, context.lastSafeKey
+            context.combatResult = nil
+        end
+    elseif snapshot.worldReads == "enabled" then
+        if context.awaitingRecovery then
+            context.combatResult = not current and "no task"
+                or not (key and context.combatKey) and "task without comparison"
+                or key == context.combatKey and "same task" or "different task"
+            context.awaitingRecovery, context.combatKey = nil, nil
+        end
+        context.lastSafeKey = key
+    else
+        context.lastSafeKey = nil
+    end
+end
+
+local activities = {
+    gear = "gear", gold = "gold", professions = "profession", skill = "profession",
+    dungeons = "dungeon", raids = "raid", pvp = "pvp", legacy = "legacy", unlocks = "unlock",
+    reputation = "reputation", sets = "gear set", tier = "tier", tierpattern = "pattern", seedpod = "seed pod",
+    quests = "quest",
+}
+local function activityKind(step)
+    if not step then return "status" end
+    return step.finish and "session finish" or step.attunement and "unlock"
+        or step.sessionWork == "match" and "battleground"
+        or (step.sessionWork == "dungeon" or step.dungeonVisit) and "dungeon"
+        or step.sessionWork == "raid" and "raid" or activities[step.goal]
+        or step.quest and "quest" or step.sessionWork == "travel" and "travel" or "other"
+end
+
+local waitReasons = {
+    ["In combat"] = "combat", ["Awaiting revival"] = "dead or ghost",
+    ["Waiting"] = "readiness unknown", ["In transit"] = "taxi flight",
+    ["Map marker active"] = "map marker", ["TomTom route active"] = "TomTom",
+    ["Other guide selected"] = "other guide", ["Choose play time"] = "session choice",
+    ["Session time elapsed"] = "session expired", ["Session complete"] = "session complete",
+    ["No verified task"] = "no verified task", ["No suitable task"] = "no suitable task",
+    ["Hand-in pending"] = "hand-in pending",
+}
+
+local function decisionEvidence(step)
+    if not step then
+        local label = plan.status and plan.status.label
+        if label == "Paused" then return state and state.prefs.paused and "manual pause" or "login hold" end
+        return waitReasons[label] or "unknown"
+    end
+    if step.measuredAutoFarm then return step.farmTravel and "measured farm trip" or "measured local farm" end
+    if step.autoRoleStats then return "carried role stats" end
+    if step.gearComparison then return "gear comparison" end
+    if plan.payout and plan.payout.step == step then return plan.payout.lead and "higher nearby payout" or "nearby payout" end
+    if step.matchBudget or step.dungeonBudget or step.questBudget then return "activity timing" end
+    if step.attunement then return "unlock stage" end
+    if step.recipeCard then return "recipe" end
+    if step.collectionItem then return "collection item" end
+    if step.conversationHandIn then return "open hand-in" end
+    if step.phase == "turnIn" then return "hand-in" end
+    if step.countedObjective then return "objective count" end
+    if step.mapMarker then return "quest marker" end
+    if step.questWaypoint and step.point then return "quest waypoint" end
+    if step.questMapPin and step.point then return "quest map pin" end
+    if step.bearing then return "mapped direction" end
+    return "unknown"
+end
+
+local function diagnosticDecision(step)
+    local recovery = context.awaitingRecovery and "waiting" or context.combatResult
+    return " | activity=" .. activityKind(step) .. " | decision evidence=" .. decisionEvidence(step)
+        .. (recovery and " | first after combat=" .. recovery or "")
+end
+
 local function feedbackContext(step)
     local activity = "status"
     if step then
@@ -439,7 +516,7 @@ local function dispatch(command, arg, extra)
             .. (state and (" | focus=" .. (state.prefs.goal and "selected" or "auto")
                 .. " | content=" .. (state.prefs.content == "pvp" and "pvp" or state.prefs.content == "pve" and "pve" or "both")
                 .. " | pinned=" .. (state.pinned and "yes" or "no")) or "")
-            .. diagnosticGuidance(step)
+            .. diagnosticGuidance(step) .. diagnosticDecision(step)
             .. (plan and plan.status and plan.status.unconfirmedQuestItems and " | quest items=unconfirmed" or "")
             .. diagnosticOutcomes(step)
             .. " | talent config=" .. (loadout and loadout.config and "readable" or "unknown")
@@ -1156,6 +1233,7 @@ refresh = function()
         end
     end
     local current = plan.current
+    observeRecovery(current)
     if state then app.Timing.observeQuestApproach(state, context, snapshot, current, departed, transitArrival) end
     if plan.status and (plan.status.label == "Check PvP options" or plan.status.label == "Check match time") then
         plan.status.pvpMilestone = snapshot.pvpMilestone
@@ -1460,6 +1538,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if app.State.sessionToResume(state) then playTimePending = true end
         end
         if initialLogin == true or reload == true then
+            context.lastSafeKey, context.combatKey, context.awaitingRecovery, context.combatResult = nil, nil, nil, nil
             context.hearthTiming = nil
             context.tramTiming = nil
             context.battlegroundTiming = nil

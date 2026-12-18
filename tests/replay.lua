@@ -1091,6 +1091,64 @@ do
     assert(saved.progress[handIn].client and not readDiagnostic():find("quest point=current map"))
     do
         local oldBuild = build
+        build, locale, first.ready = "71542", "enUS", false
+        event = start()
+        local active = WhatNowCharacter.current
+        local window = WhatNowCharacter.playWindow.start
+        assert(active and readDiagnostic():find("activity=quest", 1, true))
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        event("QUEST_LOG_UPDATE")
+        local suspended = readDiagnostic()
+        assert(hud() == "In combat" and not select(2, hud()) and suspended:find("decision evidence=combat", 1, true)
+            and suspended:find("first after combat=waiting", 1, true) and suspended:find("position=unknown", 1, true)
+            and not suspended:find("quest point=", 1, true), suspended)
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("automatically after combat", 1, true))
+        SlashCmdList.WHATNOW("details")
+        combat = false
+        event("PLAYER_REGEN_ENABLED")
+        local resumed = readDiagnostic()
+        assert(resumed:find("first after combat=same task", 1, true) and resumed:find("world reads=enabled", 1, true)
+            and WhatNowCharacter.current == active and not WhatNowCharacter.progress[active], resumed)
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        quests, alternate.ready = {alternate}, true
+        event("QUEST_LOG_UPDATE")
+        combat = false
+        event("PLAYER_REGEN_ENABLED")
+        local changed = readDiagnostic()
+        assert(changed:find("first after combat=different task", 1, true) and changed:find("guidance=quest hand-in", 1, true)
+            and not changed:find("quest reward=", 1, true) and not changed:find(alternate.title, 1, true)
+            and not changed:find(tostring(alternate.id), 1, true) and not changed:find(active, 1, true)
+            and not changed:find("90001", 1, true), changed)
+        SlashCmdList.WHATNOW("pause")
+        assert(readDiagnostic():find("first after combat=different task", 1, true))
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        assert(hud() == "Paused" and readDiagnostic():find("decision evidence=manual pause", 1, true))
+        combat = false
+        event("PLAYER_REGEN_ENABLED")
+        assert(hud() == "Paused" and readDiagnostic():find("first after combat=no task", 1, true))
+        SlashCmdList.WHATNOW("pause")
+        assert(WhatNowCharacter.playWindow.start == window and not WhatNowCharacter.progress[active])
+        locale = "ptBR"
+        event = boot(nil, nil, nil, nil, {false, true})
+        assert(not readDiagnostic():find("first after combat=", 1, true))
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        assert(hud() == "Em combate")
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("automaticamente após o combate", 1, true))
+        SlashCmdList.WHATNOW("details")
+        combat, dead = false, true
+        event("PLAYER_DEAD")
+        assert(hud() == "Aguardando ressurreição" and readDiagnostic():find("first after combat=waiting", 1, true))
+        dead, alternate.ready, build = false, false, oldBuild
+        print("PASS combat and recovery distinguish retained, changed and paused tasks without disclosing quest data")
+    end
+    do
+        local oldBuild = build
         build, locale, first.ready = "71427", "enUS", false
         event = start()
         local active = WhatNowCharacter.accepted[first.id].key
@@ -1123,10 +1181,10 @@ do
         assert(hud() == "Waiting" and readDiagnostic():find("world reads=unknown", 1, true))
         onTaxi, combat = false, true
         event("PLAYER_REGEN_DISABLED")
-        assert(hud() == "Waiting" and readDiagnostic():find("world reads=combat", 1, true))
+        assert(hud() == "In combat" and readDiagnostic():find("world reads=combat", 1, true))
         combat, dead = false, true
         event("PLAYER_DEAD")
-        assert(hud() == "Waiting" and readDiagnostic():find("world reads=dead or ghost", 1, true))
+        assert(hud() == "Awaiting revival" and readDiagnostic():find("world reads=dead or ghost", 1, true))
         dead, onTaxi = false, true
         event("PLAYER_ALIVE")
         assert(hud() == "In transit" and WhatNowCharacter.pinned == active)
@@ -1599,6 +1657,7 @@ do
             assert(not next(plan.reservations) and not next(state.progress))
         end
         localFarm()
+        assert(readDiagnostic():find("decision evidence=measured local farm", 1, true))
         SlashCmdList.WHATNOW("details")
         body = namedFrame("WhatNowDetailsSummary"):GetText()
         assert(body:find("hand-in lists no coin or items", 1, true) and body:find("changed by 10 copper", 1, true)
@@ -2017,7 +2076,7 @@ do
     combat = true
     ticker.sample()
     finishFrame()
-    assert(hud() == "Waiting" and ticker.cancelled)
+    assert(hud() == "In combat" and ticker.cancelled)
     combat = false
     event("PLAYER_REGEN_ENABLED")
     finishFrame()
@@ -6708,6 +6767,9 @@ do
             start()
             SlashCmdList.WHATNOW("session 30")
             assert(selected() == higher)
+            local gearReport = readDiagnostic()
+            assert(gearReport:find("activity=gear", 1, true) and gearReport:find("decision evidence=carried role stats", 1, true)
+                and not gearReport:find(higher, 1, true), gearReport)
             SlashCmdList.WHATNOW("details")
             body = namedFrame("WhatNowDetailsSummary"):GetText()
             assert(body:find("Sem precisar comprar nem viajar", 1, true) and not body:find("No purchase", 1, true), body)
@@ -22371,6 +22433,9 @@ do
         assert(hud() == "Take flight" and auto.flight.reservation.fare == 10,
             "Timed Auto should choose 28 copper after travel over up to 15 here, ahead of an ordinary quest")
         assert(not detailsShown() and auto.farmTravel.autoDeadline == GetServerTime() + 300)
+        local travelReport = readDiagnostic()
+        assert(travelReport:find("activity=gold", 1, true) and travelReport:find("decision evidence=measured farm trip", 1, true)
+            and not travelReport:find("10 copper", 1, true), travelReport)
         SlashCmdList.WHATNOW("details")
         local body = namedFrame("WhatNowDetailsSummary"):GetText()
         assert(body:find("at least 28 copper versus up to 15 here", 1, true), body)
@@ -30421,7 +30486,7 @@ do
     assert(hud() == "In transit" and not namedFrame("WhatNowPlayTime"):IsShown())
     onTaxi, combat = false, true
     event("PLAYER_CONTROL_GAINED")
-    assert(hud() == "Waiting" and not namedFrame("WhatNowPlayTime"):IsShown())
+    assert(hud() == "In combat" and not namedFrame("WhatNowPlayTime"):IsShown())
     combat = false
     event("PLAYER_REGEN_ENABLED")
     assert(hud() == "Session time elapsed" and option("Add time"))
@@ -30869,7 +30934,7 @@ do
     arrow.scripts.OnDragStart(arrow)
     combat = true
     event("PLAYER_REGEN_DISABLED")
-    assert(hud() == "Waiting" and not arrow:IsShown() and not arrow.moving, "Suspending guidance ends the arrow drag")
+    assert(hud() == "In combat" and not arrow:IsShown() and not arrow.moving, "Suspending guidance ends the arrow drag")
     combat = false
     event("PLAYER_REGEN_ENABLED")
     assert(arrow:IsShown())
@@ -31876,6 +31941,7 @@ do
     end
     SlashCmdList.WHATNOW("details")
     local why = payoutText()
+    assert(readDiagnostic():find("decision evidence=higher nearby payout", 1, true))
     assert(why:find("Why\nCollect 3s nearby. No coin required.", 1, true)
         and why:find("2s 20c more than the next comparable quest here.", 1, true)
         and not why:find("ready to turn in", 1, true), why)
@@ -35455,7 +35521,7 @@ do
     assert(hud() ~= "Accept quest", "A matching title and quest ID at the wrong creature cannot qualify the cue")
     dead, npc = true, 8888
     event("QUEST_DETAIL")
-    expect("Waiting", nil, false)
+    expect("Awaiting revival", nil, false)
     SlashCmdList.WHATNOW("attune shadowforge")
     assert(namedFrame("WhatNowAttunements"):IsShown() and not WhatNowCharacter.accepted[intro])
     SlashCmdList.WHATNOW("attune shadowforge")
