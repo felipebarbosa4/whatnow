@@ -6155,6 +6155,142 @@ do
         event("UPDATE_BATTLEFIELD_STATUS")
         assert(not selected())
         protected, WhatNowCharacter = false, nil
+
+        local oldSkill, oldDoll, oldLocation, oldEnum = C_SkillInfo, C_PaperDollInfo, ItemLocation, Enum
+        local family, wornFamily, skill, lowDPS, highDPS = 2, 2, 300, 26, 32
+        local attackOnly = true
+        kind, slot, swap, equipped = "INVTYPE_RANGED", 18, false, worn
+        locale, quests, links, WhatNowCharacter = "enUS", {}, { lower, higher }, nil
+        class, talent, stat = "HUNTER", 163, "ITEM_MOD_AGILITY_SHORT"
+        Enum = setmetatable({ ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Bows = 2, Staff = 10, Sword1H = 7 } },
+            { __index = oldEnum })
+        GetInventorySlotInfo = function(key)
+            return ({ MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18 })[key]
+        end
+        GetInventoryItemLink = function(_, index) if index == slot then return equipped end end
+        ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+        C_PaperDollInfo = { IsRangedSlotShown = function() return true end }
+        C_SkillInfo = { GetSkillLineInfoByID = function(id)
+            return { skillID = id, rank = skill, name = "Synthetic proficiency" }
+        end }
+        C_Item.DoesItemExist = function(location) return location.index == slot end
+        C_Item.GetItemInfoInstant = function(link)
+            return id(link), nil, nil, kind, nil, 2, link == equipped and wornFamily or family
+        end
+        C_Item.GetItemInfo = function(link)
+            if id(link) then
+                return "Synthetic weapon " .. id(link), link, 2, 52, 10, nil, nil, nil, kind,
+                    nil, nil, nil, nil, nil, nil, 0, false
+            end
+        end
+        C_Item.GetItemStats = function(link)
+            local values = oldAPI.GetItemStats(link)
+            if values then
+                if attackOnly then values[stat] = 3 end
+                local dps = 20
+                if link == lower then dps = lowDPS elseif link == higher then dps = highDPS end
+                values.ITEM_MOD_DAMAGE_PER_SECOND_SHORT = dps
+            end
+            return values
+        end
+        start()
+        local function weapon(link)
+            assert(selected() == link and plan.current.autoRoleStats, class .. " " .. tostring(selected()) .. " " .. hud())
+            assert(not plan.next or plan.next.gearSlot ~= plan.current.gearSlot)
+            assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == link and not next(plan.reservations))
+        end
+        weapon(higher)
+        assert(summary():find("Higher listed DPS", 1, true))
+        links = { higher, lower }
+        event("BAG_UPDATE_DELAYED")
+        weapon(higher)
+        lowDPS, highDPS = 33, 26
+        event("BAG_UPDATE_DELAYED")
+        weapon(lower)
+        lowDPS, highDPS = 26, 32
+        SlashCmdList.WHATNOW("session 30")
+        quests = {hand}
+        event("QUEST_LOG_UPDATE")
+        weapon(higher)
+        assert(plan.next.quest == hand.id and summary():find("No purchase or travel needed", 1, true))
+        local key = plan.next.key
+        hand.reward = 80
+        event("QUEST_LOG_UPDATE")
+        assert(plan.current.quest == hand.id)
+        hand.reward, equipped = 0, higher
+        event("PLAYER_EQUIPMENT_CHANGED", slot)
+        assert(plan.current.quest == hand.id and not WhatNowCharacter.progress[key])
+        quests, equipped, locale = {}, worn, "ptBR"
+        start()
+        SlashCmdList.WHATNOW("content pvp")
+        weapon(higher)
+        local reason = summary()
+        assert(hud() == "Ver arma" and reason:find("DPS indicado da arma de 20,0 para 32,0.", 1, true)
+            and reason:find("do caçador", 1, true) and reason:find("maior que", 1, true)
+            and not reason:find("Attack context", 1, true), reason)
+        staged = true
+        event("TRAIT_CONFIG_UPDATED", 98001)
+        assert(not selected())
+        WhatNowCharacter.gearProfiles = { ["1:98001"] = { role = 5 } }
+        event("BAG_UPDATE_DELAYED")
+        weapon(higher)
+        queue = "confirm"
+        event("UPDATE_BATTLEFIELD_STATUS")
+        assert(plan.current.matchInvite and not selected())
+        queue, wornFamily = "none", 7
+        event("PLAYER_EQUIPMENT_CHANGED", slot)
+        assert(not selected())
+        wornFamily, skill = 2, 0
+        event("BAG_UPDATE_DELAYED")
+        assert(not selected())
+        skill, proc = 300, higher
+        event("BAG_UPDATE_DELAYED")
+        weapon(lower)
+        proc = worn
+        event("BAG_UPDATE_DELAYED")
+        assert(not selected())
+        proc, highDPS = nil, nil
+        event("BAG_UPDATE_DELAYED")
+        weapon(lower)
+        highDPS, other = 32, 5
+        event("BAG_UPDATE_DELAYED")
+        weapon(lower)
+        assert(not plan.selectionNote, "Do not claim dominance over a stamina trade")
+        other, locale, staged = 6, "enUS", false
+        WhatNowCharacter.prefs.materialReserve = { [id(higher)] = 1 }
+        event("BAG_UPDATE_DELAYED")
+        weapon(lower)
+        WhatNowCharacter.prefs.materialReserve = nil
+        local plainBow = worn
+        worn = "item:970271:4:0:0"
+        equipped = worn
+        event("PLAYER_EQUIPMENT_CHANGED", slot)
+        assert(not selected())
+        equipped, worn = plainBow, plainBow
+        event("PLAYER_EQUIPMENT_CHANGED", slot)
+        weapon(higher)
+        links = {lower, higher}
+        attackOnly = false
+        for _, row in ipairs(roleCases) do
+            class, talent, stat, WhatNowCharacter = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT", nil
+            if class == "HUNTER" then kind, slot, family = "INVTYPE_RANGED", 18, 2
+            elseif class == "ROGUE" or class == "WARRIOR" or class == "PALADIN" then
+                kind, slot, family = "INVTYPE_WEAPON", 16, 7
+            else kind, slot, family = "INVTYPE_2HWEAPON", 16, 10 end
+            wornFamily = family
+            -- The stronger spell weapon has lower listed DPS than either alternative.
+            highDPS = family == 10 and 14 or 32
+            start()
+            for _, scope in ipairs({"both", "pvp", "pve"}) do
+                SlashCmdList.WHATNOW("content " .. scope)
+                weapon(higher)
+                assert(plan.selectionNote and plan.selectionNote:find("same slot", 1, true))
+                if family == 10 then assert(not plan.selectionNote:find("DPS", 1, true)) end
+            end
+        end
+        C_SkillInfo, C_PaperDollInfo, ItemLocation, Enum = oldSkill, oldDoll, oldLocation, oldEnum
+        WhatNowCharacter = nil
+        print("PASS Auto reviews stronger carried weapons by attack and role across classes and content scopes")
         build, Enum.QuestFrequency = oldBuild, nil
         GetInventorySlotInfo, GetInventoryItemLink, C_Item = oldSlots, oldLink, oldAPI
         GetServerTime, C_QuestLog, GetNumGroupMembers, GetQuestLogRewardMoney = oldClock, oldLog, oldGroup, oldMoney

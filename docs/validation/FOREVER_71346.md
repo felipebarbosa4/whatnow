@@ -3150,6 +3150,14 @@ These profiles are comparison policy. A saved loadout role takes precedence. Wit
 
 Build 71346 declarations checked on 2026-12-14 include the [item link stat query](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L949) and [group currency query](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L264).
 
+#### Carried weapons on build 71542
+
+The [#841](https://github.com/felipebarbosa4/whatnow/issues/841) replay uses the nine comparison profiles above with synthetic weapons in Both, PvE and PvP. On the published alpha.392 package a Hunter with 20 listed DPS equipped saw the 26 DPS bow ahead of the 32 DPS bow in Both and PvE. PvP filtered out both bows. In a 30-minute Both window a routine hand-in came first.
+
+Alpha.393 uses the same equipped slot, confirmed weapon family, learned proficiency and current role. It chooses the 32 DPS bow where the other reported stats match. A healer or caster can favor a weapon with lower listed DPS for its reported spell attributes. The replay also covers swapped bag order, competing stats, skill loss, protected items, staged talents, an explicit role, a match offer, paid and ordinary rewards, equipment changes and Portuguese Details. The player chooses whether to equip. Speed, procs and combat output still require judgment.
+
+Checked the 71542 [item stat query](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L949) and [weapon families](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua#L22) on December 17. The existing [Forever form rules](https://worldofwarcraft.blizzard.com/en-gb/news/24301515) still apply. Signed-in evidence remains open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 #### Timed comparison by talent group
 
 The [#713 replay](https://github.com/felipebarbosa4/whatnow/issues/713) also
