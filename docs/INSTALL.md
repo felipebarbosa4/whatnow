@@ -453,6 +453,11 @@ must have a direct run estimate that fits. The stronger reward must cost
 no extra time, stats or coin. Open Details to see both gains and times.
 The estimates cover running only. Terrain and the hand-in can add time.
 
+Timed solo Auto can also switch from an ordinary walk with no listed
+rewards to a free upgrade for your role or a coin reward. The new run
+must take no longer. A pin, a shared delivery stop or a known follow-up
+protects the old destination. The original quest stays in your log.
+
 Open a comparison's details to see the dungeon set bonuses the replacement
 would gain or lose. **Review set bonus** appears in Gear focus when a better
 stat line could cost a set bonus, or when the item reaches a known set

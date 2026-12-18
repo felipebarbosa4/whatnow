@@ -454,3 +454,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.412](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.412) | Retries a missing outdoor position or quest charge after 1, 2 and 5 seconds | Auto can recover without another event and the report distinguishes delays from protected gold. |
 | [alpha.413](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.413) | Retries delayed coordinates on a new outdoor map | The arrow can recover even after the previous area used all its retries. |
 | [alpha.414](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.414) | Compares role stats and running time across free local quest rewards | Auto favors a stronger upgrade when the run takes no longer and you give up no other stats or coin. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.415 | Rechecks ordinary walks when another hand-in becomes ready | Auto can switch to a verified upgrade or coin without adding running time. |

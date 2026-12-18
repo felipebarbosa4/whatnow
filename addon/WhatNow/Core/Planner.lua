@@ -366,7 +366,7 @@ end
 
 -- Compare the walking cost once per exact destination. Keep the complete
 -- stop out of the comparison if even one shared delivery is uncertain.
-local function compareRuns(eligible, ranks, runs)
+local function compareRuns(eligible, ranks, runs, limit)
     local first = eligible[1]
     if not runs[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
     local stops, ordered, seen = {}, {}, {}
@@ -403,7 +403,7 @@ local function compareRuns(eligible, ranks, runs)
     end
     local best, second
     for _, stop in ipairs(ordered) do
-        if stop.lead then
+        if stop.lead and (not limit or stop.seconds <= limit) then
             if stop.incomplete then return end
             if not best or stop.total * best.seconds > best.total * stop.seconds then
                 best, second = stop, best
@@ -430,22 +430,29 @@ local function compareRuns(eligible, ranks, runs)
         tied = best.total * second.seconds == second.total * best.seconds }
 end
 
+local function countHandIns(eligible, point)
+    local seen, stops = {}, {}
+    for _, step in ipairs(eligible) do
+        local destination = step.point
+        if step.phase == "turnIn" and step.quest and app.Routes.distance(point, destination) then
+            if seen[step.quest] then return end
+            seen[step.quest] = true
+            local column = stops[destination.x] or {}
+            stops[destination.x] = column
+            column[destination.y] = (column[destination.y] or 0) + 1
+        end
+    end
+    return stops
+end
+
 -- A different destination adds a time trade-off. Compare only unbundled
 -- deliveries with a direct run and the same priority and equipment slot.
 local function compareGearRuns(state, snapshot, eligible, ranks, times)
     local first = eligible[1]
     if not times[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
-    local seen, stops, rewards, indices = {}, {}, {}, {}
-    for _, step in ipairs(eligible) do
-        local point = step.point
-        if step.phase == "turnIn" and step.quest and app.Routes.distance(first.point, point) then
-            if seen[step.quest] then return end
-            seen[step.quest] = true
-            local column = stops[point.x] or {}
-            stops[point.x] = column
-            column[point.y] = (column[point.y] or 0) + 1
-        end
-    end
+    local stops = countHandIns(eligible, first.point)
+    if not stops then return end
+    local rewards, indices = {}, {}
     for i, step in ipairs(eligible) do
         if times[step] and step.quest and (ranks[step] == 10 or ranks[step] == 11)
             and step.priority == first.priority and app.Routes.distance(first.point, step.point)
@@ -477,6 +484,43 @@ local function questBenefit(step, snapshot, payout)
         note = note and (coin .. "\n" .. note) or coin
     end
     return note
+end
+
+-- A saved Auto choice is not a commitment. Reconsider an ordinary walk
+-- only when the log positively reports empty reward lists. Never take
+-- away a shared stop or a known unlock, reputation gain or paid trip.
+local function preferRewardedRun(state, snapshot, eligible, ranks, empty, gear, coin)
+    local first = eligible[1]
+    if not (empty[first] or gear[first] or coin[first]) then return end
+    if ranks[first] ~= 10 and ranks[first] ~= 11 then return end
+    -- Keep the explanation after the winning task becomes the current task.
+    local routine = empty[first] and first
+    if not routine then
+        for _, step in ipairs(eligible) do
+            if empty[step] and app.Routes.distance(first.point, step.point)
+                and (not routine or empty[step] < empty[routine]) then routine = step end
+        end
+    end
+    if not routine or not app.Character.emptyQuestExtras(routine.quest) or questBenefit(routine, snapshot) then return end
+    local counts = countHandIns(eligible, routine.point)
+    if not counts or counts[routine.point.x][routine.point.y] ~= 1 then return end
+    local limit, choice = empty[routine]
+    for i, step in ipairs(eligible) do
+        local seconds = gear[step] or coin[step]
+        if seconds and seconds <= limit and (ranks[step] == 10 or ranks[step] == 11)
+            and app.Routes.distance(first.point, step.point) and app.Character.emptyQuestExtras(step.quest) then
+            if gear[step] and app.GearPlan.readyRoleGain(state, snapshot, step) then
+                choice = i
+                break
+            elseif coin[step] and not choice then
+                choice = i
+            end
+        end
+        if first ~= routine then break end
+    end
+    if not choice then return end
+    if choice > 1 then table.insert(eligible, 1, table.remove(eligible, choice)) end
+    return limit
 end
 
 function Planner.describeQuest(plan, snapshot)
@@ -780,7 +824,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
     local lateActiveQuests, runs, runCount = {}, {}, 0
-    local gearRuns, gearCount = {}, 0
+    local gearRuns, gearCount, emptyRuns = {}, 0
     local preference = state.prefs.goal
     local selectedKey = app.Shadowforge.selected(state.prefs) and app.Pack.shadowforge.id
     local keyTarget = state.prefs.sessionSeconds and app.Quests.keyTarget(state.prefs)
@@ -1057,6 +1101,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                             elseif step.goal == "quests" and step.coinReward and step.noRewardItems
                                 and not (step.gearComparison or step.item) then
                                 runs[step], runCount = run, runCount + 1
+                            elseif step.goal == "quests" and step.noCoinOrItems and step.quest
+                                and not (step.item or step.questRewards or step.chainNext or step.tradeFollowUp
+                                    or step.gearComparison or step.trivialQuest or step.readyHandIn) then
+                                emptyRuns = emptyRuns or {}
+                                emptyRuns[step] = run
                             end
                         end
                     end
@@ -1159,13 +1208,28 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if (runCount > 1 or gearCount > 1) and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
+    if (runCount > 1 or gearCount > 1 or (emptyRuns and runCount + gearCount > 0))
+        and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
         and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
-        if gearCount > 1 and gearRuns[eligible[1]] then
-            gearWinner, gearNote = compareGearRuns(state, snapshot, eligible, ranks, gearRuns)
-        elseif runCount > 1 then
-            runReturn = compareRuns(eligible, ranks, runs)
+        local limit = emptyRuns and preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs)
+        if gearRuns[eligible[1]] then
+            if gearCount > 1 then
+                gearWinner, gearNote = compareGearRuns(state, snapshot, eligible, ranks, gearRuns)
+            end
+            if limit and not gearWinner then
+                gearWinner = eligible[1]
+                gearNote = "This improves your role stats. Estimated direct run " .. clockText(gearRuns[gearWinner])
+                    .. " vs " .. clockText(limit) .. " for a hand-in with no listed coin or items."
+                    .. " Both hand-ins are free. Terrain can add time."
+            end
+        elseif runs[eligible[1]] then
+            if runCount > 1 then runReturn = compareRuns(eligible, ranks, runs, limit) end
+            if limit and not runReturn then
+                local winner = eligible[1]
+                runReturn = { step = winner, amount = winner.coinReward, count = 1, time = clockText(runs[winner]),
+                    emptyAlternative = true, otherCount = 1, otherTime = clockText(limit) }
+            end
         end
     end
     local function followUpSlack(first, second)

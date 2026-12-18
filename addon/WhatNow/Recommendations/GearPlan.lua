@@ -525,6 +525,15 @@ function GearPlan.bestAccessory(state, snapshot, choices)
     return best, reason .. best.changes .. (note and ("\n" .. note) or "")
 end
 
+function GearPlan.readyRoleGain(state, snapshot, step)
+    local item = step.gearComparison
+    if item.setID ~= false or #item.worn ~= 1 or item.worn[1].empty
+        or not app.Character.hasGeneralBagSpace(1) or not GearPlan.clearCarriedGain(step, snapshot) then return end
+    local role = GearPlan.currentAutoRole(state, snapshot)
+    local weight, _, stats = statEvidence(item, role, snapshot)
+    return weight == 3 and stats ~= nil
+end
+
 -- Resolve the role only for competing ready rewards. For distinct local
 -- stops a gain must also cost no extra time or other listed benefits.
 function GearPlan.bestReadyReward(state, snapshot, rewards, times)

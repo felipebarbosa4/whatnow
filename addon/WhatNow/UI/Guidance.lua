@@ -105,11 +105,15 @@ local function detailText(step, plan, marketNote, compactJourney)
     if run then
         local shared = run.count > 1 or run.otherCount > 1
         local total = coinAmount(run.amount) .. (run.count > 1 and (" across " .. run.count .. " hand-ins") or "")
-        local other = coinAmount(run.alternative) .. (run.otherCount > 1 and (" across " .. run.otherCount .. " hand-ins") or "")
+        local comparison = "The other hand-in lists no coin or items. Estimated run "
+        if not run.emptyAlternative then
+            comparison = (run.tied and "Same return per second as " or "Better return per second than ")
+                .. coinAmount(run.alternative) .. (run.otherCount > 1 and (" across " .. run.otherCount .. " hand-ins") or "")
+                .. " in about "
+        end
         local summary = "Collect " .. total .. " after about " .. run.time .. " of running."
             .. (run.count > 1 and (" This quest pays " .. coinAmount(step.coinReward) .. ".") or "")
-            .. "\n" .. (run.tied and "Same return per second as " or "Better return per second than ")
-            .. other .. " in about " .. run.otherTime .. "."
+            .. "\n" .. comparison .. run.otherTime .. "."
             .. (shared and "\nNo coin required at either stop." or "\nBoth hand-ins are free.")
             .. " Estimates exclude terrain and time at the NPC."
         reason = summary .. (reason ~= "" and ("\n" .. reason) or "")
