@@ -82,29 +82,31 @@ local function coinAmount(amount)
 end
 
 local function detailText(step, plan, marketNote, compactJourney)
+    local payout = plan.payout and plan.payout.step == step and step.phase == "turnIn" and plan.payout
     local rationale = step.reason or ""
+    if payout and rationale == app.Quests.readyReason then rationale = "" end
     local reason, rest
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
     reason = reason or rationale
     if step.unlockSummary then reason = step.unlockSummary .. "\n" .. reason end
     if step.unlockStock then reason = reason .. "\n" .. step.unlockStock end
     if plan.selectionNote then
-        reason = (plan.sessionNote and (plan.sessionNote .. "\n") or "") .. plan.selectionNote .. "\n" .. reason
+        reason = (plan.sessionNote and (plan.sessionNote .. "\n") or "") .. plan.selectionNote
+            .. (reason ~= "" and ("\n" .. reason) or "")
     end
-    if plan.priorityNote then reason = reason .. "\n" .. plan.priorityNote end
+    if plan.priorityNote then reason = (reason ~= "" and (reason .. "\n") or "") .. plan.priorityNote end
     if plan.dungeonRemainderNote then reason = reason .. "\n" .. plan.dungeonRemainderNote end
     if plan.sameSetVisit then reason = reason .. "\nThis wing can also drop " .. table.concat(plan.sameSetVisit, " / ") .. "." end
     if plan.sameSetRealBoss then reason = reason .. "\nCheck " .. plan.sameSetRealBoss .. " for today's Tarnished Undermine Reals." end
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
-    local payout = plan.payout
-    if payout and payout.step == step and step.phase == "turnIn" then
+    if payout then
         local summary = "Collect " .. coinAmount(payout.amount) .. " nearby. No coin required."
         if payout.lead then
             summary = summary .. "\n" .. coinAmount(payout.lead) .. " more than the next comparable quest here."
         end
-        if reason ~= app.Quests.readyReason and reason ~= "" then summary = summary .. "\n" .. reason end
+        if reason ~= "" then summary = summary .. "\n" .. reason end
         reason = summary
     end
     local text = "|cfff2b85eWhy|r\n" .. reason

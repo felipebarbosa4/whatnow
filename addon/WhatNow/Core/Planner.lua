@@ -1097,7 +1097,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             elseif timedFit[current] and activeQuestBudget(current) then
                 plan.selectionNote = "Your recorded time supports choosing this activity within the current window."
             elseif reset and nearby[current] then
-                plan.selectionNote = "The reward is ready nearby and its reset is approaching."
+                if not payout then plan.selectionNote = "The reward is ready nearby and its reset is approaching." end
             elseif nearby[current] then
                 if not payout then plan.selectionNote = "This is a nearby hand-in you can complete now." end
             elseif timedFit[current] then

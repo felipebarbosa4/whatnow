@@ -32079,7 +32079,9 @@ do
     summary = namedFrame("WhatNowDetailsSummary"):GetText()
     assert(plan.current.quest == weekly.id
         and summary:find("A próxima renovação semanal acontece em 4 min.", 1, true)
-        and summary:find("O diário mostra uma recompensa de 400 cobres.", 1, true))
+        and summary:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("Por quê\nReceba 4s aqui perto.", 1, true)
+        and not summary:find("O jogo indica que esta missão aceita", 1, true)
+        and not summary:find("falta pouco para o reset", 1, true))
     GetLocale = function() return "enUS" end
     dailyRemaining = 120
     event = boot()
