@@ -5537,11 +5537,12 @@ do
     assert(plan.next.key == secondKey and plan.reservations["bag:2589"] == 6 and plan.sharedQuestStop)
     do
         local beforeCapture, seen = app.Character.capture
-        local vendor, stack = true, nil
+        local vendor, stack, partial = true, nil, false
         app.Character.capture = function(snapshot, state, context)
             beforeCapture(snapshot, state, context)
             seen = snapshot
             if not vendor then return end
+            if partial then snapshot.quests, snapshot.questCoverage = {}, "unknown" end
             local values = {}
             for _, profile in ipairs(app.Economy.materials) do
                 local n = profile.item == item and stock or 0
@@ -5554,7 +5555,11 @@ do
         SlashCmdList.WHATNOW("goal gold")
         event("MERCHANT_SHOW")
         assert(hud() ~= "Review vendor value", "Both accepted deliveries require all six cloth")
-        stock, stack = 8, 3
+        partial = true
+        event("QUEST_LOG_UPDATE")
+        assert(hud() ~= "Review vendor value" and seen.questHandInItems[item] == 6,
+            "An unreadable journal does not free committed stock")
+        partial, stock, stack = false, 8, 3
         event("BAG_UPDATE_DELAYED")
         assert(hud() == "Review vendor value" and plan.current.reason:find("2 unreserved Linen Cloth is 20 copper", 1, true))
         stock = 9

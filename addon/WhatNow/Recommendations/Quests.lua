@@ -755,18 +755,33 @@ function Quests.reserveHandIns(candidates, state, snapshot, remembered)
     -- These are delivery commitments, independent of the two suggested actions.
     -- Do not deduct them from the ledger that funds the hand-ins themselves.
     local needed, uncertain
-    for _, quest in ipairs(snapshot.quests) do
-        local authored = byID[quest.id]
-        local observed = remembered and remembered[quest.id]
-        local items = authored and authored.quest.handInItems or (observed and observed.items)
-        if items then
-            needed = needed or {}
-            for _, item in ipairs(items) do
-                needed[item.id] = (needed[item.id] or 0) + item.quantity
+    local function protect(items)
+        needed = needed or {}
+        for _, item in ipairs(items) do
+            needed[item.id] = (needed[item.id] or 0) + item.quantity
+        end
+    end
+    -- observeCollection retains native terms only for a matching occurrence.
+    -- A partial log is not proof of abandonment. Authored chains have their own terms.
+    if remembered then
+        for _, observed in pairs(remembered) do
+            if observed.items then
+                protect(observed.items)
+            elseif observed.uncertain then
+                uncertain = uncertain or {}
+                for _, item in ipairs(observed.uncertain) do uncertain[item.id] = true end
             end
-        elseif observed and observed.uncertain then
-            uncertain = uncertain or {}
-            for _, item in ipairs(observed.uncertain) do uncertain[item.id] = true end
+        end
+    end
+    if snapshot.questCoverage == "visible log" then
+        for _, quest in ipairs(snapshot.quests) do
+            local authored = byID[quest.id]
+            if authored and authored.quest.handInItems then protect(authored.quest.handInItems) end
+        end
+    elseif snapshot.worldReads == "enabled" then
+        for id, authored in pairs(byID) do
+            local occurrence = authored.quest.handInItems and state.accepted[id]
+            if occurrence and not occurrence.removed and not occurrence.rewarded then protect(authored.quest.handInItems) end
         end
     end
     snapshot.questHandInItems, snapshot.uncertainDeliveries = needed, uncertain
