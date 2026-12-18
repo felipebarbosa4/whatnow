@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.392 candidate centers one-line cues, sizes Details to its contents and gives session choices a new layout. Release and signed-in verification are pending. [#838](https://github.com/felipebarbosa4/whatnow/issues/838)
+
 - Alpha.391 compares carried rings and trinkets for the same occupied slot in Auto. Check the retained item, role gain and return to a ready quest after a real equipment change. [#835](https://github.com/felipebarbosa4/whatnow/issues/835)
 - Alpha.390 defers unconfirmed journal steps and incidental objectives without a benefit. Verify another activity, the reason in Details and automatic recovery on a real quest update. [#832](https://github.com/felipebarbosa4/whatnow/issues/832)
 - Alpha.389 defers blocked quest charges in Auto. Verify another eligible activity and automatic recovery on a real quest or money update. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)

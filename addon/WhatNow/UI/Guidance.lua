@@ -34,8 +34,9 @@ function Guidance.model(plan)
     }
 end
 
-local function button(parent, label, width, action)
-    local control = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+local function button(parent, label, width, action, primary)
+    local control = CreateFrame("Button", nil, parent)
+    Theme.button(control, primary)
     control:SetSize(width, 24)
     control:SetText(app.Locale.text(label))
     control:SetScript("OnClick", action)
@@ -267,7 +268,7 @@ function Guidance.feedback(fields, reason)
 end
 
 function Guidance.createPlayTime(onChoose)
-    local width, height = 366, 176
+    local width, height = 376, 228
     local frame = CreateFrame("Frame", "WhatNowPlayTime", UIParent)
     frame:SetSize(width, height)
     frame:SetPoint("CENTER", UIParent, "CENTER")
@@ -279,19 +280,22 @@ function Guidance.createPlayTime(onChoose)
     if UISpecialFrames then table.insert(UISpecialFrames, "WhatNowPlayTime") end
 
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
+    Theme.compass(frame, 30):SetPoint("TOP", 0, -12)
+    title:SetPoint("TOP", 0, -47)
+    title:SetTextColor(unpack(Theme.cream))
     title:SetText(app.Locale.text("How long will you play?"))
+    Theme.divider(frame, 69)
     local label = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("TOPLEFT", 16, -83)
+    label:SetPoint("TOPLEFT", 24, -140)
+    label:SetTextColor(unpack(Theme.muted))
     label:SetText(app.Locale.text("Minutes"))
     local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    note:SetPoint("TOPLEFT", 16, -111)
-    note:SetPoint("TOPRIGHT", -16, -111)
-    note:SetJustifyH("LEFT")
+    note:SetJustifyH("CENTER")
+    note:SetTextColor(unpack(Theme.gold))
 
     local edit = CreateFrame("EditBox", "WhatNowPlayTimeMinutes", frame, "InputBoxTemplate")
-    edit:SetSize(88, 22)
-    edit:SetPoint("TOPLEFT", 94, -77)
+    edit:SetSize(106, 22)
+    edit:SetPoint("TOPLEFT", 113, -134)
     edit:SetAutoFocus(false)
     edit:SetMaxLetters(3)
     local function choose(value)
@@ -308,21 +312,24 @@ function Guidance.createPlayTime(onChoose)
     end
     local durationControls = { label, edit }
     for index, minutes in ipairs({ 15, 30, 60 }) do
-        local preset = button(frame, minutes .. " min", 106, function() choose(tostring(minutes)) end)
-        preset:SetPoint("TOPLEFT", 16 + (index - 1) * 114, -45)
+        local preset = button(frame, minutes .. " min", 104, function() choose(tostring(minutes)) end, true)
+        preset:SetHeight(36)
+        preset:SetPoint("TOPLEFT", 22 + (index - 1) * 114, -87)
         durationControls[#durationControls + 1] = preset
     end
-    local start = button(frame, "Start", 72, startCustom)
-    start:SetPoint("TOPLEFT", 195, -76)
+    local start = button(frame, "Start", 104, startCustom)
+    start:SetPoint("TOPLEFT", 250, -133)
     durationControls[#durationControls + 1] = start
     local skip = button(frame, "Skip", 106, function() frame:Hide() end)
-    skip:SetPoint("BOTTOMLEFT", 16, 13)
+    skip:SetPoint("BOTTOMLEFT", 22, 17)
     local auto = button(frame, "No time limit", 106, function() choose("auto") end)
-    auto:SetPoint("BOTTOMRIGHT", -16, 13)
-    local resume = button(frame, "Continue", 135, function() choose("resume") end)
-    resume:SetPoint("BOTTOMLEFT", 16, 13)
-    local new = button(frame, "New session", 135, function() choose("new") end)
-    new:SetPoint("BOTTOMRIGHT", -16, 13)
+    auto:SetPoint("BOTTOMRIGHT", -22, 17)
+    local resume = button(frame, "Continue", 160, function() choose("resume") end, true)
+    resume:SetSize(160, 31)
+    resume:SetPoint("BOTTOMLEFT", 22, 17)
+    local new = button(frame, "New session", 160, function() choose("new") end)
+    new:SetSize(160, 31)
+    new:SetPoint("BOTTOMRIGHT", -22, 17)
     edit:SetScript("OnEnterPressed", startCustom)
     edit:SetScript("OnEscapePressed", function() frame:Hide() end)
     frame:SetScript("OnHide", function() edit:ClearFocus() end)
@@ -341,6 +348,10 @@ function Guidance.createPlayTime(onChoose)
         show = function(hasWindow, remaining, resumeSeconds)
             if frame:IsShown() then return end
             canKeep = hasWindow and not resumeSeconds
+            frame:SetHeight(resumeSeconds and 162 or height)
+            note:SetPoint("TOP", 0, resumeSeconds and -87 or -166)
+            skip:ClearAllPoints()
+            if canKeep then skip:SetPoint("BOTTOMLEFT", 22, 17) else skip:SetPoint("BOTTOM", 0, 17) end
             edit:SetText("")
             start:SetText(app.Locale.text("Start"))
             for _, control in ipairs(durationControls) do
@@ -406,9 +417,13 @@ function Guidance.createWelcome(onStart)
         label:SetText(app.Locale.text(value))
         return label
     end
-    text(intro, "Congratulations on level " .. app.Pack.levelCap .. "!", 24, "GameFontNormalLarge")
-    text(intro, "Let's get started. WhatNow shows one next action and an arrow when there is a verified direction.", 69)
-    text(intro, "WhatNow chooses your next step. Click the cue to see why.", 127)
+    Theme.compass(intro, 38):SetPoint("TOP", 0, -15)
+    Theme.divider(intro, 81)
+    local greeting = text(intro, "Congratulations on level " .. app.Pack.levelCap .. "!", 58, "GameFontNormalLarge")
+    greeting:SetJustifyH("CENTER")
+    greeting:SetTextColor(unpack(Theme.cream))
+    text(intro, "Let's get started. WhatNow shows one next action and an arrow when there is a verified direction.", 101)
+    text(intro, "WhatNow chooses your next step. Click the cue to see why.", 151)
     text(setup, "Your preferences", 24, "GameFontNormalLarge")
     text(setup, "These choices apply to this character. Change them or set today's play time in Settings.", 55)
 
@@ -448,6 +463,7 @@ function Guidance.createWelcome(onStart)
     local raidButton = choices("Focus", "goal", goals, "auto", 154).choices[#goals].button
 
     local function page(preferences)
+        frame:SetHeight(preferences and 332 or 238)
         if preferences then
             intro:Hide()
             setup:Show()
@@ -456,10 +472,10 @@ function Guidance.createWelcome(onStart)
             intro:Show()
         end
     end
-    button(intro, "Start WhatNow", 113, function() onStart(draft) end):SetPoint("BOTTOMRIGHT", -21, 17)
-    button(intro, "Preferences", 108, function() page(true) end):SetPoint("BOTTOMRIGHT", -140, 17)
-    button(setup, "Start WhatNow", 113, function() onStart(draft) end):SetPoint("BOTTOMRIGHT", -21, 17)
-    button(setup, "Back", 75, function() page(false) end):SetPoint("BOTTOMRIGHT", -140, 17)
+    button(intro, "Start WhatNow", 126, function() onStart(draft) end, true):SetPoint("BOTTOMRIGHT", -21, 17)
+    button(intro, "Preferences", 108, function() page(true) end):SetPoint("BOTTOMRIGHT", -154, 17)
+    button(setup, "Start WhatNow", 126, function() onStart(draft) end, true):SetPoint("BOTTOMRIGHT", -21, 17)
+    button(setup, "Back", 75, function() page(false) end):SetPoint("BOTTOMRIGHT", -154, 17)
     button(frame, "Later", 75, function() frame:Hide() end):SetPoint("BOTTOMLEFT", 21, 17)
 
     return {
@@ -512,12 +528,9 @@ function Guidance.create(dispatch, prefs)
     end
     hud:SetScript("OnDragStart", startDrag)
     hud:SetScript("OnDragStop", stopDrag)
-    Theme.fill(hud, Theme.base)
-    local accent = hud:CreateTexture(nil, "ARTWORK")
-    accent:SetColorTexture(unpack(Theme.gold))
-    accent:SetPoint("TOPLEFT", 0, 0)
-    accent:SetPoint("BOTTOMLEFT", 0, 0)
-    accent:SetWidth(3)
+    Theme.cue(hud)
+    local compass = Theme.compass(hud, 24)
+    compass:SetPoint("LEFT", 10, 0)
 
     local objective = Icon.create(hud, "WhatNowObjectiveIcon", 36)
     objective:SetPoint("LEFT", 10, 0)
@@ -532,7 +545,7 @@ function Guidance.create(dispatch, prefs)
     objective:Hide()
 
     local destination = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    destination:SetPoint("TOPRIGHT", -12, -8)
+    destination:SetTextColor(unpack(Theme.gold))
     destination:SetJustifyH("LEFT")
     destination:SetWordWrap(true)
     local arrow = CreateFrame("Frame", "WhatNowDirectionArrow", UIParent)
@@ -586,19 +599,23 @@ function Guidance.create(dispatch, prefs)
     arrow:SetScript("OnHide", stopArrow)
     placeArrow(prefs.arrowX, prefs.arrowY)
     local label = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    label:SetPoint("BOTTOMRIGHT", -12, 8)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(true)
     label:SetTextColor(unpack(Theme.cream))
 
     local directedStep, drawnAngle, displayedDestination
-    local preferredScale, minimumCueHeight = 1, 38
+    local preferredScale, minimumCueHeight, textInset = 1, 38, 42
     function view.reflowCue()
         local width = hud:GetSize()
         local hasDestination = displayedDestination and displayedDestination ~= ""
-        local textHeight = label:GetStringHeight() + 16
-        if hasDestination then textHeight = textHeight + destination:GetStringHeight() + 4 end
-        local height = math.max(hasDestination and 63 or minimumCueHeight, math.ceil(textHeight))
+        local rows = label:GetStringHeight()
+        if hasDestination then rows = rows + destination:GetStringHeight() + 4 end
+        local height = math.max(minimumCueHeight, math.ceil(rows + 16))
+        local pad = math.floor((height - rows) / 2)
+        destination:SetPoint("TOPLEFT", textInset, -pad)
+        destination:SetPoint("TOPRIGHT", -26, -pad)
+        label:SetPoint("BOTTOMLEFT", textInset, pad)
+        label:SetPoint("BOTTOMRIGHT", -26, pad)
         local availableWidth = math.max(1, UIParent:GetWidth() - 16)
         local availableHeight = math.max(1, UIParent:GetHeight() - 16)
         hud:SetHeight(height)
@@ -646,7 +663,9 @@ function Guidance.create(dispatch, prefs)
     heading:SetPoint("TOPLEFT", 17, -16)
     heading:SetPoint("TOPRIGHT", -50, -16)
     heading:SetJustifyH("LEFT")
-    heading:SetMaxLines(1)
+    heading:SetTextColor(unpack(Theme.cream))
+    heading:SetMaxLines(2)
+    local divider = Theme.divider(details, 39)
     local drag = CreateFrame("Button", "WhatNowDetailsTitleDrag", details)
     drag:SetPoint("TOPLEFT", 8, -6)
     drag:SetHeight(34)
@@ -684,7 +703,7 @@ function Guidance.create(dispatch, prefs)
     end)
     placeDetails(prefs)
     local close = button(details, "Close", 60, function() details:Hide() end)
-    close:SetPoint("TOPRIGHT", -10, -10)
+    close:SetPoint("TOPRIGHT", -16, -12)
     local rewardsButton = button(details, "Rewards", 72, function()
         dispatch(view.mode == "rewards" and "details" or "rewards")
     end)
@@ -710,9 +729,11 @@ function Guidance.create(dispatch, prefs)
     body:SetPoint("TOPRIGHT")
     body:SetJustifyH("LEFT")
     body:SetJustifyV("TOP")
+    body:SetTextColor(0.94, 0.92, 0.86)
     body:SetWordWrap(true)
     local extra = Theme.readable(bodyContent:CreateFontString("WhatNowDetailsExtra", "OVERLAY", "GameFontHighlight"))
     extra:SetJustifyH("LEFT")
+    extra:SetTextColor(unpack(Theme.muted))
     extra:SetWordWrap(true)
     extra:Hide()
     details:SetScript("OnHide", function()
@@ -815,7 +836,7 @@ function Guidance.create(dispatch, prefs)
     follow:SetPoint("LEFT", controls.settings, "RIGHT", 6, 0)
     follow:Hide()
     local more = button(details, "More", 53, function() dispatch("detailmore") end)
-    more:SetPoint("LEFT", controls.pause, "RIGHT", 6, 0)
+    more:SetPoint("BOTTOMRIGHT", -16, 13)
     more:Hide()
     local choosePlayTime
     hud:SetScript("OnClick", function(_, button)
@@ -853,12 +874,16 @@ function Guidance.create(dispatch, prefs)
         hud:Show()
         local size = state and state.prefs.scale
         preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
-        minimumCueHeight = model.icon and 48 or 38
-        hud:SetWidth(model.icon and 258 or 232)
-        local inset = model.icon and 54 or 12
-        label:SetPoint("BOTTOMLEFT", inset, 8)
+        minimumCueHeight = model.icon and 52 or 38
+        hud:SetWidth(model.icon and 276 or 250)
+        if model.icon then compass:Hide() else compass:Show() end
+        textInset = model.icon and 56 or 42
+        -- Establish both wrapping widths before measuring either line.
+        label:SetPoint("BOTTOMLEFT", textInset, 0)
+        label:SetPoint("BOTTOMRIGHT", -26, 0)
         label:SetText(app.Locale.cue(model.label))
-        destination:SetPoint("TOPLEFT", inset, -8)
+        destination:SetPoint("TOPLEFT", textInset, 0)
+        destination:SetPoint("TOPRIGHT", -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = plan.current and plan.current.indoor
         view.updateDirection(plan.current or plan.status, indoor and indoor.position or app.Evidence.value(snapshot, "position"))
@@ -879,7 +904,7 @@ function Guidance.create(dispatch, prefs)
         local compactJourney = not (settings or comparing or reviewingLegacy) and (step.journeyStage or step.pvpPurchase)
         local showRewardsButton = not settings and not reviewingLegacy and step.questRewards ~= nil
         local showLearningButton = view.mode == "details" and step.recipeLearning ~= nil and not showRewardsButton
-        local headerInset = showLearningButton and 182 or (showRewardsButton and 160 or 82)
+        local headerInset = showLearningButton and 186 or (showRewardsButton and 164 or 88)
         heading:SetPoint("TOPRIGHT", -headerInset, -16)
         drag:SetPoint("TOPRIGHT", 6 - headerInset, -6)
         if showLearningButton then learningButton:Show() else learningButton:Hide() end
@@ -902,6 +927,13 @@ function Guidance.create(dispatch, prefs)
             more:Hide()
         end
         local controlScale = 1
+        if settings or comparing then
+            divider:Hide()
+            heading:SetMaxLines(1)
+        else
+            divider:Show()
+            heading:SetMaxLines(2)
+        end
         if settings then
             local width = math.min(460, UIParent:GetWidth() - 20)
             details:SetSize(width, math.min(480, UIParent:GetHeight() - 20))
@@ -920,8 +952,13 @@ function Guidance.create(dispatch, prefs)
         else
             if preferences then preferences.hide() end
             local width = math.min(394, UIParent:GetWidth() - 20)
-            details:SetSize(width, math.min((step.recipeCard or step.recipeLearning) and not reviewingLegacy and 490 or 379,
-                UIParent:GetHeight() - 20))
+            local limit = math.min((step.recipeCard or step.recipeLearning) and not reviewingLegacy and 490 or 379,
+                UIParent:GetHeight() - 20)
+            details:SetWidth(width)
+            local top = math.max(56, math.ceil(heading:GetStringHeight()) + 38)
+            divider:SetPoint("TOPLEFT", 14, 18 - top)
+            divider:SetPoint("TOPRIGHT", -14, 18 - top)
+            bodyScroll:SetPoint("TOPLEFT", 17, -top)
             controlScale = math.min(1, (width - 44) / (88 + 88 + 108 + 63))
             bodyScroll:Show()
             local bodyWidth = width - 51
@@ -972,10 +1009,15 @@ function Guidance.create(dispatch, prefs)
                 end
                 more:SetText(app.Locale.text(moreInfo and "Less" or "More"))
                 if view.mode == "details" then more:Show() else more:Hide() end
-                bodyContent:SetHeight(height + 6)
-                if compactJourney and not moreInfo then
-                    details:SetHeight(math.min(math.max(245, height + 136), 379, UIParent:GetHeight() - 20))
-                end
+                bodyContent:SetHeight(math.ceil(height) + 6)
+            end
+            local bottom = moreInfo and 82 or 50
+            bodyScroll:SetPoint("BOTTOMRIGHT", -34, bottom)
+            local _, contentHeight = bodyContent:GetSize()
+            local needed = top + contentHeight + bottom
+            details:SetHeight(math.min(limit, math.max(166, needed)))
+            if bodyScroll.ScrollBar then
+                if needed > limit then bodyScroll.ScrollBar:Show() else bodyScroll.ScrollBar:Hide() end
             end
         end
         placeDetails(state and state.prefs or prefs)
@@ -1001,7 +1043,7 @@ function Guidance.create(dispatch, prefs)
             end
         end
         follow:SetWidth(123 * controlScale)
-        more:SetWidth(53 * controlScale)
+        more:SetWidth((moreInfo and 53 or 68) * controlScale)
         if canFollow then follow:Show() else follow:Hide() end
         controls.settings:SetText(settingsButtonText(settings and "Details" or "Settings"))
         controls.pause:SetText(app.Locale.text(app.State.isPaused(state) and "Resume" or "Pause"))
