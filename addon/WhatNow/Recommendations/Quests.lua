@@ -746,7 +746,8 @@ local function candidate(quest, occurrence, snapshot, state)
         step.objectiveText, step.objectiveDone, step.objectiveTotal = quest.objectiveText, quest.objectiveDone, quest.objectiveTotal
     end
     if step.databaseStop then
-        local note = (ready and "Listed turn-in" or "Possible source") .. "  " .. stop.text .. "."
+        local note = stop.multiple and "Several possible sources near the marker."
+            or (ready and "Listed turn-in" or "Possible source") .. "  " .. stop.text .. "."
         if stop.objective then
             note = stop.objective .. "  " .. stop.done .. "/" .. stop.total .. "\n" .. note
         end

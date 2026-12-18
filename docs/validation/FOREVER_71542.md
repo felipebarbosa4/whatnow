@@ -206,4 +206,27 @@ a three-target objective. [#887](https://github.com/felipebarbosa4/whatnow/issue
 covers the exact counted name match. Duplicate labels and inconsistent
 quantities suppress it.
 
+## Multiple direct sources for a quest item
+
+Reviewed December 18 for [#889](https://github.com/felipebarbosa4/whatnow/issues/889).
+The [QuestieDB item schema](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/itemMeta.lua)
+separates direct NPC and object drops from containers. [Carrion Grubbage](https://zephras.com/forever/enUS/quest/5544/)
+requires 15 Slabs of Carrion Worm Meat. In the installed Forever database
+1.1.15, item 13853 listed three NPCs. Two had positions in Eastern Plaguelands.
+The other record supplied no location.
+
+With the installed provider, simulated markers and 3/15 progress, the
+public alpha.409 ZIP showed only the zone and a travel cue. Alpha.410
+identified the item at both markers. Details followed Carrion Grub and
+Carrion Devourer and preserved the respective 40 and 58 second direct run
+estimates. These timings depend on the simulated map size, position and
+speed. A third marker away from the listed sources identified neither.
+
+The adapter checks up to eight direct sources for an item. Multiple sources
+require a live marker and cannot supply a route. A match only describes
+a possible source. If two sources of the same item coincide, Details keeps
+the count without naming either. If different objectives match, the game
+marker stays in control without an item inference. The live client check
+still needs a real marker change and an inventory update.
+
 [Installation and rollback](../INSTALL.md).

@@ -53,14 +53,6 @@ local function finisher(db, id)
     return kind, entity
 end
 
-local function itemSource(db, item)
-    local npcs, objects = db.Item.npcDrops(item), db.Item.objectDrops(item)
-    local containers = db.Item.itemDrops(item)
-    if containers and next(containers) then return end
-    if npcs and next(npcs) and not (objects and next(objects)) then return 1, single(npcs) end
-    if objects and next(objects) and not (npcs and next(npcs)) then return 2, single(objects) end
-end
-
 local function coordinates(spot)
     if type(spot) ~= "table" or spot[3] ~= nil then return end
     local x, y = spot[1], spot[2]
@@ -70,7 +62,6 @@ local function coordinates(spot)
 end
 
 local function resolve(db, kind, entity, objective)
-    if kind == 3 then kind, entity = itemSource(db, entity) end
     if not positive(entity) then return end
     local records = kind == 1 and db.Npc or db.Object
     local name = F.name(records.name(entity))
@@ -99,6 +90,24 @@ local function resolve(db, kind, entity, objective)
         result.positions = positions
     end
     return result
+end
+
+local function objectiveSource(db, target)
+    if target.kind ~= 3 then return resolve(db, target.kind, target.id, true) end
+    local containers = db.Item.itemDrops(target.id)
+    if containers and next(containers) then return end
+    local sources = {}
+    local groups = { db.Item.npcDrops(target.id), db.Item.objectDrops(target.id) }
+    for kind = 1, 2 do
+        local seen = {}
+        for index, id in pairs(groups[kind] or {}) do
+            if not positive(index) or not positive(id) or seen[id] or #sources >= 8 then return end
+            seen[id] = true
+            sources[#sources + 1] = { kind = kind, id = id }
+        end
+    end
+    if #sources == 1 then return resolve(db, sources[1].kind, sources[1].id, true) end
+    if #sources > 1 then return { alternatives = sources } end
 end
 
 -- Keep identities separate from spawns. Several named requirements may
@@ -197,6 +206,42 @@ local function destination(data, native, maps)
     return { text = hint, name = data.name, point = point }
 end
 
+local function atMarker(stop, point)
+    return stop.atMarker or (app.Routes.distance(point, stop.point) or math.huge) <= app.Routes.arrivalRange
+end
+
+local function objectiveStop(db, target, location, maps)
+    if target.source == nil then target.source = objectiveSource(db, target) or false end
+    local source = target.source
+    local marker = location and location.point
+    if not source then return nil, true end
+    if not source.alternatives then
+        if marker and not (source.x or source.positions) then return nil, true end
+        return destination(source, location, maps)
+    end
+    -- Do not choose a drop source without a game marker. Cache only the
+    -- provider records so the same objective can follow a changing marker.
+    if not marker then return end
+    local match, unknown
+    for _, option in ipairs(source.alternatives) do
+        if option.data == nil then option.data = resolve(db, option.kind, option.id, true) or false end
+        local data = option.data
+        if not data or not (data.x or data.positions) then
+            unknown = true
+        elseif data.map == marker.map then
+            local stop = destination(data, location, maps)
+            if stop and atMarker(stop, marker) then
+                if match then return { atMarker = true, multiple = true } end
+                match = { atMarker = true, text = stop.text, name = stop.name }
+            end
+        end
+    end
+    -- An unlocated alternative can still provide this item. If nothing
+    -- matched, it could compete with a different outstanding objective.
+    if match then return match end
+    return nil, unknown
+end
+
 local function activeStop(db, targets, quest, snapshot, maps)
     local rows = F.read(C_QuestLog.GetQuestObjectives, quest.id)
     if type(rows) ~= "table" then return end
@@ -216,18 +261,15 @@ local function activeStop(db, targets, quest, snapshot, maps)
             complete = complete + 1
         else
             pending = pending + 1
-            if target.source == nil then target.source = resolve(db, target.kind, target.id, true) or false end
-            -- An unresolved alternative could also account for this marker.
-            if native and (not target.source or not (target.source.x or target.source.positions)) then return end
-            local stop = target.source and destination(target.source, quest.location, maps)
+            local stop, unknown = objectiveStop(db, target, quest.location, maps)
+            if native and unknown then return end
             if stop then
                 stop.objective, stop.done, stop.total = target.label or target.name, done, total
                 if target.kind == 3 then stop.itemTarget, stop.itemID = target.name, target.id end
                 only = stop
                 if native then
                     -- A character can be closer to another objective than the one marked by the game.
-                    local yards = app.Routes.distance(native, stop.point)
-                    if stop.atMarker or (yards and yards <= app.Routes.arrivalRange) then
+                    if atMarker(stop, native) then
                         if nearby then return end
                         nearby = stop
                     end

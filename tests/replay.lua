@@ -668,6 +668,70 @@ do
         reads = 0
         print("PASS a native marker identifies one live objective across several spawns without creating a destination")
     end
+    do
+        local savedItem, savedNpc, savedObject = provider.Item, provider.Npc, provider.Object
+        local npcSources, chest, container, patrol, phase, calls = {910680, 910681}, 75, nil, nil, nil, 0
+        provider.Item = {
+            name = savedItem.name,
+            npcDrops = function(id) if id == 910643 then return npcSources end end,
+            objectDrops = savedItem.objectDrops,
+            itemDrops = function() return container end,
+        }
+        provider.Npc = {
+            name = function(id) return id == 910680 and "Scout" or "Guard" end,
+            spawns = function(id)
+                calls = calls + 1
+                if id == 910680 then return {[51] = {{55, 25.56, phase}, {55.1, 25.56}}} end
+            end,
+            waypoints = function() return patrol end,
+        }
+        provider.Object = {
+            name = function() return "Cache" end,
+            spawns = function(id)
+                if id == 910653 then return {[51] = {{chest, 25.56}}} end
+                return savedObject.spawns(id)
+            end,
+        }
+        local function marker(value, expire)
+            waypoint = value
+            if expire then clock = clock + 31 end
+            refresh()
+            if not value then return end
+            assert(plan.current.key == occurrence and plan.current.point.x == value and not plan.current.databasePoint)
+            return plan.current.databaseStop
+        end
+        marker(nil, true)
+        assert(calls == 0 and plan.current.databaseStop.itemID ~= 910643)
+        local stop = marker(0.551)
+        assert(stop.name == "Scout" and stop.itemID == 910643 and not stop.point)
+        assert(hud() == "Reach item source" and plan.current.destination == "Green shard" and plan.current.bearing)
+        assert(plan.current.reason:find("Green shard  0/1", 1, true) and plan.current.reason:find("Scout", 1, true))
+        assert(marker(0.749).name == "Cache" and calls == 2)
+        assert(not marker(0.85))
+        green.finished, green.numFulfilled, green.text = true, 1, "Green shard: 1/1"
+        assert(not marker(0.551))
+        assert(marker(0.1).itemID == 910641)
+        green.finished, green.numFulfilled, green.text = false, 0, "Green shard: 0/1"
+        chest = 55
+        assert(marker(0.551, true).multiple and plan.current.destination == "Green shard")
+        assert(plan.current.reason:find("Several possible sources", 1, true) and not plan.current.reason:find("Scout", 1, true))
+        chest = 10
+        assert(not marker(0.1, true)) -- two different items match
+        chest, container = 75, {910698}
+        assert(not marker(0.551, true))
+        container, patrol = nil, {{55, 25}}
+        assert(not marker(0.551, true))
+        patrol, phase = nil, 1
+        assert(not marker(0.551, true))
+        phase, npcSources = nil, {910680, 910680}
+        assert(not marker(0.551, true))
+        npcSources = {910680, 910681, 910682, 910683, 910684, 910685, 910686, 910687}
+        assert(not marker(0.551, true))
+        assert(not WhatNowCharacter.progress[occurrence])
+        provider.Item, provider.Npc, provider.Object = savedItem, savedNpc, savedObject
+        clock, reads = clock + 31, 0
+        print("PASS native markers follow one live quest item across NPC and object sources and reject conflicting targets")
+    end
     waypoint = 0.15
     refresh()
     assert(plan.current.point.x == waypoint and not plan.current.databaseStop)
