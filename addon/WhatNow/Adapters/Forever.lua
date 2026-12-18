@@ -2711,8 +2711,13 @@ function Forever.capture(revision, prefs, context, home)
         end
     end
     observe("bind", name(read(GetBindLocation)), "GetBindLocation, name only")
-    observe("hearth", hearthSnapshot(clock), "C_Item possession, usability and current-session cooldown")
     local hearthTrip = context.hearthTiming
+    local hearth = hearthSnapshot(clock)
+    if hearthTrip and hearthTrip.succeededAt and hearth and not hearth.startedAt then
+        -- A zero reading just after the cast cannot authorize a second return.
+        hearth.ready, hearth.remaining = nil, nil
+    end
+    observe("hearth", hearth, "C_Item possession, usability and current-session cooldown")
     if hearthTrip and hearthTrip.succeededAt and not hearthTrip.home and playerMap and playerMap ~= hearthTrip.origin then
         observe("hearthLandingSubzone", name(read(GetSubZoneText)), "GetSubZoneText at observed arrival")
     end

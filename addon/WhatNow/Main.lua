@@ -322,6 +322,10 @@ local function diagnosticOutcomes(step)
         local current = not step and "no task" or step.key == lastRewardKey and "same occurrence" or "other task"
         report = " | quest reward=confirmed | current vs reward=" .. current
     end
+    local hearth = context.hearthTiming
+    local result = hearth and (hearth.landing and "awaiting cooldown" or hearth.succeededAt and "awaiting arrival" or "casting")
+        or context.hearthResult
+    if result then report = report .. " | hearth trip=" .. result end
     local ledger = state.flight
     if ledger and ledger.reservation and context.taxi and snapshot.taxi
         and snapshot.taxiSession == context.taxiSession then
@@ -1250,6 +1254,9 @@ refresh = function()
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt
         or current.fishingSkillRecheckAt or current.enchantRecheckAt)
     local recheck = plan.hearthRecheckAt
+    if snapshot.hearthArrivalRecheck then
+        recheck = math.min(recheck or math.huge, snapshot.hearthArrivalRecheck)
+    end
     if taskRecheck and (not recheck or taskRecheck < recheck) then recheck = taskRecheck end
     local attunementRecheck = current and current.attunementForecast and current.attunementForecast.recheckAt
     if attunementRecheck and (not recheck or attunementRecheck < recheck) then recheck = attunementRecheck end
@@ -1543,7 +1550,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
         if initialLogin == true or reload == true then
             context.lastSafeKey, context.combatKey, context.awaitingRecovery, context.combatResult = nil, nil, nil, nil
-            context.hearthTiming = nil
+            context.hearthTiming, context.hearthResult = nil, nil
             context.tramTiming = nil
             context.battlegroundTiming = nil
             context.dungeonVisit = nil
@@ -1585,8 +1592,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         else
             match = nil
         end
+        if context.hearthTiming and context.hearthTiming.landing then app.Timing.cancelHearth(context) end
         context = {
-            hearthTiming = context.hearthTiming, flightAttempt = attempt, battlegroundTiming = match,
+            hearthTiming = context.hearthTiming, hearthResult = context.hearthResult,
+            flightAttempt = attempt, battlegroundTiming = match,
             dungeonVisit = dungeonVisit, tramTiming = context.tramTiming,
         }
     elseif event == "PLAYER_LOGOUT" then
@@ -1608,6 +1617,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
     elseif event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
         playerMoving = event == "PLAYER_STARTED_MOVING"
+        if playerMoving and context.hearthTiming and context.hearthTiming.landing then app.Timing.cancelHearth(context) end
         watchMovement()
         if state then
             local forecast = plan and plan.current and plan.current.attunementForecast
@@ -1764,7 +1774,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             -- A native selection post-hook can follow the close in the same action.
             context.taxi = false
         elseif event == "PLAYER_DEAD" then
-            context.flightTiming, context.hearthTiming = nil, nil
+            context.flightTiming = nil
+            app.Timing.cancelHearth(context)
             context.questTiming, context.attunementHandoff, context.questApproach = nil, nil, nil
             context.tramTiming = nil
             context.flightAttempt, context.taxiRefusal = nil, nil
@@ -1773,7 +1784,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "HEARTHSTONE_BOUND" then
             -- Use the event's position before the next refresh can observe another zone.
             home = inWorld and app.Forever.boundHome() or nil
-            context.hearthTiming = nil
+            app.Timing.cancelHearth(context)
         elseif event == "UPDATE_INSTANCE_INFO" then
             if not inWorld or not app.RaidInfo.observe(context) then return end
         elseif event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then

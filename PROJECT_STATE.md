@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.408 candidate rechecks late Hearthstone cooldowns at a matching arrival. Release and signed-in verification are pending. [#881](https://github.com/felipebarbosa4/whatnow/issues/881)
+
 - Alpha.407 compares the coin return of free local hand-ins. Verify two distinct ready stops, the time estimate and a real receipt in timed Auto. [#878](https://github.com/felipebarbosa4/whatnow/issues/878)
 - Alpha.406 binds the item icon, link and Auto evidence to the selected objective. Verify a real target change after opening a progress panel. [#875](https://github.com/felipebarbosa4/whatnow/issues/875)
 - Alpha.405 explains listed quest benefits and estimates direct runs. Recheck the skipped remote hand-in, local arrow and timer, and an independent alternative in Auto. [#872](https://github.com/felipebarbosa4/whatnow/issues/872)

@@ -14067,6 +14067,7 @@ do
         clock = clock + 10
         if options.interrupted then session("UNIT_SPELLCAST_INTERRUPTED", "player", "matched cast", spell) end
         cooldown = options.oldCooldown and 990 or clock
+        if options.late then cooldown = nil end
         session("UNIT_SPELLCAST_SUCCEEDED", "player", options.successID or cast, spell)
         session("PLAYER_LEAVING_WORLD")
         clock = clock + (options.arrivalDelay or 5)
@@ -14141,6 +14142,73 @@ do
         assert(hud() == "Check route" and not WhatNowCharacter.hearthSamples and not detailsShown())
     end
     print("PASS automatic Hearthstone bind from an independently confirmed player arrival and live scope")
+
+    local function pendingReturn()
+        local event, key = castAndArrive({late = true})
+        local report = readDiagnostic()
+        assert(report:find("hearth trip=awaiting cooldown", 1, true)
+            and report:find("bind position=unknown", 1, true) and not report:find(bindLabel, 1, true))
+        assert(not WhatNowCharacter.hearthSamples and not WhatNowCharacter.progress[key])
+        return event, key
+    end
+    local function reject(change)
+        local event, key = pendingReturn()
+        clock, cooldown = 1016, 1010
+        change(event)
+        event("BAG_UPDATE_COOLDOWN")
+        C_Map.GetPlayerMapPosition = position
+        subzone, bind, cooldown = bindLabel, bindLabel, 1010
+        event("BAG_UPDATE_COOLDOWN")
+        assert(not WhatNowCharacter.hearthSamples and not WhatNowCharacter.progress[key])
+        assert(readDiagnostic():find("bind position=unknown", 1, true))
+    end
+    reject(function() cooldown = 990 end)
+    reject(function() cooldown = 1016 end)
+    reject(function() clock = 1019 end)
+    reject(function() bind = "A different inn" end)
+    reject(function() subzone = secret end)
+    reject(function(event)
+        local getCount = C_Item.GetItemCount
+        C_Item.GetItemCount = function() return 0 end
+        event("BAG_UPDATE_COOLDOWN")
+        C_Item.GetItemCount = getCount
+    end)
+    reject(function() C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.401, 0.5 end } end end)
+    reject(function(event) event("PLAYER_STARTED_MOVING") event("PLAYER_STOPPED_MOVING") end)
+    reject(function(event) event("PLAYER_LEAVING_WORLD") event("PLAYER_ENTERING_WORLD", false, false) end)
+    reject(function(event) event("UNIT_SPELLCAST_START", "player", "next spell", hearthSpell + 1) end)
+    local event, key = castAndArrive({interrupted = true})
+    assert(readDiagnostic():find("hearth trip=interrupted", 1, true))
+    event = boot()
+    assert(not readDiagnostic():find("hearth trip=", 1, true))
+    local timer, due = C_Timer
+    C_Timer = { NewTimer = function(delay, callback)
+        due = {at = clock + delay, run = callback, Cancel = function(self) self.cancelled = true end}
+        return due
+    end }
+    event, key = pendingReturn()
+    assert(due.at == 1016)
+    clock = due.at
+    due.run()
+    assert(due.at == 1018 and not WhatNowCharacter.hearthSamples)
+    clock, cooldown = due.at, 1010
+    due.run()
+    event("BAG_UPDATE_COOLDOWN")
+    local samples = WhatNowCharacter.hearthSamples
+    assert(#samples == 1 and samples[1].seconds == 18 and samples[1].cooldownAfterArrival == 3592)
+    assert(samples[1].point.x == 0.4 and not WhatNowCharacter.progress[key])
+    local report = readDiagnostic()
+    assert(report:find("hearth trip=confirmed after retry", 1, true)
+        and report:find("bind position=observed arrival", 1, true) and not report:find(bindLabel, 1, true))
+    C_Timer = timer
+    leaveBind(event)
+    assert(hud() == "Use Hearthstone")
+    event, key = pendingReturn()
+    clock, cooldown = 1016, 1010
+    event("BAG_UPDATE_COOLDOWN")
+    assert(#WhatNowCharacter.hearthSamples == 1 and WhatNowCharacter.hearthSamples[1].seconds == 16)
+    assert(not WhatNowCharacter.progress[key] and WhatNowCharacter.flight.totalSpent == 0)
+    print("PASS delayed Hearthstone cooldown confirms only the original landing and leaves receipts and fares unchanged")
 
     local originalTimer = C_Timer
     local pending
