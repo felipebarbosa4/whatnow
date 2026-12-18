@@ -447,6 +447,12 @@ when they are marked with `/whatnow keep` or used by a readable saved equipment
 set. Check which copy the set uses. Use `/whatnow compare clear` to clear an
 explicit carried-item comparison.
 
+With a play window in solo Auto, **Claim gear upgrade** can point to a
+stronger ready quest reward for the same worn slot. Both destinations
+must have a direct run estimate that fits. The stronger reward must cost
+no extra time, stats or coin. Open Details to see both gains and times.
+The estimates cover running only. Terrain and the hand-in can add time.
+
 Open a comparison's details to see the dungeon set bonuses the replacement
 would gain or lose. **Review set bonus** appears in Gear focus when a better
 stat line could cost a set bonus, or when the item reaches a known set

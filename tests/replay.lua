@@ -7694,6 +7694,93 @@ do
             GetNumQuestLogRewards = function() return 1 end
             print("PASS timed Auto reviews a free carried role gain before a routine hand-in and returns on equipment change")
         end
+        do
+            local oldSpeed, oldGroup, oldMap, oldSpells = GetUnitSpeed, GetNumGroupMembers, C_Map, C_QuestInfoSystem
+            local speed, group, extras = 5, 0, false
+            GetUnitSpeed = function() return 0, speed end
+            GetNumGroupMembers = function() return group end
+            C_Map = setmetatable({
+                GetBestMapForUnit = function() return 90001 end,
+                GetPlayerMapPosition = function() return {GetXY = function() return 0.4, 0.5 end} end,
+                GetMapWorldSize = function() return 1000, 1000 end,
+            }, {__index = oldMap})
+            C_QuestInfoSystem = { GetQuestRewardSpells = function() return {} end }
+            C_QuestLog.GetQuestRewardCurrencies = function(q) if extras and q == a.id then return {{}} end return {} end
+            local previousBuild = build
+            build, a.x, b.x = "71542", 0.8, 0.5
+            local function timed()
+                WhatNowCharacter = nil
+                start()
+                SlashCmdList.WHATNOW("session 30")
+            end
+            for i = #roleCases, 1, -1 do
+                local row = roleCases[i]
+                class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                timed()
+                assert(plan.current.quest == b.id and not plan.next and plan.current.bearing and plan.gearRun, class)
+                assert(hud() == "Claim gear upgrade" and not detailsShown() and not next(plan.reservations))
+                assert(plan.sessionRecheckAt == GetTime() + 1720)
+            end
+            local key, otherKey = plan.current.key, WhatNowCharacter.accepted[a.id].key
+            quests = { b, a }
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == b.id and not WhatNowCharacter.progress[key] and not WhatNowCharacter.progress[otherKey])
+            SlashCmdList.WHATNOW("details")
+            local why = namedFrame("WhatNowDetailsSummary"):GetText()
+            assert(why:find("Ranged Attack Power +5 vs +2", 1, true)
+                and why:find("20 sec vs 1 min 20 sec", 1, true) and why:find("No hand-in fee", 1, true), why)
+            SlashCmdList.WHATNOW("details")
+            a.x, b.x, secondGain = 0.5, 0.8, 4
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == a.id and plan.gearRun)
+            SlashCmdList.WHATNOW("pin")
+            a.x, b.x, secondGain = 0.8, 0.5, 8
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == a.id and not plan.gearRun)
+            SlashCmdList.WHATNOW("pin")
+            assert(plan.current.quest == b.id)
+            quests = { a, b }
+            local function ordinary()
+                timed()
+                assert(plan.current.quest == a.id and not plan.gearRun and not next(plan.reservations), hud())
+            end
+            a.x, b.x = 0.5, 0.8
+            ordinary() -- more stats but a longer run
+            a.x, b.x, a.reward = 0.8, 0.5, 10
+            ordinary()
+            a.reward = secret
+            ordinary()
+            a.reward, extras = 0, true
+            ordinary()
+            extras, room = false, 0
+            ordinary()
+            room, group = 1, 2
+            ordinary()
+            group, speed = 0, 0
+            ordinary()
+            speed, staged = 5, true
+            ordinary()
+            staged, other = false, 5
+            ordinary() -- stamina trade-off
+            other, proc = 6, lower
+            ordinary()
+            proc = nil
+            quests[3] = {id = 973483, title = "Shared stop", x = a.x, link = lower, ready = true, reward = 0}
+            ordinary()
+            quests[3] = nil
+            timed()
+            SlashCmdList.WHATNOW("session 1")
+            assert(plan.current.quest == b.id and not plan.gearRun and not plan.next)
+            SlashCmdList.WHATNOW("session 30")
+            assert(plan.gearRun and not WhatNowCharacter.progress[otherKey])
+            quests = { a }
+            event("QUEST_TURNED_IN", b.id, 0, 0)
+            assert(WhatNowCharacter.progress[key].client and not WhatNowCharacter.progress[otherKey])
+            GetUnitSpeed, GetNumGroupMembers, C_Map, C_QuestInfoSystem = oldSpeed, oldGroup, oldMap, oldSpells
+            C_QuestLog.GetQuestRewardCurrencies = nil
+            build, a.x, b.x, quests = previousBuild, nil, nil, { a, b }
+            print("PASS timed Auto compares role gains and direct run times between free quest rewards for nine classes")
+        end
         for i = #roleCases, 1, -1 do
             local row = roleCases[i]
             class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
