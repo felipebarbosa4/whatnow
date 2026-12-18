@@ -224,6 +224,123 @@ end
 
 -- Synthetic client setup ends here.
 do
+    local saved = {}
+    local globals = {"C_QuestLog", "GetQuestID", "QuestFrameProgressPanel", "QuestFrameCompleteButton",
+        "IsQuestCompletable", "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestMoneyToGet", "C_QuestOffer",
+        "GetNumGroupMembers", "Enum", "WhatNowCharacter", "GetQuestItemInfo", "GetQuestItemLink", "IsQuestItemHidden",
+        "CompleteQuest", "GetQuestReward", "C_Item"}
+    for _, key in ipairs(globals) do saved[key] = _G[key] end
+    local oldQuests, oldClass, oldCash, oldApp, oldFrames, oldSlash = quests, class, cash, app, frames, SlashCmdList.WHATNOW
+    local q = {id = 910650, title = "Synthetic panel hand-in", ready = true}
+    local visible, enabled, complete, hidden, currency, count = false, true, true, false, 0, 0
+    local id, logFee, panelFee, actions = q.id, nil, 0, 0
+    quests, class, cash, WhatNowCharacter = {q}, "HUNTER", 1000, nil
+    GetNumGroupMembers = function() return 0 end
+    Enum = setmetatable({QuestFrequency = {Default = 0}}, {__index = saved.Enum or {}})
+    C_QuestLog = setmetatable({
+        GetInfo = function(i)
+            local info = saved.C_QuestLog.GetInfo(i)
+            info.frequency = 0
+            return info
+        end,
+        GetRequiredMoney = function() return logFee end,
+        IsQuestTrivial = function() return false end,
+        GetNextWaypoint = function() end,
+    }, {__index = saved.C_QuestLog})
+    QuestFrameProgressPanel = {IsVisible = function() return visible end}
+    QuestFrameCompleteButton = {IsVisible = function() return visible end, IsEnabled = function() return enabled end}
+    GetQuestID = function() return id end
+    IsQuestCompletable = function() return complete end
+    C_QuestOffer = {GetHideRequiredItems = function() return hidden end}
+    GetNumQuestItems = function() return count end
+    GetNumQuestCurrencies = function() return currency end
+    GetQuestMoneyToGet = function() return panelFee end
+    CompleteQuest = function() actions = actions + 1 end
+    GetQuestReward = CompleteQuest
+    local event, plan = boot()
+    local decide = app.Planner.plan
+    app.Planner.plan = function(...) plan = decide(...) return plan end
+    local key = WhatNowCharacter.accepted[q.id].key
+    local function refresh()
+        event("QUEST_PROGRESS")
+        return hud()
+    end
+    local function deferred()
+        assert(refresh() == "Hand-in pending" and not plan.current and not plan.reservations.cash, hud())
+        assert(not WhatNowCharacter.progress[key])
+    end
+    deferred()
+    visible = true
+    assert(refresh() == "Turn in quest" and select(2, hud()) == q.title)
+    assert(plan.current.conversationHandIn and not plan.current.point and not plan.current.manual
+        and not plan.reservations.cash and not plan.current.flightIntent)
+    assert(plan.current.reason:find("Choose Continue", 1, true))
+    assert(readDiagnostic():find("quest interaction=open hand-in", 1, true))
+    SlashCmdList.WHATNOW("session 30")
+    SlashCmdList.WHATNOW("reserve 200")
+    panelFee = 800
+    assert(refresh() == "Turn in quest" and plan.reservations.cash == 800)
+    assert(plan.current.reason:find("800 copper", 1, true))
+    cash = 999
+    event("PLAYER_MONEY")
+    assert(hud() == "Hand-in pending" and not plan.reservations.cash)
+    cash = 1000
+    event("PLAYER_MONEY")
+    assert(plan.reservations.cash == 800)
+    visible = false
+    event("QUEST_FINISHED")
+    assert(hud() == "Hand-in pending" and not plan.reservations.cash)
+    visible, id = true, q.id + 1
+    deferred()
+    id, logFee = q.id, 0
+    deferred()
+    logFee, panelFee = 800, 0
+    deferred()
+    logFee, panelFee = nil, secret
+    deferred()
+    panelFee = -1
+    deferred()
+    panelFee = 0
+    enabled = false
+    deferred()
+    enabled, hidden = true, true
+    deferred()
+    hidden, currency = false, 1
+    deferred()
+    currency, complete = 0, false
+    deferred()
+    complete = true
+    GetQuestMoneyToGet = function() id = q.id + 1 return 0 end
+    deferred()
+    id = q.id
+    GetQuestMoneyToGet = function() panelFee = 1 - panelFee return panelFee end
+    deferred()
+    GetQuestMoneyToGet = function() return 0 end
+    count = 1
+    IsQuestItemHidden = function() return 1 end
+    deferred()
+    local carried = 1
+    GetQuestMoneyToGet = function() return 125 end
+    IsQuestItemHidden = function() return 0 end
+    GetQuestItemInfo = function() return "Synthetic goods", nil, 2, nil, nil, 910651 end
+    GetQuestItemLink = function() return "item:910651" end
+    C_Item = setmetatable({GetItemCount = function(item) if item == 910651 then return carried end end},
+        {__index = saved.C_Item or {}})
+    refresh()
+    assert(not plan.reservations.cash and not WhatNowCharacter.progress[key])
+    carried = 2
+    assert(refresh() == "Turn in quest" and plan.reservations.cash == 125)
+    assert(plan.reservations[app.Professions.resource(910651)] == 2)
+    assert(actions == 0)
+    quests, visible = {}, false
+    event("QUEST_TURNED_IN", q.id, 0, 0)
+    assert(WhatNowCharacter.progress[key] and WhatNowCharacter.progress[key].client)
+    for _, name in ipairs(globals) do _G[name] = saved[name] end
+    quests, class, cash, app, frames, SlashCmdList.WHATNOW = oldQuests, oldClass, oldCash, oldApp, oldFrames, oldSlash
+    print("PASS ordinary open progress confirms its own charge until closed and never spends or awards")
+end
+
+do
     local oldAPI, oldMap, oldGroup, oldInstance, oldEnum = C_QuestLog, C_Map, GetNumGroupMembers, IsInInstance, Enum
     local oldClass, oldBuild, oldQuests, oldSave, oldApp, oldFrames, oldSlash = class, build, quests, WhatNowCharacter, app, frames, SlashCmdList.WHATNOW
     local oldTime, oldTimer, oldGet = GetTime, C_Timer, GetLibQuestieDB

@@ -128,4 +128,30 @@ stop within arrival range. The native point stays in control. A mixed-target
 replay covers an item and a creature. Live naming, collection, actual paths
 and hand-in remain to be checked.
 
+## Open hand-in charge
+
+Reviewed December 18 for [#828](https://github.com/felipebarbosa4/whatnow/issues/828).
+The [quest log API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L563-L576)
+uses a quest ID. The [Forever UI manifest](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Blizzard_UIPanels_Game.toc#L81-L91)
+loads the quest frame. The [progress panel](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L220-L244)
+reads GetQuestMoneyToGet for required coin. Its [Continue button](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml#L91-L110)
+opens the next stage. The [reward handler](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L144-L165)
+is separate.
+
+Alpha.403 stayed on Hand-in pending with an unreadable log charge in a
+simulated ready solo interaction, even with a visible enabled Continue and
+a readable progress price. Alpha.404 can use that price during the matching
+ordinary hand-in in Auto or Quests. A contradictory log charge blocks the
+step. The panel must have an unambiguous quest ID, consistent item terms,
+no required currency and an enabled Continue button. A price read here
+cannot authorize a remote trip. The payment still has to fit after reserves.
+The addon never presses Continue or chooses a reward.
+
+Packaged replay covers a free hand-in, paid delivery, protected cash,
+hidden and missing items, combined item and cash reservations, changed
+and conflicting observations, panel closure and a separate reward event.
+This is an independent reproduction of the missing charge. The earlier
+Dwarven Justice screenshot does not show the progress panel. Verify the
+real panel, its current price, closure and reward in game.
+
 [Installation and rollback](../INSTALL.md).

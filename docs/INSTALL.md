@@ -11,6 +11,8 @@ by ID from the installed provider. Native waypoints take precedence.
 For matching objectives, the cue can name the item still needed and
 follow the nearest remaining source as the quest log changes.
 A listed turn-in can appear in Details while a charge or route is unknown.
+When the log lacks a price, Auto can read it from the open hand-in window.
+You still review the requirements and choose the reward.
 Without the provider, built-in and game-supplied guidance still work.
 
 For an update to an existing enabled WhatNow installation, you can keep
