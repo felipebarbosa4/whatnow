@@ -2531,6 +2531,29 @@ do
 end
 
 do
+    local client, mode, language = app.Locale.client, app.Locale.mode, app.Locale.language
+    local fare = "The offered fare is 1980 copper and fits the current allowance."
+    local route = " Recent trips suggest allowing 765 seconds to reach the farm, including 76 seconds for the measured ground approach."
+    assert(app.Locale.text(fare .. route) == fare .. route)
+    app.Locale.use("ptBR")
+    assert(app.Locale.text(fare .. route) == "A tarifa de 1980 de cobre cabe no orçamento de viagens."
+        .. " Pelos trajetos recentes, reserve 765 s para chegar ao local de farm, incluindo 76 s do trecho medido por terra.")
+    assert(app.Locale.text("Your longest recent trip took 689 seconds to a nearby landing.")
+        == "O trajeto recente mais longo até um ponto de desembarque próximo levou 689 s.")
+    assert(app.Locale.text("2/5 Winterspring Blood Sample carried. Defeat Frostsaber Cubs near this approach. The game determines drops.")
+        == "2/5 de Winterspring Blood Sample nas bolsas. Derrote Frostsaber Cubs perto deste ponto. O jogo determina o saque.")
+    assert(app.Locale.text("Trinket slots: Empty slot / Unknown trinket. Choose which slot to replace.")
+        == "Berloques  Espaço vazio / Berloque desconhecido. Escolha qual espaço substituir.")
+    assert(app.Locale.text("Onyxia in Onyxia's Lair is a documented source for Corrupted Helm of the Warden. Check loot with your raid. Continue the exchange once the token is in your bags.")
+        == "Onyxia em Onyxia's Lair pode conceder Corrupted Helm of the Warden. Confira o saque com a raide. Continue a troca quando a ficha estiver nas bolsas.")
+    assert(app.Locale.text("You can turn in In Dreams nearby.") == "Você pode entregar In Dreams aqui perto.")
+    assert(app.Locale.text("Hand in to Wizzik Dustfizz in Gadgetzan, Tanaris") == "Entregue a Wizzik Dustfizz em Gadgetzan, Tanaris")
+    app.Locale.use(client, mode == "manual" and language or nil)
+    assert(app.Locale.text(fare .. route) == fare .. route)
+    print("PASS Portuguese farm travel preserves the fare, both time estimates, quest counts and native names")
+end
+
+do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldLocale, oldCharacter = GetLocale, WhatNowCharacter
     GetLocale = function() return "ptBR" end
@@ -2562,7 +2585,7 @@ do
         and batch:find("3 tentativas", 1, true) and batch:find("1g 02s 30c", 1, true)
         and batch:find("após cada fabricação", 1, true), batch)
     local travel = render(route)
-    assert(travel:find("barco para Auberdine docks", 1, true)
+    assert(travel:find("barco para Docas de Auberdine", 1, true)
         and travel:find("voo para Stormwind, Elwynn", 1, true) and travel:find("72–84 segundos", 1, true)
         and travel:find("2 voos", 1, true) and not travel:find("unknown", 1, true), travel)
     local text = app.Locale.text
@@ -4551,6 +4574,12 @@ do
         local occurrence = assert(WhatNowCharacter.accepted[alternate])
         local hint = "You can turn in " .. otherTitle
         assert(hasReason("Your quest log is full.") and hasReason(hint) and not WhatNowCharacter.progress[occurrence.key])
+        app.Locale.use("ptBR")
+        event("QUEST_LOG_UPDATE")
+        assert(hasReason("Você pode entregar " .. otherTitle .. " em Synthetic zone 90001.") and not hasReason(hint))
+        app.Locale.use("enUS")
+        event("QUEST_LOG_UPDATE")
+        assert(hasReason(hint) and not WhatNowCharacter.progress[occurrence.key])
         fee = 1
         event("QUEST_LOG_UPDATE")
         assert(not hasReason(hint), "A paid hand-in must not be suggested as the cost-free recovery")
@@ -7221,6 +7250,9 @@ do
     check("Ver voo", "Gadgetzan, Tanaris")
     event("TAXIMAP_OPENED")
     check("Ver tempo viagem", "Gadgetzan, Tanaris")
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowFieldHonorDestination"):GetText() == "Wizzik Dustfizz em Gadgetzan, Tanaris")
+    SlashCmdList.WHATNOW("details")
     assert(not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[key])
     C_Map, C_TaxiMap, Enum = oldMap, oldTaxi, oldEnum
     GetTaxiMapID, TaxiNodeCost, UnitFactionGroup = oldID, oldCost, oldFaction
@@ -31794,6 +31826,16 @@ do
     move(1439, 0.50, 0.40)
     check("Check boat", "Auberdine south pier")
     details("Stay aboard at Menethil Harbor for Southshore docks")
+    local crossingKey = plan.current.key
+    app.Locale.use("ptBR")
+    update("QUEST_LOG_UPDATE")
+    check("Conferir barco", "Píer sul de Auberdine")
+    details("Ao chegar a Menethil Harbor, continue a bordo até Docas de Southshore.")
+    assert(plan.current.key == crossingKey and plan.current.destination == "Auberdine south pier")
+    app.Locale.use("enUS")
+    update("QUEST_LOG_UPDATE")
+    check("Check boat", "Auberdine south pier")
+    assert(plan.current.key == crossingKey and not WhatNowCharacter.progress[crossingKey])
     move(1437, 0.30, 0.57)
     check("Check boat", "Menethil loop pier")
     objective.map = 1439

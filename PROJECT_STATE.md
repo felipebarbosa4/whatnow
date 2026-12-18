@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.400 candidate translates boarding points, quest hand-ins, gathering tools, gear and travel estimates in Brazilian Portuguese. Release and signed-in verification are pending. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
+
 - Alpha.399 protects quest delivery materials from Gold suggestions. Verify a merchant stack, an Auction House quantity and the remaining stock after a real hand-in. [#858](https://github.com/felipebarbosa4/whatnow/issues/858)
 - Alpha.398 distinguishes combat and death and reports the first task after combat. Verify manual Pause, automatic recovery, the current cue and the reason in Details on a live character. [#855](https://github.com/felipebarbosa4/whatnow/issues/855)
 - Alpha.397 puts the nearby quest payout first in Details. Verify gold, silver and copper readability, a top tie, a change in rewards and the next step after collection on a live character. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
