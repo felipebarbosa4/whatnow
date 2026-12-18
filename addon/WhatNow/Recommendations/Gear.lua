@@ -970,7 +970,7 @@ local function carriedAccessory(state, snapshot, reviewing)
                     local priority, enchant, effect = accessorySlotPriority(item, worn, retained, snapshot, state.prefs, reviewing)
                     -- PvP Auto admits only verified replacements. A generic empty-slot
                     -- review must not displace a confirmed gain in a different slot.
-                    if state.prefs.content == "pvp" and (worn.empty or enchant or effect) then priority = nil end
+                    if state.prefs.content == "pvp" and (worn.empty or retained.empty or enchant or effect) then priority = nil end
                     if priority and key == state.pinned then priority = 7 end
                     if priority and (not bestPriority or priority >= bestPriority) then
                         if priority ~= bestPriority then choices, bestPriority = {}, priority end

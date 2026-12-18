@@ -471,26 +471,26 @@ end
 -- or trade the effect of a retained piece for a larger reported number.
 function GearPlan.bestAccessory(state, snapshot, choices)
     local first = choices[1]
-    local item = first.gearComparison
-    local worn = item.worn[1]
-    if state.prefs.goal or first.enchant or first.effect or worn.empty or not item.inventorySlot
-        or not snapshot.facts or not GearPlan.clearCarriedGain(first, snapshot) then return first end
+    if state.prefs.goal or first.enchant or first.effect or first.gearComparison.worn[1].empty
+        or not snapshot.facts then return first end
     local selected, inferred = currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return first end
-    local tied = {}
+    local tied, target = {}, nil
     for _, choice in ipairs(choices) do
         local comparison = choice.gearComparison
-        if comparison.worn[1] == worn and comparison.retained == item.retained
-            and comparison.inventorySlot == item.inventorySlot and not (choice.enchant or choice.effect)
+        local samePair = not target or (comparison.worn[1] == target.worn[1]
+            and comparison.retained == target.retained and comparison.inventorySlot == target.inventorySlot)
+        if samePair and comparison.inventorySlot and not (choice.enchant or choice.effect or comparison.worn[1].empty)
             and GearPlan.clearCarriedGain(choice, snapshot) then
             local weight, changes, stats = statEvidence(comparison, selected, snapshot)
             if weight == 3 and stats then
+                target = target or comparison
                 choice.autoRoleStats, choice.gearRoleWeight, choice.changes = stats, weight, changes
                 tied[#tied + 1] = choice
             end
         end
     end
-    if not first.autoRoleStats then return first end
+    if not target then return first end
     local best, note = GearPlan.bestCarried(tied, 1, nil, snapshot)
     local reason = inferred and "Your committed talents favor these stats.\n" or ""
     return best, reason .. best.changes .. (note and ("\n" .. note) or "")

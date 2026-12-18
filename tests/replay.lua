@@ -6047,7 +6047,7 @@ do
             locale, swap, equipped, links = "enUS", false, higher, { lower }
             start()
             assert(plan.current.quest == hand.id and not WhatNowCharacter.progress[key])
-            assert(not ledger or WhatNowCharacter.flight.intent == ledger.intent)
+            assert(ledger and WhatNowCharacter.flight.intent == ledger.intent)
             equipped = worn
         end
         kind, slot, quests, links, WhatNowCharacter = "INVTYPE_FINGER", 11, {}, { lower }, nil
@@ -6062,6 +6062,13 @@ do
         proc = higher
         event("BAG_UPDATE_DELAYED")
         assert(selected() == lower and not summary():find("same slot", 1, true))
+        proc = lower
+        event("BAG_UPDATE_DELAYED")
+        confirmed("Ring stat gain")
+        assert(not summary():find("same slot", 1, true), "No numerical comparison against a proc")
+        SlashCmdList.WHATNOW("content pvp")
+        confirmed("Ring stat gain")
+        SlashCmdList.WHATNOW("content both")
         proc, other = nil, 5
         event("BAG_UPDATE_DELAYED")
         assert(selected() == lower, "Extra attack power cannot erase a stamina trade")
