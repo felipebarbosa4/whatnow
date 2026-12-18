@@ -121,10 +121,14 @@ local function committedToCraft(state, snapshot, item)
     return recipe and not state.progress[craft.key] and app.Professions.usesMaterial(recipe, item)
 end
 
+local function protectedStock(state, snapshot, item)
+    if (snapshot.uncertainDeliveries or {})[item] or committedToCraft(state, snapshot, item) then return end
+    return ((state.prefs.materialReserve or {})[item] or 0) + ((snapshot.questHandInItems or {})[item] or 0)
+end
+
 local function unreservedStock(state, snapshot, quantity, item)
-    if committedToCraft(state, snapshot, item) then return 0 end
-    local protected = (state.prefs.materialReserve or {})[item] or 0
-    return math.max(0, quantity - protected)
+    local protected = protectedStock(state, snapshot, item)
+    return protected and math.max(0, quantity - protected) or 0
 end
 
 local function atMeasurementSite(snapshot, area, position)
@@ -642,7 +646,7 @@ function Economy.observeAutoFarm(state, snapshot, context)
         local area = Economy.materialArea(snapshot, id, true)
         local current = area and materialRoom(snapshot, profile) and atMeasurementSite(snapshot, area, position)
             and (not area.wholeMap or searchPoint(area, position))
-            and ((state.prefs.materialReserve or {})[id] or 0) == 0 and not committedToCraft(state, snapshot, id)
+            and protectedStock(state, snapshot, id) == 0
             and Economy.readSample(snapshot, id)
         local start = run.starts[id]
         if not current or not current.subzone or (start and (not sameSite(start, current)
@@ -669,8 +673,7 @@ Economy.passiveNote = " Includes automatic solo loot observations. Other activit
 
 function Economy.autoRemoteRange(state, snapshot, area, profile)
     local id = profile.item
-    if state.later[area.id] or ((state.prefs.materialReserve or {})[id] or 0) > 0
-        or committedToCraft(state, snapshot, id) then return end
+    if state.later[area.id] or protectedStock(state, snapshot, id) ~= 0 then return end
     local range = farmRange(comparisonHistory(state, profile, true), snapshot, area, profile)
     if range and range.clothLow > 0 and range.vendorLow and range.vendorLow > 0 then return range end
 end
@@ -693,11 +696,10 @@ local function measuredLocalFarm(state, snapshot, area, profile)
     end
     local best, bestArea, bestProfile
     local comparisons = auto and {}
-    local reserves = state.prefs.materialReserve or {}
     for _, option in ipairs(Economy.materials) do
         local id = option.item
         if (auto or option ~= profile) and materialRoom(snapshot, option) and E.integer(snapshot[option.stockField])
-            and (reserves[id] or 0) == 0 and not committedToCraft(state, snapshot, id) then
+            and protectedStock(state, snapshot, id) == 0 then
             local nearby = Economy.materialArea(snapshot, id, true)
             if nearby and not state.later[nearby.id] and atMeasurementSite(snapshot, nearby, position)
                 and (not nearby.wholeMap or searchPoint(nearby, position)) then
@@ -808,6 +810,14 @@ end
 local function listingReview(state, snapshot, sale)
     local profile = Economy.byItem[sale.item]
     local reason = "The selected listing asks " .. (sale.quantity * sale.unit) .. " copper for " .. sale.quantity .. " " .. profile.name .. "."
+    local stock = snapshot[profile.stockField]
+    if (snapshot.questHandInItems or {})[sale.item] or (snapshot.uncertainDeliveries or {})[sale.item] then
+        if not E.integer(stock) or (snapshot.uncertainDeliveries or {})[sale.item] then
+            reason = reason .. "\nKeep this material until the quest delivery can be verified."
+        elseif sale.quantity > unreservedStock(state, snapshot, stock, sale.item) then
+            reason = reason .. "\nKeep the quest supplies. This listing exceeds your unreserved stock."
+        end
+    end
     if sale.deposit then
         reason = reason .. " The current deposit is " .. sale.deposit .. " copper up front."
         if sale.deposit > 0 then

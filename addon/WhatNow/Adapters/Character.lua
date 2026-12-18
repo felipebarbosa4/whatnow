@@ -2602,7 +2602,8 @@ function Character.capture(snapshot, state, context)
     local market = snapshot.commodityMarket
     for _, profile in ipairs(app.Economy.materials) do
         local item = profile.item
-        local goldStock = prefs.goal == "gold" and (profile.key == "linen" or (market and market.item == item))
+        local goldStock = prefs.goal == "gold" and (profile.key == "linen" or (market and market.item == item)
+            or (snapshot.commoditySale and snapshot.commoditySale.item == item))
         local localGathering = profile.gathering and localMaterial and profile.gathering == localMaterial.gathering
         local localMine = profile.mining and (farming or snapshot.miningForRecipe)
             and app.Economy.materialArea(snapshot, item, true)

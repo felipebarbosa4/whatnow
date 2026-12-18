@@ -800,6 +800,8 @@ app.Locale.registerPortuguese({
     ["Group role"] = "Função de grupo",
     ["WhatNow will check your next step automatically after combat."] = "O WhatNow vai verificar seu próximo passo automaticamente após o combate.",
     ["WhatNow will check your next step when you return to life."] = "O WhatNow vai verificar seu próximo passo quando você voltar à vida.",
+    ["Keep this material until the quest delivery can be verified."] = "Guarde este material até confirmar os itens da missão.",
+    ["Keep the quest supplies. This listing exceeds your unreserved stock."] = "Guarde os materiais da missão. Este anúncio usa mais do que você tem livre.",
     ["Guidance will refresh when the character is ready."] = "A orientação será atualizada quando o personagem estiver pronto.",
     ["You are on a flight."] = "Você está em voo.",
     ["WhatNow will check your quests and position again after landing."] = "O WhatNow vai verificar suas missões e sua posição novamente após o pouso.",

@@ -162,6 +162,7 @@ Outputs:
 - A recipe/trainer/material chain with alternatives: buy, gather, farm, craft intermediate, or postpone.
 - Exact required quantities only when the recipe and output are verified.
 - Reserved materials and remaining deficits across the whole accepted plan.
+- Gold protects the sum of confirmed quest deliveries alongside explicit reserves and craft commitments. Use only the surplus for vendor values and whole-stack advice. Warn if a selected Auction House listing would consume protected quest stock. Native delivery terms belong to one accepted occurrence in the current world. Hidden terms prevent sale advice for previously identified materials until clarified. Keep quest costs in the shared action ledger so each hand-in can still use its own stock. [#858](https://github.com/felipebarbosa4/whatnow/issues/858)
 - Small crafting batches followed by a state refresh when skill gain or yield is uncertain.
 
 Secondary professions, class-specific tradeskills and progression systems are included only if supported by the ruleset and observed character. Profession slots, caps, recipe levels and bonuses come from the catalog, not assumed Classic constants. No profession is unlearned automatically.

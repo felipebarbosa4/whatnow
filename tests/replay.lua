@@ -5535,6 +5535,66 @@ do
     stock = 6
     event("BAG_UPDATE_DELAYED")
     assert(plan.next.key == secondKey and plan.reservations["bag:2589"] == 6 and plan.sharedQuestStop)
+    do
+        local beforeCapture, seen = app.Character.capture
+        local vendor, stack = true, nil
+        app.Character.capture = function(snapshot, state, context)
+            beforeCapture(snapshot, state, context)
+            seen = snapshot
+            if not vendor then return end
+            local values = {}
+            for _, profile in ipairs(app.Economy.materials) do
+                local n = profile.item == item and stock or 0
+                values[profile.item] = { total = n, sellable = n, value = 10,
+                    smallestStack = n > 0 and stack or nil }
+            end
+            snapshot.merchantValues = { name = "Synthetic shop", stock = values }
+            if stack then snapshot.bagService = snapshot.merchantValues end
+        end
+        SlashCmdList.WHATNOW("goal gold")
+        event("MERCHANT_SHOW")
+        assert(hud() ~= "Review vendor value", "Both accepted deliveries require all six cloth")
+        stock, stack = 8, 3
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Review vendor value" and plan.current.reason:find("2 unreserved Linen Cloth is 20 copper", 1, true))
+        stock = 9
+        event("BAG_UPDATE_DELAYED")
+        assert(hud() == "Review vendor stack", "A whole surplus stack is available")
+        SlashCmdList.WHATNOW("keep 2589 1")
+        assert(hud() == "Review vendor value" and plan.current.reason:find("2 unreserved", 1, true))
+        vendor = false
+        event("MERCHANT_CLOSED")
+        seen.linenStock, seen.linenVendor = stock, 10
+        seen.commoditySale = { item = item, quantity = 3, unit = 25, deposit = 1 }
+        local sale = app.Economy.marketReview(WhatNowCharacter, seen)
+        assert(sale.reason:find("Keep the quest supplies.", 1, true))
+        app.Locale.use("ptBR")
+        assert(app.Locale.text(sale.reason):find("Guarde os materiais da missão.", 1, true))
+        app.Locale.use("enUS")
+        seen.commoditySale.quantity = 2
+        assert(not app.Economy.marketReview(WhatNowCharacter, seen).reason:find("Keep the quest supplies.", 1, true))
+        seen.commoditySale, seen.commodityMarket = nil, { item = item }
+        assert(app.Economy.marketReview(WhatNowCharacter, seen).reason:find("2 unreserved linen", 1, true))
+        local start = assert(app.Economy.readSample(seen, item))
+        start.stock, start.monotonic = 1, start.monotonic - 120
+        local sample = assert(app.Economy.close(WhatNowCharacter, start, seen))
+        assert(sample.unsoldVendorValue == 20, "Only two of eight new cloth are available for sale")
+        SlashCmdList.WHATNOW("keep 2589 0")
+        concealed, panel, vendor, stack = true, first.id, true, nil
+        event("QUEST_PROGRESS")
+        assert(hud() ~= "Review vendor value", "A hidden new reading cannot release prior quest stock")
+        panel, concealed = nil, false
+        event("QUEST_FINISHED")
+        panel = first.id
+        event("QUEST_PROGRESS")
+        panel = nil
+        event("QUEST_FINISHED")
+        assert(hud() == "Review vendor value" and plan.current.reason:find("3 unreserved", 1, true))
+        app.Character.capture, stock = beforeCapture, 6
+        SlashCmdList.WHATNOW("goal auto")
+        assert(plan.current.key == firstKey and plan.next.key == secondKey and plan.reservations["bag:2589"] == 6)
+        print("PASS vendor stacks, listing costs and farm value protect both accepted deliveries plus explicit reserves")
+    end
     SlashCmdList.WHATNOW("bind")
     SlashCmdList.WHATNOW("finish bind next")
     assert(WhatNowCharacter.finish and WhatNowCharacter.finish.first == firstKey
@@ -5577,6 +5637,13 @@ do
     event("QUEST_TURNED_IN", first.id)
     assert(WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[secondKey])
     assert(plan.current.key == secondKey and plan.reservations["bag:2589"] == 3)
+    local remaining
+    app.Character.capture = function(snapshot, state, context)
+        capture(snapshot, state, context)
+        remaining = snapshot
+    end
+    event("BAG_UPDATE_DELAYED")
+    assert(remaining.questHandInItems[item] == 3, "Only the second delivery still needs cloth")
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[secondKey])

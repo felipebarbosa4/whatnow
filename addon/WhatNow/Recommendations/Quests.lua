@@ -734,6 +734,8 @@ function Quests.observeCollection(state, snapshot, context)
         if occurrence then
             local previous = remembered[observed.id]
             remembered[observed.id] = { key = occurrence.key, items = observed.items,
+                -- Hidden terms cannot authorize a hand-in or release the last known material for sale.
+                uncertain = not observed.items and previous and (previous.items or previous.uncertain) or nil,
                 requiresItems = observed.requiresItems or (previous and previous.requiresItems) }
         end
     end
@@ -750,16 +752,24 @@ local function checkHandInStock(step, item, reason)
 end
 
 function Quests.reserveHandIns(candidates, state, snapshot, remembered)
-    if snapshot.carriedAccessories or snapshot.carriedEquipment or snapshot.carriedWeapons then
-        local needed = {}
-        for _, quest in ipairs(snapshot.quests) do
-            local authored = byID[quest.id]
-            local observed = remembered and remembered[quest.id]
-            local items = authored and authored.quest.handInItems or (observed and observed.items)
-            for _, item in ipairs(items or {}) do needed[item.id] = true end
+    -- These are delivery commitments, independent of the two suggested actions.
+    -- Do not deduct them from the ledger that funds the hand-ins themselves.
+    local needed, uncertain
+    for _, quest in ipairs(snapshot.quests) do
+        local authored = byID[quest.id]
+        local observed = remembered and remembered[quest.id]
+        local items = authored and authored.quest.handInItems or (observed and observed.items)
+        if items then
+            needed = needed or {}
+            for _, item in ipairs(items) do
+                needed[item.id] = (needed[item.id] or 0) + item.quantity
+            end
+        elseif observed and observed.uncertain then
+            uncertain = uncertain or {}
+            for _, item in ipairs(observed.uncertain) do uncertain[item.id] = true end
         end
-        snapshot.questHandInItems = needed
     end
+    snapshot.questHandInItems, snapshot.uncertainDeliveries = needed, uncertain
     for _, step in ipairs(candidates) do
         if step.needsQuestBenefit and step.point and not state.prefs.goal and not step.item then
             local observed = remembered and remembered[step.quest]
