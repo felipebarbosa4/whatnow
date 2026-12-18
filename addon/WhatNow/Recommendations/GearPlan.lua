@@ -282,7 +282,7 @@ function GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
     local first, best, advantage = eligible[index], eligible[index]
     for other = index + 1, #eligible do
         local candidate = eligible[other]
-        if priorityOrder(first, candidate) ~= nil then break end
+        if priorityOrder and priorityOrder(first, candidate) ~= nil then break end
         local gain = strongerRoleItem(candidate, best, snapshot, candidate.autoRoleStats, best.autoRoleStats)
         if gain then
             best, advantage = candidate, gain
@@ -459,15 +459,48 @@ local function autoRole(snapshot, role, entry)
     return inferred or role, inferred
 end
 
--- Compare only the tied ready hand-ins selected by the planner. Resolve the
--- role lazily so a single ordinary reward does not trigger a talent scan.
-function GearPlan.bestReadyReward(state, snapshot, rewards)
-    if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
+local function currentAutoRole(state, snapshot)
     local _, role, entry = profile(state, snapshot)
     if not (entry and roles[entry.role]) and not snapshot.facts.talentPoints then
         app.Character.captureTalentProfile(snapshot)
     end
-    local selected = autoRole(snapshot, role, entry)
+    return autoRole(snapshot, role, entry)
+end
+
+-- Reduce paired slots to one review. Never compare replacing different items
+-- or trade the effect of a retained piece for a larger reported number.
+function GearPlan.bestAccessory(state, snapshot, choices)
+    local first = choices[1]
+    if state.prefs.goal or first.enchant or first.effect or first.gearComparison.worn[1].empty
+        or not snapshot.facts then return first end
+    local selected, inferred = currentAutoRole(state, snapshot)
+    if not statsByRole[selected] then return first end
+    local tied, target = {}, nil
+    for _, choice in ipairs(choices) do
+        local comparison = choice.gearComparison
+        local samePair = not target or (comparison.worn[1] == target.worn[1]
+            and comparison.retained == target.retained and comparison.inventorySlot == target.inventorySlot)
+        if samePair and comparison.inventorySlot and not (choice.enchant or choice.effect or comparison.worn[1].empty)
+            and GearPlan.clearCarriedGain(choice, snapshot) then
+            local weight, changes, stats = statEvidence(comparison, selected, snapshot)
+            if weight == 3 and stats then
+                target = target or comparison
+                choice.autoRoleStats, choice.gearRoleWeight, choice.changes = stats, weight, changes
+                tied[#tied + 1] = choice
+            end
+        end
+    end
+    if not target then return first end
+    local best, note = GearPlan.bestCarried(tied, 1, nil, snapshot)
+    local reason = inferred and "Your committed talents favor these stats.\n" or ""
+    return best, reason .. best.changes .. (note and ("\n" .. note) or "")
+end
+
+-- Compare only the tied ready hand-ins selected by the planner. Resolve the
+-- role lazily so a single ordinary reward does not trigger a talent scan.
+function GearPlan.bestReadyReward(state, snapshot, rewards)
+    if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
+    local selected = currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return end
     local function evidence(step)
         local item = step.gearComparison

@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.391 candidate compares carried rings and trinkets for the same occupied slot in Auto. Release and signed-in verification are pending. [#835](https://github.com/felipebarbosa4/whatnow/issues/835)
+
 - Alpha.390 defers unconfirmed journal steps and incidental objectives without a benefit. Verify another activity, the reason in Details and automatic recovery on a real quest update. [#832](https://github.com/felipebarbosa4/whatnow/issues/832)
 - Alpha.389 defers blocked quest charges in Auto. Verify another eligible activity and automatic recovery on a real quest or money update. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
 - Alpha.388 shows supported builds and recovery steps on an incompatible client. Confirm the localized message at the next actual client mismatch. [#826](https://github.com/felipebarbosa4/whatnow/issues/826)

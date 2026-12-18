@@ -5947,6 +5947,171 @@ do
         {"ROGUE", 38, "MELEE_ATTACK_POWER"}, {"SHAMAN", 375, "SPELL_DAMAGE_DONE"},
         {"WARLOCK", 355, "SPELL_DAMAGE_DONE"}, {"WARRIOR", 257, "BLOCK_VALUE"},
     }
+    do
+        local oldSlots, oldLink, oldAPI = GetInventorySlotInfo, GetInventoryItemLink, C_Item
+        local oldClock, oldLog, oldGroup, oldMoney = GetServerTime, C_QuestLog, GetNumGroupMembers, GetQuestLogRewardMoney
+        local oldBuild = build
+        local retained, equipped = "item:970274:0:0:0", worn
+        local kind, slot, swap = "INVTYPE_FINGER", 11, false
+        build, class = "71542", "HUNTER"
+        GetServerTime = function() return 1800020000 end
+        GetNumGroupMembers = function() return 0 end
+        GetInventorySlotInfo = function(key)
+            return ({ Finger0Slot = 11, Finger1Slot = 12, Trinket0Slot = 13, Trinket1Slot = 14 })[key]
+        end
+        GetInventoryItemLink = function(_, index)
+            if index == slot then return swap and retained or equipped end
+            if index == slot + 1 then return swap and equipped or retained end
+        end
+        C_Item = setmetatable({
+            GetItemInfoInstant = function(link) return id(link), nil, nil, kind end,
+            GetItemInfo = function(link)
+                if id(link) then
+                    return "Synthetic accessory " .. id(link), link, 2, 52, 10, nil, nil, nil, kind,
+                        nil, nil, nil, nil, nil, nil, 0, false
+                end
+            end,
+            GetItemUniquenessByID = function() return false end,
+            GetItemStats = function(link)
+                if link == retained then return { [stat] = 12, ITEM_MOD_STAMINA_SHORT = 10 } end
+                return oldAPI.GetItemStats(link)
+            end,
+        }, { __index = oldAPI })
+        local hand = { id = 973485, title = "Synthetic hand-in", ready = true, map = 90001, reward = 0 }
+        Enum.QuestFrequency = { Default = 0 }
+        GetQuestLogRewardMoney = function() return hand.reward end
+        C_QuestLog = setmetatable({
+            GetInfo = function(index)
+                local row = oldLog.GetInfo(index)
+                row.frequency = 0
+                return row
+            end,
+            GetQuestObjectives = function()
+                return {{ type = "monster", finished = true, numFulfilled = 1, numRequired = 1 }}
+            end,
+        }, { __index = oldLog })
+        local function summary()
+            SlashCmdList.WHATNOW("details")
+            local text = namedFrame("WhatNowDetailsSummary"):GetText()
+            SlashCmdList.WHATNOW("details")
+            return text
+        end
+        local function confirmed(cue)
+            assert(selected() == higher and hud() == cue and not detailsShown(), class .. " " .. hud())
+            assert(plan.current.gearComparison.retained.link == retained and plan.current.gearComparison.worn[1].link == worn)
+            assert(not plan.next or not plan.next.carriedAccessory)
+            assert(not next(plan.reservations) and namedFrame("WhatNowObjectiveIcon").target.itemLink == higher)
+        end
+        for _, pair in ipairs({{"INVTYPE_FINGER", 11, "Ring stat gain", "Ganho no anel", "anel"},
+            {"INVTYPE_TRINKET", 13, "Trinket stat gain", "Ganho no berloque", "berloque"}}) do
+            kind, slot, locale, swap, quests, links = pair[1], pair[2], "enUS", false, {}, { lower, higher }
+            for i = #roleCases, 1, -1 do
+                local row = roleCases[i]
+                class, talent, stat, WhatNowCharacter = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT", nil
+                start()
+                confirmed(pair[3])
+                assert(summary():find("same slot", 1, true))
+                links, swap = { higher, lower }, true
+                event("BAG_UPDATE_DELAYED")
+                confirmed(pair[3])
+                SlashCmdList.WHATNOW("content pvp")
+                confirmed(pair[3])
+                SlashCmdList.WHATNOW("content pve")
+                confirmed(pair[3])
+                swap, links = false, { lower, higher }
+            end
+            SlashCmdList.WHATNOW("content both")
+            event("PLAYER_EQUIPMENT_CHANGED", slot)
+            SlashCmdList.WHATNOW("session 30")
+            quests = { hand }
+            event("QUEST_LOG_UPDATE")
+            confirmed(pair[3])
+            local key = assert(plan.next.key)
+            assert(plan.next.quest == hand.id and summary():find("No purchase or travel needed", 1, true))
+            hand.reward = 80
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == hand.id)
+            hand.reward = 0
+            event("QUEST_LOG_UPDATE")
+            confirmed(pair[3])
+            local ledger = WhatNowCharacter.flight
+            for _, value in ipairs({false, true}) do
+                swap, locale = value, "ptBR"
+                start()
+                confirmed(pair[4])
+                local text = summary()
+                local label = (swap and "Primeiro " or "Segundo ") .. pair[5] .. " mantido"
+                assert(text:find(label, 1, true) and text:find("mesmo espaço", 1, true)
+                    and text:find("Synthetic accessory 970274", 1, true) and not text:find("Retained", 1, true), text)
+            end
+            locale, swap, equipped, links = "enUS", false, higher, { lower }
+            start()
+            assert(plan.current.quest == hand.id and not WhatNowCharacter.progress[key])
+            assert(ledger and WhatNowCharacter.flight.intent == ledger.intent)
+            equipped = worn
+        end
+        kind, slot, quests, links, WhatNowCharacter = "INVTYPE_FINGER", 11, {}, { lower }, nil
+        start()
+        SlashCmdList.WHATNOW("pin")
+        local pinned = WhatNowCharacter.pinned
+        links = { higher, lower }
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and pinned and WhatNowCharacter.pinned == pinned)
+        SlashCmdList.WHATNOW("pin")
+        confirmed("Ring stat gain")
+        proc = higher
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and not summary():find("same slot", 1, true))
+        proc = lower
+        event("BAG_UPDATE_DELAYED")
+        confirmed("Ring stat gain")
+        assert(not summary():find("same slot", 1, true), "No numerical comparison against a proc")
+        SlashCmdList.WHATNOW("content pvp")
+        confirmed("Ring stat gain")
+        SlashCmdList.WHATNOW("content both")
+        proc, other = nil, 5
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower, "Extra attack power cannot erase a stamina trade")
+        other, mixed = 6, true
+        event("TRAIT_CONFIG_UPDATED", 98001)
+        assert(selected() == lower and not plan.current.autoRoleStats)
+        SlashCmdList.WHATNOW("content pvp")
+        assert(not selected())
+        mixed, staged = false, true
+        event("TRAIT_CONFIG_UPDATED", 98001)
+        assert(not selected())
+        WhatNowCharacter.gearProfiles = { ["1:98001"] = { role = 5 } }
+        event("BAG_UPDATE_DELAYED")
+        confirmed("Ring stat gain")
+        local tooltip = C_TooltipInfo.GetHyperlink
+        C_TooltipInfo.GetHyperlink = nil
+        event("BAG_UPDATE_DELAYED")
+        assert(not selected(), "Missing effect evidence cannot establish a PvP upgrade")
+        C_TooltipInfo.GetHyperlink = tooltip
+        proc = worn
+        event("BAG_UPDATE_DELAYED")
+        assert(not selected(), "Keep the equipped effect")
+        proc = nil
+        local plain = worn
+        worn = "item:970271:4:0:0"
+        equipped = worn
+        event("PLAYER_EQUIPMENT_CHANGED", slot)
+        assert(not selected(), "Keep the permanent enchant")
+        equipped, worn = plain, plain
+        event("PLAYER_EQUIPMENT_CHANGED", slot)
+        confirmed("Ring stat gain")
+        queue = "confirm"
+        event("UPDATE_BATTLEFIELD_STATUS")
+        assert(plan.current.matchInvite and not selected())
+        queue, staged, protected = "none", false, true
+        event("UPDATE_BATTLEFIELD_STATUS")
+        assert(not selected())
+        protected, WhatNowCharacter = false, nil
+        build, Enum.QuestFrequency = oldBuild, nil
+        GetInventorySlotInfo, GetInventoryItemLink, C_Item = oldSlots, oldLink, oldAPI
+        GetServerTime, C_QuestLog, GetNumGroupMembers, GetQuestLogRewardMoney = oldClock, oldLog, oldGroup, oldMoney
+        print("PASS Auto compares occupied paired slots for every class, preserves commitments and resumes the hand-in")
+    end
     for _, row in ipairs(roleCases) do
         class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
         WhatNowCharacter = nil

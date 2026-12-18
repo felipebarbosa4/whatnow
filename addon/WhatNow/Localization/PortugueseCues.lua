@@ -268,6 +268,8 @@ app.Locale.registerPortuguese({
     ["Review"] = "Revisar",
     ["Review arena goal"] = "Ver meta",
     ["Review bag room"] = "Ver espaço",
+    ["Ring stat gain"] = "Ganho no anel",
+    ["Trinket stat gain"] = "Ganho no berloque",
     ["Review carried ring"] = "Ver anel",
     ["Review carried trinket"] = "Ver berloque",
     ["Review coin reserve"] = "Ver reserva",
