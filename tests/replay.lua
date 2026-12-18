@@ -21,6 +21,8 @@ for _, method in ipairs({
     "SetSize", "SetPoint", "SetClampedToScreen", "SetMovable", "RegisterForClicks", "RegisterForDrag",
     "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetThickness", "SetStartPoint", "SetEndPoint",
     "SetJustifyH", "SetJustifyV", "SetWordWrap", "SetMaxLines", "SetTextColor", "SetFrameStrata", "EnableMouse", "SetScale",
+    "SetNormalFontObject", "SetDisabledFontObject", "SetHighlightFontObject", "SetPushedTextOffset",
+    "SetNormalTexture", "SetPushedTexture", "SetDisabledTexture", "SetHighlightTexture",
     "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFontObject", "SetCursorPosition",
 }) do
     widget[method] = function() end
@@ -221,6 +223,52 @@ local function readDiagnostic()
 end
 
 -- Synthetic client setup ends here.
+do
+    local oldApp, oldFrames, oldSlash, oldSave = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
+    local oldLocale, oldWidth = GetLocale, UIParent.GetWidth
+    for _, locale in ipairs({ "enUS", "ptBR" }) do
+        GetLocale = function() return locale end
+        UIParent.GetWidth = function() return 320 end
+        WhatNowCharacter = nil
+        boot()
+        SlashCmdList.WHATNOW("details")
+        local panel, scroll = namedFrame("WhatNowDetails"), namedFrame("WhatNowDetailsText")
+        local summary = namedFrame("WhatNowDetailsSummary")
+        local short = panel.height
+        assert(panel.width == 300 and short < 300 and short >= scroll.child.height + 100)
+        scroll.ScrollBar = frame("Slider", nil, scroll)
+        local more
+        for _, control in ipairs(frames) do
+            if control.parent == panel and control.text == app.Locale.text("More") then more = control end
+        end
+        local measure = summary.GetStringHeight
+        function summary:GetStringHeight() return 510 end
+        more.scripts.OnClick()
+        assert(panel.height == 379 and scroll.child.height > panel.height and scroll.ScrollBar:IsShown())
+        scroll:SetVerticalScroll(100)
+        summary.GetStringHeight = measure
+        more.scripts.OnClick()
+        assert(panel.height == short and scroll.scrollOffset == 0 and not scroll.ScrollBar:IsShown())
+        SlashCmdList.WHATNOW("pause")
+        local cue, action = namedFrame("WhatNowGuidance")
+        for _, control in ipairs(frames) do
+            if control.parent == cue and control.kind == "FontString" and control.text ~= "" then action = control end
+        end
+        assert(action.points.BOTTOMLEFT[2] * 2 + action:GetStringHeight() == cue.height)
+        local firstNewFrame = #frames + 1
+        local picker = app.Guidance.createPlayTime(function() return true end)
+        picker.show(false, nil, 1200)
+        local prompt = frames[firstNewFrame]
+        assert(prompt.name == "WhatNowPlayTime")
+        local resumeHeight = prompt.height
+        picker.hide()
+        picker.show(false)
+        assert(prompt.height > resumeHeight and prompt.scale * prompt.width <= 320)
+    end
+    GetLocale, UIParent.GetWidth = oldLocale, oldWidth
+    app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, oldSave
+    print("PASS English and Portuguese resize the cue, Details, overflow controls and session picker at narrow widths")
+end
 do
     local oldApp, oldFrames, oldSlash, oldSave = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
     local oldClass, oldBuild, oldTime, oldLocale, log, oldQuests = class, build, GetServerTime, GetLocale, C_QuestLog, quests
@@ -13611,12 +13659,13 @@ do
     do
         local pages = { namedFrame("WhatNowGuidance"), details, panel }
         for _, parent in ipairs(pages) do
-            local warm
+            local ink, art
             for _, node in ipairs(frames) do
+                if node.parent == parent and node.texture == "Interface\\AddOns\\WhatNow\\Media\\Folio.tga" then art = true end
                 if node.parent == parent and node.color and node.color[1] == app.Theme.base[1]
-                    and node.color[2] == app.Theme.base[2] and node.color[3] == app.Theme.base[3] then warm = true end
+                    and node.color[2] == app.Theme.base[2] and node.color[3] == app.Theme.base[3] then ink = true end
             end
-            assert(warm, "Main addon surfaces should share the warm palette")
+            assert(ink and art, "Main addon surfaces need both a readable backing and the shared artwork")
         end
     end
     quests = { ordinary }
@@ -13682,7 +13731,7 @@ do
     WhatNowCharacter, quests, C_QuestLog, Enum = oldCharacter, oldQuests, oldLog, oldEnum
     GetTime, GetServerTime, C_Timer, C_DateAndTime, date = oldTime, oldServer, oldTimer, oldCalendar, oldDate
     C_Map = oldMap
-    print("PASS on-demand journal, native and manual history, day refresh, warm palette and exact rollback")
+    print("PASS on-demand journal, native and manual history, day refresh, shared artwork and exact rollback")
 end
 
 do

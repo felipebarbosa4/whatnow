@@ -2,6 +2,8 @@
 
 This English GUI preview uses a simulated session. Its single cue demonstrates the addon's default presentation.
 
+[View the alpha.392 design examples](folio.png) for the cue, Details, play time and Brazilian Portuguese resume prompt. This simulated sheet uses the original texture atlas with illustrative text, a stand-in icon, browser fonts and an invented landscape. The interactive page below demonstrates planning behavior separately.
+
 ## Open it
 
 Open `index.html` in a modern browser, keeping `waypoint.png` and the `vendor/` folder beside it. There is no build step, server, account, or network dependency for the controls and icons. Source links open external reference pages only when selected.

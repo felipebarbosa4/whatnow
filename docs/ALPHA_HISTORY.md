@@ -431,3 +431,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.389](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.389) | Removes manual quest cost checks | Auto picks other available work and retries blocked hand-ins when the quest log or balance changes. |
 | [alpha.390](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.390) | Filters journal checks and objectives without a purpose | Auto looks for other work and explains progress with the remaining count. |
 | [alpha.391](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.391) | Compares rings and trinkets against the same equipped item | Auto can show the stronger role gain before a routine hand-in and return to the quest after an equipment change. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.392 | Redraws the cue, Details and session picker with dark textures and brass trim | Short tips take less space. Time presets and the action stand out. |

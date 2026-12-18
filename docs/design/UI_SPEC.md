@@ -6,6 +6,14 @@ This is the runtime interface contract. The HTML preview demonstrates the same m
 
 Include English and Brazilian Portuguese whenever a change adds or revises player-facing addon text. Keep English source copy and its Portuguese translation together in the same change. Verify interpolation and the compact cue in both languages. Native game names follow the available game text. The copyable diagnostic payload keeps its stable labels and reports the game language, applied addon language and automatic or manual choice.
 
+## Visual direction
+
+Use one dark, lightly textured surface with a fine brass edge. The destination is gold, the action is larger and ivory, and a single line sits vertically centered. Keep native objective art when available. The small compass on plain status cues is decorative and never indicates a bearing. The directional arrow remains separate.
+
+Details measures the heading, cards and text, leaving space for one row of controls until More opens. Long content scrolls within a bounded window. The time picker puts equal emphasis on the three durations. The shorter return prompt emphasizes Continue. See [the simulated examples](../preview/folio.png) and [#838](https://github.com/felipebarbosa4/whatnow/issues/838).
+
+[Dialogue UI](https://media.forgecdn.net/attachments/829/473/wowscrnshot_032124_205644.jpg) informed the contrast and grouping. [Immersion](https://media.forgecdn.net/attachments/308/437/pvw69981.jpg) informed the compact footprint over the game world. The artwork is original. Run `node tools/draw_folio.cjs` to regenerate the shared texture. The [71542 button definitions](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua) cover the native button states.
+
 ## Default display: one guidance cue
 
 Show only the current direction/action cue, its destination and **one benefit or action phrase of at most three words in the displayed language**. Examples of intended copy are **Earn gold**, **Learn recipe**, **Seek upgrade**, **Gain reputation**, **Unlock dungeon**, **Use Hearthstone** and **Turn in quest**. Use each label when the underlying step is applicable.
