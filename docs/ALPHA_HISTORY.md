@@ -442,3 +442,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.400](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.400) | Translates boarding points, hand-ins and travel costs in Brazilian Portuguese | The cue and Details agree on the stop and keep names, fares and measured times intact. |
 | [alpha.401](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.401) | Skips unmeasured detours to mapped farms in Auto | A distant material source alone no longer triggers a trip. Explicit Gold keeps its routes. |
 | [alpha.402](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.402) | Looks up quest stops in the installed Forever QuestieDB | Details can name the turn-in even with an unknown fee. A single supported local stop can supply a missing direction. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.403 | Matches remaining QuestieDB targets to live quest progress | The cue names the item to collect and updates on progress. Auto can recognize a nearby last objective. |

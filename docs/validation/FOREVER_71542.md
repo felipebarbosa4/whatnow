@@ -106,4 +106,26 @@ The local direction fallback needs a single unphased point, no known patrol,
 no conflicting native waypoint and a usable same-zone approach. Normal
 benefit, budget, readiness and timing checks still apply.
 
+### Remaining objectives in alpha.403
+
+For [#865](https://github.com/felipebarbosa4/whatnow/issues/865), the
+December 18 replay used the same installed Forever provider and simulated
+English client. The [objective groups](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/questMeta.lua)
+and [item sources](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/itemMeta.lua)
+for quest 5245 resolved four different items with the same object name.
+The public alpha.402 showed Check quest log before and after a simulated
+collection with Quests selected. In the same setup, alpha.403 showed
+Second Relic Fragment and then Fourth Relic Fragment. In 30-minute Auto
+the untouched quest was skipped. The last nearby fragment qualified
+after three confirmed collections. Moving out of range removed the cue.
+
+The cache holds static identities and sources only. Names and types must
+match the current log one to one, with consistent counts and completion flags.
+The adapter supports up to 16 creature, object or item objectives per quest.
+Without a native point, the nearest usable source on the same map can guide
+a qualifying quest. With a native point, Details can identify one matching
+stop within arrival range. The native point stays in control. A mixed-target
+replay covers an item and a creature. Live naming, collection, actual paths
+and hand-in remain to be checked.
+
 [Installation and rollback](../INSTALL.md).

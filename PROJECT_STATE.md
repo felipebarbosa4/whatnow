@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.403 candidate follows unfinished QuestieDB objectives by name, type and live progress. Release and signed-in verification are pending. [#865](https://github.com/felipebarbosa4/whatnow/issues/865)
+
 - Alpha.402 reads local Forever QuestieDB destinations by quest ID. Verify the Dwarven Justice hand-in, actual fee, a nearby bearing and a conflicting native waypoint. [#865](https://github.com/felipebarbosa4/whatnow/issues/865)
 - Alpha.401 skips unmeasured detours to mapped farms in Auto. Check Eastwall Tower off site and on arrival, a nearby reward, and explicit Gold. [#863](https://github.com/felipebarbosa4/whatnow/issues/863)
 - Alpha.400 localizes transport stops, quest hand-ins, gathering tools, gear and measured travel in Brazilian Portuguese. Check the Auberdine piers, the Gadgetzan hand-in and fare and duration text on both clients. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
