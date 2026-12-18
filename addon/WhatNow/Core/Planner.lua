@@ -347,6 +347,76 @@ local function clockText(seconds)
     return minutes .. " min " .. (seconds % 60) .. " sec"
 end
 
+-- This is a distance estimate for one local leg. Never treat it as a
+-- measured path, a flight quote, or the time needed to complete a quest.
+local function directRun(snapshot, point)
+    local position = Evidence.value(snapshot, "position")
+    local yards = app.Routes.distance(position, point)
+    if not yards or app.Routes.requiresApproach(position, point, snapshot) then return end
+    if yards <= app.Routes.arrivalRadius(point) then return 0 end
+    if snapshot.questRunSpeed == nil then
+        local _, speed = app.Forever.read(GetUnitSpeed, "player")
+        snapshot.questRunSpeed = Evidence.finite(speed) and speed > 0 and speed or false
+    end
+    if snapshot.questRunSpeed then
+        local seconds = math.ceil(yards / snapshot.questRunSpeed)
+        if Evidence.integer(seconds) then return seconds end
+    end
+end
+
+local function questTrip(snapshot, point)
+    local seconds = directRun(snapshot, point)
+    if seconds == 0 then return "Already within arrival range." end
+    if seconds then
+        return "Direct run  about " .. clockText(seconds) .. ". Terrain and quest work can add time."
+    end
+end
+
+local function questBenefit(step, snapshot, payout)
+    local note = not step.chainNext and app.Questie and app.Questie.benefit(step.quest, snapshot.observedAt)
+    if not payout and Evidence.integer(step.coinReward) and step.coinReward > 0 then
+        local coin = "Quest reward  " .. step.coinReward .. " copper before travel."
+        note = note and (coin .. "\n" .. note) or coin
+    end
+    return note
+end
+
+function Planner.describeQuest(plan, snapshot)
+    local step = plan.current
+    if not step or not step.quest or step.conflict or step.fallback then return end
+    local note = questBenefit(step, snapshot, plan.payout)
+    local travel = step.approachPoint and step.bearing and questTrip(snapshot, step.approachPoint)
+    if travel then note = (note and (note .. "\n") or "") .. travel end
+    if note then step.reason = note .. "\n" .. (step.reason or "") end
+end
+
+local function skippedQuest(step, snapshot, cost)
+    local note = questBenefit(step, snapshot)
+    local point = step.point or (step.databaseStop and step.databaseStop.point)
+    local travel = point and questTrip(snapshot, point)
+    local reason = "Skipped " .. (step.title or "this quest") .. ". "
+    if cost then
+        reason = reason .. (step.chargeReason or "The hand-in cost is unconfirmed.")
+    elseif step.runTooLong then
+        reason = reason .. "The direct run alone exceeds your remaining time."
+    else
+        reason = reason .. "No usable route to the hand-in is confirmed."
+    end
+    reason = reason .. "\n" .. (note or "No confirmed return for this trip.")
+    if not travel then
+        local position = Evidence.value(snapshot, "position")
+        if point and position and point.map == position.map and app.Routes.distance(position, point)
+            and not app.Routes.requiresApproach(position, point, snapshot) then
+            travel = "Run time unknown. No usable speed reading."
+        end
+    end
+    reason = reason .. "\n" .. (travel or "Travel time unknown. No confirmed route from your position.")
+    if step.databaseStop then reason = reason .. "\nListed stop  " .. step.databaseStop.text .. "." end
+    local result = status("No verified task", reason)
+    result.skippedQuest = cost and "quest charge" or (step.runTooLong and "quest time" or "quest route")
+    return result
+end
+
 function Planner.handInResetNote(step)
     if step.resetIn then
         local kind = step.resetKind and (step.resetKind .. " ") or ""
@@ -716,7 +786,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
     local missingStage, localStart, blockedItems, blockedCost, untimedObjective
-    local questMarker, markerDistance, pendingHandIn, deferredQuest, listedTurnIn
+    local questMarker, markerDistance, pendingHandIn, deferredQuest, listedTurnIn, missedRun
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -773,7 +843,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 and not (step.conflict or step.costs or step.pendingQuestCost or listedTurnIn) then
                 listedTurnIn = step
             end
-            if skipQuest then
+            local run = timedTravel and canImproveRoutine and step.ordinaryQuest and step.point
+                and (handIn or step.phase == "objectives") and not (step.fallback or step.conflict or hasPaidRoute
+                    or step.handInContinuation or step.key == companion or step.inDungeon or step.questTiming)
+                and directRun(snapshot, step.point)
+            if run and run >= remaining and not (skipQuest or incidental) then
+                step.runTooLong = true
+                if not missedRun or ahead(step, missedRun) then missedRun = step end
+            elseif skipQuest then
                 deferredQuest = true
                 if retainedQuest and hasPaidRoute then retainedPaidCheck = step end
                 if retainedQuest then retainedDestination = true end
@@ -1318,10 +1395,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             end
             plan.status = status("Check requirements", reason)
+        elseif missedRun then
+            plan.status = skippedQuest(missedRun, snapshot)
+        elseif blockedCost and blockedCost.ordinaryQuest and not preference then
+            plan.status = skippedQuest(blockedCost, snapshot, true)
         elseif blockedCost then
-            plan.status = status(blockedCost.databaseStop and "Turn-in location" or "Hand-in pending", blockedCost.reason)
+            plan.status = status("Hand-in pending", blockedCost.reason)
             plan.status.title = blockedCost.title
-            plan.status.destination = blockedCost.databaseStop and blockedCost.databaseStop.name or nil
+        elseif listedTurnIn and not (state.pinned or preference) then
+            plan.status = skippedQuest(listedTurnIn, snapshot)
         elseif listedTurnIn then
             plan.status = status("Turn-in location", "Listed turn-in  " .. listedTurnIn.databaseStop.text
                 .. ". A route to this stop is unconfirmed.")

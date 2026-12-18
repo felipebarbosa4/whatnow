@@ -528,7 +528,6 @@ local function candidate(quest, occurrence, snapshot, state)
                 fee, panelHandIn = panel.charge, true
                 location = { name = quest.title }
                 detail = "The hand-in is open. Choose Continue to review the reward."
-                if fee > 0 then detail = detail .. " The hand-in costs " .. fee .. " copper." end
             end
         end
         if fee == nil then
@@ -714,6 +713,8 @@ local function candidate(quest, occurrence, snapshot, state)
         unconfirmedQuestItems = unconfirmedQuestItems and not conflict,
         pendingQuestCost = costCheck ~= nil and not journeyReturn,
         databaseStop = stop and (questAction or costCheck) and stop or nil,
+        ordinaryQuest = ordinary and not (quest.tradeFollowUp or quest.dungeonTag) and (quest.ordinaryFrequency or stop ~= nil),
+        chargeReason = costCheck,
         missingOrdinaryDestination = missingDestination and ordinary,
         incompleteHandIn = incompleteWaypoint and phase == "turnIn",
         missingAttunementDestination = missingAttunementDestination,
@@ -751,6 +752,7 @@ local function candidate(quest, occurrence, snapshot, state)
         step.listedHandIn = ready and quest.requiredMoney == 0
         if step.point and step.point == stop.point then
             step.databasePoint = true
+            step.travelLabel = ready and "Reach turn-in" or (stop.itemTarget and "Reach item source" or "Reach objective")
             if stop.itemTarget and step.label == "Do quest objectives" then step.label = "Collect quest items" end
         end
     end

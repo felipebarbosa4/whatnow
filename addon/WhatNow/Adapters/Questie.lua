@@ -218,6 +218,58 @@ local function lookup(quest, snapshot, maps)
     return activeStop(db, data, quest, snapshot, maps)
 end
 
+-- The database describes potential rewards. Eligibility, standings and
+-- completion stay with the live character. Read only the displayed quest.
+local function benefit(id, now)
+    local db = library()
+    if not db or not E.finite(now) then return end
+    local row = cache[id]
+    if not row or now < row.at or now - row.at >= 30 then
+        if count >= 96 then cache, count = {}, 0 end
+        if not cache[id] then count = count + 1 end
+        row = {at = now}
+        cache[id] = row
+    end
+    if not row.rewards then
+        local api = db.Quest
+        local follow = F.read(api.nextQuestInChain, id)
+        local title = positive(follow) and follow ~= id and F.name(F.read(api.name, follow)) or nil
+        local rewards = F.read(api.reputationReward, id)
+        local gains = {}
+        if type(rewards) == "table" then
+            for _, pair in pairs(rewards) do
+                if type(pair) == "table" and positive(pair[1]) and positive(pair[2]) then
+                    gains[#gains + 1] = {id = pair[1], amount = pair[2]}
+                    if #gains >= 16 then break end
+                end
+            end
+        end
+        row.rewards = { follow = title, gains = gains }
+    end
+    local best, label
+    for _, gain in ipairs(row.rewards.gains) do
+        if not best or gain.amount > best.amount then
+            local info = F.read(C_Reputation and C_Reputation.GetFactionDataByID, gain.id)
+            local name = F.name(F.field(info, "name", "string"))
+            local rank = F.field(info, "reaction", "number")
+            if name and F.field(info, "factionID", "number") == gain.id and positive(rank) and rank < 8 then
+                best, label = gain, name
+            end
+        end
+    end
+    local note = best and ("Listed reward  +" .. best.amount .. " " .. label .. " reputation.") or nil
+    if row.rewards.follow then
+        note = (note and (note .. "\n") or "") .. "Next in the chain  " .. row.rewards.follow .. "."
+    end
+    return note
+end
+
+function Questie.benefit(id, now)
+    if not GetLibQuestieDB or not positive(id) then return end
+    local ok, note = pcall(benefit, id, now)
+    if ok then return note end
+end
+
 function Questie.destination(quest, snapshot, maps)
     if not GetLibQuestieDB or not positive(quest.id) or quest.failed ~= false or quest.task ~= false
         or not (quest.ready == true or (quest.ready == false and quest.complete == false)) then return end
