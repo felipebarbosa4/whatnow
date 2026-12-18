@@ -32395,12 +32395,13 @@ do
 
     WhatNowCharacter, quests, cash = nil, {}, 1000
     local update = boot()
+    assert(hud() ~= "Encontrar couro" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A Skinning knife alone cannot justify an Auto detour to Fungal Rock")
+    SlashCmdList.WHATNOW("goal gold")
     local label, destination = hud()
     assert(label == "Encontrar couro" and destination and destination:find("Fungal Rock", 1, true),
-        "A carried Skinning knife should expose the Fungal Rock approach")
+        "A carried Skinning knife should expose the Fungal Rock approach in Gold")
     assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
-    SlashCmdList.WHATNOW("goal gold")
-    assert(hud() == "Encontrar couro")
     stock[knife] = secret
     update("BAG_UPDATE_DELAYED")
     assert(hud() ~= "Encontrar couro", "A restricted ordinary knife count proves no available knife")
