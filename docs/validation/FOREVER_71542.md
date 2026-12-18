@@ -229,4 +229,23 @@ the count without naming either. If different objectives match, the game
 marker stays in control without an item inference. The live client check
 still needs a real marker change and an inventory update.
 
+## Combined returns at one quest waypoint
+
+For [#892](https://github.com/felipebarbosa4/whatnow/issues/892) the offline replay
+used a synthetic 1,000-yard map, 5 yards per second, 30 minutes and three
+ordinary ready free quests. Two at 100 yards paid 700 and 350 copper.
+One at 400 yards changed from 2,000 to 4,500 copper. Alpha.410 retained
+the shorter trip at both prices. Alpha.411 compared 1,050 over 20 seconds
+(52.5 copper per running second) with 2,000 then 4,500 over 80 seconds
+(25 then 56.25). It switched on the higher return and switched back when
+the reward dropped. Details kept the individual amount distinct from the
+stop total. These are synthetic travel estimates, excluding terrain and
+interaction time.
+
+The packaged fixture also compares two shared destinations, changes
+a waypoint, hides a reward, pins a quest and verifies separate credit at
+arrival. Each of the nine class fixtures favors a stronger combined stop
+over the single delivery that would beat either individual reward.
+Check actual movement, time and quest receipts in the signed-in client.
+
 [Installation and rollback](../INSTALL.md).

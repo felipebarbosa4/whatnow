@@ -103,10 +103,15 @@ local function detailText(step, plan, marketNote, compactJourney)
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
     if run then
-        local summary = "Collect " .. coinAmount(step.coinReward) .. " after about " .. run.time .. " of running."
+        local shared = run.count > 1 or run.otherCount > 1
+        local total = coinAmount(run.amount) .. (run.count > 1 and (" across " .. run.count .. " hand-ins") or "")
+        local other = coinAmount(run.alternative) .. (run.otherCount > 1 and (" across " .. run.otherCount .. " hand-ins") or "")
+        local summary = "Collect " .. total .. " after about " .. run.time .. " of running."
+            .. (run.count > 1 and (" This quest pays " .. coinAmount(step.coinReward) .. ".") or "")
             .. "\n" .. (run.tied and "Same return per second as " or "Better return per second than ")
-            .. coinAmount(run.alternative) .. " in about " .. run.otherTime .. "."
-            .. "\nBoth hand-ins are free. Estimates exclude terrain and time at the NPC."
+            .. other .. " in about " .. run.otherTime .. "."
+            .. (shared and "\nNo coin required at either stop." or "\nBoth hand-ins are free.")
+            .. " Estimates exclude terrain and time at the NPC."
         reason = summary .. (reason ~= "" and ("\n" .. reason) or "")
     elseif payout then
         local summary = "Collect " .. coinAmount(payout.amount) .. " nearby. No coin required."
