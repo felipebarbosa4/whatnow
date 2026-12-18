@@ -749,7 +749,7 @@ local function checkHandInStock(step, item, reason)
 end
 
 function Quests.reserveHandIns(candidates, state, snapshot, remembered)
-    if snapshot.carriedAccessories then
+    if snapshot.carriedAccessories or snapshot.carriedEquipment or snapshot.carriedWeapons then
         local needed = {}
         for _, quest in ipairs(snapshot.quests) do
             local authored = byID[quest.id]

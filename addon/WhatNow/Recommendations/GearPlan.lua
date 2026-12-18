@@ -155,10 +155,14 @@ local function statEvidence(item, role, snapshot)
             end
         end
     end
-    if not worn[1].empty and Gear.weaponAttack(item, snapshot, role) then
+    if Gear.weaponAttack(item, snapshot, role) then
         local dps, name = item.weaponDPS, app.Locale.text(Gear.statNames[weaponDPSToken])
-        if dps then
-            local delta = dps.after - dps.before
+        local delta = dps and dps.after - dps.before
+        if worn[1].empty then
+            -- Only the listed contribution of the item is known here.
+            delta = Gear.statValue(item.stats, weaponDPSToken)
+        end
+        if delta then
             fields[#fields + 1], deltas[weaponDPSToken] = weaponDPSToken, delta
             if delta > 0 then gains[#gains + 1] = name
             elseif delta < 0 then losses[#losses + 1] = name end
@@ -247,6 +251,17 @@ end
 
 function GearPlan.clearCarriedGain(step, snapshot)
     local worn = step.gearComparison.worn[1]
+    if worn.empty then
+        local item = step.source or step.gearComparison
+        if worn.empty ~= true or item.setID ~= false or item.limited or type(item.stats) ~= "table"
+            or snapshot.savedSetsReadable ~= true or (snapshot.savedSetItems or {})[item.id]
+            or (snapshot.questHandInItems or {})[item.id] then return false end
+        for token, raw in pairs(item.stats) do
+            local key, value = app.Forever.plain(token), app.Forever.plain(raw)
+            if type(key) ~= "string" or not Gear.statNames[key] or not E.finite(value) or value < 0 then return false end
+        end
+        return Gear.permanentEnchant(step.itemLink) == 0 and clearEffects(step.itemLink, snapshot)
+    end
     return Gear.permanentEnchant(step.itemLink) == 0 and Gear.permanentEnchant(worn.link) == 0
         and clearEffects(step.itemLink, snapshot) and clearEffects(worn.link, snapshot)
 end
@@ -266,6 +281,11 @@ local function strongerRoleItem(better, worse, snapshot, a, b)
     -- Listed DPS only belongs to an applicable attack. statEvidence already
     -- compares it there, including pairs read from exact tooltip lines.
     local weapons = better.carriedWeapon and worse.carriedWeapon
+    if weapons and better.gearComparison.worn[1].empty then
+        local one, two = better.gearComparison, worse.gearComparison
+        if one.slot ~= two.slot or (one.weaponSkill and one.weaponSkill.family) ~= (two.weaponSkill and two.weaponSkill.family)
+            or (not a.deltas[weaponDPSToken] and left[weaponDPSToken] ~= right[weaponDPSToken]) then return end
+    end
     for token in pairs(left) do
         local key = app.Forever.plain(token)
         if type(key) ~= "string" then return end
@@ -479,16 +499,17 @@ end
 -- or trade the effect of a retained piece for a larger reported number.
 function GearPlan.bestAccessory(state, snapshot, choices)
     local first = choices[1]
-    if state.prefs.goal or first.enchant or first.effect or first.gearComparison.worn[1].empty
+    if state.prefs.goal or first.enchant or first.effect
         or not snapshot.facts then return first end
     local selected, inferred = GearPlan.currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return first end
     local tied, target = {}, nil
     for _, choice in ipairs(choices) do
+        if target and choice.priority ~= tied[1].priority then break end
         local comparison = choice.gearComparison
         local samePair = not target or (comparison.worn[1] == target.worn[1]
             and comparison.retained == target.retained and comparison.inventorySlot == target.inventorySlot)
-        if samePair and comparison.inventorySlot and not (choice.enchant or choice.effect or comparison.worn[1].empty)
+        if samePair and comparison.inventorySlot and not (choice.enchant or choice.effect)
             and GearPlan.clearCarriedGain(choice, snapshot) then
             local weight, changes, stats = statEvidence(comparison, selected, snapshot)
             if weight == 3 and stats then
@@ -541,6 +562,9 @@ function GearPlan.applyCarriedRole(step, snapshot, comparisonRole, inferred)
         if stats and not step.costs and step.gearSlot == stats.slot and Gear.itemReference(step.itemLink) then
             step.autoRoleStats = stats
         end
+        if step.carriedWeapon and step.fillsEmptySlot then
+            step.reason = "This carried item fits an empty slot.\n" .. step.reason
+        end
         if inferred then step.reason = step.reason .. "\nYour committed talents favor these stats." end
         step.reason = step.reason .. "\n" .. changes
     end
@@ -553,7 +577,9 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         local comparisonRole, inferred = autoRole(snapshot, role, entry)
         if statsByRole[comparisonRole] then
             for _, step in ipairs(candidates) do
-                if step.carriedStatGain and step.gearCarried and step.gearComparison then
+                local empty = step.fillsEmptySlot and step.gearComparison and step.gearComparison.simpleLimit
+                    and GearPlan.clearCarriedGain(step, snapshot)
+                if (empty or step.carriedStatGain) and step.gearCarried and step.gearComparison then
                     GearPlan.applyCarriedRole(step, snapshot, comparisonRole, inferred)
                 end
             end
