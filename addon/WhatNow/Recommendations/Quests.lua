@@ -539,6 +539,12 @@ local function candidate(quest, occurrence, snapshot, state)
         end
     end
     local ordinary = not (entry or journey or weeklyQuest)
+    local progressReason
+    if ordinary and phase == "objectives" and solo and quest.remainingKills then
+        progressReason = quest.remainingKills == 1 and "One kill left on your active objective."
+            or ("You started this objective. " .. quest.remainingKills .. " kills left.")
+        detail = progressReason
+    end
     local incompleteWaypoint = ordinary and location and location.questWaypoint and not location.point
     if incompleteWaypoint then location = nil end
     local conversation = not location and not conflict and phase == "turnIn" and ordinary and solo
@@ -560,7 +566,8 @@ local function candidate(quest, occurrence, snapshot, state)
             key = occurrence.key, quest = quest.id, goal = "quests", title = quest.title, destination = quest.title,
             phase = "verify", label = "Check quest marker", travelLabel = "Follow quest marker",
             priority = 0, fallback = true, mapMarker = quest.mapMarker, localRange = app.Routes.serviceRange,
-            reason = "The game shows a nearby marker for this quest. The final destination and completion time are unknown.",
+            needsQuestBenefit = not (ready or progressReason),
+            reason = (progressReason or detail) .. " The game shows a nearby marker for this quest. The final destination and completion time are unknown.",
         }
     end
     local missingAttunementDestination = not conflict and entry and entry.chain.rewardItem ~= nil
@@ -665,6 +672,9 @@ local function candidate(quest, occurrence, snapshot, state)
             and not (entry or journey or weeklyQuest or fallback or conflict) or nil,
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         ordinaryCheck = ordinaryCheck and not conflict,
+        unresolvedQuest = not conflict and (label == "Check quest log"
+            or (ordinary and phase == "completeObjectives")),
+        needsQuestBenefit = ordinary and solo and phase == "objectives" and not (progressReason or collectionItem or groupReady),
         unconfirmedQuestItems = unconfirmedQuestItems and not conflict,
         pendingQuestCost = costCheck ~= nil and not journeyReturn,
         missingOrdinaryDestination = missingDestination and ordinary,
@@ -750,6 +760,12 @@ function Quests.reserveHandIns(candidates, state, snapshot, remembered)
         snapshot.questHandInItems = needed
     end
     for _, step in ipairs(candidates) do
+        if step.needsQuestBenefit and step.point and not state.prefs.goal and not step.item then
+            local observed = remembered and remembered[step.quest]
+            step.collectionItem = app.Forever.collectionItem(snapshot, step.quest,
+                observed and observed.key == step.key and observed)
+            if step.collectionItem then step.needsQuestBenefit = nil end
+        end
         if step.quest and step.phase == "turnIn" and not step.conflict then
             local authored = byID[step.quest]
             local observed = remembered and remembered[step.quest]
@@ -796,7 +812,12 @@ function Quests.decorateCollection(step, snapshot, remembered)
     if writGoods and item.id == writGoods.item then return end
     step.item, step.itemName, step.itemLink, step.itemTexture = item.id, item.name, item.link, item.texture
     if item.link then step.evidence = "Client quest log and quest giver" end
-    if step.label == "Do quest objectives" then step.label = "Collect quest items" end
+    if step.label == "Do quest objectives" then
+        step.label = "Collect quest items"
+        if step.reason == "This is a solo-eligible quest in your current log." then
+            step.reason = "These items are still needed for this objective."
+        end
+    end
     step.reason = step.reason .. "\nQuest progress  " .. item.name .. "  " .. item.count .. "/" .. item.required
 end
 

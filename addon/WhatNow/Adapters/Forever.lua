@@ -648,7 +648,9 @@ end
 
 local function shareableQuestStop(api, quest, captureProgress)
     local location = quest.location
-    if not location or not location.questWaypoint or not location.point or quest.failed ~= false
+    local waypoint = location and location.questWaypoint and location.point
+    local pin = location and location.mapPin and location.point
+    if not (waypoint or pin or quest.mapMarker) or quest.failed ~= false
         or quest.task ~= false or quest.elite ~= false or (quest.groupSize ~= 0 and quest.groupSize ~= 1)
         or not (quest.ready == true or (quest.ready == false and quest.complete == false)) then return end
     local rows = readOne(api.GetQuestObjectives, quest.id)
@@ -662,6 +664,11 @@ local function shareableQuestStop(api, quest, captureProgress)
             or not E.integer(count) or count > required
             or field(row, "finished", "boolean") ~= (count == required) then return end
         finished = finished and count == required
+        if #rows == 1 and count > 0 and count < required and quest.requiredMoney == 0 then
+            quest.remainingKills = required - count
+        end
+        -- A map pin can establish progress, never a shared stop or a timing sample.
+        if not waypoint then return end
         if captureProgress and #rows == 1 and count < required then
             progress = { done = count, required = required, waypoint = location.point }
         end
