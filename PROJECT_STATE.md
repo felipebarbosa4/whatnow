@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.387 candidate checks the Gadgetzan flight at Auberdine before showing a pier detour. Release and signed-in routing are pending. [#288](https://github.com/felipebarbosa4/whatnow/issues/288)
+
 - Alpha.386 adds build 71542 and retains 71346 and 71427. Signed-in recovery confirmed on a Hunter with automatic enUS. Verify the route and benefit independently. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)
 - Alpha.385 translates gear losses, missing stats, role suggestions, material costs and recipe price sources in ptBR. Check the live labels and native names in both languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.384 prefers a confirmed free role gain already in the bags over an ordinary hand-in with no verified benefit. Check the review, equipment change and separate quest receipt in game. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)

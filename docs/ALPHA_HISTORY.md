@@ -426,3 +426,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.384](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.384) | Checks carried role upgrades before routine turn-ins | Timed Auto can show a free stat gain first and return to the quest after the equipment change. |
 | [alpha.385](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.385) | Translates equipment comparisons and recipe costs in ptBR | Players can distinguish stat losses, missing data, saved prices and current offers when reviewing a purchase. |
 | [alpha.386](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.386) | Supports Forever build 71542 | Auto can resume on the reviewed patch with existing progress, session time and flight spending intact. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.387 | Checks Gadgetzan before a pier detour at Auberdine | Field of Honor keeps the right landing when Everlook is cheaper and flags uncertain time or fare before booking. |

@@ -608,6 +608,8 @@ app.Locale.registerPortuguese({
     ["Check material cost"] = "Ver custo materiais",
     ["Check the offer with Wizzik."] = "Verifique a oferta com Wizzik.",
     ["Check turn-in"] = "Verificar entrega",
+    ["The flight is offered here. Check whether the ride and final walk fit your remaining time."] = "O voo está disponível aqui. Confira se há tempo para o voo e a caminhada final.",
+    ["The flight is offered here. Check the fare against your remaining travel budget."] = "O voo está disponível aqui. Confira se a tarifa cabe no orçamento de viagem restante.",
     ["Check your remaining play time before starting this quest."] = "Confira o tempo de jogo restante antes de começar esta missão.",
     ["Choose Follow WhatNow to use its arrow when a route is available."] = "Escolha Seguir WhatNow para usar a seta quando houver uma rota.",
     ["Choose PvE or Both and review the Seed Pod in the crafted Tier 1 Journal."] = "Escolha PvE ou Ambos e confira o Seed Pod na seção de fabricação do Tier 1 no diário.",
