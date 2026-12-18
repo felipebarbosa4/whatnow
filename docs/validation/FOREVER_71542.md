@@ -185,7 +185,7 @@ With a simulated player cast and a cooldown visible one second after landing, pu
 Reviewed December 18 for [#884](https://github.com/felipebarbosa4/whatnow/issues/884).
 The provider groups possible [NPC](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/npcMeta.lua)
 and [object](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/objectMeta.lua)
-positions by area. WhatNow compares up to 64 stationary, unphased positions
+positions by area. WhatNow compares up to 128 stationary, unphased positions
 per resolved objective with the game's current marker, using the existing
 30-yard arrival radius. Several positions can match the same objective.
 Two matching objectives prevent a selection. No multi-position record can
@@ -198,5 +198,12 @@ run time. Moving the marker changed the item. Completing that objective,
 removing the marker or introducing conflicting, phased, invalid or excessive
 positions removed the match. In-game target changes and actual pathing
 still need a signed-in check.
+
+An additional offline replay used the installed QuestieDB 1.1.15 with
+simulated player positions, counts and markers. It identified Plaguebat
+(86 positions) and distinguished Plaguehound Runt from Plaguehound in
+a three-target objective. [#887](https://github.com/felipebarbosa4/whatnow/issues/887)
+covers the exact counted name match. Duplicate labels and inconsistent
+quantities suppress it.
 
 [Installation and rollback](../INSTALL.md).

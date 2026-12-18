@@ -89,12 +89,12 @@ local function resolve(db, kind, entity, objective)
         result.x, result.y = coordinates(spot)
     elseif objective then
         -- Multiple positions can identify a live marker, never supply a route.
-        local positions = {}
+        local positions, limit = {}, 128
         for index, row in pairs(points) do
-            if not positive(index) or #positions >= 64 then return result end
+            if not positive(index) or #positions >= limit * 2 then return result end
             local x, y = coordinates(row)
             if not x then return result end
-            positions[#positions + 1] = {x = x, y = y}
+            positions[#positions + 1], positions[#positions + 2] = x, y
         end
         result.positions = positions
     end
@@ -141,26 +141,37 @@ local function containsName(text, name)
         and (last == #text or text:sub(last + 1, last + 1):match("[%s:()]"))
 end
 
-local function matchObjective(targets, row)
+local function matchObjective(targets, row, done, total)
     local kind = F.field(row, "type", "string")
     local text = F.field(row, "text", "string")
     if not text or not kind then return end
-    local match
+    local full, count, required = text:match("^%s*(.-)%s*:%s*(%d+)%s*/%s*(%d+)%s*$")
+    if full and (tonumber(count) ~= done or tonumber(required) ~= total) then return end
+    local exact, match, ambiguous
     for _, target in ipairs(targets) do
-        if types[target.kind] == kind and (containsName(text, target.name) or containsName(text, target.label)) then
-            if match then return end
-            match = target
+        if types[target.kind] == kind then
+            if full and (full == target.name or full == target.label) then
+                if exact then return end
+                exact = target
+            elseif containsName(text, target.name) or containsName(text, target.label) then
+                if match then ambiguous = true end
+                match = target
+            end
         end
     end
-    return match
+    if exact then return exact end
+    if not ambiguous then return match end
 end
 
 local function matchesMarker(data, marker, maps)
     if marker.map ~= data.map then return end
-    for _, position in ipairs(data.positions) do
-        local point = F.mapPoint(data.map, position.x, position.y, nil, maps)
-        local yards = app.Routes.distance(marker, point)
-        if yards and yards <= app.Routes.arrivalRange then return true end
+    local xy = data.positions
+    local point = F.mapPoint(data.map, xy[1], xy[2], nil, maps)
+    -- Check the map frame and scale once, then compare without allocating a point per spawn.
+    if not app.Routes.distance(marker, point) then return end
+    for i = 1, #xy, 2 do
+        local dx, dy = (marker.x - xy[i]) * marker.width, (marker.y - xy[i + 1]) * marker.height
+        if dx * dx + dy * dy <= app.Routes.arrivalRange ^ 2 then return true end
     end
 end
 
@@ -198,7 +209,7 @@ local function activeStop(db, targets, quest, snapshot, maps)
         local done = F.field(row, "numFulfilled", "number")
         local total = F.field(row, "numRequired", "number")
         if not E.integer(done) or not positive(total) or done > total or finished ~= (done == total) then return end
-        local target = matchObjective(targets, row)
+        local target = matchObjective(targets, row, done, total)
         if not target or seen[target] then return end
         seen[target] = true
         if finished then

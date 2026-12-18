@@ -639,6 +639,18 @@ do
         waypoint = nil
         refresh()
         assert(not plan.current or not (plan.current.databasePoint or plan.current.point))
+        names[910641], amber.text = "shard", "shard: 0/1"
+        waypoint, clock = 0.309, clock + 31
+        refresh()
+        assert(plan.current.databaseStop.itemID == 910643)
+        green.text = "Green shard: 1/1"
+        refresh()
+        assert(not plan.current.databaseStop)
+        green.text = "Green shard: 0/1"
+        names[910641], amber.text, clock = "Green shard", "Green shard: 0/1", clock + 31
+        refresh()
+        assert(not plan.current.databaseStop)
+        names[910641], amber.text = "Amber shard", "Amber shard: 0/1"
         for _, invalid in ipairs({{30, 25.56}, {29, 25.56, 1}, {0, 10}, {secret, 10}}) do
             waypoint, extra, clock = 0.309, invalid, clock + 31
             refresh()
@@ -646,7 +658,7 @@ do
         end
         provider.Object.spawns = function(id)
             local points = {}
-            for i = 1, id == 910651 and 65 or 2 do points[i] = {(id - 910650) * 10, 25.56} end
+            for i = 1, id == 910651 and 129 or 2 do points[i] = {(id - 910650) * 10, 25.56} end
             return {[51] = points}
         end
         clock = clock + 31
