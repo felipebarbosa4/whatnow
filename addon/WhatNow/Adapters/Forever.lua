@@ -1299,6 +1299,11 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 and prefs.content ~= "pvp" and type(api.GetNextWaypointForMap) == "function" then
                 quest.mapMarker = currentMapMarker(api, quest, snapshot, maps)
             end
+            if app.Questie and (absent or (location and (location.point or location.questWaypoint)))
+                and not (entry or weekly or journey or quest.mapMarker) and mapPOIs[id] ~= false
+                and prefs.content ~= "pvp" then
+                quest.databaseStop = app.Questie.destination(quest, snapshot, maps)
+            end
             local timedObjective = not (journey or weekly or (authored and (authored.group or supplies or authored.handInItems)))
                 and ((quest.calendar and quest.calendar.boundary) or (entry and entry.chain.rewardItem))
                 and (context.questTiming and context.questTiming[id] or (context.questTimingHistory and prefs.sessionSeconds))

@@ -73,4 +73,37 @@ The public alpha.400 ZIP reproduced the detour on a synthetic map with
 an open window and a 30-minute window. [#863](https://github.com/felipebarbosa4/whatnow/issues/863)
 tracks the comparison with nearby work and explicit Gold.
 
+## Optional QuestieDB destinations
+
+Reviewed December 18 for [#865](https://github.com/felipebarbosa4/whatnow/issues/865),
+following [#738](https://github.com/felipebarbosa4/whatnow/issues/738).
+The installed Forever QuestieDB 1.1.15 declares [contract 6](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/docs/api.md).
+The [quest schema](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/questMeta.lua)
+lists finishers and objectives. It cannot establish a live coin charge.
+The [Forever area map](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/support/Forever/Zones/areaIdToUiMapId.lua)
+uses AreaIDs and UiMapIDs. WhatNow reads the numeric entry without executing
+support text. It skips override aliases and requires matching native area and
+zone labels. It uses Forever percentages directly.
+
+The signed-in Dwarven Justice screenshot showed Hand-in pending with
+7 min 49 sec left. A separate offline Lua 5.1 replay loaded the installed
+provider with simulated game APIs and a CBOR decoder. Quest 3371 returned
+NPC 8417, Dying Archaeologist, at 41.14, 25.56 in area 51. The displayed
+Searing Gorge location agrees with [Zephras](https://zephras.com/forever/enUS/quest/3371/)
+and [recorded hand-ins](https://widsith.app/forever/quest/3371-dwarven-justice).
+The advisory stop appeared without spending or reserving coin. A nearby
+synthetic player received a direction after a simulated zero charge.
+Actual client loading, pathing inside the mine and receipt remain open.
+
+Static reads are keyed by quest ID and phase, expire after 30 seconds and
+are bounded to 96 entries. QuestieDB keeps its own data and corrections.
+WhatNow reads the enabled provider locally. It does not bundle a database,
+build a title index or query a website in play. Repeated names cannot select
+a different quest. A unique NPC, object or source for a required item can
+supply a stop. An active objective also needs a matching unfinished native
+objective. Multiple spawns can supply a name and zone without a precise arrow.
+The local direction fallback needs a single unphased point, no known patrol,
+no conflicting native waypoint and a usable same-zone approach. Normal
+benefit, budget, readiness and timing checks still apply.
+
 [Installation and rollback](../INSTALL.md).

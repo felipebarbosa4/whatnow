@@ -301,7 +301,8 @@ local function diagnosticGuidance(step)
     local action = step.unconfirmedQuestItems and "items" or step.mapMarker and "marker" or step.phase == "turnIn" and "hand-in"
         or step.phase == "objectives" and "objective" or "other"
     local source = step.mapMarker and "current map" or (step.point and step.questMapPin and "map pin")
-        or (step.questWaypoint and step.point and "waypoint") or (step.point and "other") or "unknown"
+        or (step.questWaypoint and step.point and "waypoint") or (step.databasePoint and step.point and "questiedb")
+        or (step.point and "other") or "unknown"
     return " | guidance=quest " .. action .. " | quest point=" .. source
         .. (step.conversationHandIn and " | quest interaction=open hand-in" or "")
 end

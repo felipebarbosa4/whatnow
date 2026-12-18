@@ -6,6 +6,11 @@ interface 16001. The release notes identify the exact archive and test scope.
 [Build 71542](validation/FOREVER_71542.md) · [Build 71427](validation/FOREVER_71427.md) · [Build 71346](validation/FOREVER_71346.md#supported-scope) ·
 [Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+QuestieDB for Forever is optional. If enabled, WhatNow reads quest stops
+by ID from the installed provider. Native waypoints take precedence.
+A listed turn-in can appear in Details while a charge or route is unknown.
+Without the provider, built-in and game-supplied guidance still work.
+
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.

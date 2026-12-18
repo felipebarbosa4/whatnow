@@ -224,6 +224,110 @@ end
 
 -- Synthetic client setup ends here.
 do
+    local oldAPI, oldMap, oldGroup, oldInstance, oldEnum = C_QuestLog, C_Map, GetNumGroupMembers, IsInInstance, Enum
+    local oldClass, oldBuild, oldQuests, oldSave, oldApp, oldFrames, oldSlash = class, build, quests, WhatNowCharacter, app, frames, SlashCmdList.WHATNOW
+    local oldTime, oldTimer, oldGet = GetTime, C_Timer, GetLibQuestieDB
+    local fee, waypoint, clock, map, x = nil, nil, 500, 1455, 0.8
+    local quest = { id = 3371, title = "Dwarven Justice", ready = true }
+    class, build, quests, WhatNowCharacter = "HUNTER", "71542", {quest}, nil
+    GetTime, C_Timer = function() return clock end, nil
+    GetNumGroupMembers = function() return 0 end
+    IsInInstance = function() return false end
+    Enum = setmetatable({ UIMapType = { Zone = 3 }, QuestFrequency = { Default = 0 } }, {__index = oldEnum or {}})
+    C_Map = {
+        GetBestMapForUnit = function() return map end,
+        GetPlayerMapPosition = function() return { GetXY = function() return x, 0.2556 end } end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+        GetAreaInfo = function(area) if area == 51 then return "Searing Gorge" end end,
+        GetMapInfo = function(id) return { name = id == 1427 and "Searing Gorge" or "Ironforge", mapType = 3 } end,
+    }
+    C_QuestLog = setmetatable({
+        GetInfo = function() return { questID = quest.id, title = quest.title, frequency = 0, isHeader = false,
+            isHidden = false, isTask = false, suggestedGroup = 0 } end,
+        GetRequiredMoney = function() return fee end,
+        IsQuestTrivial = function() return false end,
+        GetNextWaypoint = function() if waypoint then return map, waypoint, 0.2556 end end,
+        GetQuestObjectives = function() return quest.rows end,
+    }, {__index = oldAPI})
+    local calls, record = 0, {{8417}}
+    local spawns = {[51] = {{41.14, 25.56}}}
+    local provider = {
+        flavor = { name = "Forever" },
+        Quest = {
+            finishedBy = function(id)
+                calls = calls + 1
+                if id == 3371 then return record end
+            end,
+            objectives = function(id) if id == 910633 then return {{{910634}}} end end,
+        },
+        Npc = {
+            name = function(id) if id == 8417 then return "Dying Archaeologist" elseif id == 910634 then return "Synthetic target" end end,
+            spawns = function() return spawns end, waypoints = function() end,
+        },
+        Support = { Get = function() return {private = {areaIdToUiMapId = "return {\n    [51] = 1427,\n}"}} end },
+    }
+    local function connect(contract, consumer)
+        assert(contract == 6 and consumer == "WhatNow")
+        return provider
+    end
+    GetLibQuestieDB = connect
+    local update = boot()
+    local plan
+    local decide = app.Planner.plan
+    app.Planner.plan = function(...) plan = decide(...) return plan end
+    local function refresh()
+        update("QUEST_LOG_UPDATE")
+        return hud()
+    end
+    SlashCmdList.WHATNOW("session 8")
+    assert(refresh() == "Turn-in location" and select(2, hud()) == "Dying Archaeologist", hud())
+    SlashCmdList.WHATNOW("details")
+    local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(summary:find("Searing Gorge (41.1, 25.6)", 1, true) and summary:find("hand-in cost", 1, true), summary)
+    SlashCmdList.WHATNOW("details")
+    assert(not plan.current and not plan.reservations.cash and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    local key = WhatNowCharacter.accepted[quest.id].key
+    assert(calls == 1 and not WhatNowCharacter.progress[key])
+    fee, map, x = 0, 1427, 0.31
+    assert(refresh() == "Go to destination" and plan.current.databasePoint and calls == 1, hud())
+    assert(math.abs(plan.current.point.x - 0.4114) < 0.00001 and plan.current.key == key)
+    waypoint = 0.36
+    refresh()
+    assert(plan.current.point.x == waypoint and not plan.current.databasePoint)
+    waypoint, fee = nil, secret
+    assert(refresh() == "Turn-in location" and not plan.current and not plan.reservations.cash)
+    quest.id = 910631 -- same title, different ID
+    assert(refresh() == "Hand-in pending" and not plan.status.destination)
+    quest.id, record, clock = 3371, {{8417, 910632}}, clock + 31
+    assert(refresh() == "Hand-in pending" and not plan.status.destination)
+    record, spawns, clock = {{8417}}, {[51] = {{41, 25}, {52, 36}}}, clock + 31
+    refresh()
+    assert(plan.status.destination == "Dying Archaeologist" and not plan.status.reason:find("41.0", 1, true))
+    provider.flavor.name = "Vanilla"
+    assert(refresh() == "Hand-in pending" and not plan.status.destination)
+    GetLibQuestieDB = function() error("unavailable") end
+    assert(refresh() == "Hand-in pending")
+    GetLibQuestieDB = nil
+    assert(refresh() == "Hand-in pending")
+    provider.flavor.name, spawns, GetLibQuestieDB = "Forever", {[51] = {{41.14, 25.56}}}, connect
+    quest.id, quest.title, quest.ready, fee = 910633, "Synthetic hunt", false, 0
+    quest.rows = {{type = "monster", text = "Synthetic target: 1/3", numFulfilled = 1, numRequired = 3, finished = false}}
+    SlashCmdList.WHATNOW("goal quests")
+    refresh()
+    assert(plan.current and plan.current.databasePoint)
+    quest.rows[1].text = "Synthetic targetling: 1/3"
+    refresh()
+    assert(not plan.current or not plan.current.databasePoint)
+    quest.rows[1].text, quest.rows[1].finished = "Synthetic target: 3/3", true
+    refresh()
+    assert(not plan.current or not plan.current.databasePoint)
+    GetTime, C_Timer, GetLibQuestieDB = oldTime, oldTimer, oldGet
+    C_QuestLog, C_Map, GetNumGroupMembers, IsInInstance, Enum = oldAPI, oldMap, oldGroup, oldInstance, oldEnum
+    class, build, quests, WhatNowCharacter, app, frames, SlashCmdList.WHATNOW = oldClass, oldBuild, oldQuests, oldSave, oldApp, oldFrames, oldSlash
+    print("PASS Forever QuestieDB joins a live quest by ID, caches static stops and preserves native fees and waypoints")
+end
+
+do
     local oldApp, oldFrames, oldSlash, oldSave = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
     local oldLocale, oldWidth = GetLocale, UIParent.GetWidth
     for _, locale in ipairs({ "enUS", "ptBR" }) do
