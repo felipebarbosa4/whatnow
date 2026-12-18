@@ -921,7 +921,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (step.costs or step.progressionGoal or step.attunement or step.legacyPoint
                 or step.handInContinuation or step.conversationHandIn or step.key == companion)
     end
-    local firstReward, betterReward, gearWinner, gearNote = eligible[1]
+    local firstReward, payoutLeader, runnerUp, gearWinner, gearNote = eligible[1]
     local gearTie = timedTravel and canImproveRoutine and not (itemGoal or selectedKey
         or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))) and comparableGear(firstReward)
     if (gearTie or comparableReward(firstReward)) and firstReward.key ~= state.pinned and not state.finish then
@@ -949,7 +949,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 return a.key < b.key
             end)
             for index, slot in ipairs(slots) do eligible[slot] = rewards[index] end
-            if rewards[1].coinReward > rewards[#rewards].coinReward then betterReward = rewards[1] end
+            if rewards[1].coinReward > rewards[2].coinReward then
+                payoutLeader, runnerUp = rewards[1], rewards[2]
+            end
         end
     end
     local function followUpSlack(first, second)
@@ -1060,6 +1062,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     if current then
+        local payout = immediateRewards[current] and current.coinReward
+        if payout then
+            plan.payout = { step = current, amount = payout,
+                lead = current == payoutLeader and payout - runnerUp.coinReward or nil }
+        end
         local nearbyDaily = current.soloQuest and current.resetIn
             and (app.Routes.distance(position, current.point) or math.huge) <= app.Routes.arrivalRange
         -- Do not let a temporary objective outrank a ready hand-in when its map becomes readable again.
@@ -1092,7 +1099,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             elseif reset and nearby[current] then
                 plan.selectionNote = "The reward is ready nearby and its reset is approaching."
             elseif nearby[current] then
-                plan.selectionNote = "This is a nearby hand-in you can complete now."
+                if not payout then plan.selectionNote = "This is a nearby hand-in you can complete now." end
             elseif timedFit[current] then
                 plan.selectionNote = "Your recorded time supports choosing this activity within the current window."
             elseif current.readyAttunementOffer then
@@ -1119,7 +1126,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     .. (a.required - a.done) .. " left vs " .. (b.required - b.done) .. "). Completion time is unknown."
             end
         end
-        if not plan.selectionNote and canImproveRoutine and nearby[current] then
+        if not payout and not plan.selectionNote and canImproveRoutine and nearby[current] then
             plan.selectionNote = reset and "The reward is ready nearby and its reset is approaching."
                 or "This is a nearby hand-in you can complete now."
         end
@@ -1198,7 +1205,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = "The " .. current.resetKind .. " window resets in " .. clockText(current.resetIn)
                 .. ". Allow time to turn it in before the reset."
         elseif immediateRewards[current] then
-            plan.priorityNote = "The reward is ready nearby and the hand-in costs no coin."
+            if not payout then plan.priorityNote = "The reward is ready nearby and the hand-in costs no coin." end
         elseif limited and nearby[current] then
             plan.priorityNote = "This hand-in is ready nearby. You can turn it in before committing to longer work."
         end
@@ -1226,13 +1233,6 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         if gearNote and current == gearWinner then
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. gearNote) or gearNote
-        end
-        if immediateRewards[current] and current.coinReward then
-            local reward = "The quest log shows a reward of " .. current.coinReward .. " copper."
-            if current == betterReward then
-                reward = reward .. " This quest pays more than another ready quest at this stop."
-            end
-            plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. reward) or reward
         end
     else
         if remaining == 0 then

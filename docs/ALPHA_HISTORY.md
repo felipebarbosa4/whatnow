@@ -436,3 +436,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.394](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.394) | Compares measured local farms against routine hand-ins in timed Auto | A strong farm can come first. Details separates wallet changes from the vendor value of unsold drops. |
 | [alpha.395](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.395) | Compares gear in your bags for confirmed empty slots, including in PvP | Auto can suggest the stronger role gain before a routine hand-in. |
 | [alpha.396](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.396) | Compares farm routes over the same time after travel and fares | Auto switches when a better route emerges and releases the previous fare. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.397 | Shows the nearby quest payout first in Details | You see the exact lead over the next comparable payout, with no claim on ties. |

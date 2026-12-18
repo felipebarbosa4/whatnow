@@ -72,6 +72,15 @@ local function stepTitle(step)
     return step.title or step.label
 end
 
+local function coinAmount(amount)
+    local units = {}
+    local gold, silver, copper = math.floor(amount / 10000), math.floor(amount / 100) % 100, amount % 100
+    if gold > 0 then units[#units + 1] = "|cffffd36a" .. gold .. "g|r" end
+    if silver > 0 then units[#units + 1] = "|cffd6e3ee" .. silver .. "s|r" end
+    if copper > 0 then units[#units + 1] = "|cffffb683" .. copper .. "c|r" end
+    return table.concat(units, " ")
+end
+
 local function detailText(step, plan, marketNote, compactJourney)
     local rationale = step.reason or ""
     local reason, rest
@@ -89,6 +98,15 @@ local function detailText(step, plan, marketNote, compactJourney)
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
+    local payout = plan.payout
+    if payout and payout.step == step and step.phase == "turnIn" then
+        local summary = "Collect " .. coinAmount(payout.amount) .. " nearby. No coin required."
+        if payout.lead then
+            summary = summary .. "\n" .. coinAmount(payout.lead) .. " more than the next comparable quest here."
+        end
+        if reason ~= app.Quests.readyReason and reason ~= "" then summary = summary .. "\n" .. reason end
+        reason = summary
+    end
     local text = "|cfff2b85eWhy|r\n" .. reason
     if not compactJourney then
         local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")

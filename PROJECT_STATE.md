@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.397 candidate puts the listed coin reward first in Details and shows the difference only for a unique lead at the same stop. Release and signed-in verification are pending. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
+
 - Alpha.396 compares competing Auto farm routes over one shared interval after travel and fares. Verify the alternative in Details, expiry of the quote and the selected trip on a live character. [#850](https://github.com/felipebarbosa4/whatnow/issues/850)
 - Alpha.395 compares free carried role gains for confirmed empty slots in Auto. Check a live vacant slot, item and tooltip, the retained layout and quest resumption after equipping. [#847](https://github.com/felipebarbosa4/whatnow/issues/847)
 - Alpha.394 can keep timed Auto at an exceptional local farm before a routine hand-in with no listed coin or items. Verify empty currency and spell reads, the wallet and unsold loot breakdown and the return to the hand-in as evidence changes. [#844](https://github.com/felipebarbosa4/whatnow/issues/844)

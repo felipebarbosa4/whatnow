@@ -137,7 +137,7 @@ Use the existing explainable ordering among feasible actions:
 6. Time, money, risk, travel and resource opportunity cost.
 7. Stable identifiers for deterministic ties.
 
-In Auto, break a tie between free solo quest hand-ins at the same confirmed nearby stop by the larger known coin reward. Compare only matching priorities, reset windows and timing allowances. Keep protected travel, gear and progression decisions separate. Show the amount and comparison in Details. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
+In Auto, break a tie between free solo quest hand-ins at the same confirmed nearby stop by the larger known coin reward. Compare only matching priorities, reset windows and timing allowances. Keep protected travel, gear and progression decisions separate. Lead with the nearby payout in Details. Show the difference from the second highest comparable payout only for a unique winner. Keep exact copper values for accounting. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
 
 For otherwise equivalent ordinary solo objectives, Auto prefers a stop within 30 yards, then one within 250 yards. Within each band, prefer two compatible quests with the same current waypoint, then the shorter straight-line map distance, then stable IDs. The client must report nontrivial, solo-eligible work with no required coin. Pairing also needs independent, consistent monster counts. Both tasks remain separate and each needs its own progress and reward evidence.
 
