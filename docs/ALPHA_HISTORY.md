@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.401**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.402**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **396 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.401 are the published updates after project recovery.
+GitHub lists **397 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.402 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.401
+## Alpha.271–alpha.402
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -441,9 +441,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.399](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.399) | Protects quest deliveries from Gold sale suggestions | Vendor and farm estimates use surplus stock, and Details warns when a listing uses quest supplies. |
 | [alpha.400](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.400) | Translates boarding points, hand-ins and travel costs in Brazilian Portuguese | The cue and Details agree on the stop and keep names, fares and measured times intact. |
 | [alpha.401](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.401) | Skips unmeasured detours to mapped farms in Auto | A distant material source alone no longer triggers a trip. Explicit Gold keeps its routes. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.402 | Looks up quest stops in the installed Forever QuestieDB | Details can name the turn-in even with an unknown fee. A single supported local stop can supply a missing direction. |
+| [alpha.402](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.402) | Looks up quest stops in the installed Forever QuestieDB | Details can name the turn-in even with an unknown fee. A single supported local stop can supply a missing direction. |
