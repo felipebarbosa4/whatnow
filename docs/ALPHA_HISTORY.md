@@ -447,3 +447,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.405](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.405) | Keeps skipped quest stops off the Auto cue | Details explain the available reward, follow-up and local run time when known. |
 | [alpha.406](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.406) | Matches the quest item to the selected objective | The icon and progress follow the destination when you collect items out of order. |
 | [alpha.407](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.407) | Compares free quest deliveries by coin per second of running | Auto can choose the better return across local stops and shows both payouts and travel estimates. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.408 | Rechecks a late Hearthstone cooldown at the original landing | Auto can learn the inn without a manual bind command when the cooldown arrives just after zoning. |

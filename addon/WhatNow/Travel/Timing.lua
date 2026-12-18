@@ -10,6 +10,7 @@ local earlierObjectiveLimit = 23
 local freshness = 7 * 24 * 60 * 60
 local questFreshness = { daily = freshness, weekly = 4 * freshness, attunement = 4 * freshness }
 local hearthArrivalWindow = 120
+local cooldownGrace = 3
 local matchSampleMinimum, matchMargin = 3, 120
 local battlegroundMaps = {}
 for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
@@ -72,9 +73,14 @@ function Timing.observeFlight(state, context, snapshot)
     return sample, timing.handIn
 end
 
+function Timing.cancelHearth(context, result)
+    if not context.hearthTiming then return end
+    context.hearthTiming, context.hearthResult = nil, result or "unconfirmed"
+end
+
 function Timing.hearthCast(context, snapshot, home, event, castID, spell, step)
     if event == "UNIT_SPELLCAST_START" then
-        context.hearthTiming = nil
+        Timing.cancelHearth(context)
         local position = E.value(snapshot, "position")
         local bind = E.value(snapshot, "bind")
         local hearth = E.value(snapshot, "hearth")
@@ -94,6 +100,7 @@ function Timing.hearthCast(context, snapshot, home, event, castID, spell, step)
         end
         local now = app.Forever.read(GetTime)
         if not E.finite(now) or now < 0 then return end
+        context.hearthResult = nil
         context.hearthTiming = {
             id = castID, spell = spell, home = home, bind = bind, origin = position.map, startedAt = now, lastAt = now,
             build = snapshot.build, faction = faction, mode = mode, handIn = step, ferryFrom = ferryFrom,
@@ -103,10 +110,11 @@ function Timing.hearthCast(context, snapshot, home, event, castID, spell, step)
     local timing = context.hearthTiming
     if not timing or timing.id ~= castID or timing.spell ~= spell then return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if timing.succeededAt then return true end
         local now = app.Forever.read(GetTime)
-        if E.finite(now) and now >= timing.lastAt then timing.succeededAt = now else context.hearthTiming = nil end
+        if E.finite(now) and now >= timing.lastAt then timing.succeededAt = now else Timing.cancelHearth(context) end
     elseif event ~= "UNIT_SPELLCAST_STOP" then
-        context.hearthTiming = nil
+        Timing.cancelHearth(context, event == "UNIT_SPELLCAST_INTERRUPTED" and "interrupted" or "failed")
     end
     return true
 end
@@ -120,38 +128,58 @@ function Timing.observeHearth(state, context, snapshot, home)
         or E.value(snapshot, "gameMode") ~= timing.mode or not E.finite(clock) or clock < timing.lastAt
         or home ~= timing.home or (bind and bind ~= timing.bind) or E.value(snapshot, "unsafe") == true
         or clock - (timing.succeededAt or timing.startedAt) > hearthArrivalWindow then
-        context.hearthTiming = nil
-        return
+        return Timing.cancelHearth(context)
     end
     timing.lastAt = clock
     local position = E.value(snapshot, "position")
+    local landing = timing.landing
+    if landing and (clock > landing.expires or snapshot.playerMoving
+        or app.Routes.distance(landing.point, position) ~= 0) then return Timing.cancelHearth(context) end
     if not timing.succeededAt or not position then return end
     if timing.ferryFrom then
         if position.map ~= timing.origin then
-            context.hearthTiming = nil
-            return
+            return Timing.cancelHearth(context)
         end
         local shore = app.Routes.ferryPlayerShore(position)
         if not shore or shore.stop == timing.ferryFrom then return end
     elseif position.map == timing.origin then
         return
     end
-    context.hearthTiming = nil
     local hearth, observedAt = E.value(snapshot, "hearth"), snapshot.serverTime
-    if bind ~= timing.bind or not hearth or not hearth.startedAt or hearth.startedAt < timing.startedAt
-        or clock <= timing.startedAt then return end
+    if bind ~= timing.bind or not hearth or not hearth.present or clock <= timing.startedAt then
+        return Timing.cancelHearth(context)
+    end
 
     local learned
     if home then
         local distance = app.Routes.distance(position, home.point)
-        if not distance or distance > app.Routes.arrivalRange then return end
+        if not distance or distance > app.Routes.arrivalRange then return Timing.cancelHearth(context) end
     elseif E.value(snapshot, "hearthLandingSubzone") == bind then
-        learned = { point = position, bind = bind, origin = "arrival",
+        learned = { point = landing and landing.point or position, bind = bind, origin = "arrival",
             build = timing.build, faction = timing.faction, mode = timing.mode }
         home = learned
     else
+        return Timing.cancelHearth(context)
+    end
+
+    -- Keep only an independently matched landing. A later cast, position or
+    -- newly started cooldown cannot supply evidence for this arrival.
+    if not hearth.startedAt then
+        if snapshot.playerMoving then return Timing.cancelHearth(context) end
+        if not landing then
+            landing = { point = position, at = clock,
+                expires = math.min(clock + cooldownGrace, timing.succeededAt + hearthArrivalWindow) }
+            timing.landing = landing
+        end
+        if clock >= landing.expires then return Timing.cancelHearth(context) end
+        snapshot.hearthArrivalRecheck = clock < landing.at + 1 and landing.at + 1 or landing.expires
         return
     end
+    if hearth.startedAt < timing.startedAt or (landing and hearth.startedAt > landing.at) then
+        return Timing.cancelHearth(context)
+    end
+    -- Include any wait in the measured time up to usable confirmation.
+    context.hearthTiming, context.hearthResult = nil, landing and "confirmed after retry" or "confirmed"
     local sample
     if E.integer(observedAt) and observedAt > 0 then
         sample = {

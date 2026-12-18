@@ -152,6 +152,8 @@ Rebinding is a distinct proposed interaction with an innkeeper. Explain the futu
 
 Successful activation is also distinct from successful arrival. An interrupted cast or teleport that fails leaves travel incomplete. Preserve cooldown observations separately if they changed. Unexpected destination arrival prompts a route correction, not automatic completion of a remotely located objective.
 
+When a successful player cast reaches an independently matched destination but the item cooldown has yet to appear, retain that landing for at most three seconds. Check after one second and at the deadline, or earlier on a game update. The original cast window still applies. Movement, a changed point or bind, another cast or another world transition invalidates that pending observation. Only a cooldown that began between the cast start and that first landing can confirm the delayed case. Count any wait through confirmation in the observed duration. [#881](https://github.com/felipebarbosa4/whatnow/issues/881)
+
 ## 7. When to use Hearthstone and when to keep it
 
 The planner compares complete candidate itineraries with and without consuming the resource. It evaluates a bounded lookahead containing the next committed steps and the chosen return destination. It does not claim a globally optimal route over every possible future activity.
