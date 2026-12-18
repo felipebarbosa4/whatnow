@@ -321,6 +321,85 @@ do
     quest.rows[1].text, quest.rows[1].finished = "Synthetic target: 3/3", true
     refresh()
     assert(not plan.current or not plan.current.databasePoint)
+
+    -- Same source name, distinct item requirements and spawn points. The live
+    -- order differs from the database, and updates share one static cache.
+    local reads = 0
+    provider.Quest.objectives = function(id)
+        reads = reads + 1
+        if id == 910640 then return {[3] = {{910641}, {910642}, {910643}}} end
+        if id == 910644 then return {{{910634}}, nil, {{910641}}} end
+    end
+    local names = { [910641] = "Amber shard", [910642] = "Blue shard", [910643] = "Green shard" }
+    provider.Item = {
+        name = function(id) return names[id] end,
+        npcDrops = function() end, itemDrops = function() end,
+        objectDrops = function(id) return {id + 10} end,
+    }
+    provider.Object = {
+        name = function() return "Relic" end,
+        spawns = function(id) return {[51] = {{(id - 910650) * 10, 25.56}}} end,
+    }
+    local function shard(name)
+        return {type = "item", text = name .. ": 0/1", numFulfilled = 0, numRequired = 1, finished = false}
+    end
+    local green, amber, blue = shard("Green shard"), shard("Amber shard"), shard("Blue shard")
+    quest.id, quest.title, quest.rows, x = 910640, "Synthetic relics", {green, amber, blue}, 0.201
+    refresh()
+    assert(plan.current.databasePoint and plan.current.point.x == 0.2 and plan.current.destination == "Blue shard")
+    assert(plan.current.label == "Collect quest items" and plan.current.reason:find("Blue shard  0/1", 1, true))
+    local occurrence = plan.current.key
+    waypoint = 0.1
+    refresh()
+    assert(plan.current.point.x == waypoint and not plan.current.databasePoint)
+    assert(plan.current.reason:find("Amber shard", 1, true) and not plan.current.reason:find("Blue shard", 1, true))
+    waypoint = 0.15
+    refresh()
+    assert(plan.current.point.x == waypoint and not plan.current.databaseStop)
+    waypoint = nil
+    blue.finished, blue.numFulfilled, blue.text = true, 1, "Blue shard: 1/1"
+    refresh()
+    assert(plan.current.key == occurrence and plan.current.point.x == 0.3 and reads == 1)
+    x = 0.12
+    refresh()
+    assert(plan.current.point.x == 0.1 and reads == 1)
+    SlashCmdList.WHATNOW("goal auto")
+    refresh()
+    assert(not plan.current or plan.current.quest ~= quest.id)
+    amber.finished, amber.numFulfilled, amber.text = true, 1, "Amber shard: 1/1"
+    refresh()
+    assert(plan.current and plan.current.key == occurrence and plan.current.databasePoint and reads == 1)
+    assert(plan.current.reason:find("Only one objective remains", 1, true))
+    local function noTarget()
+        refresh()
+        assert(not plan.current or not plan.current.databasePoint)
+    end
+    x = 0.8
+    noTarget()
+    x, green.finished = 0.3, true
+    noTarget() -- count and flag disagree
+    green.finished, green.text = false, secret
+    noTarget()
+    green.text = "Green shard and Blue shard: 0/1"
+    noTarget()
+    green.text, quest.rows = "Green shard: 0/1", {green, blue, blue}
+    noTarget()
+    quest.rows = {green, blue}
+    noTarget()
+    quest.rows, fee = {amber, blue, green}, nil
+    noTarget()
+    fee, waypoint = 0, 0.35
+    noTarget()
+    waypoint = nil
+    green.finished, green.numFulfilled, green.text = true, 1, "Green shard: 1/1"
+    noTarget()
+    assert(not WhatNowCharacter.progress[occurrence])
+    quest.id, quest.title, x = 910644, "Mixed targets", 0.411
+    quest.rows = {amber, {type="monster", text="Synthetic target: 1/3", numFulfilled=1, numRequired=3, finished=false}}
+    refresh()
+    assert(plan.current and plan.current.databasePoint and plan.current.destination == "Synthetic target")
+    assert(plan.current.reason:find("Synthetic target  1/3", 1, true))
+    print("PASS QuestieDB follows remaining item and creature objectives by identity, distance and live progress")
     GetTime, C_Timer, GetLibQuestieDB = oldTime, oldTimer, oldGet
     C_QuestLog, C_Map, GetNumGroupMembers, IsInInstance, Enum = oldAPI, oldMap, oldGroup, oldInstance, oldEnum
     class, build, quests, WhatNowCharacter, app, frames, SlashCmdList.WHATNOW = oldClass, oldBuild, oldQuests, oldSave, oldApp, oldFrames, oldSlash

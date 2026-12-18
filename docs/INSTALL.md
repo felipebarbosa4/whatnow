@@ -8,6 +8,8 @@ interface 16001. The release notes identify the exact archive and test scope.
 
 QuestieDB for Forever is optional. If enabled, WhatNow reads quest stops
 by ID from the installed provider. Native waypoints take precedence.
+For matching objectives, the cue can name the item still needed and
+follow the nearest remaining source as the quest log changes.
 A listed turn-in can appear in Details while a charge or route is unknown.
 Without the provider, built-in and game-supplied guidance still work.
 

@@ -566,8 +566,16 @@ local function candidate(quest, occurrence, snapshot, state)
         local distance = stop.point and app.Routes.distance(position, stop.point)
         if distance and (distance <= app.Routes.serviceRange or state.prefs.goal == "quests" or state.pinned == occurrence.key)
             and not app.Routes.requiresApproach(position, stop.point, snapshot) then
-            location = { name = stop.name, point = stop.point }
+            location = { name = stop.itemTarget or stop.name, point = stop.point }
         end
+    end
+    if stop and stop.lastObjective and stop.point and location and location.point == stop.point
+        and phase == "objectives" and quest.ordinaryFrequency and quest.trivial == false and not quest.dungeonTag
+        and not progressReason then
+        progressReason = "Only one objective remains on this quest."
+        detail = progressReason
+    elseif stop and stop.nearest and location and location.point == stop.point and not progressReason then
+        detail = "This is the nearest mapped objective left for this quest in your zone."
     end
     local missingDestination = not conflict and not location
         and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey)))
@@ -719,10 +727,16 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     if step.databaseStop then
         local note = (ready and "Listed turn-in" or "Possible source") .. "  " .. stop.text .. "."
+        if stop.objective then
+            note = stop.objective .. "  " .. stop.done .. "/" .. stop.total .. "\n" .. note
+        end
         step.reason = note .. "\n" .. step.reason
         if costCheck then step.destination = stop.name end
         step.listedHandIn = ready and quest.requiredMoney == 0
-        if step.point and step.point == stop.point then step.databasePoint = true end
+        if step.point and step.point == stop.point then
+            step.databasePoint = true
+            if stop.itemTarget and step.label == "Do quest objectives" then step.label = "Collect quest items" end
+        end
     end
     return step
 end

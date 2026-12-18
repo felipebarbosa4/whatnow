@@ -39,46 +39,41 @@ local function single(rows)
     if type(rows) == "table" and next(rows) == 1 and next(rows, 1) == nil then return rows[1] end
 end
 
-local function target(db, id, ready)
-    local groups
-    if ready then groups = db.Quest.finishedBy(id) else groups = db.Quest.objectives(id) end
+local function finisher(db, id)
+    local groups = db.Quest.finishedBy(id)
     if type(groups) ~= "table" then return end
-    local kind, row
+    local kind, entity
     for key, list in pairs(groups) do
         if type(list) ~= "table" then return end
         if next(list) then
-            if kind or (key ~= 1 and key ~= 2 and (ready or key ~= 3)) then return end
-            kind, row = key, single(list)
+            if kind or (key ~= 1 and key ~= 2) then return end
+            kind, entity = key, single(list)
         end
     end
-    if not row then return end
-    if ready then return kind, row end
-    if type(row) ~= "table" or not positive(row[1]) then return end
-    if kind ~= 3 then return kind, row[1] end
-    local item = row[1]
+    return kind, entity
+end
+
+local function itemSource(db, item)
     local npcs, objects = db.Item.npcDrops(item), db.Item.objectDrops(item)
     local containers = db.Item.itemDrops(item)
     if containers and next(containers) then return end
-    if npcs and next(npcs) and not (objects and next(objects)) then return 1, single(npcs), item end
-    if objects and next(objects) and not (npcs and next(npcs)) then return 2, single(objects), item end
+    if npcs and next(npcs) and not (objects and next(objects)) then return 1, single(npcs) end
+    if objects and next(objects) and not (npcs and next(npcs)) then return 2, single(objects) end
 end
 
-local function resolve(db, id, ready)
-    local kind, entity, item = target(db, id, ready)
+local function resolve(db, kind, entity)
+    if kind == 3 then kind, entity = itemSource(db, entity) end
     if not positive(entity) then return end
     local records = kind == 1 and db.Npc or db.Object
     local name = F.name(records.name(entity))
-    local match = name
-    if item then match = F.name(db.Item.name(item)) end
-    if not name or not match then return end
+    if not name then return end
     local spawns = records.spawns(entity)
     if type(spawns) ~= "table" then return end
     local area, points = next(spawns)
     if not positive(area) or next(spawns, area) or type(points) ~= "table" or not next(points) then return end
     local map = zoneMap(db, area)
     if not map then return end
-    local result = { map = map, area = area, name = name, match = match,
-        objective = item and "item" or (kind == 1 and "monster" or "object") }
+    local result = { map = map, area = area, name = name }
     local spot = single(points)
     if type(spot) ~= "table" or spot[3] ~= nil then return result end
     local path = kind == 1 and records.waypoints(entity)
@@ -90,42 +85,61 @@ local function resolve(db, id, ready)
     return result
 end
 
+-- Keep identities separate from spawns. Several named requirements may
+-- share the same source name, and only the live log knows which are done.
+local types = { "monster", "object", "item" }
+local function objectives(db, id)
+    local groups = db.Quest.objectives(id)
+    if type(groups) ~= "table" then return end
+    local targets = {}
+    for kind, list in pairs(groups) do
+        if type(list) ~= "table" or (next(list) and not types[kind]) then return end
+        for _, row in pairs(list) do
+            if type(row) ~= "table" or not positive(row[1]) or #targets >= 16 then return end
+            local records = kind == 1 and db.Npc or kind == 2 and db.Object or db.Item
+            local name = F.name(records.name(row[1]))
+            if not name then return end
+            targets[#targets + 1] = { kind = kind, id = row[1], name = name, label = F.name(row[2]) }
+        end
+    end
+    if #targets > 0 then return targets end
+end
+
 local function record(db, quest, now)
     local id = quest.id
     local old = cache[id]
     if old and old.ready == quest.ready and now >= old.at and now - old.at < 30 then return old.value end
     if count >= 96 then cache, count = {}, 0 end
-    local value = resolve(db, id, quest.ready)
+    local value
+    if quest.ready then value = resolve(db, finisher(db, id))
+    else value = objectives(db, id) end
     if not cache[id] then count = count + 1 end
     cache[id] = { ready = quest.ready, value = value, at = now }
     return value
 end
 
-local function activeObjective(id, data)
-    local rows = F.read(C_QuestLog.GetQuestObjectives, id)
-    if type(rows) ~= "table" then return end
-    local row
-    for _, objective in pairs(rows) do
-        if F.field(objective, "finished", "boolean") ~= true then
-            if row then return end
-            row = objective
-        end
-    end
-    if not row or F.field(row, "finished", "boolean") ~= false
-        or F.field(row, "type", "string") ~= data.objective then return end
-    local text = F.field(row, "text", "string")
-    local done, total = F.field(row, "numFulfilled", "number"), F.field(row, "numRequired", "number")
-    if not text or not E.integer(done) or not E.integer(total) or done >= total then return end
-    local first, last = text:find(data.match, 1, true)
+local function containsName(text, name)
+    if not name then return end
+    local first, last = text:find(name, 1, true)
     return first and (first == 1 or text:sub(first - 1, first - 1):match("[%s:()]"))
         and (last == #text or text:sub(last + 1, last + 1):match("[%s:()]"))
 end
 
-local function lookup(quest, snapshot, maps)
-    local db = library()
-    if not db or not E.finite(snapshot.observedAt) then return end
-    local data = record(db, quest, snapshot.observedAt)
-    if not data or (not quest.ready and not activeObjective(quest.id, data)) then return end
+local function matchObjective(targets, row)
+    local kind = F.field(row, "type", "string")
+    local text = F.field(row, "text", "string")
+    if not text or not kind then return end
+    local match
+    for _, target in ipairs(targets) do
+        if types[target.kind] == kind and (containsName(text, target.name) or containsName(text, target.label)) then
+            if match then return end
+            match = target
+        end
+    end
+    return match
+end
+
+local function destination(data, native, maps)
     local map = F.read(C_Map.GetMapInfo, data.map)
     local name = F.name(F.field(map, "name", "string"))
     if not name or not Enum.UIMapType.Zone or F.field(map, "mapType", "number") ~= Enum.UIMapType.Zone
@@ -136,12 +150,72 @@ local function lookup(quest, snapshot, maps)
         hint = hint .. string.format(" (%.1f, %.1f)", data.x * 100, data.y * 100)
         point = F.mapPoint(data.map, data.x, data.y, nil, maps)
     end
-    local native = quest.location
     if native then
         if native.waypointMap and native.waypointMap ~= data.map then return end
         if native.point and (not point or (app.Routes.distance(native.point, point) or math.huge) > app.Routes.serviceRange) then return end
     end
     return { text = hint, name = data.name, point = point }
+end
+
+local function activeStop(db, targets, quest, snapshot, maps)
+    local rows = F.read(C_QuestLog.GetQuestObjectives, quest.id)
+    if type(rows) ~= "table" then return end
+    local seen, pending, complete = {}, 0, 0
+    local position = E.value(snapshot, "position")
+    local best, nearest, only, nearby
+    local native = quest.location and quest.location.point
+    for _, row in pairs(rows) do
+        local finished = F.field(row, "finished", "boolean")
+        local done = F.field(row, "numFulfilled", "number")
+        local total = F.field(row, "numRequired", "number")
+        if not E.integer(done) or not positive(total) or done > total or finished ~= (done == total) then return end
+        local target = matchObjective(targets, row)
+        if not target or seen[target] then return end
+        seen[target] = true
+        if finished then
+            complete = complete + 1
+        else
+            pending = pending + 1
+            if target.source == nil then target.source = resolve(db, target.kind, target.id) or false end
+            local stop = target.source and destination(target.source, quest.location, maps)
+            if stop then
+                stop.objective, stop.done, stop.total = target.label or target.name, done, total
+                stop.itemTarget = target.kind == 3 and target.name or nil
+                only = stop
+                if native then
+                    -- A character can be closer to another objective than the one marked by the game.
+                    local yards = app.Routes.distance(native, stop.point)
+                    if yards and yards <= app.Routes.arrivalRange then
+                        if nearby then return end
+                        nearby = stop
+                    end
+                else
+                    local yards = app.Routes.distance(position, stop.point)
+                    if yards and not app.Routes.requiresApproach(position, stop.point, snapshot)
+                        and (not nearest or yards < nearest or (yards == nearest and stop.objective < best.objective)) then
+                        best, nearest = stop, yards
+                    end
+                end
+            end
+        end
+    end
+    if pending + complete ~= #targets then return end
+    if native then return nearby end
+    if pending == 1 and only then
+        only.lastObjective = complete > 0
+        return only
+    end
+    if best then best.nearest = true end
+    return best
+end
+
+local function lookup(quest, snapshot, maps)
+    local db = library()
+    if not db or not E.finite(snapshot.observedAt) then return end
+    local data = record(db, quest, snapshot.observedAt)
+    if not data then return end
+    if quest.ready then return destination(data, quest.location, maps) end
+    return activeStop(db, data, quest, snapshot, maps)
 end
 
 function Questie.destination(quest, snapshot, maps)
