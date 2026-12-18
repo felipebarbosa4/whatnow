@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.394**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.395**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **389 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.394 are the published updates after project recovery.
+GitHub lists **390 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.395 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.394
+## Alpha.271–alpha.395
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -434,9 +434,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.392](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.392) | Redraws the cue, Details and session picker with dark textures and brass trim | Short tips take less space. Time presets and the action stand out. |
 | [alpha.393](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.393) | Compares carried weapons for the same slot in Auto | A stronger role gain can come before a routine hand-in, including in PvP scope. |
 | [alpha.394](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.394) | Compares measured local farms against routine hand-ins in timed Auto | A strong farm can come first. Details separates wallet changes from the vendor value of unsold drops. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.395 | Compares gear in your bags for confirmed empty slots, including in PvP | Auto can suggest the stronger role gain before a routine hand-in. |
+| [alpha.395](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.395) | Compares gear in your bags for confirmed empty slots, including in PvP | Auto can suggest the stronger role gain before a routine hand-in. |
