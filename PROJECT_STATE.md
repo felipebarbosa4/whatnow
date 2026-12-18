@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.386` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.378 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7819565891)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.386` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.386 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7827505199)
 
-[Alpha.386](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.386) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.385. It reported Unsupported client on [71542](docs/validation/FOREVER_71542.md). Signed-in recovery is pending. Alpha.378 read the log, position and play window and showed an untimed mapped quest in a 30-minute session. Alpha.374 confirmed the expired-session cue. The expiry prompt, recurring-offer choice and actual quest rewards still need signed-in verification. Measure refresh cost and verify the final walking approach at a live transport landing. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7827386234) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.386](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.386) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.385. It reported Unsupported client on [71542](docs/validation/FOREVER_71542.md). Alpha.386 restored Auto, world reads, the visible log, position and play window on a level-60 Hunter. The quest step had a point but no bearing. The exact action and benefit remain unconfirmed. Alpha.378 read the log, position and play window and showed an untimed mapped quest in a 30-minute session. Alpha.374 confirmed the expired-session cue. The expiry prompt, recurring-offer choice and actual quest rewards still need signed-in verification. Measure refresh cost and verify the final walking approach at a live transport landing. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7827386234) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,7 +12,7 @@
 
 ## Current changes and evidence
 
-- Alpha.386 adds build 71542 and retains 71346 and 71427. Verify grounded activation on the patched client. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)
+- Alpha.386 adds build 71542 and retains 71346 and 71427. Signed-in recovery confirmed on a Hunter with automatic enUS. Verify the route and benefit independently. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)
 - Alpha.385 translates gear losses, missing stats, role suggestions, material costs and recipe price sources in ptBR. Check the live labels and native names in both languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.384 prefers a confirmed free role gain already in the bags over an ordinary hand-in with no verified benefit. Check the review, equipment change and separate quest receipt in game. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 - Alpha.383 compares tied ready equipment rewards at the same stop against the worn slot and current role. Verify the selected hand-in and its receipt on a signed-in character. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)

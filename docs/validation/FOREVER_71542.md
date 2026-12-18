@@ -31,7 +31,19 @@ the same reset window. Duration estimates remain specific to the client build.
 The packaged replay exercises all nine class tokens, pins, completion receipts,
 remaining time, flight spending, reset rollover and refusal of a different
 project, interface or unlisted build. The 34-objective benchmark uses synthetic
-data. Signed-in recovery still needs confirmation in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
-After updating the enabled addon and using `/reload`, check for the normal
-level-60 session cue on the ground and a readable class, build and play window.
+data.
+
+## Signed-in recovery
+
+On December 17 the [redacted report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7827505199)
+confirmed a level-60 Hunter on 71542 with alpha.386 and pack
+`forever-71542.156`. Auto was active for both scopes with no pin. World
+reads were enabled. The log, play window and position were readable and
+automatic language selection followed enUS.
+
+The selected quest had a point outside the named diagnostic categories and
+no bearing. The map waypoint was clear. The report does not identify the
+action or establish why no bearing was available. Route quality, reward,
+duration and preservation of a particular saved session remain unverified.
+
 [Installation and rollback](../INSTALL.md).
