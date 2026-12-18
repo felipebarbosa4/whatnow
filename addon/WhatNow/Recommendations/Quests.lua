@@ -558,6 +558,17 @@ local function candidate(quest, occurrence, snapshot, state)
         location = { name = quest.title }
         detail = "Select this quest in the open conversation to review its reward."
     end
+    local stop = ordinary and not conflict and not conversation and quest.databaseStop
+    if stop and not location and solo and not (quest.mapMarker or incompleteWaypoint or snapshot.questDialogue)
+        and (phase == "turnIn" or phase == "objectives") and quest.requiredMoney == 0
+        and snapshot.questCoverage == "visible log" and app.Forever.read(IsInInstance) == false then
+        local position = E.value(snapshot, "position")
+        local distance = stop.point and app.Routes.distance(position, stop.point)
+        if distance and (distance <= app.Routes.serviceRange or state.prefs.goal == "quests" or state.pinned == occurrence.key)
+            and not app.Routes.requiresApproach(position, stop.point, snapshot) then
+            location = { name = stop.name, point = stop.point }
+        end
+    end
     local missingDestination = not conflict and not location
         and (phase == "turnIn" or (phase == "objectives" and not (quest.tradeFollowUp or journey)))
     if missingDestination and ordinary and solo and quest.mapMarker and snapshot.questCoverage == "visible log"
@@ -678,6 +689,7 @@ local function candidate(quest, occurrence, snapshot, state)
         needsQuestBenefit = ordinary and solo and phase == "objectives" and not (progressReason or collectionItem or groupReady),
         unconfirmedQuestItems = unconfirmedQuestItems and not conflict,
         pendingQuestCost = costCheck ~= nil and not journeyReturn,
+        databaseStop = stop and (questAction or costCheck) and stop or nil,
         missingOrdinaryDestination = missingDestination and ordinary,
         incompleteHandIn = incompleteWaypoint and phase == "turnIn",
         missingAttunementDestination = missingAttunementDestination,
@@ -704,6 +716,13 @@ local function candidate(quest, occurrence, snapshot, state)
         and not (step.item or step.travelLabel or step.costs)
         and step.label == "Do quest objectives" then
         step.objectiveText, step.objectiveDone, step.objectiveTotal = quest.objectiveText, quest.objectiveDone, quest.objectiveTotal
+    end
+    if step.databaseStop then
+        local note = (ready and "Listed turn-in" or "Possible source") .. "  " .. stop.text .. "."
+        step.reason = note .. "\n" .. step.reason
+        if costCheck then step.destination = stop.name end
+        step.listedHandIn = ready and quest.requiredMoney == 0
+        if step.point and step.point == stop.point then step.databasePoint = true end
     end
     return step
 end

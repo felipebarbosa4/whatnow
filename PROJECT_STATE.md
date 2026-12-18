@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.402 candidate reads local Forever QuestieDB destinations by quest ID. Release and signed-in verification are pending. [#865](https://github.com/felipebarbosa4/whatnow/issues/865)
+
 - Alpha.401 skips unmeasured detours to mapped farms in Auto. Check Eastwall Tower off site and on arrival, a nearby reward, and explicit Gold. [#863](https://github.com/felipebarbosa4/whatnow/issues/863)
 - Alpha.400 localizes transport stops, quest hand-ins, gathering tools, gear and measured travel in Brazilian Portuguese. Check the Auberdine piers, the Gadgetzan hand-in and fare and duration text on both clients. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.399 protects quest delivery materials from Gold suggestions. Verify a merchant stack, an Auction House quantity and the remaining stock after a real hand-in. [#858](https://github.com/felipebarbosa4/whatnow/issues/858)
@@ -81,7 +83,7 @@
 
 - Timed Auto compares confirmed gear gains with strong local or remote farm opportunities. Verify actual yields, travel, supported purchases and the decision on a signed-in character. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 
-- [Questie and QuestieDB review](https://github.com/felipebarbosa4/whatnow/issues/738#issuecomment-7708372144) found no public interface that confirms a live destination on its own. Keep native route checks and leave ambiguous spawns out of Auto.
+- The [QuestieDB integration](docs/validation/FOREVER_71542.md#optional-questiedb-destinations) uses the installed database with the current log. [Questie and QuestieDB review](https://github.com/felipebarbosa4/whatnow/issues/738#issuecomment-7708372144) found no public interface that confirms a live destination on its own. Keep native route checks and leave ambiguous spawns out of Auto.
 
 - A one-time quest may never produce the three comparable character observations needed to estimate a duration. Unmeasured stages, unsupported encounters and travel handoffs can leave the full route time unknown. Verify a missing destination against a usable alternative in each content scope. [#608](https://github.com/felipebarbosa4/whatnow/issues/608) · [#285](https://github.com/felipebarbosa4/whatnow/issues/285)
 - English is the primary language and fallback. Auto follows a `ptBR` client. [Further ptBR work is on hold by owner request](https://github.com/felipebarbosa4/whatnow/issues/611#issuecomment-7845317254). Preserve existing translations and automatic selection. Use `/whatnow language enUS|ptBR|auto` and reload to apply a character override or restore detection. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)

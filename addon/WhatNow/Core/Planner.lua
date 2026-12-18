@@ -716,7 +716,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
     local missingStage, localStart, blockedItems, blockedCost, untimedObjective
-    local questMarker, markerDistance, pendingHandIn, deferredQuest
+    local questMarker, markerDistance, pendingHandIn, deferredQuest, listedTurnIn
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -769,6 +769,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local untimedWalk = limited and timedTravel and canImproveRoutine and step.questMapPin
                 and not (hasPaidRoute or step.key == companion)
                 and unmeasuredOrdinaryObjective(step) and sameMapObjectiveDistance(step, position, snapshot)
+            if routeMissing and step.listedHandIn and step.phase == "turnIn" and not incidental
+                and not (step.conflict or step.costs or step.pendingQuestCost or listedTurnIn) then
+                listedTurnIn = step
+            end
             if skipQuest then
                 deferredQuest = true
                 if retainedQuest and hasPaidRoute then retainedPaidCheck = step end
@@ -1315,8 +1319,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             plan.status = status("Check requirements", reason)
         elseif blockedCost then
-            plan.status = status("Hand-in pending", blockedCost.reason)
+            plan.status = status(blockedCost.databaseStop and "Turn-in location" or "Hand-in pending", blockedCost.reason)
             plan.status.title = blockedCost.title
+            plan.status.destination = blockedCost.databaseStop and blockedCost.databaseStop.name or nil
+        elseif listedTurnIn then
+            plan.status = status("Turn-in location", "Listed turn-in  " .. listedTurnIn.databaseStop.text
+                .. ". A route to this stop is unconfirmed.")
+            plan.status.title, plan.status.destination = listedTurnIn.title, listedTurnIn.databaseStop.name
         elseif blockedItems then
             local reason = "Auto could not confirm the required items are available. It will check again when your bags or quest log change."
             if blockedItems.title then reason = reason .. "\n" .. blockedItems.title end

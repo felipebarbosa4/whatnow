@@ -441,3 +441,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.399](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.399) | Protects quest deliveries from Gold sale suggestions | Vendor and farm estimates use surplus stock, and Details warns when a listing uses quest supplies. |
 | [alpha.400](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.400) | Translates boarding points, hand-ins and travel costs in Brazilian Portuguese | The cue and Details agree on the stop and keep names, fares and measured times intact. |
 | [alpha.401](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.401) | Skips unmeasured detours to mapped farms in Auto | A distant material source alone no longer triggers a trip. Explicit Gold keeps its routes. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.402 | Looks up quest stops in the installed Forever QuestieDB | Details can name the turn-in even with an unknown fee. A single supported local stop can supply a missing direction. |
