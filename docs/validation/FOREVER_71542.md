@@ -1,0 +1,37 @@
+# Forever 1.60.1 build 71542
+
+Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
+
+## Startup failure
+
+Alpha.385 reported **Unsupported client** with `build=outside coverage` and pack
+`forever-71427.155`. The active wowf installation record and running Forever
+executable both identify 1.60.1.71542. The diagnostic itself omits the rejected
+build. Replaying the published archive against that build reproduces the refusal.
+The compatibility check stops before character reads, which explains the unknown
+level and class.
+
+## Scope
+
+The [71542 UI export compared with 71427](https://github.com/Gethe/wow-ui-source/commit/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5)
+changes the version marker, language dropdown callback handling and Camelot
+store subscription handling. WhatNow uses neither handler. The diff contains
+no generated API documentation changes. [Blizzard's December 16 hotfixes](https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-16-2026)
+include class and encounter adjustments. This review covers startup compatibility
+only. Existing catalog sources retain their recorded scope. No new DB2 review
+or gameplay measurements are implied.
+
+Alpha.386 pack `forever-71542.156` accepts 71346, 71427 and 71542 under the
+existing Forever project, version and interface 16001 checks. An observed
+recurring quest can keep its accepted identity across these patches within
+the same reset window. Duration estimates remain specific to the client build.
+
+## Verification
+
+The packaged replay exercises all nine class tokens, pins, completion receipts,
+remaining time, flight spending, reset rollover and refusal of a different
+project, interface or unlisted build. The 34-objective benchmark uses synthetic
+data. Signed-in recovery still needs confirmation in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+After updating the enabled addon and using `/reload`, check for the normal
+level-60 session cue on the ground and a readable class, build and play window.
+[Installation and rollback](../INSTALL.md).
