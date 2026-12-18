@@ -180,4 +180,23 @@ Reviewed the pinned Forever 71542 UI export online on December 18 for [#881](htt
 
 With a simulated player cast and a cooldown visible one second after landing, public alpha.407 lost the return point and showed Check route later. Alpha.408 kept the original location, recorded a single 16-second sample and offered Use Hearthstone after readiness returned. An independent timer replay confirmed a delayed read at the three-second boundary. Movement, a changed point, stale or later cooldown, a new spell and another world transition rejected the observation. The optional diagnostic reports a fixed hearth trip category without a bind name, cast ID or coordinates. A real return and interrupted cast still need signed-in verification in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Native markers with multiple possible sources
+
+Reviewed December 18 for [#884](https://github.com/felipebarbosa4/whatnow/issues/884).
+The provider groups possible [NPC](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/npcMeta.lua)
+and [object](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/objectMeta.lua)
+positions by area. WhatNow compares up to 64 stationary, unphased positions
+per resolved objective with the game's current marker, using the existing
+30-yard arrival radius. Several positions can match the same objective.
+Two matching objectives prevent a selection. No multi-position record can
+supply a new waypoint or establish a reward, spawn or completion.
+
+With simulated objectives and a live API fixture at 0.309 on a 1,000-yard
+map, the public alpha.408 ZIP showed Go to destination and a 16-second run.
+The alpha.409 replay named Green shard, showed 0/1 and kept the marker and
+run time. Moving the marker changed the item. Completing that objective,
+removing the marker or introducing conflicting, phased, invalid or excessive
+positions removed the match. In-game target changes and actual pathing
+still need a signed-in check.
+
 [Installation and rollback](../INSTALL.md).

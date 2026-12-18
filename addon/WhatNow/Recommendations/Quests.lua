@@ -753,7 +753,13 @@ local function candidate(quest, occurrence, snapshot, state)
         step.reason = note .. "\n" .. step.reason
         if costCheck then step.destination = stop.name end
         step.listedHandIn = ready and quest.requiredMoney == 0
-        if step.point and step.point == stop.point then
+        if stop.objective and step.point and step.questWaypoint and step.goal == "quests"
+            and not step.travelLabel and step.label == "Do quest objectives"
+            and app.Routes.distance(E.value(snapshot, "position"), step.point) then
+            step.destination = stop.itemTarget or stop.name
+            step.travelLabel = stop.itemTarget and "Reach item source" or "Reach objective"
+            if stop.itemTarget then step.label = "Collect quest items" end
+        elseif step.point and step.point == stop.point then
             step.databasePoint = true
             step.travelLabel = ready and "Reach turn-in" or (stop.itemTarget and "Reach item source" or "Reach objective")
             if stop.itemTarget and step.label == "Do quest objectives" then step.label = "Collect quest items" end

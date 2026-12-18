@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.409 candidate identifies the current objective when one live marker matches more than one position of the same target. Release and signed-in verification are pending. [#884](https://github.com/felipebarbosa4/whatnow/issues/884)
+
 - Alpha.408 holds a matching Hearthstone landing briefly for a late cooldown. Verify the actual return, optional trip result and next route after the cooldown. [#881](https://github.com/felipebarbosa4/whatnow/issues/881)
 - Alpha.407 compares the coin return of free local hand-ins. Verify two distinct ready stops, the time estimate and a real receipt in timed Auto. [#878](https://github.com/felipebarbosa4/whatnow/issues/878)
 - Alpha.406 binds the item icon, link and Auto evidence to the selected objective. Verify a real target change after opening a progress panel. [#875](https://github.com/felipebarbosa4/whatnow/issues/875)

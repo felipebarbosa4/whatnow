@@ -616,6 +616,46 @@ do
     refresh()
     assert(plan.current.point.x == waypoint and not plan.current.databasePoint)
     assert(plan.current.reason:find("Amber shard", 1, true) and not plan.current.reason:find("Blue shard", 1, true))
+    do
+        local original = provider.Object.spawns
+        local extra = {79, 77}
+        provider.Object.spawns = function(id)
+            local spot = (id - 910650) * 10
+            return {[51] = {{spot, 25.56}, {spot + 1, 25.56}, extra}}
+        end
+        waypoint, clock = 0.309, clock + 31
+        refresh()
+        assert(hud() == "Reach item source" and plan.current.destination == "Green shard")
+        assert(plan.current.point.x == waypoint and plan.current.bearing and not plan.current.databasePoint)
+        assert(plan.current.databaseStop.itemID == 910643 and not plan.current.databaseStop.point)
+        assert(plan.current.reason:find("Green shard  0/1", 1, true) and plan.current.reason:find("about 16 sec", 1, true))
+        waypoint = 0.205
+        refresh()
+        assert(plan.current.databaseStop.itemID == 910642 and plan.current.point.x == waypoint)
+        blue.finished, blue.numFulfilled, blue.text = true, 1, "Blue shard: 1/1"
+        refresh()
+        assert(not plan.current.databaseStop and plan.current.point.x == waypoint)
+        blue.finished, blue.numFulfilled, blue.text = false, 0, "Blue shard: 0/1"
+        waypoint = nil
+        refresh()
+        assert(not plan.current or not (plan.current.databasePoint or plan.current.point))
+        for _, invalid in ipairs({{30, 25.56}, {29, 25.56, 1}, {0, 10}, {secret, 10}}) do
+            waypoint, extra, clock = 0.309, invalid, clock + 31
+            refresh()
+            assert(not plan.current.databaseStop and plan.current.point.x == waypoint)
+        end
+        provider.Object.spawns = function(id)
+            local points = {}
+            for i = 1, id == 910651 and 65 or 2 do points[i] = {(id - 910650) * 10, 25.56} end
+            return {[51] = points}
+        end
+        clock = clock + 31
+        refresh()
+        assert(not plan.current.databaseStop and plan.current.point.x == waypoint)
+        provider.Object.spawns, clock = original, clock + 31
+        reads = 0
+        print("PASS a native marker identifies one live objective across several spawns without creating a destination")
+    end
     waypoint = 0.15
     refresh()
     assert(plan.current.point.x == waypoint and not plan.current.databaseStop)
