@@ -444,3 +444,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.402](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.402) | Looks up quest stops in the installed Forever QuestieDB | Details can name the turn-in even with an unknown fee. A single supported local stop can supply a missing direction. |
 | [alpha.403](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.403) | Matches remaining QuestieDB targets to live quest progress | The cue names the item to collect and updates on progress. Auto can recognize a nearby last objective. |
 | [alpha.404](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.404) | Reads the charge on the open quest hand-in | Auto can guide a ready delivery when the log lacks a price. It keeps the coin and item reserves until the panel changes. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.405 | Keeps skipped quest stops off the Auto cue | Details explain the available reward, follow-up and local run time when known. |
