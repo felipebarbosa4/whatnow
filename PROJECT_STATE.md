@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.395` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.389 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7828715277)
+**Checkpoint:** 2026-12-18 · **Current release:** `0.1.0-alpha.395` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.389 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7828715277)
 
 [Alpha.395](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.395) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.394. Alpha.385 reported Unsupported client on [71542](docs/validation/FOREVER_71542.md). Alpha.386 restored Auto, world reads, the visible log, position and play window on a level-60 Hunter. The owner [identified the Everlook arrow as TomTom's](https://github.com/felipebarbosa4/whatnow/issues/288#issuecomment-7827787503). WhatNow's separate timed pier check at Auberdine was reproduced with Gadgetzan offered. Alpha.378 read the log, position and play window and showed an untimed mapped quest in a 30-minute session. Alpha.374 confirmed the expired-session cue. The expiry prompt, recurring-offer choice and actual quest rewards still need signed-in verification. Measure refresh cost and verify the final walking approach at a live transport landing. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7830596304) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -11,6 +11,8 @@
 3. Check the session prompt on a real login. Choose 30 minutes, log out normally and verify that resuming preserves the unused time. Compare open and timed Auto with a blocked offer and a mapped objective. Recheck after freeing a quest slot and with a deliberate pin. Verify one default cue, the reason and follow-up in Details, and progress after the real reward. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615)
 
 ## Current changes and evidence
+
+The alpha.396 candidate compares competing farm departures over one supported interval. Release and signed-in verification are pending. [#850](https://github.com/felipebarbosa4/whatnow/issues/850)
 
 - Alpha.395 compares free carried role gains for confirmed empty slots in Auto. Check a live vacant slot, item and tooltip, the retained layout and quest resumption after equipping. [#847](https://github.com/felipebarbosa4/whatnow/issues/847)
 - Alpha.394 can keep timed Auto at an exceptional local farm before a routine hand-in with no listed coin or items. Verify empty currency and spell reads, the wallet and unsold loot breakdown and the return to the hand-in as evidence changes. [#844](https://github.com/felipebarbosa4/whatnow/issues/844)

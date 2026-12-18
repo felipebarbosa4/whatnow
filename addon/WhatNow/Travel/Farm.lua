@@ -139,7 +139,6 @@ end
 
 local function prefer(choice, best, active)
     if not best then return true end
-    if choice.autoRate and best.autoRate and choice.autoRate ~= best.autoRate then return choice.autoRate > best.autoRate end
     if active then
         local a, b = choice.farmTravel, best.farmTravel
         local current = a.site == active.site and a.item == active.item
@@ -206,35 +205,92 @@ local function comparedDeparture(state, snapshot, step, home, localFarm, alterna
     if profitable then return label, offer end
 end
 
-local function autoDeparture(state, snapshot, step, home, here, remote, remaining)
-    local best, action, offer
+local function collectDepartures(options, state, snapshot, step, home, remote)
+    local here = snapshot.autoFarmBaseline
+    local window = math.min(here.seconds, math.floor(remote.shortest))
     for _, mode in ipairs({ "hearth", "taxi" }) do
         local label, quote, seconds, estimate, approach = Routes.serviceTravelOption(state, snapshot, step, home, mode)
         if label and seconds and estimate then
             local fare = quote and quote.fare or 0
-            local value = Economy.autoTripValue(here, remote, seconds, fare)
-            if value then
-                local delay = math.min(remaining - value.cutoff, estimate.expiresAt - snapshot.serverTime,
-                    approach and approach.expiresAt - snapshot.serverTime or math.huge)
-                step.travelRecheckAt = math.min(step.travelRecheckAt or math.huge, snapshot.observedAt + delay)
-                if not best or value.low > best.low then
-                    best, action, offer = value, label, quote
-                end
+            local low, high = Economy.autoTripValue(here, remote, seconds, fare, window)
+            -- Only a competitive, affordable trip can limit the common window.
+            if low and low >= high * 1.5 then
+                options.seconds = math.min(options.seconds or window, window)
+                options.expiresAt = math.min(options.expiresAt or here.expiresAt, remote.expiresAt,
+                    estimate.expiresAt, approach and approach.expiresAt or math.huge)
+                options[#options + 1] = {
+                    step = step, remote = remote, seconds = seconds, fare = fare, mode = mode, label = label,
+                    distance = Routes.distance(quote and quote.point or home.point, step.point),
+                }
             end
         end
     end
-    if not best then return end
-    local travel = step.farmTravel
+end
+
+local function cheaper(a, b)
+    if a.fare ~= b.fare then return a.fare < b.fare end
+    if a.step == b.step then return a.mode == "hearth" end
+    if a.distance ~= b.distance then return a.distance < b.distance end
+    if a.step.key ~= b.step.key then return a.step.key < b.step.key end
+    return a.step.item < b.step.item
+end
+
+local function bestDeparture(options, here, window)
+    local winner, net, localHigh, best
+    for _, route in ipairs(options) do
+        local low, high, value = Economy.autoTripValue(here, route.remote, route.seconds, route.fare, window)
+        if low and low >= high * 1.5 and (not winner or value > best or (value == best and cheaper(route, winner))) then
+            winner, net, localHigh, best = route, low, high, value
+        end
+    end
+    return winner, net, localHigh, best
+end
+
+local function autoDeparture(options, snapshot, remaining)
+    local here, window = snapshot.autoFarmBaseline, options.seconds
+    local winner, net, localHigh, value = bestDeparture(options, here, window)
+    if not winner then return end
+    -- A different destination can win before this one loses to staying put.
+    -- Use cached observations only, bounded by the ten-minute sample cap.
+    local cutoff = FarmTravel.minimumWorkTime
+    for shorter = window - 1, cutoff + 1, -1 do
+        if bestDeparture(options, here, shorter) ~= winner then cutoff = shorter break end
+    end
+    local step, travel = winner.step, winner.step.farmTravel
     travel.autoDeadline = snapshot.serverTime + remaining
     travel.sourceMap = E.value(snapshot, "position").map
-    travel.evidenceUntil = math.min(here.expiresAt, remote.expiresAt, snapshot.serverTime + best.seconds)
-    step.measuredAutoFarm, step.autoRate = true, best.low / best.seconds
+    travel.evidenceUntil = math.min(here.expiresAt, winner.remote.expiresAt, snapshot.serverTime + window)
+    local expires = math.min(options.expiresAt, travel.evidenceUntil, travel.autoDeadline - cutoff)
+    step.travelRecheckAt = snapshot.observedAt + expires - snapshot.serverTime
+    step.measuredAutoFarm, step.farmTravelMode = true, winner.mode
+    step.label, step.travelCost, step.travelDistance = winner.label, winner.fare, winner.distance
     step.reason = step.reason .. "\n" .. string.format(
         "Over %d seconds, the vendor estimate after travel is at least %d copper versus up to %d here.",
-        best.seconds, best.low, best.high)
-        .. " These estimates include observed wallet changes. Return costs, supplies from stock and auction proceeds and fees are unknown."
-    if here.passive or remote.passive then step.reason = step.reason .. Economy.passiveNote end
-    return action, offer
+        window, net, localHigh)
+    local alternative, other, runnerUp
+    for _, route in ipairs(options) do
+        if route.step ~= step then
+            local low, _, estimate = Economy.autoTripValue(here, route.remote, route.seconds, route.fare, window)
+            if estimate and (not runnerUp or estimate > runnerUp) then
+                alternative, other, runnerUp = route, low, estimate
+            end
+        end
+    end
+    if alternative then
+        local destination = alternative.step.title .. " (" .. alternative.step.itemName .. ")"
+        step.reason = step.reason .. " " .. string.format(
+            "For %s, the same window gives a net vendor estimate of %d copper.", destination, other)
+        if value == runnerUp and winner.fare < alternative.fare then
+            step.reason = step.reason .. " Equal returns favor the lower fare."
+        elseif value > runnerUp and net == other then
+            step.reason = step.reason .. " The difference is less than one copper before rounding."
+        end
+    end
+    step.reason = step.reason .. " These estimates include observed wallet changes. Return costs, supplies from stock and auction proceeds and fees are unknown."
+    if here.passive or winner.remote.passive or (alternative and alternative.remote.passive) then
+        step.reason = step.reason .. Economy.passiveNote
+    end
+    return step
 end
 
 function FarmTravel.candidate(state, snapshot, home, localFarm)
@@ -254,7 +310,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
     if localFarm and not (active or alternative or auto) then return end
     local slots = snapshot.professionSlots or app.Character.professionSlots() or {}
     local ranks = {}
-    local best, checkedMaps = nil, {}
+    local best, checkedMaps, departures = nil, {}, {}
     for _, site in ipairs(sites) do
         local area, profile = site.area, site.profile
         local continuing = active and active.site == area.id and active.item == profile.item
@@ -323,7 +379,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                     end
                     local action, offer
                     if remote then
-                        action, offer = autoDeparture(state, snapshot, step, home, snapshot.autoFarmBaseline, remote, remaining)
+                        collectDepartures(departures, state, snapshot, step, home, remote)
                     else
                         action, offer = comparedDeparture(state, snapshot, step, home, localFarm, alternate and alternative, remaining)
                     end
@@ -353,6 +409,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
             end
         end
     end
+    if not best and #departures > 0 then return autoDeparture(departures, snapshot, remaining) end
     return best
 end
 

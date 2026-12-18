@@ -22418,6 +22418,90 @@ do
         event("ZONE_CHANGED_NEW_AREA")
         assert(hud() == "Gather Runecloth" and not auto.progress[auto.farmTravel.intent],
             "Arrival should guide the farm without recording a gain")
+        event("TAXIMAP_CLOSED")
+        WhatNowCharacter, hearth, mining, rank, pick, price = nil, true, true, 275, 1, 10
+        map, x, y, subzone = 1423, 0.670, 0.490, "Eastern Plaguelands"
+        event = boot()
+        event("HEARTHSTONE_BOUND")
+        map, x, y, subzone = 1430, 0.567, 0.650, "The Vice"
+        event("ZONE_CHANGED_NEW_AREA")
+        local trips = WhatNowCharacter
+        trips.runeclothSamples, trips.flightSamples, trips.hearthSamples, trips.thoriumOreSamples = runs, flights, {}, {}
+        for index = 1, 2 do
+            trips.hearthSamples[index] = {
+                spell = 8690, origin = map, bind = "Synthetic farm inn", point = app.Forever.mapPoint(1423, 0.670, 0.490),
+                faction = faction, mode = 123, build = tonumber(build), seconds = 80, observedAt = GetServerTime() - 120,
+            }
+            trips.thoriumOreSamples[index] = {
+                site = "farm:mining:plaguelands-rich", map = 1423, subzone = "Rich Thorium area",
+                thoriumOreDelta = 2, unsoldVendorValue = 27, seconds = 180, purseDelta = 0, cashIn = 5, cashOut = 5,
+                mode = 123, faction = faction, level = 60, build = tonumber(build), observedAt = GetServerTime() - 30,
+            }
+        end
+        SlashCmdList.WHATNOW("session 5")
+        event("TAXIMAP_OPENED")
+        local function details()
+            SlashCmdList.WHATNOW("details")
+            local text = namedFrame("WhatNowDetailsSummary"):GetText()
+            SlashCmdList.WHATNOW("details")
+            return text
+        end
+        local function freeTrip()
+            assert(hud() == "Use Hearthstone" and trips.farmTravel.site == "farm:mining:plaguelands-rich"
+                and not trips.flight.reservation and trips.flight.spent == 0, hud())
+        end
+        local function flightTrip()
+            assert(hud() == "Take flight" and trips.farmTravel.site == "farm:runecloth:winterfall-village"
+                and trips.flight.reservation.fare == price and trips.flight.spent == 0, hud())
+        end
+        freeTrip()
+        body = details()
+        assert(body:find("Over 180 seconds", 1, true) and body:find("at least 15 copper versus up to 9 here", 1, true)
+            and body:find("Winterfall Village", 1, true) and body:find("net vendor estimate of 4 copper", 1, true), body)
+        app.Locale.use("ptBR")
+        event("PLAYER_MONEY")
+        body = details()
+        assert(body:find("mesmo período", 1, true) and body:find("4 cobres", 1, true), body)
+        app.Locale.use("enUS")
+        local short = trips.thoriumOreSamples[1]
+        short.unsoldVendorValue = 2
+        event("BAG_UPDATE_DELAYED")
+        flightTrip()
+        assert(details():find("Over 300 seconds", 1, true), "A poor short sample cannot constrain the flight")
+        short.unsoldVendorValue, pick = 27, 0
+        event("BAG_UPDATE_DELAYED")
+        flightTrip()
+        pick = 1
+        event("BAG_UPDATE_DELAYED")
+        freeTrip()
+        local previous, upper = runs[3].unsoldVendorValue, runs[4].unsoldVendorValue
+        runs[3].unsoldVendorValue, runs[4].unsoldVendorValue = 120, 120
+        short.observedAt = GetServerTime() - 7 * 86400 + 1
+        event("PLAYER_MONEY")
+        flightTrip()
+        assert(details():find("Over 180 seconds", 1, true) and wake.at == clock + 1)
+        clock = wake.at
+        wake.callback()
+        flightTrip()
+        assert(details():find("Over 299 seconds", 1, true), "A losing observation also limits the window until it expires")
+        runs[3].unsoldVendorValue, runs[4].unsoldVendorValue = previous, upper
+        short.observedAt = GetServerTime() - 30
+        for _, sample in ipairs(trips.thoriumOreSamples) do
+            sample.seconds, sample.unsoldVendorValue = 300, 36
+        end
+        SlashCmdList.WHATNOW("session 5")
+        flightTrip()
+        assert(wake.at == clock + 20, "Recheck at the net crossover, without reacting to rounded ties")
+        clock = wake.at - 1
+        event("PLAYER_MONEY")
+        flightTrip()
+        assert(wake.at == clock + 1 and details():find("less than one copper", 1, true))
+        clock = wake.at
+        wake.callback()
+        freeTrip()
+        assert(details():find("Equal returns favor the lower fare", 1, true))
+        assert(not trips.progress[trips.farmTravel.intent] and not detailsShown())
+        print("PASS timed Auto compares farm destinations over one window and releases the fare at the net crossover")
         build = priorBuild
         print("PASS timed Auto compares measured farm journeys after time and fare and continues on arrival")
         C_TaxiMap.GetTaxiNodesForMap = readNodes
