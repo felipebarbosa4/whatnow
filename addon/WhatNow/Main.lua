@@ -113,6 +113,42 @@ local function watchRecheck(at)
     cooldownCheck = pending
 end
 
+-- Loading a zone can leave an idle plan without a position or a price.
+-- Use the existing scheduler and a fixed window. Other events may refresh
+-- the plan, but cannot postpone the deadline or restart an exhausted wait.
+local function idleRecheck()
+    local status, now = plan.status, snapshot.observedAt
+    local missing = snapshot.positionIssue
+    local charge = status and status.chargeState
+    local idle = status and not plan.current and status.label == "No verified task"
+    local step = plan.current
+    local waiting = step and step.quest and step.questWaypoint and step.point and step.label == "Check route"
+    if not (state and (idle or waiting)
+        and not (state.prefs.goal or state.prefs.paused or state.pinned or state.finish)
+        and snapshot.worldReads == "enabled" and app.Evidence.finite(now)
+        and C_Timer and type(C_Timer.NewTimer) == "function"
+        and (missing == "map" or missing == "coordinates" or missing == "map scale"
+            or charge == "unknown" or charge == "balance unknown" or charge == "conflict")) then
+        context.idleSince = nil
+        return
+    end
+    local start = context.idleSince
+    if not start or now < start then
+        start, context.idleSince = now, now
+    end
+    local elapsed = now - start
+    if waiting then
+        step.label = elapsed < 5 and "Finding route" or "Waiting for position"
+        step.reason = "Your outdoor position is unavailable. WhatNow will update the route automatically."
+    end
+    if elapsed >= 5 then
+        snapshot.autoRetry = "events"
+        return
+    end
+    snapshot.autoRetry = "pending"
+    return start + (elapsed < 1 and 1 or elapsed < 2 and 2 or 5)
+end
+
 local function watchMovement()
     local step = plan and plan.current
     local search = context.farm and context.farm.searchPoint
@@ -536,6 +572,9 @@ local function dispatch(command, arg, extra)
                 .. (snapshot.battleground and snapshot.battleground.status or "unknown")) or "")
             .. " | chain history=" .. (next(snapshot.completedQuests or {}) and "readable" or "unknown")
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
+            .. (snapshot.positionIssue and " | position reason=" .. snapshot.positionIssue or "")
+            .. (plan.status and plan.status.chargeState and " | hand-in charge=" .. plan.status.chargeState or "")
+            .. (snapshot.autoRetry and " | auto recheck=" .. snapshot.autoRetry or "")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
             .. " | bind name=" .. (app.Evidence.value(snapshot, "bind") and "readable" or "unknown")
             .. " | bind position=" .. bindPosition
@@ -1250,10 +1289,12 @@ refresh = function()
     plan.merchantNote = app.Economy.merchantNote(state, snapshot)
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
+    local retry = idleRecheck()
     app.Planner.describeQuest(plan, snapshot)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt
         or current.fishingSkillRecheckAt or current.enchantRecheckAt)
     local recheck = plan.hearthRecheckAt
+    if retry and (not recheck or retry < recheck) then recheck = retry end
     if snapshot.hearthArrivalRecheck then
         recheck = math.min(recheck or math.huge, snapshot.hearthArrivalRecheck)
     end

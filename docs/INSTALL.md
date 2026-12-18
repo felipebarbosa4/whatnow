@@ -103,6 +103,17 @@ occurrence when you open the report. It can show `same occurrence`,
 `other task` or `no task`. The comparison alone cannot establish what
 caused the current selection.
 
+From alpha.412, an unknown position can include `position reason`.
+An instance suppresses outdoor coordinates. Other reasons identify an
+unavailable map, coordinates, map scale or instance check. With
+`decision evidence=quest charge`, look for `hand-in charge`. An unknown
+charge, a disagreement between sources, an unreadable balance, insufficient
+gold and reserved gold have separate labels. The report omits the amounts.
+When Auto has no verified task or is waiting for a local quest route,
+`auto recheck=pending` means a short retry is scheduled. After five
+seconds, `auto recheck=events` means normal game events will prompt
+another decision. Neither case requires a manual quest check.
+
 From alpha.373, `world reads` describes the last planning snapshot.
 `taxi flight`, `combat` and `dead or ghost` explain why WhatNow skipped
 ordinary quest and position reads. `unknown` means it could not confirm

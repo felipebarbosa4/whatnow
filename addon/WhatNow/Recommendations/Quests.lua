@@ -514,7 +514,7 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local saved = state.progress[occurrence.key]
     local conflict = saved and saved.manual and saved.manualPhase and saved.manualPhase ~= phase
-    local costs, costCheck, panelHandIn
+    local costs, costCheck, panelHandIn, chargeState
     if conflict then
         label, detail, location = "Check quest status",
             "The current quest state differs from the manual confirmation. Undo it to resume guidance.", nil
@@ -523,7 +523,7 @@ local function candidate(quest, occurrence, snapshot, state)
         local panel = snapshot.collectionRequirements
         if panel and panel.id == quest.id and not (entry or journey or weeklyQuest) and solo then
             if fee ~= nil and panel.charge ~= nil and fee ~= panel.charge then
-                fee = nil
+                fee, chargeState = nil, "conflict"
             elseif panel.canContinue and quest.trivial == false and E.value(snapshot, "groupSize") == 0
                 and not (state.finish or (state.pinned and state.pinned ~= occurrence.key)
                     or (state.flight and (state.flight.pending or state.flight.reservation)))
@@ -534,7 +534,7 @@ local function candidate(quest, occurrence, snapshot, state)
             end
         end
         if fee == nil then
-            costCheck = pendingCost
+            costCheck, chargeState = pendingCost, chargeState or "unknown"
         elseif fee > 0 then
             local cash = E.value(snapshot, "cash")
             local protected = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
@@ -542,6 +542,7 @@ local function candidate(quest, occurrence, snapshot, state)
             if not E.integer(cash) or fee > cash - protected then
                 local reason = E.integer(cash) and "There is not enough unreserved gold. WhatNow will retry automatically."
                     or "Your coin balance is unavailable. WhatNow will retry automatically."
+                chargeState = not E.integer(cash) and "balance unknown" or (fee > cash and "insufficient" or "reserved")
                 costCheck = charge .. "\n" .. reason
             elseif location then
                 costs = { cash = fee }
@@ -717,7 +718,7 @@ local function candidate(quest, occurrence, snapshot, state)
         pendingQuestCost = costCheck ~= nil and not journeyReturn,
         databaseStop = stop and (questAction or costCheck) and stop or nil,
         ordinaryQuest = ordinary and not (quest.tradeFollowUp or quest.dungeonTag) and (quest.ordinaryFrequency or stop ~= nil),
-        chargeReason = costCheck,
+        chargeReason = costCheck, chargeState = chargeState,
         missingOrdinaryDestination = missingDestination and ordinary,
         incompleteHandIn = incompleteWaypoint and phase == "turnIn",
         missingAttunementDestination = missingAttunementDestination,

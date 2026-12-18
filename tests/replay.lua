@@ -385,6 +385,106 @@ do
         assert(hud() == "Collect quest gold" and WhatNowCharacter.current == WhatNowCharacter.accepted[shared.id].key, token)
         quests = {far, near}
     end
+    do
+        local timer, inside, cash, charge, available = nil, false, 500, nil, false
+        local position, scale, map = C_Map.GetPlayerMapPosition, C_Map.GetMapWorldSize, C_Map.GetBestMapForUnit
+        mock("IsInInstance", function() return inside end)
+        mock("GetMoney", function() return cash end)
+        C_Map.GetPlayerMapPosition = function() if available then return position() end end
+        C_QuestLog.GetRequiredMoney = function(id) if id == near.id then return 0 end return charge end
+        C_Timer = {NewTimer = function(delay, fire)
+            timer = {at = clock + delay, fire = fire, Cancel = function(self) self.cancelled = true end}
+            return timer
+        end}
+        class, WhatNowCharacter, quests, player = "HUNTER", nil, {far}, 0.4
+        GetServerTime = function() return math.floor(clock) end
+        event = boot()
+        decide = app.Planner.plan
+        app.Planner.plan = function(...) plan = decide(...) return plan end
+        local function advance(delay)
+            assert(timer and not timer.cancelled and timer.at == clock + delay, timer and timer.at - clock)
+            clock = timer.at
+            timer.fire()
+        end
+        SlashCmdList.WHATNOW("session 30")
+        local report = readDiagnostic()
+        assert(report:find("decision evidence=quest charge", 1, true) and report:find("hand-in charge=unknown", 1, true)
+            and report:find("position reason=coordinates", 1, true) and report:find("auto recheck=pending", 1, true)
+            and not report:find(far.title, 1, true) and not report:find("90001", 1, true), report)
+        local pending = WhatNowCharacter.accepted[far.id].key
+        assert(not plan.current and not plan.reservations.cash)
+        available = true
+        advance(1)
+        assert(not plan.current and not plan.reservations.cash)
+        charge = 0
+        advance(1)
+        assert(plan.current.quest == far.id and plan.current.bearing and not WhatNowCharacter.progress[pending])
+        assert(not readDiagnostic():find("auto recheck=", 1, true))
+        available, charge, quests = false, nil, {near, far}
+        assert(check() == near.id and hud() == "Finding route")
+        available = true
+        advance(1)
+        assert(plan.current.quest == near.id and plan.current.bearing and not WhatNowCharacter.progress[pending])
+        quests, available = {far}, false
+        check()
+        advance(1)
+        check()
+        advance(1)
+        advance(3)
+        assert(readDiagnostic():find("auto recheck=events", 1, true))
+        check()
+        assert(timer.at > clock + 5)
+        charge, available = 600, true
+        check()
+        assert(readDiagnostic():find("hand-in charge=insufficient", 1, true) and timer.at > clock + 5)
+        WhatNowCharacter.prefs.cashReserve, charge = 400, 200
+        check()
+        assert(readDiagnostic():find("hand-in charge=reserved", 1, true) and not plan.reservations.cash)
+        cash = secret
+        check()
+        assert(readDiagnostic():find("hand-in charge=balance unknown", 1, true))
+        cash, inside = 500, true
+        check()
+        assert(readDiagnostic():find("position reason=instance", 1, true) and timer.at > clock + 5)
+        inside, C_Map.GetBestMapForUnit = false, function() end
+        check()
+        assert(readDiagnostic():find("position reason=map\n", 1, true))
+        C_Map.GetBestMapForUnit, C_Map.GetMapWorldSize = map, function() end
+        check()
+        assert(readDiagnostic():find("position reason=map scale", 1, true))
+        combat = true
+        check()
+        assert(not readDiagnostic():find("auto recheck=", 1, true) and not plan.current)
+        combat, onTaxi = false, true
+        check()
+        assert(not readDiagnostic():find("auto recheck=", 1, true) and not plan.current)
+        onTaxi, dead = false, true
+        check()
+        assert(not readDiagnostic():find("auto recheck=", 1, true) and not plan.current)
+        dead = false
+        check()
+        local stale = timer
+        SlashCmdList.WHATNOW("pause")
+        assert(stale.cancelled and hud() == "Paused")
+        stale.fire()
+        assert(hud() == "Paused" and not WhatNowCharacter.progress[pending])
+        C_Map.GetMapWorldSize = scale
+        SlashCmdList.WHATNOW("pause")
+        charge, available = nil, true
+        clock = math.ceil(clock)
+        SlashCmdList.WHATNOW("session 1")
+        clock = clock + 57
+        charge = 0
+        check()
+        charge = nil
+        check()
+        advance(1)
+        advance(1)
+        advance(1) -- expiry precedes the last retry
+        assert(hud() == "Session time elapsed" and not readDiagnostic():find("auto recheck=", 1, true))
+        C_Timer = nil
+        print("PASS idle Auto recovers late coordinates and charges independently and bounds retries without spending")
+    end
     for _,row in ipairs(old) do _G[row[1]] = row[2] end
     WhatNowCharacter, quests, class, build = saved, rows, oldClass, oldBuild
     frames, app, SlashCmdList.WHATNOW = oldFrames, oldApp, oldCmd
@@ -464,6 +564,7 @@ do
     deferred()
     logFee, panelFee = 800, 0
     deferred()
+    assert(readDiagnostic():find("hand-in charge=conflict", 1, true))
     logFee, panelFee = nil, secret
     deferred()
     panelFee = -1
