@@ -480,6 +480,7 @@ local function skippedQuest(step, snapshot, cost)
     reason = reason .. "\n" .. (travel or "Travel time unknown. No confirmed route from your position.")
     if step.databaseStop then reason = reason .. "\nListed stop  " .. step.databaseStop.text .. "." end
     local result = status("No verified task", reason)
+    result.chargeState = cost and step.chargeState or nil
     result.skippedQuest = cost and "quest charge" or (step.runTooLong and "quest time" or "quest route")
     return result
 end

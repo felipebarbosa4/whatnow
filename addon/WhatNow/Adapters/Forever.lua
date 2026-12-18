@@ -197,15 +197,20 @@ function Forever.instanceEntrance(position, instanceMap, rows, nearbyOnly)
 end
 
 function Forever.playerMap()
-    if read(IsInInstance) ~= false then return end
-    local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
+    local inside = read(IsInInstance)
+    if inside ~= false then return nil, inside == true and "instance" or "instance state" end
+    if not C_Map or type(C_Map.GetBestMapForUnit) ~= "function" then return nil, "map API" end
+    local map = read(C_Map.GetBestMapForUnit, "player")
     if E.integer(map) and map > 0 then return map end
+    return nil, "map"
 end
 
 function Forever.playerPosition(map)
     if not map then return end
     local x, y = vector(read(C_Map and C_Map.GetPlayerMapPosition, map, "player"))
-    return mapPoint(map, x, y)
+    local point = mapPoint(map, x, y)
+    if point then return point end
+    return nil, E.point(map, x, y) and "map scale" or "coordinates"
 end
 
 function Forever.projectOutdoorPoint(position, target)
@@ -2695,11 +2700,14 @@ function Forever.capture(revision, prefs, context, home)
         observe("cash", E.integer(cash) and cash or nil, "GetMoney, copper")
     end
     if unsafe ~= false then return snapshot end
-    local playerMap = Forever.playerMap()
+    local playerMap, issue = Forever.playerMap()
     snapshot.playerMap = playerMap
     if playerMap then
-        observe("position", Forever.playerPosition(playerMap), "C_Map.GetPlayerMapPosition")
+        local point, missing = Forever.playerPosition(playerMap)
+        issue = missing
+        observe("position", point, "C_Map.GetPlayerMapPosition")
     end
+    snapshot.positionIssue = issue
     if E.value(snapshot, "faction") == "Alliance" then
         local _, _, _, _, _, _, _, instance = read(GetInstanceInfo)
         if instance == app.Pack.deeprunTram.instance then

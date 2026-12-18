@@ -248,4 +248,26 @@ arrival. Each of the nine class fixtures favors a stronger combined stop
 over the single delivery that would beat either individual reward.
 Check actual movement, time and quest receipts in the signed-in client.
 
+## Idle Auto with an unknown position
+
+The [signed-in alpha.411 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7852845324)
+confirmed build 71542, pack forever-71542.156, a level-60 Hunter, automatic
+enUS, both content scopes, no pin and world reads enabled. Auto showed
+quest charge status, with readable cash and an unknown position. The report
+does not identify the quest, a specific fee, an instance or a map failure.
+
+The build export for [player map position](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L411-L424)
+allows a missing vector. [Required money](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L563-L575)
+takes a quest ID. Retain that ID and the existing live charge checks.
+An unknown or conflicting value cannot authorize a free delivery.
+
+For [#895](https://github.com/felipebarbosa4/whatnow/issues/895), a synthetic
+30-minute session on the published alpha.411 ZIP stayed idle when coordinates
+and a free charge became readable without a game event. The only scheduled
+check was at 1,800 seconds. A second fixture stayed on Check route with a
+free alternative and no position. Alpha.412 recovered the first delivery
+as the position and charge arrived separately, and found the second route
+while the other charge remained unknown. The retry times are product choices.
+Recheck in game after zoning. Keep signed-in recovery and actual credit open.
+
 [Installation and rollback](../INSTALL.md).
