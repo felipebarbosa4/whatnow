@@ -11435,6 +11435,12 @@ end
 do
     local oldLog, oldSave, oldCash, oldAPI, oldLocale = quests, WhatNowCharacter, cash, C_QuestLog, GetLocale
     local oldApp, oldFrames, oldSlash, oldBuild = app, frames, SlashCmdList.WHATNOW, build
+    local oldMap = C_Map
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+    }, { __index = oldMap })
+    GetLocale = function() return "enUS" end
     local blocked = {id = 900210, title = "Dwarven Justice", map = 90001, x = 0.4, ready = true, complete = true, fee = secret}
     local other = {id = 900211, title = "Nearby work", map = 90001, x = 0.4, ready = true, complete = true, fee = 0}
     C_QuestLog = setmetatable({GetRequiredMoney = function(id) return questByID(id).fee end}, {__index = oldAPI})
@@ -11465,7 +11471,7 @@ do
     assert(plan.current.key == key and plan.reservations.cash == 1100 and not WhatNowCharacter.progress[key])
     blocked.fee = 0
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Turn in quest" and plan.current.key == key and not plan.reservations.cash)
+    assert(hud() == "Turn in quest" and plan.current.key == key and not plan.reservations.cash, hud())
     blocked.fee = nil
     GetLocale = function() return "ptBR" end
     event = boot()
@@ -11480,6 +11486,7 @@ do
     event("QUEST_TURNED_IN", blocked.id, 0, 30)
     assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.progress[key].cashAward == 30)
     print("PASS Auto defers unconfirmed hand-in fees and retries after quest and wallet changes in both languages")
+    C_Map = oldMap
     quests, WhatNowCharacter, cash, C_QuestLog, GetLocale = oldLog, oldSave, oldCash, oldAPI, oldLocale
     app, frames, SlashCmdList.WHATNOW, build = oldApp, oldFrames, oldSlash, oldBuild
 end
