@@ -511,12 +511,26 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local saved = state.progress[occurrence.key]
     local conflict = saved and saved.manual and saved.manualPhase and saved.manualPhase ~= phase
-    local costs, costCheck
+    local costs, costCheck, panelHandIn
     if conflict then
         label, detail, location = "Check quest status",
             "The current quest state differs from the manual confirmation. Undo it to resume guidance.", nil
     elseif phase == "turnIn" then
         local fee = quest.requiredMoney
+        local panel = snapshot.collectionRequirements
+        if panel and panel.id == quest.id and not (entry or journey or weeklyQuest) and solo then
+            if fee ~= nil and panel.charge ~= nil and fee ~= panel.charge then
+                fee = nil
+            elseif panel.canContinue and quest.trivial == false and E.value(snapshot, "groupSize") == 0
+                and not (state.finish or (state.pinned and state.pinned ~= occurrence.key)
+                    or (state.flight and (state.flight.pending or state.flight.reservation)))
+                and (not state.prefs.goal or state.prefs.goal == "quests") then
+                fee, panelHandIn = panel.charge, true
+                location = { name = quest.title }
+                detail = "The hand-in is open. Choose Continue to review the reward."
+                if fee > 0 then detail = detail .. " The hand-in costs " .. fee .. " copper." end
+            end
+        end
         if fee == nil then
             costCheck = pendingCost
         elseif fee > 0 then
@@ -554,7 +568,9 @@ local function candidate(quest, occurrence, snapshot, state)
         and snapshot.conversationHandIns[quest.id] == quest.title and E.value(snapshot, "groupSize") == 0
         and not (state.prefs.goal or state.finish or state.pinned
             or (state.flight and (state.flight.pending or state.flight.reservation)))
-    if conversation then
+    if panelHandIn and not costCheck then
+        conversation = true
+    elseif conversation then
         location = { name = quest.title }
         detail = "Select this quest in the open conversation to review its reward."
     end

@@ -922,9 +922,25 @@ local function collectionRequirements(snapshot, pane)
     local readable = hidden == false and E.integer(count)
     local items = readable and count > 0 and count <= 32 and requiredQuestItems(count) or nil
     if items and (read(GetNumQuestItems) ~= count or read(offer.GetHideRequiredItems) ~= false) then items = nil end
+    -- The progress panel has its own live charge, independent of the log.
+    -- Keep it on this snapshot only, never in the remembered item terms.
+    local charge, canContinue
+    if quest.ready == true and quest.complete == true and snapshot.questCoverage == "visible log" then
+        local money = read(GetQuestMoneyToGet)
+        local button = plain(QuestFrameCompleteButton)
+        if E.integer(money) and read(GetQuestMoneyToGet) == money then
+            charge = money
+            canContinue = readable and (count == 0 or items ~= nil)
+                and read(GetNumQuestItems) == count and read(offer.GetHideRequiredItems) == false
+                and read(GetNumQuestCurrencies) == 0 and read(IsQuestCompletable) == true
+                and read(field(button, "IsVisible", "function"), button) == true
+                and read(field(button, "IsEnabled", "function"), button) == true
+        end
+    end
     if pane ~= plain(QuestFrameProgressPanel) or read(field(pane, "IsVisible", "function"), pane) ~= true
         or read(GetQuestID) ~= id then return end
-    return { id = id, items = items, requiresItems = not readable or count > 0 }
+    return { id = id, items = items, requiresItems = not readable or count > 0,
+        charge = charge, canContinue = canContinue }
 end
 
 function Forever.collectionItem(snapshot, id, observed)
