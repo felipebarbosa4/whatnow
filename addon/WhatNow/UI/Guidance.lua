@@ -623,7 +623,7 @@ function Guidance.create(dispatch, prefs)
     label:SetWordWrap(true)
     label:SetTextColor(unpack(Theme.cream))
 
-    local directedStep, drawnAngle, displayedDestination
+    local directedStep, drawnAngle, displayedDestination, displayedLanguage
     local preferredScale, minimumCueHeight, textInset = 1, 38, 42
     function view.reflowCue()
         local width = hud:GetSize()
@@ -644,9 +644,9 @@ function Guidance.create(dispatch, prefs)
 
     local function showDestination(step, playerRelative)
         local text = destinationText(step, playerRelative) or ""
-        if text ~= displayedDestination then
+        if text ~= displayedDestination or displayedLanguage ~= app.Locale.language then
             destination:SetText(app.Locale.text(text))
-            displayedDestination = text
+            displayedDestination, displayedLanguage = text, app.Locale.language
             view.reflowCue()
         end
     end

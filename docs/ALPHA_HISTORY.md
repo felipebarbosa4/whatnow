@@ -439,3 +439,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.397](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.397) | Shows the nearby quest payout first in Details | You see the exact lead over the next comparable payout, with no claim on ties. |
 | [alpha.398](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.398) | Names combat and revival waits and explains more Auto choices in diagnostics | One report distinguishes the first task after combat from the current recommendation. |
 | [alpha.399](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.399) | Protects quest deliveries from Gold sale suggestions | Vendor and farm estimates use surplus stock, and Details warns when a listing uses quest supplies. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.400 | Translates boarding points, hand-ins and travel costs in Brazilian Portuguese | The cue and Details agree on the stop and keep names, fares and measured times intact. |
