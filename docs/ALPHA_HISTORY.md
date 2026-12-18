@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.412**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.413**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **407 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.412 are the published updates after project recovery.
+GitHub lists **408 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.413 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.412
+## Alpha.271–alpha.413
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -452,9 +452,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.410](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.410) | Checks multiple drop sources against the current quest marker | The cue names the item and Details shows the count without guessing between nearby creatures. |
 | [alpha.411](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.411) | Counts one run for several free quest deliveries at the same waypoint | Timed Auto compares the combined coin per second of running and shows the current quest's share. |
 | [alpha.412](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.412) | Retries a missing outdoor position or quest charge after 1, 2 and 5 seconds | Auto can recover without another event and the report distinguishes delays from protected gold. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.413 | Retries delayed coordinates on a new outdoor map | The arrow can recover even after the previous area used all its retries. |
+| [alpha.413](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.413) | Retries delayed coordinates on a new outdoor map | The arrow can recover even after the previous area used all its retries. |
