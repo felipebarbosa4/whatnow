@@ -414,6 +414,9 @@ local function candidate(quest, occurrence, snapshot, state)
     local collectionItem
     if not entry and not weeklyQuest and not journey then
         local reviewed, item = app.Forever.collectionRoute(snapshot, quest)
+        if item and quest.databaseStop and quest.databaseStop.objective then
+            item = app.Forever.collectionItem(snapshot, quest.id, nil, quest.databaseStop)
+        end
         location, collectionItem = reviewed or location, item
     end
     local requiredItem, requiredName, unconfirmedQuestItems
@@ -840,7 +843,7 @@ function Quests.reserveHandIns(candidates, state, snapshot, remembered)
         if step.needsQuestBenefit and step.point and not state.prefs.goal and not step.item then
             local observed = remembered and remembered[step.quest]
             step.collectionItem = app.Forever.collectionItem(snapshot, step.quest,
-                observed and observed.key == step.key and observed)
+                observed and observed.key == step.key and observed, step.databaseStop)
             if step.collectionItem then step.needsQuestBenefit = nil end
         end
         if step.quest and step.phase == "turnIn" and not step.conflict then
@@ -884,7 +887,7 @@ function Quests.decorateCollection(step, snapshot, remembered)
         or step.goal == "gear" or not step.quest or byID[step.quest] then return end
     local observed = remembered and remembered[step.quest]
     local item = step.collectionItem
-        or app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed)
+        or app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed, step.databaseStop)
     if not item then return end
     if writGoods and item.id == writGoods.item then return end
     step.item, step.itemName, step.itemLink, step.itemTexture = item.id, item.name, item.link, item.texture
@@ -895,7 +898,9 @@ function Quests.decorateCollection(step, snapshot, remembered)
             step.reason = "These items are still needed for this objective."
         end
     end
-    step.reason = step.reason .. "\nQuest progress  " .. item.name .. "  " .. item.count .. "/" .. item.required
+    if not (step.databaseStop and step.databaseStop.objective) then
+        step.reason = step.reason .. "\nQuest progress  " .. item.name .. "  " .. item.count .. "/" .. item.required
+    end
 end
 
 local function roomReason(slots)

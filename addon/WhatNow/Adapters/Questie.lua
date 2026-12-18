@@ -180,7 +180,7 @@ local function activeStop(db, targets, quest, snapshot, maps)
             local stop = target.source and destination(target.source, quest.location, maps)
             if stop then
                 stop.objective, stop.done, stop.total = target.label or target.name, done, total
-                stop.itemTarget = target.kind == 3 and target.name or nil
+                if target.kind == 3 then stop.itemTarget, stop.itemID = target.name, target.id end
                 only = stop
                 if native then
                     -- A character can be closer to another objective than the one marked by the game.
