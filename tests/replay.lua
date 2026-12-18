@@ -128,6 +128,12 @@ C_QuestLog = {
     ReadyForTurnIn = function(id) return questByID(id).ready end,
     GetRequiredMoney = function() return 0 end,
     IsComplete = function(id) return questByID(id).ready end,
+    -- Default active test routes have confirmed progress. Tests for missing progress override this API.
+    GetQuestObjectives = function(id)
+        if questByID(id).ready ~= true then
+            return {{ type = "monster", numFulfilled = 4, numRequired = 5, finished = false }}
+        end
+    end,
     GetNextWaypoint = function(id) return questByID(id).map, 0.4, 0.5 end,
 }
 
@@ -215,6 +221,76 @@ local function readDiagnostic()
 end
 
 -- Synthetic client setup ends here.
+do
+    local oldApp, oldFrames, oldSlash, oldSave = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter
+    local oldClass, oldBuild, oldTime, oldLocale, log, oldQuests = class, build, GetServerTime, GetLocale, C_QuestLog, quests
+    local hidden = { id = 990832, title = "When Smokey Sings, I Get Violent" }
+    local other = { id = 990833, title = "Ready hand-in", ready = true, map = 90001 }
+    local count, locale = nil, "enUS"
+    class, build, quests, WhatNowCharacter = "HUNTER", "71542", {hidden}, nil
+    GetServerTime = function() return 1800020000 end
+    GetLocale = function() return locale end
+    C_QuestLog = setmetatable({
+        GetQuestObjectives = function(id)
+            if id == hidden.id and count then
+                return {{ type = "monster", numFulfilled = count, numRequired = 5, finished = false }}
+            end
+        end,
+    }, { __index = log })
+    local function details()
+        SlashCmdList.WHATNOW("details")
+        local value = namedFrame("WhatNowDetailsSummary"):GetText()
+        SlashCmdList.WHATNOW("details")
+        return value
+    end
+    local event = boot()
+    local key = WhatNowCharacter.accepted[hidden.id].key
+    assert(hud() == "No verified task" and not WhatNowCharacter.current and not details():find(hidden.title, 1, true))
+    SlashCmdList.WHATNOW("session 30")
+    assert(hud() == "No verified task" and details():find("retry automatically", 1, true))
+    hidden.ready, hidden.map = false, 90001
+    for _, value in ipairs({false, secret, 0, 5, 6}) do
+        count = value
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "No verified task" and not select(2, hud()), "A point alone cannot justify a quest")
+    end
+    count = 3
+    event("QUEST_LOG_UPDATE")
+    assert(WhatNowCharacter.current == key and details():find("2 kills left", 1, true))
+    count = 4
+    event("QUEST_LOG_UPDATE")
+    assert(details():find("One kill left", 1, true))
+    locale = "ptBR"
+    event = boot()
+    assert(details():find("Falta uma eliminação", 1, true))
+    count = 1
+    event("QUEST_LOG_UPDATE")
+    assert(details():find("Faltam 4 eliminações", 1, true))
+    hidden.ready = secret
+    event("QUEST_LOG_UPDATE")
+    assert(details():find("tentará de novo", 1, true) and not WhatNowCharacter.progress[key])
+    locale, quests = "enUS", {hidden, other}
+    event = boot()
+    assert(hud() == "Turn in quest" and not details():find(hidden.title, 1, true))
+    quests = {hidden}
+    event("QUEST_LOG_UPDATE")
+    SlashCmdList.WHATNOW("goal quests")
+    assert(hud() == "Check quest log")
+    SlashCmdList.WHATNOW("pin")
+    SlashCmdList.WHATNOW("goal auto")
+    assert(WhatNowCharacter.pinned == key and hud() == "Check quest log")
+    SlashCmdList.WHATNOW("pin")
+    assert(hud() == "No verified task")
+    hidden.ready = true
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[key])
+    event("QUEST_TURNED_IN", hidden.id)
+    assert(WhatNowCharacter.progress[key].client)
+    class, build, GetServerTime, GetLocale, C_QuestLog, quests = oldClass, oldBuild, oldTime, oldLocale, log, oldQuests
+    app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, oldSave
+    print("PASS Auto requires confirmed action and purpose before promoting journal entries and explains actual progress")
+end
+
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldClass, oldBuild, oldSave, oldTime = class, build, WhatNowCharacter, GetServerTime
@@ -1046,6 +1122,7 @@ do
         GetRequiredMoney = function(id) return id == nearby.id and fee or 0 end,
         IsQuestTrivial = function() return false end,
         GetQuestObjectives = function(id)
+            if id == remote.id then return log.GetQuestObjectives(id) end
             if id == nearby.id then
                 return {{ type = "monster", numFulfilled = 4, numRequired = 5, finished = false, text = "4/5 Marsh prowlers" }}
             end
@@ -4181,7 +4258,7 @@ do
     assert(hud() == "Accept quest" and original.current == originalKey and not original.accepted[marker])
     total = Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest log", "A full diary cannot authorize picking up the temporary offer")
+    assert(hud() == "Check quest space" and original.current == originalKey, "A full diary cannot authorize picking up the temporary offer")
     total = nil
     event("QUEST_LOG_UPDATE")
     button:Disable()
@@ -5005,6 +5082,8 @@ do
     update("QUEST_ITEM_UPDATE")
     assert(icon.target.item == 732 and tooltip.item == 732 and icon.art.texture == 60732)
 
+    -- Keep a manual quest selected to test tooltip invalidation even when Auto defers it.
+    SlashCmdList.WHATNOW("goal quests")
     rows[3].text = "1/3 Okra"
     update("QUEST_LOG_UPDATE")
     assert(not icon.target.item and not tooltip.item)
@@ -5062,7 +5141,7 @@ do
     end
     stew.id = 900159
     update("QUEST_LOG_UPDATE")
-    assert(not icon.target.item, "An unreviewed quest must not inherit an item from similar objective text")
+    assert(not icon:IsShown() and hud() == "No verified task", "Unverified text cannot justify a quest")
 
     WhatNowCharacter, quests, C_QuestLog = oldSave, oldQuests, oldLog
     C_Item, Enum, GameTooltip, GetLocale = oldItem, oldEnum, oldTooltip, oldLocale
@@ -5127,6 +5206,8 @@ do
 
     local update = boot()
     local icon = assert(namedFrame("WhatNowObjectiveIcon"))
+    assert(not icon:IsShown() and linkReads == 0 and hud() == "No verified task")
+    SlashCmdList.WHATNOW("goal quests")
     assert(not icon.target.item and linkReads == 0)
     visible = true
     update("QUEST_PROGRESS")
@@ -5178,8 +5259,9 @@ do
     assert(icon.target.title == other.title and not icon.target.item,
         "The same journal text on another accepted quest must not inherit its link")
     SlashCmdList.WHATNOW("restore")
-    SlashCmdList.WHATNOW("later")
+    SlashCmdList.WHATNOW("goal auto")
     assert(icon.target.itemLink == shards[1].link)
+    SlashCmdList.WHATNOW("goal quests")
     local oldOccurrence = WhatNowCharacter.accepted[first.id].key
     quests = {}
     update("QUEST_REMOVED", first.id)
@@ -9404,6 +9486,7 @@ C_QuestLog.GetInfo = function(index)
     return record
 end
 C_Item = { GetItemNameByID = function(id) return "Synthetic item " .. id end }
+local ordinaryTestObjectives = C_QuestLog.GetQuestObjectives
 C_QuestLog.GetQuestObjectives = function(id)
     if id == 96088 then
         return {
@@ -9428,6 +9511,7 @@ week = week + 604800
 fresh = capture(18, {}, {})
 local repeatQuest = Q.candidates(state, fresh)[1]
 assert(repeatQuest.key ~= weekly.key and state.progress[weekly.key].client)
+C_QuestLog.GetQuestObjectives = ordinaryTestObjectives
 print("PASS weekly occurrence reuse and group readiness")
 
 quests = {}
@@ -13492,7 +13576,7 @@ do
     C_QuestLog.GetNextWaypoint = function(id) return map, known[id].x, 0.5 end
     C_QuestLog.GetQuestObjectives = function(id)
         local ready = C_QuestLog.ReadyForTurnIn(id)
-        return {{ type = "monster", numFulfilled = ready and 1 or 0, numRequired = 1, finished = ready }}
+        return {{ type = "monster", numFulfilled = ready and 2 or 1, numRequired = 2, finished = ready }}
     end
     C_QuestLog.GetRequiredMoney = function() return 0 end
 
@@ -15860,7 +15944,7 @@ do
         return #quests, fullLog and Constants.QuestLogConsts.MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT or #quests
     end
     C_QuestLog.GetQuestObjectives = function(id)
-        if offered.id ~= id then return end
+        if offered.id ~= id then return ordinaryTestObjectives(id) end
         local rows = {}
         for _, index in ipairs({3, 1, 2}) do
             local name = itemName(offered.items[index])
@@ -15924,7 +16008,7 @@ do
         end
         badRow = true
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Check quest log" and not cueDestination(variant.mainGate or variant.second))
+        assert(hud() == "No verified task" and not cueDestination(variant.mainGate or variant.second))
         badRow, counts[2], counts[3] = false, 1, 1
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
@@ -25244,7 +25328,7 @@ do
     SlashCmdList.WHATNOW("details")
     local explainsCheck
     for _, object in ipairs(frames) do
-        if object.text and object.text:find(primary.title .. " needs a check", 1, true) then
+        if object.text and object.text:find("Your paid route is saved", 1, true) then
             explainsCheck = true
         end
     end
@@ -25266,7 +25350,7 @@ do
     assert(title() == nearby.title)
     primary.ready, primaryFee = true, 3
     run("QUEST_LOG_UPDATE")
-    assert(title() == primary.title and hud() == "Check quest log", "An unresolved paid hand-in retains its check")
+    assert(title() == nearby.title and saved.current == primaryKey, "Keep the paid route without sending the player to the log")
     primary.ready, primaryFee = false, 0
     run = boot()
     saved = WhatNowCharacter
@@ -25276,7 +25360,7 @@ do
     local nearbyKey = saved.accepted[nearby.id].key
     assert(hud() == "Turn in quest" and not saved.progress[nearbyKey])
     run("QUEST_TURNED_IN", nearby.id)
-    assert(title() == primary.title and hud() == "Check quest log" and saved.progress[nearbyKey].client
+    assert(hud() == "No verified task" and saved.current == primaryKey and saved.progress[nearbyKey].client
         and not saved.progress[primaryKey] and saved.flight.spent == 20 and saved.flight.totalSpent == 35)
 
     quests, WhatNowCharacter, groupSize, primary.map, nearby.ready = {primary}, nil, 2, nearMap, false

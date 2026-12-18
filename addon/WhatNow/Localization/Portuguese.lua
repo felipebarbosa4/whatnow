@@ -37,6 +37,10 @@ app.Locale.registerPortuguese({
     ["Follow quest marker"] = "Seguir marcador",
     ["Check quest marker"] = "Conferir marcador",
     ["The game shows a nearby marker for this quest. The final destination and completion time are unknown."] = "O jogo indica um marcador próximo para esta missão. O destino final e o tempo de conclusão ainda são desconhecidos.",
+    ["These items are still needed for this objective."] = "Ainda faltam estes itens para concluir o objetivo.",
+    ["Your paid route is saved until the next step is confirmed."] = "Sua rota paga fica salva até a confirmação do próximo passo.",
+    ["One kill left on your active objective."] = "Falta uma eliminação para concluir o objetivo em andamento.",
+    ["Auto is waiting for a clear action with a reward or progress to finish. It will retry automatically."] = "O Auto aguarda uma ação com recompensa ou um objetivo em andamento. Ele tentará de novo automaticamente.",
     ["This is a solo-eligible quest in your current log."] = "Esta missão solo está no seu diário.",
     ["There is no confirmed destination for this quest. The planner will check for other work."] = "Esta missão ainda não tem destino confirmado. O WhatNow vai procurar outras opções.",
     ["Auto could not confirm the required items are available. It will check again when your bags or quest log change."] = "O Auto não conseguiu confirmar se os itens necessários estão disponíveis. Ele vai conferir de novo quando suas bolsas ou seu diário mudarem.",
@@ -408,6 +412,7 @@ app.Locale.registerPortuguese({
         = "O Tier de Artesão permite 1 peça produzida por padrão. Usar Rousing Seed Pod aumenta o limite para 2.",
     ["1 yd"] = "1 jarda",
 }, {
+    { "You started this objective. %d kills left.", "Você já começou este objetivo. Faltam {1} eliminações." },
     { "This one needs less progress (%d left vs %d).", "Falta menos nesta missão ({1} contra {2})." },
     { "Display language: %s. Setting: %s.", "Idioma exibido: {1}. Configuração: {2}." },
     { "Congratulations on level %d!", "Parabéns pelo nível {1}!" },

@@ -699,7 +699,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
     local missingStage, localStart, blockedItems, blockedCost, untimedObjective
-    local questMarker, markerDistance, pendingHandIn
+    local questMarker, markerDistance, pendingHandIn, deferredQuest
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -721,6 +721,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local nearbySetHandIn = preference == "sets" and limited and step.resetIn and step.phase == "turnIn"
             and not (step.fallback or step.conflict or (step.costs and step.costs.cash))
             and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange
+        -- Check the action independently of frequency, solo flags and saved Auto selection.
+        local skipQuest = not preference and step.key ~= state.pinned and not (finishing or currentFlight)
+            and ((step.unresolvedQuest and (step.label == "Check quest log" or step.label == "Check turn-in"))
+                or (step.needsQuestBenefit and step.goal == "quests" and not (step.progressionGoal
+                    or step.legacyPoint or step.gearComparison or step.resetKind or step.questTiming
+                    or step.tradeFollowUp or step.attunement or hasPaidRoute or step.key == companion)))
         local journalCheck = step.ordinaryCheck and step.label == "Check quest log"
         local pickupCheck = step.phase == "pickup" and step.fallback and not (step.point or step.ordinaryPickup)
         local unpreparedGroup = step.quest and step.goal == "quests" and step.phase == "prepare" and not step.resetKind
@@ -733,7 +739,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (snapshot.battleground and snapshot.battleground.status ~= "available")
         if (finishing or nearbySetHandIn or (matchesTarget and servesGoal(step, preference)))
             and (pvpReview or step.explicitHyjal or Planner.servesContent(step, state.prefs.content))
-            and not unqualified and not (step.autoRaid and committedTravel)
+            and (skipQuest or not unqualified) and not (step.autoRaid and committedTravel)
             and step.key ~= waitingHandIn and not state.later[step.key]
             and not (saved and (saved.client or (saved.manual and not step.conflict)))
             and (step.requires == nil or qualifies(step)) then
@@ -746,7 +752,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local untimedWalk = limited and timedTravel and canImproveRoutine and step.questMapPin
                 and not (hasPaidRoute or step.key == companion)
                 and unmeasuredOrdinaryObjective(step) and sameMapObjectiveDistance(step, position, snapshot)
-            if step.mapMarker then
+            if skipQuest then
+                deferredQuest = true
+                if retainedQuest and hasPaidRoute then retainedPaidCheck = step end
+                if retainedQuest then retainedDestination = true end
+                if step.incompleteHandIn then pendingHandIn = true end
+            elseif step.mapMarker then
                 local distance = app.Routes.distance(position, step.mapMarker)
                 if distance and canImproveRoutine and (not limited or (remaining and remaining > 0
                     and (distance <= app.Routes.arrivalRange or remaining >= localStartMinimum)))
@@ -1046,6 +1057,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or (retainedPaidCheck and current ~= retainedPaidCheck and current.key ~= state.pinned and not current.finish) then
             plan.preserveCurrent = true
         end
+        if retainedPaidCheck and retainedPaidCheck.unresolvedQuest and plan.preserveCurrent then
+            if current.ordinaryPickup and current.point and not current.dailyPickup then
+                current.travelLabel = "Find quest giver"
+            end
+            current.reason = current.reason .. "\nYour paid route is saved until the next step is confirmed."
+        end
         if current.questSpace then
             local handIn = questSpaceRecovery(snapshot, eligible, position)
             if handIn then
@@ -1290,6 +1307,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status.unconfirmedQuestItems = true
         elseif missingStage then
             plan.status = status("No verified task", "The next quest for this unlock is unclear. Auto will check again when a quest marker or offer appears.")
+        elseif deferredQuest and state.prefs.content ~= "pvp" then
+            plan.status = status("No verified task", "Auto is waiting for a clear action with a reward or progress to finish. It will retry automatically.")
         elseif missingDestination then
             plan.status = status("No verified task", "There is no confirmed destination for this quest. The planner will check for other work.")
         elseif untimedObjective then

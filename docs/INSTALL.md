@@ -268,6 +268,13 @@ in the game to see **Accept quest** when the current offer is ready and
 you have space. After you accept, WhatNow follows the observed quest in
 your journal.
 
+Auto skips accepted quests when it cannot identify the next action.
+A map point alone cannot qualify an ordinary solo objective. For example,
+Details can show how many kills remain on an objective you already started
+or which items you still need. A confirmed hand-in can qualify on its own.
+If nothing qualifies, **No verified task** clears automatically when a
+suitable action becomes available. You can still select Quests or pin a task.
+
 In Solo Auto, if your current quest needs a location or readiness check,
 the cue can temporarily follow another confirmed solo quest in your current
 map. It can also do this when a group quest is waiting for a party. Open
