@@ -305,4 +305,21 @@ a strict role improvement with no extra running time, fee or lost reward
 money. Verify the two live item comparisons, movement and actual reward
 in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Reconsidering an ordinary walk
+
+For [#904](https://github.com/felipebarbosa4/whatnow/issues/904), the
+published alpha.414 ZIP kept an 80-second walk with no listed reward
+after a second delivery appeared 20 seconds away. In two synthetic
+30-minute sessions the alternative offered either a stronger cape or
+six silver. Alpha.415 switched to the verified role gain or coin and
+kept the comparison visible in Details on the next refresh.
+
+The replay exercises nine class profiles. It preserves the original
+choice for a pin, a known follow-up, a shared stop, a longer walk,
+unreadable reward or fee, insufficient bag room, item effects, staged
+talents and group play. It checks the separate receipt and compares a
+third payout within the running time limit. Estimates use direct
+distance and run speed. A real trip, receipt and actual elapsed time
+remain open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

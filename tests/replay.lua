@@ -7713,6 +7713,96 @@ do
                 start()
                 SlashCmdList.WHATNOW("session 30")
             end
+            local oldCount, gear, fee = GetNumQuestLogRewards, true, 0
+            local function addReward()
+                quests = { a }
+                timed()
+                assert(plan.current.quest == a.id)
+                quests = { a, b }
+                event("QUEST_LOG_UPDATE")
+            end
+            GetNumQuestLogRewards = function(q) return gear and q == b.id and 1 or 0 end
+            C_QuestLog.GetRequiredMoney = function(q) if q == b.id then return fee end return 0 end
+            for i = #roleCases, 1, -1 do
+                local row = roleCases[i]
+                class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                addReward()
+                assert(plan.current.quest == b.id and plan.gearRun and plan.current.bearing, class)
+                assert(hud() == "Claim gear upgrade" and not detailsShown() and not next(plan.reservations))
+                event("QUEST_LOG_UPDATE")
+                assert(plan.gearRun and plan.priorityNote:find("20 sec vs 1 min 20 sec", 1, true), class)
+            end
+            local function keep()
+                addReward()
+                assert(plan.current.quest == a.id and not plan.gearRun and not plan.runReturn, hud())
+            end
+            room = 0
+            keep()
+            room, staged = 1, true
+            keep()
+            staged, proc = false, higher
+            keep()
+            proc, extras = nil, true
+            keep()
+            extras, a.reward = false, secret
+            keep()
+            a.reward, group = 0, 2
+            keep()
+            group, fee = 0, 100
+            keep()
+            fee = secret
+            keep()
+            fee, speed = 0, 0
+            keep()
+            speed, a.x = 5, 0.45
+            keep()
+            a.x, gear, b.reward = 0.8, false, 600
+            quests = { a }
+            timed()
+            SlashCmdList.WHATNOW("pin")
+            quests = { b, a }
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == a.id and not plan.runReturn)
+            SlashCmdList.WHATNOW("pin")
+            assert(plan.current.quest == b.id and hud() == "Collect quest gold" and plan.runReturn.emptyAlternative)
+            event("QUEST_LOG_UPDATE")
+            SlashCmdList.WHATNOW("details")
+            local summary = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            assert(summary:find("Collect 6s after about 20 sec", 1, true)
+                and summary:find("no coin or items. Estimated run 1 min 20 sec", 1, true), summary)
+            SlashCmdList.WHATNOW("details")
+            local third = { id = 973483, title = "Independent coin reward", ready = true, reward = 3000, x = 0.95 }
+            quests = { a }
+            timed()
+            quests = { a, b, third }
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == b.id, "Do not add running time for a higher payout")
+            third.x = 0.6
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == third.id and plan.runReturn and plan.runReturn.amount == 3000)
+            third.x = a.x
+            quests = { a }
+            timed()
+            quests = { a, b, third }
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == a.id and not plan.runReturn, "Keep a shared stop")
+            quests = { a }
+            timed()
+            local oldBenefit = app.Questie.benefit
+            app.Questie.benefit = function(q) if q == a.id then return "Opens a follow-up" end end
+            quests = { a, b }
+            event("QUEST_LOG_UPDATE")
+            assert(plan.current.quest == a.id and not plan.runReturn, "Keep known progression")
+            app.Questie.benefit = oldBenefit
+            addReward()
+            local kept, paid = WhatNowCharacter.accepted[a.id].key, plan.current.key
+            assert(not WhatNowCharacter.progress[kept] and not WhatNowCharacter.progress[paid])
+            quests = { a }
+            event("QUEST_TURNED_IN", b.id, 0, 600)
+            assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[kept])
+            GetNumQuestLogRewards, C_QuestLog.GetRequiredMoney = oldCount, nil
+            quests, b.reward = { a, b }, 0
+            print("PASS timed Auto reconsiders an empty walk for a verified upgrade or coin without increasing run time")
             for i = #roleCases, 1, -1 do
                 local row = roleCases[i]
                 class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"

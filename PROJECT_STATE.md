@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.415 candidate reconsiders an ordinary walk in timed Auto when an upgrade or coin becomes available on a run that takes no longer. Release and signed-in verification are pending. [#904](https://github.com/felipebarbosa4/whatnow/issues/904)
+
 - Alpha.414 compares role gains for the same worn slot across local hand-ins. Check the actual route, both gains and the separate reward receipt in game. [#901](https://github.com/felipebarbosa4/whatnow/issues/901)
 - Alpha.413 gives a new outdoor map its own chance to recover missing coordinates. Verify the direction returns after a real zone change without needing another quest event. [#898](https://github.com/felipebarbosa4/whatnow/issues/898)
 - Alpha.412 retries delayed outdoor positioning or charge evidence for five seconds in idle Auto. Check a real recovery, the position reason and the next recommendation. [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
