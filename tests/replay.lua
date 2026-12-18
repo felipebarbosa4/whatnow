@@ -21822,6 +21822,47 @@ do
     IsInInstance = function() return false end
     GetPlayerFacing = function() return 0 end
     WhatNowCharacter, quests, cash, onTaxi = nil, {}, 1000, false
+    do
+        -- Match the reported 755 yd on the synthetic map without assuming the player's coordinates.
+        local site = "farm:skinning:eastwall-tower"
+        skinning, rank, faction = true, 280, "Alliance"
+        map, x, y, subzone = 1423, 0.578 - 755 / 4302.1, 0.416, "Synthetic origin"
+        local update = boot()
+        local function noDetour()
+            assert(hud() ~= "Find rugged leather" and select(2, hud()) ~= "Eastwall Tower", hud())
+            assert(not WhatNowCharacter.farmTravel and not WhatNowCharacter.progress[site])
+        end
+        noDetour()
+        SlashCmdList.WHATNOW("session 30")
+        noDetour()
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("earnings justify the trip", 1, true))
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("goal gold")
+        assert(hud() == "Find rugged leather" and select(2, hud()) == "Eastwall Tower"
+            and namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("goal auto")
+        noDetour()
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+        quests = {{ id = 910630, title = "Synthetic nearby reward", map = map, ready = true }}
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Go to destination" and namedFrame("WhatNowObjectiveIcon").target.title == quests[1].title, hud())
+        quests = {}
+        x, subzone = 0.578, "Eastwall Tower"
+        update("ZONE_CHANGED")
+        assert(hud() == "Gather rugged leather" and not namedFrame("WhatNowDirectionArrow"):IsShown(), hud())
+        SlashCmdList.WHATNOW("details")
+        local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(summary:find("Noxious Plaguebats", 1, true) and summary:find("Earnings are uncertain", 1, true)
+            and not summary:find("Measure what you collect", 1, true), summary)
+        SlashCmdList.WHATNOW("details")
+        x, subzone = 0.578 - 755 / 4302.1, "Synthetic origin"
+        update("ZONE_CHANGED")
+        noDetour()
+        skinning, rank, faction, WhatNowCharacter = false, 0, "Horde", nil
+        map, x, y, subzone = 1454, 0.55, 0.5, "Orgrimmar"
+        print("PASS Auto skips an unmeasured 755-yard skinning detour, keeps local work and honors explicit Gold")
+    end
     local event = boot()
     SlashCmdList.WHATNOW("goal gold")
     assert(hud() ~= "Check flight")

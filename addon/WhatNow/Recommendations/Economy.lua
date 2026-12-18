@@ -1098,6 +1098,17 @@ function Economy.candidate(state, snapshot)
             sampleRecheck(snapshot, math.min(betterRange.expiresAt, baseline.expiresAt, cutoff))
         end
     end
+    -- A shared zone is not proof that an unpriced walk is worth the player's time.
+    -- Committed journeys have their own measured approach in FarmTravel.
+    local incidental = not goal and not run and state.pinned ~= area.id and not step.measuredAutoFarm
+    if incidental then
+        if area.point and not materialRoom(snapshot, profile) then return end
+        if area.point and not step.farmAtSite then
+            snapshot.deferredFarmTrip = true
+            return
+        end
+        step.reason = source .. (step.farmAtSite and " You are already here." or "") .. " Earnings are uncertain."
+    end
     if (profile.mining and not (snapshot.miningRoom or {})[profile.item])
         or (profile.herb and not run and not (snapshot.herbRoom or {})[profile.item]) then
         step.label, step.reason = "Check bag space", "Confirm space for " .. profile.name .. " before gathering."
@@ -1160,6 +1171,10 @@ function Economy.candidate(state, snapshot)
         step.reason = "The current " .. material .. " count is unavailable. Check your carried stock."
     elseif step.key == area.id then
         Economy.guideSource(step, snapshot, area)
+        if incidental and step.point then
+            snapshot.deferredFarmTrip = true
+            return
+        end
         step.localFarm = step.farmAtSite
         if autoValue and step.localFarm then
             local distance = step.point and app.Routes.distance(position, step.point)

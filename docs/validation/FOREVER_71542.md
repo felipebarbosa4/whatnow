@@ -60,4 +60,17 @@ activity, a manual pause, route quality, a hand-in or its reward.
 [Issue #855](https://github.com/felipebarbosa4/whatnow/issues/855) tracks
 the new diagnostic categories and their live check.
 
+## Eastwall Tower
+
+On December 18 the [signed-in Hunter report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7845317740)
+confirmed alpha.400 with pack `forever-71542.156`, Auto, both content types,
+automatic enUS and no pin. At level 60 the cue showed Find rugged leather at
+Eastwall Tower, 755 yd away. Details named Noxious Plaguebats and asked the
+player to measure their haul. The report confirms a mapped Gold action.
+It does not establish a return, session length, arrival or competing options.
+
+The public alpha.400 ZIP reproduced the detour on a synthetic map with
+an open window and a 30-minute window. [#863](https://github.com/felipebarbosa4/whatnow/issues/863)
+tracks the comparison with nearby work and explicit Gold.
+
 [Installation and rollback](../INSTALL.md).
