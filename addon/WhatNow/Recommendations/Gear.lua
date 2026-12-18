@@ -491,7 +491,7 @@ function Gear.equipmentDetails(item, snapshot, prefs, subject)
         reason = reason .. "\n" .. string.format("Listed weapon DPS %.1f to %.1f.", item.weaponDPS.before, item.weaponDPS.after)
     end
     if item.weaponSkill then
-        reason = reason .. "\n" .. (item.weaponSkill.name or "Weapon skill") .. "  " .. item.weaponSkill.rank
+        reason = reason .. "\n" .. (item.weaponSkill.name or app.Locale.text("Weapon skill")) .. "  " .. item.weaponSkill.rank
     end
     return reason
 end
@@ -797,8 +797,14 @@ function Gear.weaponAttack(item, snapshot, role)
 end
 
 local function carriedWeapons(state, snapshot, candidates, reviewing)
-    if not canReviewCarriedUpgrade(state) then return end
-    local role = app.GearPlan.role(state, snapshot)
+    local auto = not state.prefs.goal
+    if not snapshot.carriedWeapons or not canReviewCarriedUpgrade(state, auto) then return end
+    local role, inferred
+    if auto and snapshot.facts then
+        role, inferred = app.GearPlan.currentAutoRole(state, snapshot)
+    else
+        role = app.GearPlan.role(state, snapshot)
+    end
     local kept, questItems = state.prefs.materialReserve or {}, snapshot.questHandInItems or {}
     for _, item in ipairs(snapshot.carriedWeapons or {}) do
         local key = "carried-weapon:" .. item.reference .. ":" .. item.inventorySlot
@@ -825,7 +831,7 @@ local function carriedWeapons(state, snapshot, candidates, reviewing)
                     reason = reason .. (dps and ("\nAttack context  " .. attack .. ".")
                         or "\nCheck comparable weapon DPS for this attack.")
                 end
-                candidates[#candidates + 1] = {
+                local step = {
                     key = key, goal = "gear", title = item.title, item = item.id, itemLink = item.link, itemName = item.title,
                     label = label, priority = actionable and priority or 0, fallback = true, phase = "verify",
                     carriedWeapon = actionable and not enchant, fillsEmptySlot = actionable and worn.empty,
@@ -834,6 +840,13 @@ local function carriedWeapons(state, snapshot, candidates, reviewing)
                     reason = reason .. "\nReview weapon speed and effects before changing gear.",
                     evidence = "Exact carried variant, current weapon layout and reported item data",
                 }
+                -- Only a confirmed gain can displace a hand-in or enter PvP Auto.
+                if auto and step.carriedWeapon and not worn.empty and app.GearPlan.clearCarriedGain(step, snapshot) then
+                    app.GearPlan.applyCarriedRole(step, snapshot, role, inferred)
+                end
+                if state.prefs.content ~= "pvp" or step.autoRoleStats then
+                    candidates[#candidates + 1] = step
+                end
             end
         end
     end

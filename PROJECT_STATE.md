@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.393 candidate compares carried weapons against the same equipped slot in Auto, including PvP. Release and signed-in verification are pending. [#841](https://github.com/felipebarbosa4/whatnow/issues/841)
+
 - Alpha.392 centers one-line cues, sizes Details to its contents and gives session choices a new layout. Check the compass, native icons, long headings, scroll range, primary buttons and both languages in game. [#838](https://github.com/felipebarbosa4/whatnow/issues/838)
 - Alpha.391 compares carried rings and trinkets for the same occupied slot in Auto. Check the retained item, role gain and return to a ready quest after a real equipment change. [#835](https://github.com/felipebarbosa4/whatnow/issues/835)
 - Alpha.390 defers unconfirmed journal steps and incidental objectives without a benefit. Verify another activity, the reason in Details and automatic recovery on a real quest update. [#832](https://github.com/felipebarbosa4/whatnow/issues/832)

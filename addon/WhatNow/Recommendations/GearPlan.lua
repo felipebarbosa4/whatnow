@@ -263,15 +263,20 @@ local function strongerRoleItem(better, worse, snapshot, a, b)
     -- A larger role gain cannot offset another loss or an unmatched stat.
     local left, right = better.gearComparison.stats, worse.gearComparison.stats
     if type(left) ~= "table" or type(right) ~= "table" then return end
+    -- Listed DPS only belongs to an applicable attack. statEvidence already
+    -- compares it there, including pairs read from exact tooltip lines.
+    local weapons = better.carriedWeapon and worse.carriedWeapon
     for token in pairs(left) do
         local key = app.Forever.plain(token)
         if type(key) ~= "string" then return end
-        local value, other = Gear.statValue(left, key), Gear.statValue(right, key)
-        if value == nil or other == nil or value < other or (value ~= other and not Gear.statNames[key]) then return end
+        if not (weapons and key == weaponDPSToken) then
+            local value, other = Gear.statValue(left, key), Gear.statValue(right, key)
+            if value == nil or other == nil or value < other or (value ~= other and not Gear.statNames[key]) then return end
+        end
     end
     for token in pairs(right) do
         local key = app.Forever.plain(token)
-        if type(key) ~= "string" or left[key] == nil then return end
+        if type(key) ~= "string" or (left[key] == nil and not (weapons and key == weaponDPSToken)) then return end
     end
     return field
 end
@@ -289,6 +294,9 @@ function GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
         elseif candidate.autoRoleStats and not advantage then
             advantage = strongerRoleItem(best, candidate, snapshot, best.autoRoleStats, candidate.autoRoleStats)
         end
+    end
+    if advantage == weaponDPSToken then
+        return best, "Higher listed DPS than another weapon in your bags for the same slot."
     end
     if advantage then
         return best, "More " .. Gear.statNames[advantage] .. " than another item in your bags for the same slot."
@@ -459,7 +467,7 @@ local function autoRole(snapshot, role, entry)
     return inferred or role, inferred
 end
 
-local function currentAutoRole(state, snapshot)
+function GearPlan.currentAutoRole(state, snapshot)
     local _, role, entry = profile(state, snapshot)
     if not (entry and roles[entry.role]) and not snapshot.facts.talentPoints then
         app.Character.captureTalentProfile(snapshot)
@@ -473,7 +481,7 @@ function GearPlan.bestAccessory(state, snapshot, choices)
     local first = choices[1]
     if state.prefs.goal or first.enchant or first.effect or first.gearComparison.worn[1].empty
         or not snapshot.facts then return first end
-    local selected, inferred = currentAutoRole(state, snapshot)
+    local selected, inferred = GearPlan.currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return first end
     local tied, target = {}, nil
     for _, choice in ipairs(choices) do
@@ -500,7 +508,7 @@ end
 -- role lazily so a single ordinary reward does not trigger a talent scan.
 function GearPlan.bestReadyReward(state, snapshot, rewards)
     if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
-    local selected = currentAutoRole(state, snapshot)
+    local selected = GearPlan.currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return end
     local function evidence(step)
         local item = step.gearComparison
@@ -526,6 +534,18 @@ function GearPlan.bestReadyReward(state, snapshot, rewards)
     end
 end
 
+function GearPlan.applyCarriedRole(step, snapshot, comparisonRole, inferred)
+    local weight, changes, stats = statEvidence(step.gearComparison, comparisonRole, snapshot)
+    if weight == 3 then
+        step.gearRoleWeight = weight
+        if stats and not step.costs and step.gearSlot == stats.slot and Gear.itemReference(step.itemLink) then
+            step.autoRoleStats = stats
+        end
+        if inferred then step.reason = step.reason .. "\nYour committed talents favor these stats." end
+        step.reason = step.reason .. "\n" .. changes
+    end
+end
+
 function GearPlan.prepare(state, snapshot, candidates, review)
     local active = state.prefs.goal == "gear"
     local saved, role, entry = profile(state, snapshot)
@@ -534,15 +554,7 @@ function GearPlan.prepare(state, snapshot, candidates, review)
         if statsByRole[comparisonRole] then
             for _, step in ipairs(candidates) do
                 if step.carriedStatGain and step.gearCarried and step.gearComparison then
-                    local weight, changes, stats = statEvidence(step.gearComparison, comparisonRole, snapshot)
-                    if weight == 3 then
-                        step.gearRoleWeight = weight
-                        if stats and not step.costs and step.gearSlot == stats.slot and Gear.itemReference(step.itemLink) then
-                            step.autoRoleStats = stats
-                        end
-                        if inferred then step.reason = step.reason .. "\nYour committed talents favor these stats." end
-                        step.reason = step.reason .. "\n" .. changes
-                    end
+                    GearPlan.applyCarriedRole(step, snapshot, comparisonRole, inferred)
                 end
             end
         end
