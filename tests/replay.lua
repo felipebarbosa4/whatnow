@@ -224,6 +224,122 @@ end
 
 -- Synthetic client setup ends here.
 do
+    local old = {}
+    local function mock(key, value) old[#old+1] = {key, _G[key]} _G[key] = value end
+    local saved, rows, oldClass, oldBuild = WhatNowCharacter, quests, class, build
+    local oldFrames, oldApp, oldCmd = frames, app, SlashCmdList.WHATNOW
+    local far = { id = 973481, title = "Farther reward", ready = true, reward = 300, x = 0.8 }
+    local near = { id = 973482, title = "Closer reward", ready = true, reward = 600, x = 0.5 }
+    local speed, clock, player = 5, 1800020000, 0.4
+    WhatNowCharacter, quests, class, build = nil, {far, near}, "HUNTER", "71542"
+    mock("GetServerTime", function() return clock end)
+    mock("GetTime", function() return clock - 1800000000 end)
+    mock("GetUnitSpeed", function() return 0, speed end)
+    mock("GetPlayerFacing", function() return 0 end)
+    mock("GetNumGroupMembers", function() return 0 end)
+    mock("GetLocale", function() return "enUS" end)
+    mock("C_Timer", nil)
+    mock("Enum", setmetatable({QuestFrequency = {Default = 0}}, {__index = Enum or {}}))
+    mock("C_Map", setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return {GetXY = function() return player, 0.5 end} end,
+        GetMapWorldSize = function() return 1000, 1000 end,
+    }, {__index = C_Map}))
+    local log = C_QuestLog
+    mock("C_QuestLog", setmetatable({
+        GetInfo = function(i) local row = log.GetInfo(i) row.frequency = 0 return row end,
+        IsQuestTrivial = function() return false end,
+        GetNextWaypoint = function(id) local q = questByID(id) return q.map or 90001, q.x, 0.5 end,
+        GetRequiredMoney = function(id) return questByID(id).fee or 0 end,
+        GetQuestObjectives = function(id)
+            return {{type = "monster", finished = true, numFulfilled = 2, numRequired = 2}}
+        end,
+        ShouldShowQuestRewards = function() return true end,
+        GetQuestRewardCurrencies = function() return {} end,
+    }, {__index = log}))
+    mock("C_QuestInfoSystem", {GetQuestRewardSpells = function() return {} end})
+    mock("C_TooltipInfo", {GetQuestLogItem = function() end})
+    mock("GetNumQuestLogRewards", function(id) return questByID(id).fixed or 0 end)
+    mock("GetNumQuestLogChoices", function() return 0 end)
+    mock("GetQuestLogRewardInfo", function() end)
+    mock("GetQuestLogChoiceInfo", function() end)
+    mock("GetQuestLogRewardMoney", function(id) return questByID(id).reward end)
+    local event = boot()
+    local extras = false
+    C_QuestLog.GetQuestRewardCurrencies = function(id)
+        if extras and id == near.id then return {{}} end
+        return {}
+    end
+    local plan
+    local decide = app.Planner.plan
+    app.Planner.plan = function(...) plan = decide(...) return plan end
+    local function check()
+        event("QUEST_LOG_UPDATE")
+        return plan.current and plan.current.quest
+    end
+    assert(check() == far.id and not plan.runReturn)
+    SlashCmdList.WHATNOW("session 30")
+    assert(check() == near.id and plan.runReturn and hud() == "Collect quest gold", hud())
+    assert(plan.sessionRecheckAt == GetTime() + 1720 and not plan.reservations.cash)
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
+    assert(readDiagnostic():find("decision evidence=local quest return", 1, true))
+    SlashCmdList.WHATNOW("details")
+    local function why()
+        return (namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    end
+    assert(why():find("Collect 6s after about 20 sec", 1, true)
+        and why():find("Better return per second than 3s in about 1 min 20 sec", 1, true), why())
+    quests, far.reward = {near, far}, 2400
+    assert(check() == near.id and plan.runReturn.tied and why():find("Same return", 1, true))
+    far.reward = 2401
+    assert(check() == far.id and not plan.runReturn.tied)
+    near.reward = secret
+    assert(check() == far.id and not plan.runReturn and not why():find("return per second", 1, true))
+    far.reward, near.reward, near.fixed = 300, 600, 1
+    assert(check() == far.id and not plan.runReturn)
+    near.fixed, extras = nil, true
+    assert(check() == far.id and not plan.runReturn)
+    extras, near.fee = false, 5
+    assert(check() == far.id and not plan.runReturn)
+    near.fee, speed = nil, secret
+    assert(check() == far.id and not plan.runReturn)
+    speed, near.x = 5, far.x
+    assert(check() == far.id and not plan.runReturn)
+    near.x, near.map = 0.5, 90002
+    assert(check() == far.id and not plan.runReturn)
+    near.map = nil
+    local key = plan.current.key
+    WhatNowCharacter.pinned = key
+    assert(check() == far.id and not plan.runReturn)
+    WhatNowCharacter.pinned = nil
+    local ledger = WhatNowCharacter.flight
+    ledger.spent, ledger.totalSpent = 3, 8
+    assert(check() == far.id and not plan.runReturn and WhatNowCharacter.flight == ledger)
+    assert(ledger.spent == 3 and ledger.totalSpent == 8)
+    ledger.spent, ledger.totalSpent = 0, 0
+    SlashCmdList.WHATNOW("goal quests")
+    assert(check() and not plan.runReturn)
+    SlashCmdList.WHATNOW("goal auto")
+    assert(check() == near.id and plan.runReturn)
+    far.reward, speed = 2500, 10
+    event("PLAYER_STOPPED_MOVING")
+    assert(plan.current.quest == far.id and plan.runReturn.time == "40 sec")
+    clock = clock + 1760
+    assert(check() == near.id and not plan.runReturn and not plan.next)
+    assert(not WhatNowCharacter.progress[key])
+    for _, token in ipairs({"DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"}) do
+        class, WhatNowCharacter, speed, far.reward = token, nil, 5, 300
+        event = boot()
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Collect quest gold" and WhatNowCharacter.current == WhatNowCharacter.accepted[near.id].key, token)
+    end
+    for _,row in ipairs(old) do _G[row[1]] = row[2] end
+    WhatNowCharacter, quests, class, build = saved, rows, oldClass, oldBuild
+    frames, app, SlashCmdList.WHATNOW = oldFrames, oldApp, oldCmd
+    print("PASS timed Auto compares distinct local quest returns across nine classes, timing changes and protected choices")
+end
+
+do
     local saved = {}
     local globals = {"C_QuestLog", "GetQuestID", "QuestFrameProgressPanel", "QuestFrameCompleteButton",
         "IsQuestCompletable", "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestMoneyToGet", "C_QuestOffer",

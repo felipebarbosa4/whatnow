@@ -446,3 +446,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.404](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.404) | Reads the charge on the open quest hand-in | Auto can guide a ready delivery when the log lacks a price. It keeps the coin and item reserves until the panel changes. |
 | [alpha.405](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.405) | Keeps skipped quest stops off the Auto cue | Details explain the available reward, follow-up and local run time when known. |
 | [alpha.406](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.406) | Matches the quest item to the selected objective | The icon and progress follow the destination when you collect items out of order. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.407 | Compares free quest deliveries by coin per second of running | Auto can choose the better return across local stops and shows both payouts and travel estimates. |

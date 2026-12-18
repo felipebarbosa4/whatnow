@@ -2048,8 +2048,8 @@ local function questEquipment(quest, snapshot, kind, countRewards, getReward)
     return #comparisons > 0 and comparisons or nil, count
 end
 
--- Read these only for an otherwise eligible comparison with a local farm.
--- Unavailable, restricted and nonempty rewards all keep the hand-in ahead.
+-- Read these only for otherwise eligible coin comparisons. Unknown or
+-- nonempty reward lists cannot establish a coin-only hand-in.
 function Character.emptyQuestExtras(id)
     local currencies = read(C_QuestLog and C_QuestLog.GetQuestRewardCurrencies, id)
     local spells = read(C_QuestInfoSystem and C_QuestInfoSystem.GetQuestRewardSpells, id)

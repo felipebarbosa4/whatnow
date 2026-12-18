@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.407 candidate compares coin for local quest runs. Release and signed-in verification are pending. [#878](https://github.com/felipebarbosa4/whatnow/issues/878)
+
 - Alpha.406 binds the item icon, link and Auto evidence to the selected objective. Verify a real target change after opening a progress panel. [#875](https://github.com/felipebarbosa4/whatnow/issues/875)
 - Alpha.405 explains listed quest benefits and estimates direct runs. Recheck the skipped remote hand-in, local arrow and timer, and an independent alternative in Auto. [#872](https://github.com/felipebarbosa4/whatnow/issues/872)
 - Alpha.404 checks the open progress panel for a missing charge. Verify Continue, reserved items and coin, closing the window and the actual reward. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)

@@ -168,4 +168,10 @@ For [#875](https://github.com/felipebarbosa4/whatnow/issues/875), a simulated Hu
 
 In the alpha.406 replay, the item cue followed the second fragment and then the fourth. The selected objective supplies one progress line. A conflicting item ID or creature objective cannot borrow another required item as evidence. Verify this after a real interaction, a change of target and a reward.
 
+## Coin return across local runs
+
+For [#878](https://github.com/felipebarbosa4/whatnow/issues/878), the public alpha.406 ZIP chose the earlier quest key paying 300 copper for an 80-second direct run. A second ready delivery offered 600 copper for a 20-second run. Both were free and the synthetic Hunter had 30 minutes. Alpha.407 chose the second, kept it when the first rose to 2400 copper and switched at 2401 copper. Replay covered nine class tokens, absent or conflicting evidence, prior flight spending, a pin and the moment the longer leg stopped fitting. No live travel time or reward was observed.
+
+The comparison reuses the [running speed](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L314-L329) and existing [reward checks](../plan/PRODUCT_PLAN.md#4-first-use-and-login-routine). Use two real ready solo quests with distinct local waypoints to check the arrow, Details and the first confirmed hand-in. Check that the next recommendation reflects the new position.
+
 [Installation and rollback](../INSTALL.md).
