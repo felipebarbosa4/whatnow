@@ -287,4 +287,22 @@ map and [position](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a
 to give a bearing. The fixture timing is synthetic. Signed-in recovery
 after a map change is still open in #11.
 
+## Gear rewards at separate local stops
+
+For [#901](https://github.com/felipebarbosa4/whatnow/issues/901), a synthetic
+Hunter with 30 minutes on the public alpha.413 ZIP saw a cape with +2
+Ranged Attack Power 80 seconds away. A second free delivery offered +5
+with the same Stamina gain and a 20-second run. Alpha.414 selected the
+second and displayed both gains and both estimates in Details. It uses
+the current map scale and [run speed](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L314-L329)
+for a direct estimate. Terrain, dialogue and actual travel remain unmeasured.
+
+The packaged fixture exercises nine class profiles and tests a reversed
+log, changed item stats, a pin, insufficient time, missing money or speed,
+staged talents, bag space, effects, another group member, shared stops,
+other rewards, trade-offs and separate receipts. The comparison requires
+a strict role improvement with no extra running time, fee or lost reward
+money. Verify the two live item comparisons, movement and actual reward
+in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

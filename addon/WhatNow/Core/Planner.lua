@@ -430,6 +430,38 @@ local function compareRuns(eligible, ranks, runs)
         tied = best.total * second.seconds == second.total * best.seconds }
 end
 
+-- A different destination adds a time trade-off. Compare only unbundled
+-- deliveries with a direct run and the same priority and equipment slot.
+local function compareGearRuns(state, snapshot, eligible, ranks, times)
+    local first = eligible[1]
+    if not times[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
+    local seen, stops, rewards, indices = {}, {}, {}, {}
+    for _, step in ipairs(eligible) do
+        local point = step.point
+        if step.phase == "turnIn" and step.quest and app.Routes.distance(first.point, point) then
+            if seen[step.quest] then return end
+            seen[step.quest] = true
+            local column = stops[point.x] or {}
+            stops[point.x] = column
+            column[point.y] = (column[point.y] or 0) + 1
+        end
+    end
+    for i, step in ipairs(eligible) do
+        if times[step] and step.quest and (ranks[step] == 10 or ranks[step] == 11)
+            and step.priority == first.priority and app.Routes.distance(first.point, step.point)
+            and step.gearComparison.inventorySlot == first.gearComparison.inventorySlot then
+            if stops[step.point.x][step.point.y] ~= 1 then return end
+            rewards[#rewards + 1], indices[#indices + 1] = step, i
+        end
+    end
+    local index, stat, alternative = app.GearPlan.bestReadyReward(state, snapshot, rewards, times)
+    if not index then return end
+    local winner = rewards[index]
+    if index ~= 1 then table.insert(eligible, 1, table.remove(eligible, indices[index])) end
+    return winner, stat .. " for the same slot. No hand-in fee. Estimated direct run "
+        .. clockText(times[winner]) .. " vs " .. clockText(times[alternative]) .. ". Terrain can add time."
+end
+
 local function questTrip(snapshot, point)
     local seconds = directRun(snapshot, point)
     if seconds == 0 then return "Already within arrival range." end
@@ -452,7 +484,7 @@ function Planner.describeQuest(plan, snapshot)
     if not step or not step.quest or step.conflict or step.fallback then return end
     local run = plan.runReturn and plan.runReturn.step == step
     local note = questBenefit(step, snapshot, plan.payout or run)
-    local travel = not run and step.approachPoint and step.bearing and questTrip(snapshot, step.approachPoint)
+    local travel = not run and not plan.gearRun and step.approachPoint and step.bearing and questTrip(snapshot, step.approachPoint)
     if travel then note = (note and (note .. "\n") or "") .. travel end
     if note then step.reason = note .. "\n" .. (step.reason or "") end
 end
@@ -748,6 +780,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
     local lateActiveQuests, runs, runCount = {}, {}, 0
+    local gearRuns, gearCount = {}, 0
     local preference = state.prefs.goal
     local selectedKey = app.Shadowforge.selected(state.prefs) and app.Pack.shadowforge.id
     local keyTarget = state.prefs.sessionSeconds and app.Quests.keyTarget(state.prefs)
@@ -1014,12 +1047,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         if plan.sessionRecheckAt then
                             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - run)
                         end
-                        if handIn and step.coinReward and step.noRewardItems and step.goal == "quests"
-                            and step.oneTimeQuest and step.soloQuest and step.shareable and step.questWaypoint
+                        if handIn and step.oneTimeQuest and step.soloQuest and step.shareable and step.questWaypoint
                             and not (step.costs or step.progressionGoal or step.resetKind or step.attunement
-                                or step.legacyPoint or step.gearComparison or step.conversationHandIn or step.road
-                                or step.travelLabel or step.sessionWork or step.item or step.npcApproach) then
-                            runs[step], runCount = run, runCount + 1
+                                or step.legacyPoint or step.conversationHandIn or step.road
+                                or step.travelLabel or step.sessionWork or step.npcApproach) then
+                            if step.goal == "gear" and step.gearComparison and step.gearRewardSlots == 1
+                                and step.gearRewardMoney ~= nil then
+                                gearRuns[step], gearCount = run, gearCount + 1
+                            elseif step.goal == "quests" and step.coinReward and step.noRewardItems
+                                and not (step.gearComparison or step.item) then
+                                runs[step], runCount = run, runCount + 1
+                            end
                         end
                     end
                     continuingQuestStop = continuingQuestStop or step.handInContinuation or step.pickupContinuation
@@ -1121,10 +1159,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if runCount > 1 and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
+    if (runCount > 1 or gearCount > 1) and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
         and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
-        runReturn = compareRuns(eligible, ranks, runs)
+        if gearCount > 1 and gearRuns[eligible[1]] then
+            gearWinner, gearNote = compareGearRuns(state, snapshot, eligible, ranks, gearRuns)
+        elseif runCount > 1 then
+            runReturn = compareRuns(eligible, ranks, runs)
+        end
     end
     local function followUpSlack(first, second)
         if not (first and timedFit[second]) or second.inQueue then return end
@@ -1160,6 +1202,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or (current.gearCarried and step.gearCarried))
             and current.gearSlot
             and current.gearSlot == step.gearSlot
+        if current and current == gearWinner and gearRuns[current] and gearRuns[step]
+            and current.gearComparison.inventorySlot == step.gearComparison.inventorySlot then
+            sameGearSlot = true
+        end
         local pairConflict = current and ((current.gearHandPair and step.gearSlot == "SecondaryHandSlot")
             or (step.gearHandPair and current.gearSlot == "SecondaryHandSlot"))
         local slack = followUpSlack(current, step)
@@ -1408,6 +1454,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = "No purchase or travel needed. This item in your bags improves your role stats. You can turn in the quest afterward."
         end
         if gearNote and current == gearWinner then
+            if gearRuns[current] then
+                plan.gearRun, current.travelLabel = true, "Claim gear upgrade"
+            end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. gearNote) or gearNote
         end
     else

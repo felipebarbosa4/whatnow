@@ -525,32 +525,45 @@ function GearPlan.bestAccessory(state, snapshot, choices)
     return best, reason .. best.changes .. (note and ("\n" .. note) or "")
 end
 
--- Compare only the tied ready hand-ins selected by the planner. Resolve the
--- role lazily so a single ordinary reward does not trigger a talent scan.
-function GearPlan.bestReadyReward(state, snapshot, rewards)
+-- Resolve the role only for competing ready rewards. For distinct local
+-- stops a gain must also cost no extra time or other listed benefits.
+function GearPlan.bestReadyReward(state, snapshot, rewards, times)
     if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
     local selected = GearPlan.currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return end
     local function evidence(step)
         local item = step.gearComparison
         if item.setID == nil or item.setID ~= rewards[1].gearComparison.setID then return end
-        local _, _, stats = statEvidence(item, selected, snapshot)
+        local weight, _, stats = statEvidence(item, selected, snapshot)
+        if times and (weight ~= 3 or item.worn[1].empty or not app.Character.emptyQuestExtras(step.quest)) then return end
         return stats
     end
+    local function noWorse(a, b)
+        return a.gearRewardMoney >= b.gearRewardMoney and (not times or times[a] <= times[b])
+    end
+    local alternative, compared
     local best, stats, index, gain = rewards[1], evidence(rewards[1]), 1
     if not stats then return end
     for i = 2, #rewards do
         local candidate = rewards[i]
         local other = evidence(candidate)
-        if candidate.gearRewardMoney >= best.gearRewardMoney then
+        if noWorse(candidate, best) then
             local field = strongerRoleItem(candidate, best, snapshot, other, stats)
-            if field then best, stats, index, gain = candidate, other, i, field end
+            if field then
+                alternative, compared = best, stats
+                best, stats, index, gain = candidate, other, i, field
+            end
         end
-        if not gain and best.gearRewardMoney >= candidate.gearRewardMoney then
+        if not gain and noWorse(best, candidate) then
             gain = strongerRoleItem(best, candidate, snapshot, stats, other)
+            if gain then alternative, compared = candidate, other end
         end
     end
     if gain then
+        if times then
+            local note = Gear.statNames[gain] .. " +" .. stats.deltas[gain] .. " vs +" .. compared.deltas[gain]
+            return index, note, alternative
+        end
         return index, "More " .. Gear.statNames[gain] .. " than another ready reward for the same slot here."
     end
 end
