@@ -433,6 +433,13 @@ A loss in the compared stats leaves the item for deliberate comparison. A carrie
 option for an empty slot takes precedence over buying or starting an
 unplanned craft for the same slot. Open details for the comparison.
 
+**Ring stat gain** or **Trinket stat gain** means an item in your bags
+improves stats for your selected role or a role supported by your active
+talents. Open Details to see the slot, the item you keep equipped and the
+gain. Auto can show this before an ordinary nearby quest hand-in in a
+timed session. You choose whether to equip the item. Auto rechecks the
+quest after the change.
+
 While a merchant is open, Gear focus can suggest a usable item for a
 confirmed empty armor, cloak or neck slot. The cue checks a single-item
 coin offer, available bag space, your per-purchase gear cap and your cash

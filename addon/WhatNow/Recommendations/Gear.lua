@@ -766,8 +766,8 @@ local function bankedEquipment(state, snapshot, reservedSlot, carriedSlots)
     }, empty and space and best.inventorySlot
 end
 
-local function canReviewCarriedUpgrade(state)
-    if state.prefs.content == "pvp" or state.undermineTarget or Gear.lootGoal(state) then return end
+local function canReviewCarriedUpgrade(state, allowPvPRole)
+    if (state.prefs.content == "pvp" and not allowPvPRole) or state.undermineTarget or Gear.lootGoal(state) then return end
     local craft = state.craft
     if craft and craft.gear and not state.later[craft.key] and not (state.progress[craft.key] or {}).client then return end
     return true
@@ -958,8 +958,8 @@ local function accessorySlotPriority(item, worn, retained, snapshot, prefs, revi
 end
 
 local function carriedAccessory(state, snapshot, reviewing)
-    if not snapshot.carriedAccessories or not canReviewCarriedUpgrade(state) then return end
-    local best, bestSlot, bestRetained, bestKey, bestPriority, bestEnchant, bestEffect
+    if not snapshot.carriedAccessories or not canReviewCarriedUpgrade(state, not state.prefs.goal) then return end
+    local choices, bestPriority = {}, nil
     local kept, questItems = state.prefs.materialReserve or {}, snapshot.questHandInItems or {}
     for _, item in ipairs(snapshot.carriedAccessories) do
         if not (questItems[item.id] or (kept[item.id] or 0) > 0) then
@@ -968,28 +968,43 @@ local function carriedAccessory(state, snapshot, reviewing)
                 local saved, retained = state.progress[key], item.worn[3 - index]
                 if not state.later[key] and not (saved and (saved.manual or saved.client)) then
                     local priority, enchant, effect = accessorySlotPriority(item, worn, retained, snapshot, state.prefs, reviewing)
+                    -- PvP Auto admits only verified replacements. A generic empty-slot
+                    -- review must not displace a confirmed gain in a different slot.
+                    if state.prefs.content == "pvp" and (worn.empty or enchant or effect) then priority = nil end
                     if priority and key == state.pinned then priority = 7 end
-                    if priority and (not best or priority > bestPriority or (priority == bestPriority and key < bestKey)) then
-                        best, bestSlot, bestRetained, bestKey = item, worn, retained, key
-                        bestPriority, bestEnchant, bestEffect = priority, enchant, effect
+                    if priority and (not bestPriority or priority >= bestPriority) then
+                        if priority ~= bestPriority then choices, bestPriority = {}, priority end
+                        choices[#choices + 1] = {
+                            key = key, source = item, itemLink = item.link, enchant = enchant, effect = effect,
+                            gearComparison = { worn = { worn }, retained = retained, inventorySlot = worn.inventorySlot,
+                                link = item.link, stats = item.stats, setID = item.setID },
+                        }
                     end
                 end
             end
         end
     end
-    if not best then return end
-    local comparison = { worn = { bestSlot }, retained = bestRetained, link = best.link, stats = best.stats, setID = best.setID }
+    if not bestPriority then return end
+    table.sort(choices, function(a, b) return a.key < b.key end)
+    local choice, note = app.GearPlan.bestAccessory(state, snapshot, choices)
+    if state.prefs.content == "pvp" and not choice.autoRoleStats then return end
+    local best, bestEnchant, bestEffect = choice.source, choice.enchant, choice.effect
+    local comparison = choice.gearComparison
+    local bestSlot = comparison.worn[1]
     local reason = Gear.equipmentDetails(comparison, snapshot, state.prefs, "on the carried item")
     if not bestSlot.empty then reason = "Compare with " .. slotName(bestSlot) .. ".\n" .. reason end
+    if note then reason = note .. "\n" .. reason end
     return {
-        key = bestKey, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
+        key = choice.key, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
+        gearSlot = comparison.inventorySlot, autoRoleStats = choice.autoRoleStats, gearRoleWeight = choice.gearRoleWeight,
         label = bestEffect and "Review item effects" or bestEnchant and "Review enchant change"
+            or (choice.autoRoleStats and (best.slot == "INVTYPE_TRINKET" and "Trinket stat gain" or "Ring stat gain"))
             or (best.slot == "INVTYPE_TRINKET" and "Review carried trinket" or "Review carried ring"),
         priority = bestPriority, carriedAccessory = not (bestEnchant or bestEffect), fillsEmptySlot = bestSlot.empty,
         gearCarried = true, gearComparison = comparison, gearPlanReviewOnly = bestEffect and state.prefs.goal ~= "gear",
         gearPinnable = not bestEffect or state.prefs.goal == "gear",
         fallback = true, phase = "verify",
-        reason = reason .. "\nReview item effects and role fit before changing gear.",
+        reason = choice.autoRoleStats and reason or reason .. "\nReview item effects and role fit before changing gear.",
         evidence = "Exact carried variant and both current equipment slots",
     }
 end
