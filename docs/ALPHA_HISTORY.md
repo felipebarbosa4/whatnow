@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.385**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.386**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **380 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.385 are the published updates after project recovery.
+GitHub lists **381 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.386 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.385
+## Alpha.271–alpha.386
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -425,9 +425,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.383](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.383) | Compares ready equipment rewards at the same stop | Timed Auto can choose the larger role gain without trading away another stat or a known coin reward. |
 | [alpha.384](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.384) | Checks carried role upgrades before routine turn-ins | Timed Auto can show a free stat gain first and return to the quest after the equipment change. |
 | [alpha.385](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.385) | Translates equipment comparisons and recipe costs in ptBR | Players can distinguish stat losses, missing data, saved prices and current offers when reviewing a purchase. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.386 | Supports Forever build 71542 | Auto can resume on the reviewed patch with existing progress, session time and flight spending intact. |
+| [alpha.386](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.386) | Supports Forever build 71542 | Auto can resume on the reviewed patch with existing progress, session time and flight spending intact. |

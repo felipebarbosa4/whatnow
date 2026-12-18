@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.385` · **Pack:** `forever-71427.155` · **Last signed-in build:** [0.1.0-alpha.378 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7819565891)
+**Checkpoint:** 2026-12-17 · **Current release:** `0.1.0-alpha.386` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.378 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7819565891)
 
-[Alpha.385](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.385) is installed for WoW Forever 1.60.1 build 71427, interface 16001. The verified rollback is alpha.384. Alpha.378 read the log, position and play window and showed an untimed mapped quest in a 30-minute session. Alpha.374 confirmed the expired-session cue. The expiry prompt, recurring-offer choice and actual quest rewards still need signed-in verification. Measure refresh cost and verify the final walking approach at a live transport landing. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7822957412) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.386](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.386) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.385. It reported Unsupported client on [71542](docs/validation/FOREVER_71542.md). Signed-in recovery is pending. Alpha.378 read the log, position and play window and showed an untimed mapped quest in a 30-minute session. Alpha.374 confirmed the expired-session cue. The expiry prompt, recurring-offer choice and actual quest rewards still need signed-in verification. Measure refresh cost and verify the final walking approach at a live transport landing. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7827386234) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.386 candidate adds Forever 71542 after the alpha.385 unsupported-client report. Release and signed-in recovery are pending. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)
-
+- Alpha.386 adds build 71542 and retains 71346 and 71427. Verify grounded activation on the patched client. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)
 - Alpha.385 translates gear losses, missing stats, role suggestions, material costs and recipe price sources in ptBR. Check the live labels and native names in both languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.384 prefers a confirmed free role gain already in the bags over an ordinary hand-in with no verified benefit. Check the review, equipment change and separate quest receipt in game. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 - Alpha.383 compares tied ready equipment rewards at the same stop against the worn slot and current role. Verify the selected hand-in and its receipt on a signed-in character. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
@@ -60,7 +59,7 @@ The alpha.386 candidate adds Forever 71542 after the alpha.385 unsupported-clien
 - Alpha.345 uses the remaining solo queue and match time for timed follow-ups. Only comparable runs with a later invitation count. A matching Field of Honor quest stays on its current queue. [#233](https://github.com/felipebarbosa4/whatnow/issues/233)
 - Alpha.344 translates additional quest requirements, directions and weekly reward explanations in Brazilian Portuguese. Check automatic language selection and NPC and reward names on a live offer. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.343 keeps blocked chain, mail and weekly offers and quest-space checks behind usable objectives. The player can still pin a check. Alpha.342 requires zero completed encounters at entry and compatible clocks and wing evidence before learning a dungeon duration. [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#702](https://github.com/felipebarbosa4/whatnow/issues/702)
-- Alpha.385 passed 482 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.384 rollback files were verified. Its ZIP SHA-256 is `2df245c7821b5647e374cde9b122d13c4629d5e04060f81bd909b292fd6b704c`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7822957412)
+- Alpha.386 passed 482 local packaged checks and both exact CI runs. The public ZIP, all 77 installed files and all 77 alpha.385 rollback files were verified. Its ZIP SHA-256 is `383c64d0d59c077f1bca4fd0f2cbc33bc9e05ff3d1874e62f799fdd7480e781c`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7827386234)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
