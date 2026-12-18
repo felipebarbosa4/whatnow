@@ -61,6 +61,18 @@ the supported list and a numeric build when available for that client.
 facts. If the client is supported but the class is unavailable, class-neutral
 guidance remains possible. [Compatibility checks](https://github.com/felipebarbosa4/whatnow/issues/826)
 
+From alpha.398, `activity` and `decision evidence` describe the current
+cue in fixed categories. For example, `guidance=other` with `activity=gold`
+and `decision evidence=measured farm trip` identifies travel for a measured
+farm. Open Details for the amounts and trade-offs.
+
+After a combat snapshot, `first after combat` stays at `waiting` until world
+reads resume. It then records whether the first plan had the same task,
+a different task, no task or a task without a prior comparison. Later changes
+to the current cue leave that first result intact until the next combat,
+world exit or reload. A match only compares task identity. It cannot prove
+that you finished anything. A manual pause stays in effect.
+
 For a quest cue, `/whatnow diagnose` includes the guidance type and the
 source of the point. For example, `guidance=quest marker` and
 `quest point=current map` mean the game provided a nearby marker that may

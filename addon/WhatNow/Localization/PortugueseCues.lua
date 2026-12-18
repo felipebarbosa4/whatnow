@@ -496,6 +496,8 @@ app.Locale.registerPortuguese({
     ["Get writ goods"] = "Obter bens",
     ["Handed in Tastyfish"] = "Peixes entregues",
     ["Handed in trophies"] = "Troféus entregues",
+    ["In combat"] = "Em combate",
+    ["Awaiting revival"] = "Aguardando ressurreição",
     ["In transit"] = "Em voo",
     ["Keep professions"] = "Manter profissões",
     ["Loot Reals"] = "Saquear Reais",
