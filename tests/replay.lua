@@ -2585,7 +2585,7 @@ do
         and batch:find("3 tentativas", 1, true) and batch:find("1g 02s 30c", 1, true)
         and batch:find("após cada fabricação", 1, true), batch)
     local travel = render(route)
-    assert(travel:find("barco para Auberdine docks", 1, true)
+    assert(travel:find("barco para Docas de Auberdine", 1, true)
         and travel:find("voo para Stormwind, Elwynn", 1, true) and travel:find("72–84 segundos", 1, true)
         and travel:find("2 voos", 1, true) and not travel:find("unknown", 1, true), travel)
     local text = app.Locale.text
