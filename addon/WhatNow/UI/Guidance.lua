@@ -84,7 +84,8 @@ end
 local function detailText(step, plan, marketNote, compactJourney)
     local payout = plan.payout and plan.payout.step == step and step.phase == "turnIn" and plan.payout
     local rationale = step.reason or ""
-    if payout and rationale == app.Quests.readyReason then rationale = "" end
+    local run = plan.runReturn and plan.runReturn.step == step and plan.runReturn
+    if (payout or run) and rationale == app.Quests.readyReason then rationale = "" end
     local reason, rest
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
     reason = reason or rationale
@@ -101,7 +102,13 @@ local function detailText(step, plan, marketNote, compactJourney)
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
-    if payout then
+    if run then
+        local summary = "Collect " .. coinAmount(step.coinReward) .. " after about " .. run.time .. " of running."
+            .. "\n" .. (run.tied and "Same return per second as " or "Better return per second than ")
+            .. coinAmount(run.alternative) .. " in about " .. run.otherTime .. "."
+            .. "\nBoth hand-ins are free. Estimates exclude terrain and time at the NPC."
+        reason = summary .. (reason ~= "" and ("\n" .. reason) or "")
+    elseif payout then
         local summary = "Collect " .. coinAmount(payout.amount) .. " nearby. No coin required."
         if payout.lead then
             summary = summary .. "\n" .. coinAmount(payout.lead) .. " more than the next comparable quest here."

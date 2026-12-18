@@ -364,6 +364,42 @@ local function directRun(snapshot, point)
     end
 end
 
+-- Compare only the coin and the walking leg. Preserve the normal ordering
+-- for a shared destination, where one run can collect several rewards.
+local function compareRuns(eligible, ranks, runs)
+    local first = eligible[1]
+    if not runs[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
+    local stops = {}
+    for _, step in ipairs(eligible) do
+        local point = step.point
+        if step.shareable and step.phase == "turnIn" and step.goal == "quests"
+            and app.Routes.distance(first.point, point) and not (step.costs and step.costs.cash) then
+            local column = stops[point.x] or {}
+            stops[point.x] = column
+            column[point.y] = (column[point.y] or 0) + 1
+        end
+    end
+    local best, second, index
+    for i, step in ipairs(eligible) do
+        if runs[step] and step.priority == first.priority and (ranks[step] == 10 or ranks[step] == 11) then
+            if stops[step.point.x][step.point.y] ~= 1 then return end
+            if app.Character.emptyQuestExtras(step.quest) then
+                if not best or step.coinReward * runs[best] > best.coinReward * runs[step] then
+                    best, second, index = step, best, i
+                elseif not second or step.coinReward * runs[second] > second.coinReward * runs[step] then
+                    second = step
+                end
+            elseif step == first then
+                return
+            end
+        end
+    end
+    if not second then return end
+    eligible[1], eligible[index] = best, first
+    return { step = best, time = clockText(runs[best]), alternative = second.coinReward,
+        otherTime = clockText(runs[second]), tied = best.coinReward * runs[second] == second.coinReward * runs[best] }
+end
+
 local function questTrip(snapshot, point)
     local seconds = directRun(snapshot, point)
     if seconds == 0 then return "Already within arrival range." end
@@ -384,8 +420,9 @@ end
 function Planner.describeQuest(plan, snapshot)
     local step = plan.current
     if not step or not step.quest or step.conflict or step.fallback then return end
-    local note = questBenefit(step, snapshot, plan.payout)
-    local travel = step.approachPoint and step.bearing and questTrip(snapshot, step.approachPoint)
+    local run = plan.runReturn and plan.runReturn.step == step
+    local note = questBenefit(step, snapshot, plan.payout or run)
+    local travel = not run and step.approachPoint and step.bearing and questTrip(snapshot, step.approachPoint)
     if travel then note = (note and (note .. "\n") or "") .. travel end
     if note then step.reason = note .. "\n" .. (step.reason or "") end
 end
@@ -679,7 +716,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
-    local lateActiveQuests = {}
+    local lateActiveQuests, runs, runCount = {}, {}, 0
     local preference = state.prefs.goal
     local selectedKey = app.Shadowforge.selected(state.prefs) and app.Pack.shadowforge.id
     local keyTarget = state.prefs.sessionSeconds and app.Quests.keyTarget(state.prefs)
@@ -942,6 +979,18 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
                     timedFit[step] = workFits and true or nil
                     eligible[#eligible + 1] = step
+                    if run and run > 0 and run < remaining then
+                        if plan.sessionRecheckAt then
+                            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - run)
+                        end
+                        if handIn and step.coinReward and step.noRewardItems and step.goal == "quests"
+                            and step.oneTimeQuest and step.soloQuest and step.shareable and step.questWaypoint
+                            and not (step.costs or step.progressionGoal or step.resetKind or step.attunement
+                                or step.legacyPoint or step.gearComparison or step.conversationHandIn or step.road
+                                or step.travelLabel or step.sessionWork or step.item or step.npcApproach) then
+                            runs[step], runCount = run, runCount + 1
+                        end
+                    end
                     continuingQuestStop = continuingQuestStop or step.handInContinuation or step.pickupContinuation
                     if close then
                         nearby[step], immediateRewards[step] = true, reward or nil
@@ -1039,6 +1088,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 payoutLeader, runnerUp = rewards[1], rewards[2]
             end
         end
+    end
+    local runReturn
+    if runCount > 1 and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
+        and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
+        and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
+        runReturn = compareRuns(eligible, ranks, runs)
     end
     local function followUpSlack(first, second)
         if not (first and timedFit[second]) or second.inQueue then return end
@@ -1148,6 +1203,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     if current then
+        if runReturn and current == runReturn.step then
+            plan.runReturn = runReturn
+            current.travelLabel = "Collect quest gold"
+        end
         local payout = immediateRewards[current] and current.coinReward
         if payout then
             plan.payout = { step = current, amount = payout,

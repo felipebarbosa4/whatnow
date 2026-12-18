@@ -423,6 +423,7 @@ function Economy.decorateQuest(step, quest, prefs)
     if not E.integer(quest.money) or quest.money == 0 then return end
     if not prefs.goal and step.phase == "turnIn" and quest.requiredMoney == 0 then
         step.coinReward = quest.money
+        step.noRewardItems = quest.gearRewardSlots == 0
     elseif prefs.goal == "gold" then
         step.reason = step.reason .. " The quest log shows a " .. quest.money .. "-copper reward."
         if E.integer(quest.requiredMoney) and quest.money > quest.requiredMoney then

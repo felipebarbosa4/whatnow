@@ -389,6 +389,7 @@ local function decisionEvidence(step)
     if step.measuredAutoFarm then return step.farmTravel and "measured farm trip" or "measured local farm" end
     if step.autoRoleStats then return "carried role stats" end
     if step.gearComparison then return "gear comparison" end
+    if plan.runReturn and plan.runReturn.step == step then return "local quest return" end
     if plan.payout and plan.payout.step == step then return plan.payout.lead and "higher nearby payout" or "nearby payout" end
     if step.matchBudget or step.dungeonBudget or step.questBudget then return "activity timing" end
     if step.attunement then return "unlock stage" end
@@ -1610,7 +1611,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         watchMovement()
         if state then
             local forecast = plan and plan.current and plan.current.attunementForecast
-            local activeQuestTiming = plan and (plan.deferredActiveQuest
+            local activeQuestTiming = plan and (plan.runReturn or plan.deferredActiveQuest
                 or (plan.current and (plan.current.readyHandIn or plan.current.activeObjectiveTiming)))
             if not playerMoving or (snapshot and snapshot.dungeonRemainder and snapshot.dungeonRemainder.defeated)
                 or activeQuestTiming or (forecast and forecast.fromReady)
