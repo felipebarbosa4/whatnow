@@ -217,6 +217,13 @@ local function addonVersion()
     return "unknown"
 end
 
+local function rejectedClientReport(rejection, reported)
+    app.Guidance.diagnose("WhatNow diagnostic\nbuild=" .. tostring(reported or "unknown")
+        .. "\ncompatibility=" .. rejection .. "\nsupported builds=" .. table.concat(app.Pack.builds, ", ")
+        .. "\npack=" .. app.Pack.revision .. "\naddon=" .. addonVersion()
+        .. diagnosticLanguage("\n") .. "\nworld reads=disabled")
+end
+
 local function startFarm(target, minutes, item)
     if context.farm then
         line("A local farm measurement is already running.")
@@ -402,6 +409,7 @@ local function dispatch(command, arg, extra)
         app.Guidance.feedback(feedbackContext(step), arg)
         return
     elseif command == "diagnose" then
+        if snapshot.rejection then return rejectedClientReport(snapshot.rejection, snapshot.reportedBuild) end
         if arg == "performance" then startPerformanceSample() end
         local loadout = app.Evidence.value(snapshot, "loadout")
         local recall = app.Evidence.value(snapshot, "astralRecall")
@@ -1423,7 +1431,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             elseif canGuide() and view and plan then
                 dispatch(command, arg)
             elseif command == "diagnose" then
-                local _, build = app.Forever.compatibility()
+                local _, build, rejection, reported = app.Forever.compatibility()
+                if rejection then return rejectedClientReport(rejection, reported) end
                 app.Guidance.diagnose("WhatNow diagnostic\nbuild=" .. tostring(build or "outside coverage")
                     .. "\npack=" .. app.Pack.revision .. "\naddon=" .. addonVersion()
                     .. "\nlevel=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")

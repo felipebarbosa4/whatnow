@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.388 candidate explains rejected client builds in Details and the redacted report. Release and signed-in verification are pending. [#826](https://github.com/felipebarbosa4/whatnow/issues/826)
+
 - Alpha.387 checks the Gadgetzan flight from Auberdine before a pier detour. Verify the live cue, flight and separate Wizzik reward. [#288](https://github.com/felipebarbosa4/whatnow/issues/288)
 - Alpha.386 adds build 71542 and retains 71346 and 71427. Signed-in recovery confirmed on a Hunter with automatic enUS. Verify the route and benefit independently. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)
 - Alpha.385 translates gear losses, missing stats, role suggestions, material costs and recipe price sources in ptBR. Check the live labels and native names in both languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)

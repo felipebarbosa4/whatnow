@@ -15,7 +15,24 @@ end
 
 local function blocked(state, snapshot)
     if not snapshot.compatible then
-        return status("Unsupported client", "This client build is outside the data pack's coverage.")
+        local reason
+        if snapshot.rejection == "unlisted" then
+            reason = "This build needs a WhatNow update."
+        elseif snapshot.rejection == "project" or snapshot.rejection == "version" then
+            reason = "Check that you launched WoW Forever 1.60.1."
+        elseif snapshot.rejection == "interface" then
+            reason = "This game interface needs a compatible WhatNow release."
+        elseif snapshot.rejection == "pack" then
+            reason = "Reinstall the complete WhatNow folder for Forever."
+        else
+            reason = "WhatNow could not read the client version. Try /reload after login."
+        end
+        if snapshot.reportedBuild then reason = reason .. "\nClient build  " .. snapshot.reportedBuild end
+        reason = reason .. "\nSupported builds  " .. table.concat(app.Pack.builds, ", ")
+        if snapshot.rejection == "unlisted" or snapshot.rejection == "interface" then
+            reason = reason .. "\nInstall a release that lists your build, then use /reload."
+        end
+        return status("Unsupported client", reason .. "\nYour saved progress is unchanged.")
     elseif not state then
         return status("Needs check", "Saved progress uses an unsupported or damaged format.")
     elseif app.State.isPaused(state) then

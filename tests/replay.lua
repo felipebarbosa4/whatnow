@@ -278,6 +278,59 @@ do
 end
 
 do
+    local oldBuild, oldSave, oldApp, oldFrames, oldSlash = build, WhatNowCharacter, app, frames, SlashCmdList.WHATNOW
+    local oldInfo, oldProject, oldForever, oldLocale, oldLevel = GetBuildInfo, WOW_PROJECT_ID, WOW_PROJECT_CAMELOT, GetLocale, UnitLevel
+    local oldMoney, reads, save = GetMoney, 0, { untouched = true }
+    GetMoney = function() reads = reads + 1 return 50 end
+    WhatNowCharacter = save
+    local function rejected(code, number)
+        local event = boot()
+        local ok, accepted = app.Forever.compatibility()
+        assert(not ok and not accepted and not detailsShown())
+        local report = readDiagnostic()
+        assert(report:find("\nbuild=" .. number .. "\ncompatibility=" .. code .. "\n", 1, true), report)
+        assert(report:find("supported builds=" .. table.concat(app.Pack.builds, ", "), 1, true)
+            and report:find("world reads=disabled", 1, true) and not report:find("quest coverage=", 1, true)
+            and not report:find("private", 1, true))
+        event("PLAYER_MONEY")
+        assert(reads == 0 and WhatNowCharacter == save and save.untouched and not save.prefs)
+    end
+    build = "99999"
+    GetLocale = function() return "enUS" end
+    rejected("unlisted", "99999")
+    assert(hud() == "Unsupported client")
+    SlashCmdList.WHATNOW("details")
+    local text = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(text:find("Client build  99999", 1, true) and text:find("Supported builds  " .. table.concat(app.Pack.builds, ", "), 1, true)
+        and text:find("/reload", 1, true))
+    GetLocale = function() return "ptBR" end
+    rejected("unlisted", "99999")
+    SlashCmdList.WHATNOW("details")
+    text = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(text:find("Build do jogo  99999", 1, true) and text:find("Builds compatíveis", 1, true)
+        and text:find("Seu progresso salvo foi preservado.", 1, true))
+    for _, value in ipairs({"71542\nprivate", "7.1542e4", "00071542", "999999999999", -1, 0, 1.5, secret, {}}) do
+        build = value
+        rejected("unreadable", "unknown")
+    end
+    GetBuildInfo = function() error("private") end
+    rejected("unreadable", "unknown")
+    GetBuildInfo = function() return "private", "71542", "", 16001 end
+    rejected("version", "71542")
+    GetBuildInfo = function() return "1.60.1", "71542", "", 16000 end
+    rejected("interface", "71542")
+    GetBuildInfo, build, WOW_PROJECT_ID, WOW_PROJECT_CAMELOT = oldInfo, "71542", 1001, 1002
+    rejected("project", "unknown")
+    WOW_PROJECT_ID, WOW_PROJECT_CAMELOT = oldProject, oldForever
+    UnitLevel, build = function() return 59 end, "99999"
+    rejected("unlisted", "99999")
+    assert(not namedFrame("WhatNowGuidance"))
+    GetLocale, UnitLevel, GetMoney, build = oldLocale, oldLevel, oldMoney, oldBuild
+    WhatNowCharacter, app, frames, SlashCmdList.WHATNOW = oldSave, oldApp, oldFrames, oldSlash
+    print("PASS unsupported builds explain recovery in both languages without authorizing rejected data or exposing raw values")
+end
+
+do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldSave, oldTimer, oldLocale, oldTime, oldQuests = WhatNowCharacter, C_Timer, GetLocale, GetServerTime, quests
     local client, now = "enUS", 1800003500
