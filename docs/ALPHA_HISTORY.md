@@ -440,3 +440,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.398](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.398) | Names combat and revival waits and explains more Auto choices in diagnostics | One report distinguishes the first task after combat from the current recommendation. |
 | [alpha.399](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.399) | Protects quest deliveries from Gold sale suggestions | Vendor and farm estimates use surplus stock, and Details warns when a listing uses quest supplies. |
 | [alpha.400](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.400) | Translates boarding points, hand-ins and travel costs in Brazilian Portuguese | The cue and Details agree on the stop and keep names, fares and measured times intact. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.401 | Skips unmeasured detours to mapped farms in Auto | A distant material source alone no longer triggers a trip. Explicit Gold keeps its routes. |

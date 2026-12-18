@@ -21822,6 +21822,54 @@ do
     IsInInstance = function() return false end
     GetPlayerFacing = function() return 0 end
     WhatNowCharacter, quests, cash, onTaxi = nil, {}, 1000, false
+    do
+        -- Match the reported 755 yd on the synthetic map without assuming the player's coordinates.
+        local site = "farm:skinning:eastwall-tower"
+        skinning, rank, faction = true, 280, "Alliance"
+        map, x, y, subzone = 1423, 0.578 - 755 / 4302.1, 0.416, "Synthetic origin"
+        local oldLog, oldClass, oldBuild = C_QuestLog, class, build
+        class, build = "HUNTER", "71542"
+        C_QuestLog = setmetatable({
+            GetNextWaypoint = function(id) if id == 910630 then return map, x, y end end,
+            GetRequiredMoney = function(id) if id == 910630 then return 0 end end,
+        }, { __index = oldLog })
+        local update = boot()
+        local function noDetour()
+            assert(hud() ~= "Find rugged leather" and select(2, hud()) ~= "Eastwall Tower", hud())
+            assert(not WhatNowCharacter.farmTravel and not WhatNowCharacter.progress[site])
+        end
+        noDetour()
+        SlashCmdList.WHATNOW("session 30")
+        noDetour()
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("earnings justify the trip", 1, true))
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("goal gold")
+        assert(hud() == "Find rugged leather" and select(2, hud()) == "Eastwall Tower"
+            and namedFrame("WhatNowDirectionArrow"):IsShown())
+        SlashCmdList.WHATNOW("goal auto")
+        noDetour()
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
+        quests = {{ id = 910630, title = "Synthetic nearby reward", map = map, x = x, y = y, ready = true, complete = true, fee = 0 }}
+        update("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and namedFrame("WhatNowObjectiveIcon").target.title == quests[1].title, hud())
+        quests = {}
+        x, subzone = 0.578, "Eastwall Tower"
+        update("ZONE_CHANGED")
+        assert(hud() == "Gather rugged leather" and not namedFrame("WhatNowDirectionArrow"):IsShown(), hud())
+        SlashCmdList.WHATNOW("details")
+        local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(summary:find("Noxious Plaguebats", 1, true) and summary:find("Earnings are uncertain", 1, true)
+            and not summary:find("Measure what you collect", 1, true), summary)
+        SlashCmdList.WHATNOW("details")
+        x, subzone = 0.578 - 755 / 4302.1, "Synthetic origin"
+        update("ZONE_CHANGED")
+        noDetour()
+        C_QuestLog, class, build = oldLog, oldClass, oldBuild
+        skinning, rank, faction, WhatNowCharacter = false, 0, "Horde", nil
+        map, x, y, subzone = 1454, 0.55, 0.5, "Orgrimmar"
+        print("PASS Auto skips an unmeasured 755-yard skinning detour, keeps local work and honors explicit Gold")
+    end
     local event = boot()
     SlashCmdList.WHATNOW("goal gold")
     assert(hud() ~= "Check flight")
@@ -32347,12 +32395,13 @@ do
 
     WhatNowCharacter, quests, cash = nil, {}, 1000
     local update = boot()
+    assert(hud() ~= "Encontrar couro" and not namedFrame("WhatNowDirectionArrow"):IsShown(),
+        "A Skinning knife alone cannot justify an Auto detour to Fungal Rock")
+    SlashCmdList.WHATNOW("goal gold")
     local label, destination = hud()
     assert(label == "Encontrar couro" and destination and destination:find("Fungal Rock", 1, true),
-        "A carried Skinning knife should expose the Fungal Rock approach")
+        "A carried Skinning knife should expose the Fungal Rock approach in Gold")
     assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
-    SlashCmdList.WHATNOW("goal gold")
-    assert(hud() == "Encontrar couro")
     stock[knife] = secret
     update("BAG_UPDATE_DELAYED")
     assert(hud() ~= "Encontrar couro", "A restricted ordinary knife count proves no available knife")

@@ -1344,6 +1344,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif state.prefs.content == "pvp" then
             plan.status = status("Check PvP options", "Visit a Battlemaster in a capital city to check available queues. "
                 .. "Battlegrounds award Honor and Rank Points.")
+        elseif snapshot.deferredFarmTrip then
+            plan.status = status("No verified task", "Auto skipped a farming detour because it cannot confirm the earnings justify the trip. It will check again as you play.")
         else
             plan.status = status("No verified task", "No covered step currently matches your progress and content choices.")
         end
