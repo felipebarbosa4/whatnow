@@ -698,7 +698,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         return col.key < other.key
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
-    local missingStage, localStart, blockedItems, untimedObjective
+    local missingStage, localStart, blockedItems, blockedCost, untimedObjective
     local questMarker, markerDistance, pendingHandIn
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
@@ -754,6 +754,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         or (distance == markerDistance and step.key < questMarker.key)) then
                     questMarker, markerDistance = step, distance
                 end
+            elseif step.pendingQuestCost and not (preference or step.key == state.pinned or finishing) then
+                -- A missing quote or unavailable balance is not a job for the player.
+                -- Keep this out of both slots and re-evaluate on the next quest or money update.
+                if not blockedCost or ahead(step, blockedCost) then blockedCost = step end
             elseif step.unconfirmedQuestItems and not (preference or step.key == state.pinned or finishing
                 or currentFlight or hasPaidRoute or itemGoal
                 or (snapshot.groupQuest == step.quest and snapshot.groupOccurrence == step.key)) then
@@ -1274,6 +1278,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             end
             plan.status = status("Check requirements", reason)
+        elseif blockedCost then
+            plan.status = status("Hand-in pending", blockedCost.reason)
+            plan.status.title = blockedCost.title
         elseif blockedItems then
             local reason = "Auto could not confirm the required items are available. It will check again when your bags or quest log change."
             if blockedItems.title then reason = reason .. "\n" .. blockedItems.title end

@@ -428,3 +428,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.386](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.386) | Supports Forever build 71542 | Auto can resume on the reviewed patch with existing progress, session time and flight spending intact. |
 | [alpha.387](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.387) | Checks Gadgetzan before a pier detour at Auberdine | Field of Honor keeps the right landing when Everlook is cheaper and flags uncertain time or fare before booking. |
 | [alpha.388](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.388) | Explains unsupported clients in English and ptBR | Details lists compatible builds and a recovery step. The report omits unavailable character checks. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.389 | Removes manual quest cost checks | Auto picks other available work and retries blocked hand-ins when the quest log or balance changes. |

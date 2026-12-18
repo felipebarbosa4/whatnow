@@ -122,7 +122,7 @@ function Raids.hyjalQuest(state, snapshot)
                 local handIn = snapshot.hyjalRaidHandIn
                 if handIn and handIn.id == id and handIn.giver then step.destination = handIn.giver end
             elseif quest.ready == true then
-                step.label, step.reason = "Check quest cost", "Confirm the current hand-in cost in the game's quest pane."
+                app.Quests.deferCost(step)
             elseif quest.complete == true or allDone then
                 step.label, step.reason = "Check turn-in", "The objectives are complete. Check readiness with your raid."
             elseif Raids.defeatedInSave(snapshot.raidSave, stage.encounter) then

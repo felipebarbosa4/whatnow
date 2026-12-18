@@ -313,7 +313,6 @@ app.Locale.registerPortuguese({
     ["The current quest objective could not be read."] = "Não foi possível consultar o objetivo atual da missão.",
     ["The quest log supplies a current objective and location."] = "O diário de missões indica o objetivo atual e sua localização.",
     ["Review the current objective in your quest log."] = "Confira o objetivo atual no diário de missões.",
-    ["Confirm the coin requirement for this hand-in in the quest log."] = "Confira no diário de missões quanto custa esta entrega.",
     ["Rank requirement met."] = "Você já tem a patente necessária.",
     ["You have reached that cap."] = "Você atingiu esse limite.",
     ["Check your PvP rank in the game."] = "Confira sua patente PvP no jogo.",

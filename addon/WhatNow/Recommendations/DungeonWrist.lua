@@ -102,7 +102,7 @@ local function reserveCoin(state, snapshot)
     local cash = E.value(snapshot, "cash")
     local reserved = (prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
     if not E.integer(cash) or cash - reserved < catalog.cost then
-        return "Check coin reserve", "The exchange needs 20 gold in addition to your reserve and any outstanding fare."
+        return "Hand-in pending", "The exchange needs 20 gold in addition to your reserve and any outstanding fare."
     end
 end
 
@@ -182,11 +182,11 @@ function Wrist.candidate(state, snapshot, model)
     elseif snapshot.savedSetsReadable ~= true or snapshot.savedSetItems[piece.item] then
         step.label, step.reason = "Review saved gear", "Check your saved equipment sets before exchanging these bracers."
     elseif quest.requiredMoney ~= catalog.cost then
-        step.label, step.reason = "Check exchange cost", "Check the current quest's coin requirement."
+        app.Quests.deferCost(step)
     else
         local label, reason = reserveCoin(state, snapshot)
         if label then
-            step.label, step.reason = label, reason
+            step.label, step.reason, step.pendingQuestCost = label, reason, true
         else
             step.label, step.destination = "Review wrist exchange", giver.name
             step.costs = { cash = catalog.cost, [model.baseResource] = 1, [model.sampleResource] = catalog.quantity }
