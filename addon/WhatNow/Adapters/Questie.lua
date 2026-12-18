@@ -61,7 +61,15 @@ local function itemSource(db, item)
     if objects and next(objects) and not (npcs and next(npcs)) then return 2, single(objects) end
 end
 
-local function resolve(db, kind, entity)
+local function coordinates(spot)
+    if type(spot) ~= "table" or spot[3] ~= nil then return end
+    local x, y = spot[1], spot[2]
+    if E.finite(x) and E.finite(y) and x > 0 and x < 100 and y > 0 and y < 100 then
+        return x / 100, y / 100
+    end
+end
+
+local function resolve(db, kind, entity, objective)
     if kind == 3 then kind, entity = itemSource(db, entity) end
     if not positive(entity) then return end
     local records = kind == 1 and db.Npc or db.Object
@@ -74,13 +82,21 @@ local function resolve(db, kind, entity)
     local map = zoneMap(db, area)
     if not map then return end
     local result = { map = map, area = area, name = name }
-    local spot = single(points)
-    if type(spot) ~= "table" or spot[3] ~= nil then return result end
     local path = kind == 1 and records.waypoints(entity)
     if path and next(path) then return result end
-    local x, y = spot[1], spot[2]
-    if E.finite(x) and E.finite(y) and x > 0 and x < 100 and y > 0 and y < 100 then
-        result.x, result.y = x / 100, y / 100
+    local spot = single(points)
+    if spot then
+        result.x, result.y = coordinates(spot)
+    elseif objective then
+        -- Multiple positions can identify a live marker, never supply a route.
+        local positions, limit = {}, 128
+        for index, row in pairs(points) do
+            if not positive(index) or #positions >= limit * 2 then return result end
+            local x, y = coordinates(row)
+            if not x then return result end
+            positions[#positions + 1], positions[#positions + 2] = x, y
+        end
+        result.positions = positions
     end
     return result
 end
@@ -125,18 +141,38 @@ local function containsName(text, name)
         and (last == #text or text:sub(last + 1, last + 1):match("[%s:()]"))
 end
 
-local function matchObjective(targets, row)
+local function matchObjective(targets, row, done, total)
     local kind = F.field(row, "type", "string")
     local text = F.field(row, "text", "string")
     if not text or not kind then return end
-    local match
+    local full, count, required = text:match("^%s*(.-)%s*:%s*(%d+)%s*/%s*(%d+)%s*$")
+    if full and (tonumber(count) ~= done or tonumber(required) ~= total) then return end
+    local exact, match, ambiguous
     for _, target in ipairs(targets) do
-        if types[target.kind] == kind and (containsName(text, target.name) or containsName(text, target.label)) then
-            if match then return end
-            match = target
+        if types[target.kind] == kind then
+            if full and (full == target.name or full == target.label) then
+                if exact then return end
+                exact = target
+            elseif containsName(text, target.name) or containsName(text, target.label) then
+                if match then ambiguous = true end
+                match = target
+            end
         end
     end
-    return match
+    if exact then return exact end
+    if not ambiguous then return match end
+end
+
+local function matchesMarker(data, marker, maps)
+    if marker.map ~= data.map then return end
+    local xy = data.positions
+    local point = F.mapPoint(data.map, xy[1], xy[2], nil, maps)
+    -- Check the map frame and scale once, then compare without allocating a point per spawn.
+    if not app.Routes.distance(marker, point) then return end
+    for i = 1, #xy, 2 do
+        local dx, dy = (marker.x - xy[i]) * marker.width, (marker.y - xy[i + 1]) * marker.height
+        if dx * dx + dy * dy <= app.Routes.arrivalRange ^ 2 then return true end
+    end
 end
 
 local function destination(data, native, maps)
@@ -152,6 +188,10 @@ local function destination(data, native, maps)
     end
     if native then
         if native.waypointMap and native.waypointMap ~= data.map then return end
+        if native.point and data.positions then
+            if not matchesMarker(data, native.point, maps) then return end
+            return { text = hint, name = data.name, atMarker = true }
+        end
         if native.point and (not point or (app.Routes.distance(native.point, point) or math.huge) > app.Routes.serviceRange) then return end
     end
     return { text = hint, name = data.name, point = point }
@@ -169,14 +209,16 @@ local function activeStop(db, targets, quest, snapshot, maps)
         local done = F.field(row, "numFulfilled", "number")
         local total = F.field(row, "numRequired", "number")
         if not E.integer(done) or not positive(total) or done > total or finished ~= (done == total) then return end
-        local target = matchObjective(targets, row)
+        local target = matchObjective(targets, row, done, total)
         if not target or seen[target] then return end
         seen[target] = true
         if finished then
             complete = complete + 1
         else
             pending = pending + 1
-            if target.source == nil then target.source = resolve(db, target.kind, target.id) or false end
+            if target.source == nil then target.source = resolve(db, target.kind, target.id, true) or false end
+            -- An unresolved alternative could also account for this marker.
+            if native and (not target.source or not (target.source.x or target.source.positions)) then return end
             local stop = target.source and destination(target.source, quest.location, maps)
             if stop then
                 stop.objective, stop.done, stop.total = target.label or target.name, done, total
@@ -185,7 +227,7 @@ local function activeStop(db, targets, quest, snapshot, maps)
                 if native then
                     -- A character can be closer to another objective than the one marked by the game.
                     local yards = app.Routes.distance(native, stop.point)
-                    if yards and yards <= app.Routes.arrivalRange then
+                    if stop.atMarker or (yards and yards <= app.Routes.arrivalRange) then
                         if nearby then return end
                         nearby = stop
                     end
