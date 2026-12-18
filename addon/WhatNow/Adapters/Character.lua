@@ -2047,6 +2047,15 @@ local function questEquipment(quest, snapshot, kind, countRewards, getReward)
     return #comparisons > 0 and comparisons or nil, count
 end
 
+-- Read these only for an otherwise eligible comparison with a local farm.
+-- Unavailable, restricted and nonempty rewards all keep the hand-in ahead.
+function Character.emptyQuestExtras(id)
+    local currencies = read(C_QuestLog and C_QuestLog.GetQuestRewardCurrencies, id)
+    local spells = read(C_QuestInfoSystem and C_QuestInfoSystem.GetQuestRewardSpells, id)
+    return type(currencies) == "table" and type(spells) == "table"
+        and read(function() return next(currencies) == nil and next(spells) == nil end) == true
+end
+
 local function captureQuestEquipment(snapshot, wristQuest)
     if not C_QuestLog or not C_TooltipInfo or type(C_TooltipInfo.GetQuestLogItem) ~= "function" then return end
     for _, quest in ipairs(snapshot.quests) do

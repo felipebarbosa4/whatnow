@@ -1561,6 +1561,91 @@ do
     assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Para 120 segundos aqui", 1, true))
     SlashCmdList.WHATNOW("details")
     app.Locale.use("enUS")
+    do
+        local oldLog, oldTips, oldInfo = C_QuestLog, C_TooltipInfo, C_QuestInfoSystem
+        local oldMoney, oldFixed, oldChoices = GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices
+        local reward, fixed, choices, currency, spells = 0, 0, 0, {}, {}
+        Enum.QuestFrequency = { Default = 0 }
+        C_QuestLog = setmetatable({
+            GetInfo = function(index)
+                local info = oldLog.GetInfo(index)
+                info.frequency = 0
+                return info
+            end,
+            GetQuestObjectives = function() return {{ type = "monster", numFulfilled = 5, numRequired = 5, finished = true }} end,
+            ShouldShowQuestRewards = function() return true end,
+            GetQuestRewardCurrencies = function(id) if id == quest.id then return currency end end,
+        }, { __index = oldLog })
+        C_TooltipInfo = { GetQuestLogItem = function() end }
+        C_QuestInfoSystem = { GetQuestRewardSpells = function(id) if id == quest.id then return spells end end }
+        GetQuestLogRewardMoney = function() return reward end
+        GetNumQuestLogRewards = function() return fixed end
+        GetNumQuestLogChoices = function() return choices end
+        quest.ready = true
+        local plan, observed, compute = nil, nil, app.Planner.plan
+        app.Planner.plan = function(...)
+            observed = select(2, ...)
+            plan = compute(...)
+            return plan
+        end
+        update("QUEST_LOG_UPDATE")
+        local function handIn()
+            update("QUEST_LOG_UPDATE")
+            assert(hud() == "Turn in quest" and plan.current.quest == quest.id, hud())
+        end
+        local function localFarm()
+            update("QUEST_LOG_UPDATE")
+            assert(hud() == "Gather Felcloth" and plan.next.quest == quest.id, hud())
+            assert(not next(plan.reservations) and not next(state.progress))
+        end
+        localFarm()
+        SlashCmdList.WHATNOW("details")
+        body = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(body:find("hand-in lists no coin or items", 1, true) and body:find("changed by 10 copper", 1, true)
+            and body:find("vendor value of 490 copper", 1, true), body)
+        SlashCmdList.WHATNOW("details")
+        app.Locale.use("ptBR")
+        update("BAG_UPDATE_DELAYED")
+        SlashCmdList.WHATNOW("details")
+        body = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(body:find("pode esperar", 1, true) and body:find("saldo variou em 10", 1, true), body)
+        SlashCmdList.WHATNOW("details")
+        app.Locale.use("enUS")
+        for _, value in ipairs({ 1, false }) do
+            reward = value or nil
+            handIn()
+            reward, fixed = 0, value or nil
+            handIn()
+            fixed, choices = 0, value or nil
+            handIn()
+            choices, currency = 0, value and { value } or nil
+            handIn()
+            currency, spells = {}, value and { value } or nil
+            handIn()
+            spells = {}
+        end
+        free = 0
+        update("BAG_UPDATE_DELAYED")
+        handIn()
+        free = 8
+        update("BAG_UPDATE_DELAYED")
+        localFarm()
+        stronger[1].unsoldVendorValue = 140
+        SlashCmdList.WHATNOW("session 2")
+        localFarm()
+        assert(observed.farmComparisonRecheck == observed.observedAt + 1)
+        now = now + 1
+        handIn()
+        stronger[1].unsoldVendorValue = 490
+        SlashCmdList.WHATNOW("session 30")
+        localFarm()
+        quest.ready, Enum.QuestFrequency = false, nil
+        C_QuestLog, C_TooltipInfo, C_QuestInfoSystem = oldLog, oldTips, oldInfo
+        GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices
+        app.Planner.plan = compute
+        update("QUEST_LOG_UPDATE")
+        print("PASS timed Auto compares an exceptional local farm with an ordinary hand-in and preserves uncertain rewards")
+    end
     local compute = app.Planner.plan
     app.Planner.plan = function(current, snapshot, candidates, ...)
         candidates[#candidates + 1] = {

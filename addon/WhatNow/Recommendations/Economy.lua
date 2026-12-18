@@ -412,6 +412,10 @@ function Economy.checkFarm(state, snapshot, start)
 end
 
 function Economy.decorateQuest(step, quest, prefs)
+    if not prefs.goal and step.phase == "turnIn" and quest.requiredMoney == 0
+        and quest.money == 0 and quest.gearRewardSlots == 0 then
+        step.noCoinOrItems = true
+    end
     if not E.integer(quest.money) or quest.money == 0 then return end
     if not prefs.goal and step.phase == "turnIn" and quest.requiredMoney == 0 then
         step.coinReward = quest.money
@@ -522,7 +526,7 @@ local function farmRange(history, snapshot, area, profile)
     local deltaKey = profile.deltaField
     local count, clothLow, clothHigh, cashLow, cashHigh = 0, math.huge, -math.huge, math.huge, -math.huge
     local quoted, vendorLow, vendorHigh = 0, math.huge, -math.huge
-    local oldest, shortest, passive
+    local oldest, shortest, passive, lowestRun
     for _, sample in ipairs(history) do
         if comparableSample(sample, snapshot, profile, area) then
             if sample.passive then passive = true end
@@ -539,6 +543,7 @@ local function farmRange(history, snapshot, area, profile)
                 if proceeds then
                     local rate = proceeds / sample.seconds * comparisonPeriod
                     quoted = quoted + 1
+                    if rate < vendorLow then lowestRun = sample end
                     vendorLow, vendorHigh = math.min(vendorLow, rate), math.max(vendorHigh, rate)
                 end
             end
@@ -551,6 +556,7 @@ local function farmRange(history, snapshot, area, profile)
             expiresAt = oldest + sampleFreshness,
             shortest = shortest,
             passive = passive,
+            lowestRun = quoted == count and lowestRun or nil,
             vendorLow = quoted == count and math.floor(vendorLow) or nil,
             vendorHigh = quoted == count and math.ceil(vendorHigh) or nil,
         }
@@ -991,7 +997,17 @@ function Economy.candidate(state, snapshot)
         local low = math.floor(betterRange.vendorLow * seconds / comparisonPeriod)
         local high = math.ceil(math.max(0, baseline.vendorHigh) * seconds / comparisonPeriod)
         if high > 0 and low >= high * 1.5 and seconds >= app.FarmTravel.minimumWorkTime then
-            autoValue = { seconds = seconds, low = low, high = high }
+            -- Rounding down proceeds and up for the alternative can erase
+            -- a narrow advantage as the window shrinks. At most ten minutes.
+            local cutoff = app.FarmTravel.minimumWorkTime
+            for window = seconds - 1, cutoff + 1, -1 do
+                local estimate = math.floor(betterRange.vendorLow * window / comparisonPeriod)
+                if estimate < 1.5 * math.ceil(baseline.vendorHigh * window / comparisonPeriod) then
+                    cutoff = window
+                    break
+                end
+            end
+            autoValue = { seconds = seconds, low = low, high = high, cutoff = cutoff }
         else
             betterArea, betterProfile, betterRange = nil, nil, nil
         end
@@ -1071,9 +1087,12 @@ function Economy.candidate(state, snapshot)
             step.reason = source .. "\n" .. string.format(
                 "For %d seconds here, the observed vendor estimate is at least %d copper for %s and up to %d for %s.",
                 autoValue.seconds, autoValue.low, profile.name, autoValue.high, baselineProfile.name)
-                .. "\nThe comparison includes recorded wallet changes and possible vendor proceeds. Supply use from stock is unconfirmed."
+                .. "\n" .. string.format(
+                    "In the lowest-rate run, your balance changed by %d copper. Unsold drops had a vendor value of %d copper.",
+                    betterRange.lowestRun.purseDelta, betterRange.lowestRun.unsoldVendorValue)
+                .. " Supply use from stock is unconfirmed."
             if betterRange.passive or baseline.passive then step.reason = step.reason .. Economy.passiveNote end
-            local cutoff = snapshot.serverTime + snapshot.autoFarmWindow - app.FarmTravel.minimumWorkTime
+            local cutoff = snapshot.serverTime + snapshot.autoFarmWindow - autoValue.cutoff
             sampleRecheck(snapshot, math.min(betterRange.expiresAt, baseline.expiresAt, cutoff))
         end
     end
@@ -1140,6 +1159,10 @@ function Economy.candidate(state, snapshot)
     elseif step.key == area.id then
         Economy.guideSource(step, snapshot, area)
         step.localFarm = step.farmAtSite
+        if autoValue and step.localFarm then
+            local distance = step.point and app.Routes.distance(position, step.point)
+            step.exceptionalLocalFarm = not step.point or (distance and distance <= app.Routes.arrivalRange)
+        end
     end
     if recentRun then
         step.farmReview = true
