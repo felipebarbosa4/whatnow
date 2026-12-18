@@ -346,13 +346,13 @@ function Upgrades.candidate(state, snapshot, model)
         costs[stock.resource] = item.quantity
     end
     if quest.requiredMoney ~= entry.cost then
-        step.label, step.reason = "Check quest cost", "Check the game's current turn-in charge."
+        app.Quests.deferCost(step)
         return step
     end
     if entry.cost > 0 then
         local budget = state.prefs.gearBudget
         if not coinFits(state, snapshot, entry.cost) or (budget and budget < entry.cost) then
-            step.label, step.reason = "Check coin reserve", "Protect your coin reserve, outstanding fare and equipment budget."
+            app.Quests.deferCost(step, "This charge must fit your equipment budget after your reserve and outstanding fare.")
             return step
         end
         costs.cash = entry.cost

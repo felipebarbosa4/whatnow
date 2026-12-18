@@ -315,8 +315,11 @@ focus continues the same access chain when another step is supported.
 
 When a ready quest costs coin to turn in, WhatNow sets that amount aside
 in the plan alongside your reserve and flight fare. You can open details
-to see the charge. **Check quest cost** appears if the game cannot confirm
-the charge or there is too little unreserved coin.
+to see a confirmed charge. Auto skips a blocked cost check and can suggest
+other eligible work. **Hand-in pending** can appear when there is no other
+task or you have pinned the quest. WhatNow reads the cost again when the
+quest log or your balance changes. An unknown cost never counts as free.
+Only the game can confirm a reward. [Quest cost handling](https://github.com/felipebarbosa4/whatnow/issues/828)
 
 When your next stop is in one of the six faction capitals, a Mage can get a
 teleport cue if the spell is learned and ready and a Rune of Teleportation is

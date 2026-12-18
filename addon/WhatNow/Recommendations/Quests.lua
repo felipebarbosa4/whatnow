@@ -3,6 +3,13 @@ local Quests = {}
 app.Quests = Quests
 local E = app.Evidence
 Quests.pickupRange = 250
+
+local pendingCost = "The game has not confirmed the hand-in cost. WhatNow will retry automatically."
+
+function Quests.deferCost(step, reason)
+    step.label, step.reason, step.pendingQuestCost = "Hand-in pending", reason or pendingCost, true
+end
+
 local ordinaryPickupPriority = 1.5
 local byID, weeklyDungeon, weeklyMaps = {}, {}, {}
 local weekly = app.Pack.weeklyDungeons
@@ -510,13 +517,15 @@ local function candidate(quest, occurrence, snapshot, state)
     elseif phase == "turnIn" then
         local fee = quest.requiredMoney
         if fee == nil then
-            costCheck = "Confirm the coin requirement for this hand-in in the quest log."
+            costCheck = pendingCost
         elseif fee > 0 then
             local cash = E.value(snapshot, "cash")
             local protected = (state.prefs.cashReserve or 0) + app.Budget.outstandingFare(state.flight)
             local charge = "The hand-in costs " .. fee .. " copper."
             if not E.integer(cash) or fee > cash - protected then
-                costCheck = charge .. " Check how much coin remains after your reserve and any outstanding fare."
+                local reason = E.integer(cash) and "There is not enough unreserved gold. WhatNow will retry automatically."
+                    or "Your coin balance is unavailable. WhatNow will retry automatically."
+                costCheck = charge .. "\n" .. reason
             elseif location then
                 costs = { cash = fee }
             else
@@ -526,7 +535,7 @@ local function candidate(quest, occurrence, snapshot, state)
         if costCheck and journeyReturn then
             phase, label, detail = "verify", "Check turn-in", detail .. " " .. costCheck
         elseif costCheck then
-            phase, label, detail, priority, location = "verify", "Check quest cost", costCheck, 0, nil
+            phase, label, detail, priority, location = "verify", "Hand-in pending", costCheck, 0, nil
         end
     end
     local ordinary = not (entry or journey or weeklyQuest)
@@ -657,6 +666,7 @@ local function candidate(quest, occurrence, snapshot, state)
         questCheck = not journey and not conflict and (ordinaryCheck or groupCheck),
         ordinaryCheck = ordinaryCheck and not conflict,
         unconfirmedQuestItems = unconfirmedQuestItems and not conflict,
+        pendingQuestCost = costCheck ~= nil and not journeyReturn,
         missingOrdinaryDestination = missingDestination and ordinary,
         incompleteHandIn = incompleteWaypoint and phase == "turnIn",
         missingAttunementDestination = missingAttunementDestination,

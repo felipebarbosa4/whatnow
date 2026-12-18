@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.389 candidate defers blocked quest charges and retries automatically. Release and signed-in verification are pending. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
+
 - Alpha.388 shows supported builds and recovery steps on an incompatible client. Confirm the localized message at the next actual client mismatch. [#826](https://github.com/felipebarbosa4/whatnow/issues/826)
 - Alpha.387 checks the Gadgetzan flight from Auberdine before a pier detour. Verify the live cue, flight and separate Wizzik reward. [#288](https://github.com/felipebarbosa4/whatnow/issues/288)
 - Alpha.386 adds build 71542 and retains 71346 and 71427. Signed-in recovery confirmed on a Hunter with automatic enUS. Verify the route and benefit independently. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)

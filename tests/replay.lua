@@ -7087,7 +7087,7 @@ do
     WhatNowCharacter.prefs.materialReserve = {}
     WhatNowCharacter.prefs.cashReserve = 20001
     event("PLAYER_MONEY")
-    assert(hud() == "Check coin reserve")
+    assert(hud() == "Hand-in pending")
     WhatNowCharacter.prefs.cashReserve = 20000
     WhatNowCharacter.prefs.gearBudget = 199999
     event("PLAYER_MONEY")
@@ -7098,7 +7098,7 @@ do
     local checkedSnapshot = app.Forever.capture(1, checkedState.prefs)
     app.DungeonSets.capture(checkedState, checkedSnapshot, {}, false)
     local checkedStep = app.DungeonWrist.candidate(checkedState, checkedSnapshot, checkedSnapshot.dungeonSet.wrist)
-    assert(checkedStep.label == "Check coin reserve", "An outstanding fare keeps its own copper")
+    assert(checkedStep.label == "Hand-in pending", "An outstanding fare keeps its own copper")
     SlashCmdList.WHATNOW("session auto")
     map, x, y = 1439, 0.25, 0.4088
     event("ZONE_CHANGED_NEW_AREA")
@@ -7116,7 +7116,7 @@ do
     assert(hud() == "Review wrist exchange", "A changed native material count cannot enable hand-in guidance")
     requirement, fee = 15, 199999
     event("QUEST_PROGRESS")
-    assert(hud() == "Check exchange cost")
+    assert(hud() == "Hand-in pending")
     fee, paneReady = 200000, false
     event("QUEST_PROGRESS")
     assert(hud() == "Review wrist exchange")
@@ -7185,7 +7185,7 @@ do
         at(1446, 16014, 0.525, 0.272)
         WhatNowCharacter.prefs.cashReserve = cash - 399999
         progress()
-        assert(hud() == "Check coin reserve")
+        assert(hud() == "Hand-in pending")
         WhatNowCharacter.prefs.cashReserve = 0
         nativeItems[4][2] = 24
         progress()
@@ -11351,7 +11351,7 @@ do
     SlashCmdList.WHATNOW("pin")
     cash = 970
     event("PLAYER_MONEY")
-    assert(hud() == "Check quest cost" and plan.current.quest == first.id and not plan.current.point)
+    assert(hud() == "Hand-in pending" and plan.current.quest == first.id and not plan.current.point)
     assert(plan.next.quest == independent.id and plan.reservations.cash == independent.fee)
     SlashCmdList.WHATNOW("done")
     assert(not WhatNowCharacter.progress[key] and ledger.pending.fare == 75)
@@ -11360,7 +11360,7 @@ do
 
     quests, cash, first.fee = { first }, 1000, secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest cost" and not plan.current.point and not plan.reservations.cash)
+    assert(hud() == "Hand-in pending" and not plan.current and not plan.reservations.cash)
     first.fee = 0
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not plan.reservations.cash)
@@ -11368,7 +11368,7 @@ do
     first.fee = 700
     cash = secret
     event("PLAYER_MONEY")
-    assert(hud() == "Check quest cost" and not plan.reservations.cash)
+    assert(hud() == "Hand-in pending" and not plan.reservations.cash)
     cash = 1000
     event("PLAYER_MONEY")
     SlashCmdList.WHATNOW("goal gold")
@@ -11421,7 +11421,7 @@ do
 
     quests, cash, WhatNowCharacter, first.fee = { first }, 1000, nil, secret
     event = boot()
-    assert(hud() == "Check quest cost" and not WhatNowCharacter.flight)
+    assert(hud() == "Hand-in pending" and not WhatNowCharacter.flight)
     first.fee = 700
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and WhatNowCharacter.flight.allowance == 30)
@@ -11430,6 +11430,65 @@ do
     C_Map, C_TaxiMap, GetTaxiMapID, TaxiNodeCost = savedMap, savedTaxi, savedTaxiMap, savedFare
     GetQuestLogRewardMoney = savedReward
     print("PASS exact quest charge, cash and fare protection, Gold focus and independent reward")
+end
+
+do
+    local oldLog, oldSave, oldCash, oldAPI, oldLocale = quests, WhatNowCharacter, cash, C_QuestLog, GetLocale
+    local oldApp, oldFrames, oldSlash, oldBuild = app, frames, SlashCmdList.WHATNOW, build
+    local oldMap = C_Map
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 90001 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.5 end } end,
+    }, { __index = oldMap })
+    GetLocale = function() return "enUS" end
+    local blocked = {id = 900210, title = "Dwarven Justice", map = 90001, x = 0.4, ready = true, complete = true, fee = secret}
+    local other = {id = 900211, title = "Nearby work", map = 90001, x = 0.4, ready = true, complete = true, fee = 0}
+    C_QuestLog = setmetatable({GetRequiredMoney = function(id) return questByID(id).fee end}, {__index = oldAPI})
+    build, quests, WhatNowCharacter, cash = "71542", {blocked}, nil, 1000
+    local event = boot()
+    local plan
+    local original = app.Planner.plan
+    app.Planner.plan = function(...)
+        plan = original(...)
+        return plan
+    end
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Hand-in pending" and not plan.current and not plan.next and not plan.reservations.cash)
+    local key = WhatNowCharacter.accepted[blocked.id].key
+    quests = {blocked, other}
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == other.id and not plan.next and not plan.reservations.cash)
+    SlashCmdList.WHATNOW("session 30")
+    assert(plan.current.quest == other.id and not plan.next and not plan.reservations.cash)
+    quests = {blocked}
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Hand-in pending" and not plan.current and not plan.reservations.cash)
+    blocked.fee = 1100
+    event("QUEST_LOG_UPDATE")
+    assert(not plan.current and not plan.reservations.cash)
+    cash = 1300
+    event("PLAYER_MONEY")
+    assert(plan.current.key == key and plan.reservations.cash == 1100 and not WhatNowCharacter.progress[key])
+    blocked.fee = 0
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and plan.current.key == key and not plan.reservations.cash, hud())
+    blocked.fee = nil
+    GetLocale = function() return "ptBR" end
+    event = boot()
+    assert(hud() == "Entrega pendente" and not WhatNowCharacter.progress[key])
+    SlashCmdList.WHATNOW("details")
+    local text = namedFrame("WhatNowDetailsSummary"):GetText()
+    assert(text:find("automaticamente", 1, true) and not text:find("Check quest cost", 1, true))
+    blocked.fee = 0
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Entregar missão" and not WhatNowCharacter.progress[key])
+    quests = {}
+    event("QUEST_TURNED_IN", blocked.id, 0, 30)
+    assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.progress[key].cashAward == 30)
+    print("PASS Auto defers unconfirmed hand-in fees and retries after quest and wallet changes in both languages")
+    C_Map = oldMap
+    quests, WhatNowCharacter, cash, C_QuestLog, GetLocale = oldLog, oldSave, oldCash, oldAPI, oldLocale
+    app, frames, SlashCmdList.WHATNOW, build = oldApp, oldFrames, oldSlash, oldBuild
 end
 
 do
@@ -18416,10 +18475,10 @@ do
         carried[14628] = 1
         WhatNowCharacter.prefs.cashReserve = 50
         accept(payment, true)
-        assert(hud() == "Check quest cost")
+        assert(hud() == "Hand-in pending")
         cash, fee = 150050, secret
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Check quest cost")
+        assert(hud() == "Hand-in pending")
         fee = 150000
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Turn in quest")
@@ -39500,7 +39559,7 @@ do
     assert(hud() ~= "Turn in quest" and not WhatNowCharacter.progress[firstKey])
     completed[first] = false
     update("QUEST_LOG_UPDATE")
-    expect("Check quest cost")
+    expect("Hand-in pending")
     money = 0
     update("QUEST_LOG_UPDATE")
     expect("Turn in quest")
