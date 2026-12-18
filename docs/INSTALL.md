@@ -50,6 +50,17 @@ commands and the copyable diagnostic report use the same syntax in both language
    Character names, coordinates, quest IDs and balances stay private. Run the
    report after landing and outside combat for the ordinary world reads.
 
+If **Unsupported client** appears, right-click the cue for Details. Check
+the supported builds and the suggested next step. For an unlisted patch,
+install a WhatNow release that lists your build and use `/reload`. Keep your
+SavedVariables. If the version could not be read, try `/reload` after login.
+
+Starting in alpha.388, `/whatnow diagnose` reports the compatibility reason,
+the supported list and a numeric build when available for that client.
+`world reads=disabled` means guidance stopped before collecting character
+facts. If the client is supported but the class is unavailable, class-neutral
+guidance remains possible. [Compatibility checks](https://github.com/felipebarbosa4/whatnow/issues/826)
+
 For a quest cue, `/whatnow diagnose` includes the guidance type and the
 source of the point. For example, `guidance=quest marker` and
 `quest point=current map` mean the game provided a nearby marker that may

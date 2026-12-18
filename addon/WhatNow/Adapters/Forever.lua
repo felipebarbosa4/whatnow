@@ -2226,16 +2226,22 @@ end
 function Forever.compatibility()
     local version, build, _, interface = read(GetBuildInfo)
     local project, forever = plain(WOW_PROJECT_ID), plain(WOW_PROJECT_CAMELOT)
-    local matches = app.Pack.contract == 1 and app.Pack.edition == "Forever"
-        and type(version) == "string" and version:match("^1%.60%.1$")
-        and interface == app.Pack.interface
-        and (not forever or not project or project == forever)
-    if matches then
-        for _, supported in ipairs(app.Pack.builds) do
-            if tonumber(build) == supported then return true, supported end
-        end
+    -- Only an accepted build may occupy the second result or key character history.
+    -- A rejected client may expose a numeric build for troubleshooting, never raw metadata.
+    if type(build) == "string" and #build <= 8 and build:match("^[1-9]%d*$") then build = tonumber(build) end
+    if not E.integer(build) or build < 1 or build > 99999999 then build = nil end
+    if app.Pack.contract ~= 1 or app.Pack.edition ~= "Forever" then return false, nil, "pack" end
+    if forever and project and project ~= forever then return false, nil, "project" end
+    if type(version) ~= "string" or version == "" or not E.integer(interface) then
+        return false, nil, "unreadable", build
     end
-    return false
+    if version ~= "1.60.1" then return false, nil, "version", build end
+    if interface ~= app.Pack.interface then return false, nil, "interface", build end
+    if not build then return false, nil, "unreadable" end
+    for _, supported in ipairs(app.Pack.builds) do
+        if build == supported then return true, supported end
+    end
+    return false, nil, "unlisted", build
 end
 
 function Forever.playerLevel()
@@ -2611,9 +2617,12 @@ end
 
 function Forever.capture(revision, prefs, context, home)
     context = context or {}
-    local compatible, build = Forever.compatibility()
+    local compatible, build, rejection, reported = Forever.compatibility()
     local snapshot = { revision = revision, compatible = compatible, build = build, facts = {}, quests = {} }
-    if not compatible then return snapshot end
+    if not compatible then
+        snapshot.rejection, snapshot.reportedBuild = rejection, reported
+        return snapshot
+    end
 
     local function observe(key, value, source)
         snapshot.facts[key] = E.observed(value, source, revision)
