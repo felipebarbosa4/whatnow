@@ -746,22 +746,14 @@ local function sourceCheckLabel(profile)
     return profile.gathering and "Check Skinning source" or ("Check " .. profile.term .. " source")
 end
 
-function Economy.autoTripValue(here, remote, travel, fare)
-    local seconds = math.min(here.seconds, math.floor(remote.shortest))
-    local function returns(window)
-        return math.floor(remote.vendorLow * (window - travel) / comparisonPeriod) - fare,
-            math.ceil(here.high * window / comparisonPeriod)
-    end
-    local low, high = returns(seconds)
-    if seconds <= travel + app.FarmTravel.minimumWorkTime or low < high * 1.5 then return end
-    -- Integer coin rounding can move the threshold. Find the first failing second
-    -- within the bounded observation interval, without polling the client.
-    local cutoff = travel + app.FarmTravel.minimumWorkTime
-    for window = seconds - 1, cutoff + 1, -1 do
-        local projected, localHigh = returns(window)
-        if projected < localHigh * 1.5 then cutoff = window break end
-    end
-    return { low = low, high = high, seconds = seconds, cutoff = cutoff }
+-- Use one elapsed window, including the journey. Never extrapolate a
+-- short run to make its one-time fare look smaller.
+function Economy.autoTripValue(here, remote, travel, fare, seconds)
+    if seconds <= travel + app.FarmTravel.minimumWorkTime then return end
+    -- Rank with the numerator so whole-copper rounding cannot alternate
+    -- the selected trip on either side of the crossover.
+    local net = remote.vendorLow * (seconds - travel) - fare * comparisonPeriod
+    return math.floor(net / comparisonPeriod), math.ceil(here.high * seconds / comparisonPeriod), net
 end
 
 function Economy.farmTravelComparison(alternative, fare, remaining, seconds)
