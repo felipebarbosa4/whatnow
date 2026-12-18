@@ -734,6 +734,8 @@ function Quests.observeCollection(state, snapshot, context)
         if occurrence then
             local previous = remembered[observed.id]
             remembered[observed.id] = { key = occurrence.key, items = observed.items,
+                -- Hidden terms cannot authorize a hand-in or release the last known material for sale.
+                uncertain = not observed.items and previous and (previous.items or previous.uncertain) or nil,
                 requiresItems = observed.requiresItems or (previous and previous.requiresItems) }
         end
     end
@@ -750,16 +752,39 @@ local function checkHandInStock(step, item, reason)
 end
 
 function Quests.reserveHandIns(candidates, state, snapshot, remembered)
-    if snapshot.carriedAccessories or snapshot.carriedEquipment or snapshot.carriedWeapons then
-        local needed = {}
+    -- These are delivery commitments, independent of the two suggested actions.
+    -- Do not deduct them from the ledger that funds the hand-ins themselves.
+    local needed, uncertain
+    local function protect(items)
+        needed = needed or {}
+        for _, item in ipairs(items) do
+            needed[item.id] = (needed[item.id] or 0) + item.quantity
+        end
+    end
+    -- observeCollection retains native terms only for a matching occurrence.
+    -- A partial log is not proof of abandonment. Authored chains have their own terms.
+    if remembered then
+        for _, observed in pairs(remembered) do
+            if observed.items then
+                protect(observed.items)
+            elseif observed.uncertain then
+                uncertain = uncertain or {}
+                for _, item in ipairs(observed.uncertain) do uncertain[item.id] = true end
+            end
+        end
+    end
+    if snapshot.questCoverage == "visible log" then
         for _, quest in ipairs(snapshot.quests) do
             local authored = byID[quest.id]
-            local observed = remembered and remembered[quest.id]
-            local items = authored and authored.quest.handInItems or (observed and observed.items)
-            for _, item in ipairs(items or {}) do needed[item.id] = true end
+            if authored and authored.quest.handInItems then protect(authored.quest.handInItems) end
         end
-        snapshot.questHandInItems = needed
+    elseif snapshot.worldReads == "enabled" then
+        for id, authored in pairs(byID) do
+            local occurrence = authored.quest.handInItems and state.accepted[id]
+            if occurrence and not occurrence.removed and not occurrence.rewarded then protect(authored.quest.handInItems) end
+        end
     end
+    snapshot.questHandInItems, snapshot.uncertainDeliveries = needed, uncertain
     for _, step in ipairs(candidates) do
         if step.needsQuestBenefit and step.point and not state.prefs.goal and not step.item then
             local observed = remembered and remembered[step.quest]

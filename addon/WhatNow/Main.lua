@@ -953,7 +953,6 @@ refresh = function()
         app.Auction.capture(snapshot, state, context, schedule)
         app.Mail.capture(snapshot, state, context, schedule)
         app.Character.capture(snapshot, state, context)
-        app.Economy.observeAutoFarm(state, snapshot, context)
         local reviewingGear = view.gearPlanVisible()
         local raidGear = (reviewingGear or state.prefs.goal == "gear") and app.GearPlan.focus(state, snapshot) == "raid"
         local pvpGear = state.prefs.goal == "gear" and app.GearPlan.focus(state, snapshot) == "pvp"
@@ -1022,6 +1021,7 @@ refresh = function()
         if raidQuest then candidates[#candidates + 1] = raidQuest end
         app.Quests.observeCollection(state, snapshot, context)
         app.Quests.reserveHandIns(candidates, state, snapshot, context.questCollections)
+        app.Economy.observeAutoFarm(state, snapshot, context)
         local raid = app.Raids.candidate(state, snapshot)
         if raid then candidates[#candidates + 1] = raid end
         local farm = context.farm

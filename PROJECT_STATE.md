@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.399 candidate protects confirmed quest deliveries from vendor sales and farm valuations and warns about conflicting listings. Release and signed-in verification are pending. [#858](https://github.com/felipebarbosa4/whatnow/issues/858)
+
 - Alpha.398 distinguishes combat and death and reports the first task after combat. Verify manual Pause, automatic recovery, the current cue and the reason in Details on a live character. [#855](https://github.com/felipebarbosa4/whatnow/issues/855)
 - Alpha.397 puts the nearby quest payout first in Details. Verify gold, silver and copper readability, a top tie, a change in rewards and the next step after collection on a live character. [#710](https://github.com/felipebarbosa4/whatnow/issues/710)
 - Alpha.396 compares competing Auto farm routes over one shared interval after travel and fares. Verify the alternative in Details, expiry of the quote and the selected trip on a live character. [#850](https://github.com/felipebarbosa4/whatnow/issues/850)
