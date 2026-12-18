@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.411 candidate compares the combined coin at a shared quest waypoint with the other free local runs. Release and signed-in verification are pending. [#892](https://github.com/felipebarbosa4/whatnow/issues/892)
+
 - Alpha.410 keeps the item and live progress when multiple drop sources match the objective. Check a native waypoint change and a real collection update. [#889](https://github.com/felipebarbosa4/whatnow/issues/889)
 - Alpha.409 names the objective at a native marker even when its source has several listed spawns. Check a live marker change, the arrow and item progress. [#884](https://github.com/felipebarbosa4/whatnow/issues/884)
 - Alpha.408 holds a matching Hearthstone landing briefly for a late cooldown. Verify the actual return, optional trip result and next route after the cooldown. [#881](https://github.com/felipebarbosa4/whatnow/issues/881)

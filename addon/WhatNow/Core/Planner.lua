@@ -364,40 +364,70 @@ local function directRun(snapshot, point)
     end
 end
 
--- Compare only the coin and the walking leg. Preserve the normal ordering
--- for a shared destination, where one run can collect several rewards.
+-- Compare the walking cost once per exact destination. Keep the complete
+-- stop out of the comparison if even one shared delivery is uncertain.
 local function compareRuns(eligible, ranks, runs)
     local first = eligible[1]
     if not runs[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
-    local stops = {}
+    local stops, ordered, seen = {}, {}, {}
     for _, step in ipairs(eligible) do
         local point = step.point
         if step.shareable and step.phase == "turnIn" and step.goal == "quests"
             and app.Routes.distance(first.point, point) and not (step.costs and step.costs.cash) then
             local column = stops[point.x] or {}
             stops[point.x] = column
-            column[point.y] = (column[point.y] or 0) + 1
-        end
-    end
-    local best, second, index
-    for i, step in ipairs(eligible) do
-        if runs[step] and step.priority == first.priority and (ranks[step] == 10 or ranks[step] == 11) then
-            if stops[step.point.x][step.point.y] ~= 1 then return end
-            if app.Character.emptyQuestExtras(step.quest) then
-                if not best or step.coinReward * runs[best] > best.coinReward * runs[step] then
-                    best, second, index = step, best, i
-                elseif not second or step.coinReward * runs[second] > second.coinReward * runs[step] then
-                    second = step
+            local stop = column[point.y]
+            if not stop then
+                stop = { total = 0, count = 0 }
+                column[point.y] = stop
+                ordered[#ordered + 1] = stop
+            end
+            if not step.quest or seen[step.quest] then return end
+            seen[step.quest] = true
+            if runs[step] and step.priority == first.priority and (ranks[step] == 10 or ranks[step] == 11)
+                and app.Character.emptyQuestExtras(step.quest) then
+                if stop.seconds and stop.seconds ~= runs[step] then return end
+                stop.seconds = runs[step]
+                stop.total, stop.count = stop.total + step.coinReward, stop.count + 1
+                if not stop.lead or step.coinReward > stop.lead.coinReward then
+                    stop.follow, stop.lead = stop.lead, step
+                elseif not stop.follow or step.coinReward > stop.follow.coinReward then
+                    stop.follow = step
                 end
             elseif step == first then
                 return
+            else
+                stop.incomplete = true
+            end
+        end
+    end
+    local best, second
+    for _, stop in ipairs(ordered) do
+        if stop.lead then
+            if stop.incomplete then return end
+            if not best or stop.total * best.seconds > best.total * stop.seconds then
+                best, second = stop, best
+            elseif not second or stop.total * second.seconds > second.total * stop.seconds then
+                second = stop
             end
         end
     end
     if not second then return end
-    eligible[1], eligible[index] = best, first
-    return { step = best, time = clockText(runs[best]), alternative = second.coinReward,
-        otherTime = clockText(runs[second]), tied = best.coinReward * runs[second] == second.coinReward * runs[best] }
+    -- Keep one current cue and one follow-up. Further receipts trigger a
+    -- fresh plan, never automatic completion of the other quests here.
+    local function promote(choice, slot)
+        for index = slot, #eligible do
+            if eligible[index] == choice then
+                if index ~= slot then table.insert(eligible, slot, table.remove(eligible, index)) end
+                return
+            end
+        end
+    end
+    promote(best.lead, 1)
+    if best.follow then promote(best.follow, 2) end
+    return { step = best.lead, amount = best.total, count = best.count, time = clockText(best.seconds),
+        alternative = second.total, otherCount = second.count, otherTime = clockText(second.seconds),
+        tied = best.total * second.seconds == second.total * best.seconds }
 end
 
 local function questTrip(snapshot, point)

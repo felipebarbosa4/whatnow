@@ -289,6 +289,53 @@ do
     end
     assert(why():find("Collect 6s after about 20 sec", 1, true)
         and why():find("Better return per second than 3s in about 1 min 20 sec", 1, true), why())
+    do
+        local other = {id=973483, title="Second delivery", ready=true, reward=350, x=near.x}
+        local extra = {id=973484, title="Third delivery", ready=true, reward=50, x=near.x}
+        local distant = {id=973485, title="Distant delivery", ready=true, reward=800, x=far.x}
+        quests, far.reward, near.reward = {other, far, near}, 4000, 700
+        -- Neither individual reward would beat 40s in 80 seconds.
+        assert(check() == near.id and plan.next.quest == other.id and plan.sharedQuestStop)
+        assert(plan.runReturn.amount == 1050 and plan.runReturn.alternative == 4000)
+        assert(why():find("10s 50c across 2 hand-ins", 1, true) and why():find("This quest pays 7s", 1, true))
+        assert(hud() == "Collect quest gold" and not plan.reservations.cash and #plan.queue == 2)
+        far.reward = 4200
+        assert(check() == near.id and plan.runReturn.tied)
+        far.reward = 4500
+        assert(check() == far.id and plan.runReturn.otherCount == 2 and not plan.sharedQuestStop)
+        assert(why():find("10s 50c across 2 hand-ins in about 20 sec", 1, true))
+        quests, other.reward = {far, near, other, extra}, 800
+        assert(check() == other.id and plan.next.quest == near.id and plan.sharedQuestStop)
+        assert(plan.runReturn.amount == 1550 and plan.runReturn.count == 3)
+        quests, far.reward = {far, other, distant, near, extra}, 5500
+        assert(check() == far.id and plan.next.quest == distant.id and plan.sharedQuestStop)
+        assert(plan.runReturn.amount == 6300 and plan.runReturn.otherCount == 3)
+        WhatNowCharacter.pinned = WhatNowCharacter.accepted[near.id].key
+        assert(check() == near.id and not plan.runReturn)
+        WhatNowCharacter.pinned, extras = nil, true
+        assert(check() and not plan.runReturn)
+        extras, near.fixed = false, 1
+        assert(check() and not plan.runReturn)
+        near.fixed, near.reward = nil, secret
+        assert(check() and not plan.runReturn)
+        near.reward, quests, far.reward = 700, {near, other, far}, 5000
+        assert(check() == other.id and plan.next.quest == near.id and plan.sharedQuestStop)
+        other.x = far.x
+        assert(check() == far.id and plan.next.quest == other.id and plan.runReturn.amount == 5800)
+        other.x = near.x
+        assert(check() == other.id and plan.runReturn.amount == 1500)
+        local before, after = plan.current.key, plan.next.key
+        player = near.x
+        assert(check() == other.id and not plan.runReturn and plan.sharedQuestStop)
+        assert(not WhatNowCharacter.progress[before] and not WhatNowCharacter.progress[after])
+        quests = {far, near}
+        event("QUEST_TURNED_IN", other.id, 0, other.reward)
+        assert(WhatNowCharacter.progress[before].client and not WhatNowCharacter.progress[after])
+        assert(plan.current.quest == near.id and not plan.runReturn)
+        player, far.reward, near.reward = 0.4, 300, 600
+        assert(check() == near.id and plan.runReturn and not plan.sharedQuestStop)
+        print("PASS timed Auto compares combined free deliveries per run and advances only on the matching receipt")
+    end
     quests, far.reward = {near, far}, 2400
     assert(check() == near.id and plan.runReturn.tied and why():find("Same return", 1, true))
     far.reward = 2401
@@ -332,6 +379,11 @@ do
         event = boot()
         SlashCmdList.WHATNOW("session 30")
         assert(hud() == "Collect quest gold" and WhatNowCharacter.current == WhatNowCharacter.accepted[near.id].key, token)
+        local shared = { id = 973486, title = "Partner delivery", ready = true, reward = 800, x = near.x }
+        quests, far.reward = {far, shared, near}, 5000
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Collect quest gold" and WhatNowCharacter.current == WhatNowCharacter.accepted[shared.id].key, token)
+        quests = {far, near}
     end
     for _,row in ipairs(old) do _G[row[1]] = row[2] end
     WhatNowCharacter, quests, class, build = saved, rows, oldClass, oldBuild
