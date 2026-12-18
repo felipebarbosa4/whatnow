@@ -203,6 +203,12 @@ A daily or weekly is optional eligible work, not a superior category by itself. 
 
 ## 9. Gold and farm planner
 
+In timed solo Auto, a clear carried upgrade still comes first among routine hand-ins and local farms. An exceptional farm already at the player can also precede ordinary one-time hand-ins without known progression, costs, deadlines, measured time or listed coin, item, currency or spell rewards. Preserve explicit selections, conversations, other commitments and travel. If a reward read is incomplete, keep the usual order. See [#844](https://github.com/felipebarbosa4/whatnow/issues/844) and [#805](https://github.com/felipebarbosa4/whatnow/issues/805).
+
+Require at least two compatible recent runs per source. Compare the lower estimate against the strongest other positive upper estimate over the same period, capped at ten minutes, the shortest run in the pair and the remaining session. Require at least a 50% advantage after rounding and recheck when less time could reverse it. In a simulated two-minute run, a 10 copper wallet gain plus 490 copper of unsold drops at vendor prices yields a 500 copper estimate. Show both amounts and flag unknown supply use. The comparison makes no claim about unlisted rewards or market prices.
+
+For build 71542, consult the [reward visibility check](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/QuestInfo.lua#L430), [quest currencies](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua) and [quest spells](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSystemDocumentation.lua). The spell query may return nothing. Require an explicitly empty table for each list.
+
 In on-demand economy details, show at least three distinct quantities where evidence supports them:
 
 - **Liquid gold:** actual money received, less actual cash costs.

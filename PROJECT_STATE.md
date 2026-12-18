@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.394 candidate compares exceptional local farm returns with routine nearby hand-ins. Release and signed-in verification are pending. [#844](https://github.com/felipebarbosa4/whatnow/issues/844)
+
 - Alpha.393 compares carried weapons against the same equipped slot in Auto, including PvP. Verify the actual weapon, skill, attack context and return to the hand-in after an equipment change. [#841](https://github.com/felipebarbosa4/whatnow/issues/841)
 - Alpha.392 centers one-line cues, sizes Details to its contents and gives session choices a new layout. Check the compass, native icons, long headings, scroll range, primary buttons and both languages in game. [#838](https://github.com/felipebarbosa4/whatnow/issues/838)
 - Alpha.391 compares carried rings and trinkets for the same occupied slot in Auto. Check the retained item, role gain and return to a ready quest after a real equipment change. [#835](https://github.com/felipebarbosa4/whatnow/issues/835)

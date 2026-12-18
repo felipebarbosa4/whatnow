@@ -98,9 +98,9 @@ local function preferLocalDeadline(eligible, deadlines, nearby, measured, priori
     end
 end
 
--- A free gear review can wait for an interaction, a commitment or a ready
--- reward. Only move it ahead when ordinary hand-ins are all that precede it.
-local function preferCarriedGain(eligible, ranks, snapshot)
+-- Only ordinary hand-ins can wait for a free upgrade or an exceptional
+-- local farm. Interactions, deadlines and commitments retain their priority.
+local function preferImmediateBenefit(eligible, ranks, snapshot)
     local routine
     for _, step in ipairs(eligible) do
         if ranks[step] < 8 then
@@ -113,14 +113,26 @@ local function preferCarriedGain(eligible, ranks, snapshot)
         end
     end
     if not routine then return end
-    local promoted
+    local promoted, farm, competing
     for _, step in ipairs(eligible) do
-        if ranks[step] == 8 and step.autoRoleStats and app.GearPlan.clearCarriedGain(step, snapshot) then
-            -- No higher priority action is present. Keep same-slot comparisons together.
-            ranks[step], promoted = 4, true
+        if ranks[step] == 8 then
+            if step.autoRoleStats and app.GearPlan.clearCarriedGain(step, snapshot) then
+                -- Keep same-slot gear comparisons together.
+                ranks[step], promoted = 4, true
+            elseif step.exceptionalLocalFarm and not (step.farmTravel or step.costs) then
+                farm = step
+            else
+                competing = true
+            end
         end
     end
-    return promoted
+    if promoted or competing or not farm then return promoted end
+    for _, step in ipairs(eligible) do
+        if ranks[step] == 5 and (not step.noCoinOrItems or step.questRewards or step.chainNext
+            or not app.Character.emptyQuestExtras(step.quest)) then return end
+    end
+    ranks[farm] = 4
+    return false, farm
 end
 
 local function unmeasuredOrdinaryObjective(step)
@@ -878,13 +890,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     -- Only now are deadline, travel and timing decisions final for this plan.
-    local carriedFirst
+    local carriedFirst, farmFirst
     if #eligible > 1 then
         for _, step in ipairs(eligible) do ranks[step] = tier(step) end
         if next(nearby) and timedTravel and canImproveRoutine and not (itemGoal or selectedKey or snapshot.questDialogue)
             and Evidence.value(snapshot, "groupSize") == 0
             and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
-            carriedFirst = preferCarriedGain(eligible, ranks, snapshot)
+            carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot)
         end
         table.sort(eligible, ahead)
     end
@@ -1207,7 +1219,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or "Time to finish the full attunement is unconfirmed."
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. note) or note
         end
-        if carriedFirst and current.autoRoleStats then
+        if current == farmFirst then
+            plan.priorityNote = "Stay here for the higher estimated return. The nearby hand-in lists no coin or items and can wait."
+        elseif carriedFirst and current.autoRoleStats then
             plan.priorityNote = "No purchase or travel needed. This item in your bags improves your role stats. You can turn in the quest afterward."
         end
         if gearNote and current == gearWinner then
