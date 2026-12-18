@@ -266,7 +266,7 @@ do
         return hud()
     end
     local function deferred()
-        assert(refresh() == "Hand-in pending" and not plan.current and not plan.reservations.cash, hud())
+        assert(refresh() == "No verified task" and not plan.current and not plan.reservations.cash, hud())
         assert(not WhatNowCharacter.progress[key])
     end
     deferred()
@@ -280,16 +280,16 @@ do
     SlashCmdList.WHATNOW("reserve 200")
     panelFee = 800
     assert(refresh() == "Turn in quest" and plan.reservations.cash == 800)
-    assert(plan.current.reason:find("800 copper", 1, true))
+    assert(plan.current.costs.cash == 800)
     cash = 999
     event("PLAYER_MONEY")
-    assert(hud() == "Hand-in pending" and not plan.reservations.cash)
+    assert(hud() == "No verified task" and not plan.reservations.cash)
     cash = 1000
     event("PLAYER_MONEY")
     assert(plan.reservations.cash == 800)
     visible = false
     event("QUEST_FINISHED")
-    assert(hud() == "Hand-in pending" and not plan.reservations.cash)
+    assert(hud() == "No verified task" and not plan.reservations.cash)
     visible, id = true, q.id + 1
     deferred()
     id, logFee = q.id, 0
@@ -387,6 +387,17 @@ do
         assert(contract == 6 and consumer == "WhatNow")
         return provider
     end
+    local oldSpeed, oldRep, oldFacing, oldServer = GetUnitSpeed, C_Reputation, GetPlayerFacing, GetServerTime
+    GetServerTime = function() return 1800020000 + clock end
+    local runSpeed, standing = 7, 5
+    GetPlayerFacing = function() return 0 end
+    GetUnitSpeed = function() return 0, runSpeed end
+    C_Reputation = {GetFactionDataByID = function(id)
+        if id == 910666 then return {factionID = id, name = "Synthetic faction", reaction = standing} end
+    end}
+    provider.Quest.reputationReward = function(id) if id == 3371 then return {{910666, 85}} end end
+    provider.Quest.nextQuestInChain = function(id) if id == 3371 then return 910667 end end
+    provider.Quest.name = function(id) if id == 910667 then return "Synthetic follow-up" end end
     GetLibQuestieDB = connect
     local update = boot()
     local plan
@@ -396,36 +407,55 @@ do
         update("QUEST_LOG_UPDATE")
         return hud()
     end
-    SlashCmdList.WHATNOW("session 8")
-    assert(refresh() == "Turn-in location" and select(2, hud()) == "Dying Archaeologist", hud())
+    SlashCmdList.WHATNOW("session 30")
+    clock = clock + 24
+    assert(refresh() == "No verified task" and not select(2, hud()), hud())
     SlashCmdList.WHATNOW("details")
     local summary = namedFrame("WhatNowDetailsSummary"):GetText()
     assert(summary:find("Searing Gorge (41.1, 25.6)", 1, true) and summary:find("hand-in cost", 1, true), summary)
     SlashCmdList.WHATNOW("details")
+    assert(summary:find("Skipped Dwarven Justice", 1, true) and summary:find("Travel time unknown", 1, true))
+    assert(summary:find("+85 Synthetic faction", 1, true) and summary:find("Synthetic follow-up", 1, true))
+    assert(readDiagnostic():find("decision evidence=quest charge", 1, true))
     assert(not plan.current and not plan.reservations.cash and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    standing, fee = 8, 0
+    assert(refresh() == "No verified task" and not plan.status.destination)
+    assert(not plan.status.reason:find("Synthetic faction", 1, true) and plan.status.skippedQuest == "quest route")
+
     local key = WhatNowCharacter.accepted[quest.id].key
     assert(calls == 1 and not WhatNowCharacter.progress[key])
     fee, map, x = 0, 1427, 0.31
-    assert(refresh() == "Go to destination" and plan.current.databasePoint and calls == 1, hud())
+    assert(refresh() == "Reach turn-in" and plan.current.databasePoint and calls == 1, hud())
     assert(math.abs(plan.current.point.x - 0.4114) < 0.00001 and plan.current.key == key)
+    assert(plan.current.reason:find("Direct run  about 15 sec", 1, true) and plan.current.bearing)
+    assert(namedFrame("WhatNowDirectionArrow"):IsShown())
+    runSpeed = secret
+    refresh()
+    assert(not plan.current.reason:find("Direct run", 1, true))
+    runSpeed = 0.05
+    assert(refresh() == "No verified task" and plan.status.skippedQuest == "quest time")
+    assert(not plan.current and not plan.reservations.cash)
+    runSpeed = 7
     waypoint = 0.36
     refresh()
     assert(plan.current.point.x == waypoint and not plan.current.databasePoint)
     waypoint, fee = nil, secret
-    assert(refresh() == "Turn-in location" and not plan.current and not plan.reservations.cash)
+    assert(refresh() == "No verified task" and not plan.current and not plan.reservations.cash)
     quest.id = 910631 -- same title, different ID
-    assert(refresh() == "Hand-in pending" and not plan.status.destination)
+    assert(refresh() == "No verified task" and not plan.status.destination)
+    assert(not plan.status.reason:find("Synthetic follow-up", 1, true))
     quest.id, record, clock = 3371, {{8417, 910632}}, clock + 31
-    assert(refresh() == "Hand-in pending" and not plan.status.destination)
+    assert(refresh() == "No verified task" and not plan.status.destination)
     record, spawns, clock = {{8417}}, {[51] = {{41, 25}, {52, 36}}}, clock + 31
     refresh()
-    assert(plan.status.destination == "Dying Archaeologist" and not plan.status.reason:find("41.0", 1, true))
+    assert(not plan.status.destination and plan.status.reason:find("Dying Archaeologist", 1, true)
+        and not plan.status.reason:find("41.0", 1, true))
     provider.flavor.name = "Vanilla"
-    assert(refresh() == "Hand-in pending" and not plan.status.destination)
+    assert(refresh() == "No verified task" and not plan.status.destination)
     GetLibQuestieDB = function() error("unavailable") end
-    assert(refresh() == "Hand-in pending")
+    assert(refresh() == "No verified task")
     GetLibQuestieDB = nil
-    assert(refresh() == "Hand-in pending")
+    assert(refresh() == "No verified task")
     provider.flavor.name, spawns, GetLibQuestieDB = "Forever", {[51] = {{41.14, 25.56}}}, connect
     quest.id, quest.title, quest.ready, fee = 910633, "Synthetic hunt", false, 0
     quest.rows = {{type = "monster", text = "Synthetic target: 1/3", numFulfilled = 1, numRequired = 3, finished = false}}
@@ -517,6 +547,13 @@ do
     assert(plan.current and plan.current.databasePoint and plan.current.destination == "Synthetic target")
     assert(plan.current.reason:find("Synthetic target  1/3", 1, true))
     print("PASS QuestieDB follows remaining item and creature objectives by identity, distance and live progress")
+    assert(plan.current.reason:find("Direct run", 1, true) == nil)
+    x = 0.28
+    refresh()
+    assert(plan.current and plan.current.reason:find("Direct run  about 19 sec", 1, true))
+    assert(not plan.current.reason:find("Synthetic follow-up", 1, true))
+    print("PASS Auto separates skipped locations, live standing, follow-ups, run estimates and available time")
+    GetUnitSpeed, C_Reputation, GetPlayerFacing, GetServerTime = oldSpeed, oldRep, oldFacing, oldServer
     GetTime, C_Timer, GetLibQuestieDB = oldTime, oldTimer, oldGet
     C_QuestLog, C_Map, GetNumGroupMembers, IsInInstance, Enum = oldAPI, oldMap, oldGroup, oldInstance, oldEnum
     class, build, quests, WhatNowCharacter, app, frames, SlashCmdList.WHATNOW = oldClass, oldBuild, oldQuests, oldSave, oldApp, oldFrames, oldSlash

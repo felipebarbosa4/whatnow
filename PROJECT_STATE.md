@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.405 candidate separates skipped quest locations from Auto actions and estimates local travel. Release and signed-in verification are pending. [#872](https://github.com/felipebarbosa4/whatnow/issues/872)
+
 - Alpha.404 checks the open progress panel for a missing charge. Verify Continue, reserved items and coin, closing the window and the actual reward. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
 - Alpha.403 follows unfinished QuestieDB objectives. Verify a live multi-item quest through collection, a changed native waypoint and the last nearby objective in Auto. [#865](https://github.com/felipebarbosa4/whatnow/issues/865)
 - Alpha.402 reads local Forever QuestieDB destinations by quest ID. Verify the Dwarven Justice hand-in, actual fee, a nearby bearing and a conflicting native waypoint. [#865](https://github.com/felipebarbosa4/whatnow/issues/865)

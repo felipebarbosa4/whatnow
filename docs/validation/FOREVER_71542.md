@@ -154,4 +154,12 @@ This is an independent reproduction of the missing charge. The earlier
 Dwarven Justice screenshot does not show the progress panel. Verify the
 real panel, its current price, closure and reward in game.
 
+## Auto quest value and local travel
+
+The [signed-in alpha.403 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7847077831) showed a listed hand-in in Auto with 29 min 26 sec left, no direction and an unknown charge. That time was the remaining play window. [#872](https://github.com/felipebarbosa4/whatnow/issues/872) covers every quest ID.
+
+Reviewed December 18. The [Forever entry for quest 3371](https://zephras.com/forever/enUS/quest/3371/) lists 100 Ironforge reputation and Release Them. Neither establishes a gear upgrade or an affordable trip. The [QuestieDB fields](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/questMeta.lua) supply listed gains and follow-ups by ID. Check the [current faction](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/ReputationInfoDocumentation.lua#L46) before showing a gain. A chain link does not confirm eligibility.
+
+With installed Forever QuestieDB 1.1.15 and simulated client reads the alpha.403 package reproduced the location cue. Alpha.405 kept the blocked stop in Details, with the listed benefit and an explanation of the unknown travel time. A local free hand-in 101.4 yards away with a simulated [run speed](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L314-L329) of seven yards per second showed a bearing and about 15 seconds. This direct estimate excludes terrain and quest work. Verify the live route, time, actual reward and alternative task in game.
+
 [Installation and rollback](../INSTALL.md).

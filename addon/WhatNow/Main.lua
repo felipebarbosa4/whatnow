@@ -382,6 +382,7 @@ local waitReasons = {
 local function decisionEvidence(step)
     if not step then
         local label = plan.status and plan.status.label
+        if plan.status and plan.status.skippedQuest then return plan.status.skippedQuest end
         if label == "Paused" then return state and state.prefs.paused and "manual pause" or "login hold" end
         return waitReasons[label] or "unknown"
     end
@@ -1244,6 +1245,7 @@ refresh = function()
     plan.merchantNote = app.Economy.merchantNote(state, snapshot)
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
+    app.Planner.describeQuest(plan, snapshot)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt
         or current.fishingSkillRecheckAt or current.enchantRecheckAt)
     local recheck = plan.hearthRecheckAt
