@@ -434,6 +434,41 @@ do
         assert(readDiagnostic():find("auto recheck=events", 1, true))
         check()
         assert(timer.at > clock + 5)
+        -- A new outdoor map may resolve before its coordinates. Never spend
+        -- the previous wait on it, or extend the deadline on repeated events.
+        local zone = 90001
+        C_Map.GetBestMapForUnit = function() return zone end
+        local function changeMap(id)
+            zone = id
+            event("PLAYER_MAP_CHANGED")
+        end
+        changeMap(nil)
+        changeMap(90001)
+        assert(timer.at > clock + 5)
+        available = true
+        changeMap(90003)
+        assert(timer.at > clock + 5) -- only the same unknown charge remains
+        available, quests, near.map = false, {near, far}, 90002
+        changeMap(90002)
+        assert(hud() == "Finding route", hud())
+        advance(1)
+        event("ZONE_CHANGED_NEW_AREA")
+        advance(1)
+        changeMap(90002)
+        advance(3)
+        assert(hud() == "Waiting for position" and timer.at > clock + 5)
+        changeMap(90001)
+        changeMap(nil)
+        changeMap(90002)
+        assert(timer.at > clock + 5)
+        near.map = 90004
+        changeMap(90004)
+        available = true
+        advance(1)
+        assert(plan.current.quest == near.id and plan.current.bearing and namedFrame("WhatNowDirectionArrow"):IsShown())
+        assert(not plan.reservations.cash and not WhatNowCharacter.progress[pending])
+        C_Map.GetBestMapForUnit, near.map, quests = map, nil, {far}
+        print("PASS idle Auto recovers on a new outdoor map without renewing exhausted waits on map churn")
         charge, available = 600, true
         check()
         assert(readDiagnostic():find("hand-in charge=insufficient", 1, true) and timer.at > clock + 5)

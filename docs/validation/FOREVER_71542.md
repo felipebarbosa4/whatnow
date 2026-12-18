@@ -270,4 +270,21 @@ as the position and charge arrived separately, and found the second route
 while the other charge remained unknown. The retry times are product choices.
 Recheck in game after zoning. Keep signed-in recovery and actual credit open.
 
+## Recovering across outdoor maps
+
+For [#898](https://github.com/felipebarbosa4/whatnow/issues/898), a simulated
+map change on the public alpha.412 ZIP left a free delivery on Waiting for
+position. The next timer was 1,792 seconds away. Restoring coordinates a
+second later yielded no bearing. In the alpha.413 fixture the new map gets
+a bounded retry window. The arrow returns at the first retry when coordinates
+are available, even with an unrelated unconfirmed charge. Duplicate events,
+an unreadable map, returning to an exhausted map and a price delay alone
+cannot renew the wait. The record is temporary and clears when the wait ends.
+
+The [client API mirror](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L46-L59)
+allows a missing player map. The adapter still requires a valid outdoor
+map and [position](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L411-L426)
+to give a bearing. The fixture timing is synthetic. Signed-in recovery
+after a map change is still open in #11.
+
 [Installation and rollback](../INSTALL.md).

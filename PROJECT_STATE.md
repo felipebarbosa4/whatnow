@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.413 candidate retries a delayed position on a newly observed outdoor map after an earlier wait expires. Release and signed-in verification are pending. [#898](https://github.com/felipebarbosa4/whatnow/issues/898)
+
 - Alpha.412 retries delayed outdoor positioning or charge evidence for five seconds in idle Auto. Check a real recovery, the position reason and the next recommendation. [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 - Alpha.411 compares the combined payout at each shared quest waypoint. Verify the running estimate, separate receipts and next cue at a real shared stop. [#892](https://github.com/felipebarbosa4/whatnow/issues/892)
 - Alpha.410 keeps the item and live progress when multiple drop sources match the objective. Check a native waypoint change and a real collection update. [#889](https://github.com/felipebarbosa4/whatnow/issues/889)
