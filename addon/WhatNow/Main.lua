@@ -114,8 +114,8 @@ local function watchRecheck(at)
 end
 
 -- Loading a zone can leave an idle plan without a position or a price.
--- Use the existing scheduler and a fixed window. Other events may refresh
--- the plan, but cannot postpone the deadline or restart an exhausted wait.
+-- Allow one fixed retry window per outdoor map during a continuous wait.
+-- Trust the sampled player map, never a zone event or its payload.
 local function idleRecheck()
     local status, now = plan.status, snapshot.observedAt
     local missing = snapshot.positionIssue
@@ -129,13 +129,20 @@ local function idleRecheck()
         and C_Timer and type(C_Timer.NewTimer) == "function"
         and (missing == "map" or missing == "coordinates" or missing == "map scale"
             or charge == "unknown" or charge == "balance unknown" or charge == "conflict")) then
-        context.idleSince = nil
+        context.idleSince, context.idleMaps = nil, nil
         return
     end
-    local start = context.idleSince
-    if not start or now < start then
-        start, context.idleSince = now, now
+    if not context.idleSince or now < context.idleSince then
+        context.idleSince, context.idleMaps = now, {}
     end
+    local map = snapshot.playerMap
+    if map and not context.idleMaps[map] then
+        context.idleMaps[map] = true
+        if missing == "coordinates" or missing == "map scale" then
+            context.idleSince = now
+        end
+    end
+    local start = context.idleSince
     local elapsed = now - start
     if waiting then
         step.label = elapsed < 5 and "Finding route" or "Waiting for position"
