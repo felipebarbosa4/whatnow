@@ -604,6 +604,50 @@ local function guideTramInterior(step, snapshot)
     return true
 end
 
+-- A taxi destination is one player selection even if the ride crosses intermediate nodes.
+-- When timing or budget blocks booking, keep the check at the departure instead of
+-- substituting a longer crossing. A check never reserves a fare or confirms arrival.
+local function checkDirectFlight(state, snapshot, step, position, faction, protected)
+    local link = position and Routes.flightCorridor(position.map, step.point.map, faction)
+    if not (link and link.onward and link.fromID and link.toID) then return end
+    if snapshot.taxiOpen then
+        local offers = snapshot.taxi
+        if not offers or offers.origin ~= link.fromID then return end
+        for _, offer in ipairs(offers.nodes) do
+            if offer.id == link.toID and offer.slot and offer.state == "reachable" then
+                if app.Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) ~= offer
+                    or offer.point.map ~= step.point.map then
+                    step.label, step.destination, step.worldPin = "Check flight", offer.name, nil
+                    step.reason = "The open flight map could not confirm a suitable flight within the current limits.\n\n" .. step.reason
+                    return true
+                end
+                local fits = app.Budget.canReserve(state.flight, state.prefs, offer.fare, E.value(snapshot, "cash"), protected)
+                step.label, step.destination = fits and "Check travel time" or "Check flight fare", offer.name
+                step.worldPin = nil
+                local reason = fits and "The flight is offered here. Check whether the ride and final walk fit your remaining time."
+                    or "The flight is offered here. Check the fare against your remaining travel budget."
+                step.reason = reason .. "\n\n" .. step.reason
+                return true
+            end
+        end
+        return
+    end
+    local corridor = snapshot.flightCorridor
+    local origin = corridor and corridor.origin
+    if not origin or origin.id ~= link.fromID or corridor.landingID ~= link.toID
+        or (corridor.landing and corridor.landing.undiscovered)
+        or app.FlightNetwork.unavailable(snapshot, origin.id, link.toID) then return end
+    local distance = Routes.distance(position, origin.point)
+    if not distance or distance > Routes.flightMasterRange then return end
+    local reason = "Check the flight to " .. corridor.destination .. " with this flight master."
+    flightMasterCue(step, position, origin, origin.undiscovered and "Learn flight path" or "Check flight",
+        reason .. "\n\n" .. step.reason, nil, true)
+    if distance <= Routes.arrivalRange and not origin.undiscovered then
+        step.destination = corridor.destination
+    end
+    return true
+end
+
 local function transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
     local step, prefs = plan.current, state.prefs
     local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
@@ -620,6 +664,9 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
     local routes, connections, legCounts = Routes.transportsTo(step.point.map, faction)
     local area = app.Forever.name(app.Forever.read(GetSubZoneText))
     local localCrossing = crossingFrom(routes, position and position.map or snapshot.playerMap, position, legCounts, area)
+    if localCrossing and step.journeyReturn and checkDirectFlight(state, snapshot, step, position, faction, protected) then
+        return false
+    end
     if localCrossing and not canUseUnmeasuredTravel then
         step.label, step.destination, step.worldPin = "Check travel time", localCrossing.fromStop, nil
         step.reason = "This route has no confirmed duration for the current deadline.\n"
@@ -1157,6 +1204,11 @@ function Routes.guidance(state, plan, snapshot, home)
     local approachAllowed = not plan.itinerary or plan.itinerary.returnFlights
     local questApproach = cap and approachAllowed and (step.phase == "turnIn" or step.measurePickupApproach) and step or nil
     local acceptLanding, returnHome = nil, home
+    local giver = app.Pack.pvpJourney.giver
+    if step.journeyReturn and step.point.map == giver.map then
+        local landing = giver.flightNodes[E.value(snapshot, "faction")]
+        acceptLanding = function(node) return node.id == landing end
+    end
     if ferryTarget then
         plan.ferryOrigin = ferryOrigin
         acceptLanding = function(node) return Routes.ferryShore(node.point) == ferryTarget end

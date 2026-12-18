@@ -6354,6 +6354,86 @@ do
 end
 
 do
+    local saved, log, previous, ui, slash, money, client = WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW, cash, build
+    local oldMap, oldTaxi, oldEnum = C_Map, C_TaxiMap, Enum
+    local oldID, oldCost, oldFaction = GetTaxiMapID, TaxiNodeCost, UnitFactionGroup
+    local function at(x, y) return { GetXY = function() return x, y end } end
+    local stage = { id = 96918, title = "Field of Honor: Week 7", ready = true }
+    local available, price = true, 1980
+    build, cash, quests, WhatNowCharacter = "71542", 20000, {stage}, nil
+    UnitFactionGroup = function() return "Alliance" end
+    C_Map = setmetatable({
+        GetBestMapForUnit = function() return 1439 end,
+        GetPlayerMapPosition = function() return at(0.364, 0.4562) end,
+        GetMapInfoAtPosition = function(_, x) return { mapID = x < 0.6 and 1446 or 1452, mapType = 3 } end,
+        GetWorldPosFromMapPos = function(_, point) return 0, point end,
+        GetMapPosFromWorldPos = function(_, point, target) return target, point end,
+    }, { __index = oldMap })
+    Enum = setmetatable({ FlightPathFaction = { Alliance = 2, Horde = 1, Neutral = 0 },
+        FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }, UIMapType = { Zone = 3 } }, { __index = oldEnum })
+    GetTaxiMapID = function() return 1414 end
+    TaxiNodeCost = function(slot) if slot == 3 then return price end return 1665 end
+    C_TaxiMap = {
+        GetAllTaxiNodes = function() return {
+            { nodeID = 26, name = "Auberdine", state = 0 },
+            { nodeID = 52, name = "Everlook", state = 1, slotIndex = 2, position = at(0.65, 0.3),
+                useSpecialIcon = false, isMapLayerTransition = false },
+            { nodeID = 39, name = "Gadgetzan, Tanaris", state = available and 1 or 2, slotIndex = 3,
+                position = at(0.51, 0.29), useSpecialIcon = false, isMapLayerTransition = false },
+        } end,
+    }
+    local event = boot()
+    local key = WhatNowCharacter.accepted[stage.id].key
+    SlashCmdList.WHATNOW("session 30")
+    local function check(label, name)
+        local action, destination = hud()
+        assert(action == label and destination == name, tostring(action) .. " at " .. tostring(destination))
+    end
+    check("Check flight", "Gadgetzan, Tanaris")
+    event("TAXIMAP_OPENED")
+    check("Check travel time", "Gadgetzan, Tanaris")
+    assert(not WhatNowCharacter.flight.reservation)
+    SlashCmdList.WHATNOW("details")
+    assert(namedFrame("WhatNowFieldHonorAction"):GetText() == "Check travel time"
+        and namedFrame("WhatNowFieldHonorDestination"):GetText() == "Wizzik Dustfizz in Gadgetzan, Tanaris")
+    SlashCmdList.WHATNOW("details")
+    price = nil
+    event("TAXI_NODE_STATUS_CHANGED")
+    check("Check flight", "Gadgetzan, Tanaris")
+    assert(not WhatNowCharacter.flight.reservation)
+    price = 2100
+    event("TAXI_NODE_STATUS_CHANGED")
+    check("Check flight fare", "Gadgetzan, Tanaris")
+    assert(not WhatNowCharacter.flight.reservation)
+    price, available = 1980, false
+    event("TAXI_NODE_STATUS_CHANGED")
+    assert(select(2, hud()) ~= "Everlook" and not WhatNowCharacter.flight.reservation)
+    -- Even a misleading zone projection cannot turn the other node into the giver's landing.
+    C_Map.GetMapInfoAtPosition = function() return { mapID = 1446, mapType = 3 } end
+    available = false
+    event("TAXI_NODE_STATUS_CHANGED")
+    SlashCmdList.WHATNOW("session auto")
+    assert(select(2, hud()) ~= "Everlook" and not WhatNowCharacter.flight.reservation)
+    available = true
+    event("TAXI_NODE_STATUS_CHANGED")
+    check("Take flight", "Gadgetzan, Tanaris")
+    assert(WhatNowCharacter.flight.reservation.id == 39 and not WhatNowCharacter.progress[key])
+    event("TAXIMAP_CLOSED")
+    SlashCmdList.WHATNOW("session 30")
+    SlashCmdList.WHATNOW("language ptBR")
+    event("PLAYER_LEAVING_WORLD")
+    event = boot()
+    check("Ver voo", "Gadgetzan, Tanaris")
+    event("TAXIMAP_OPENED")
+    check("Ver tempo viagem", "Gadgetzan, Tanaris")
+    assert(not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[key])
+    C_Map, C_TaxiMap, Enum = oldMap, oldTaxi, oldEnum
+    GetTaxiMapID, TaxiNodeCost, UnitFactionGroup = oldID, oldCost, oldFaction
+    WhatNowCharacter, quests, app, frames, SlashCmdList.WHATNOW, cash, build = saved, log, previous, ui, slash, money, client
+    print("PASS Auberdine checks Gadgetzan before a pier detour and never substitutes cheaper Everlook")
+end
+
+do
     local oldState, oldQuests, oldClass = WhatNowCharacter, quests, class
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local names = { "UnitFactionGroup", "GetInventorySlotInfo", "GetInventoryItemLink", "ItemLocation", "C_Item", "C_Map",
