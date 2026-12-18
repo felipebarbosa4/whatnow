@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.386 candidate adds Forever 71542 after the alpha.385 unsupported-client report. Release and signed-in recovery are pending. [#820](https://github.com/felipebarbosa4/whatnow/issues/820)
+
 - Alpha.385 translates gear losses, missing stats, role suggestions, material costs and recipe price sources in ptBR. Check the live labels and native names in both languages. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 - Alpha.384 prefers a confirmed free role gain already in the bags over an ordinary hand-in with no verified benefit. Check the review, equipment change and separate quest receipt in game. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)
 - Alpha.383 compares tied ready equipment rewards at the same stop against the worn slot and current role. Verify the selected hand-in and its receipt on a signed-in character. [#805](https://github.com/felipebarbosa4/whatnow/issues/805)

@@ -18,12 +18,12 @@ local function changedScope(previous, current)
         or (E.integer(previous.mode) and E.integer(current.mode) and previous.mode ~= current.mode)
 end
 
--- Reconcile only an observed log entry on the reviewed Forever patch pair.
+-- Only visible log entries can bridge these reviewed Forever patches.
 -- Receipts, journal filters and duration samples still require the exact build.
+local calendarBuilds = { [71346] = true, [71427] = true, [71542] = true }
 local function reviewedPatch(previous, current)
     return previous.kind == current.kind and previous.mode == current.mode
-        and ((previous.build == 71346 and current.build == 71427)
-            or (previous.build == 71427 and current.build == 71346))
+        and previous.build ~= current.build and calendarBuilds[previous.build] and calendarBuilds[current.build]
 end
 
 local function order(previous, current, patch)

@@ -4,7 +4,7 @@ An English-first endgame routine planner for **WoW: Forever**. WhatNow starts at
 
 Auto chooses from the character's verified options. The HUD shows an arrow for the current mapped leg. Use Settings to start a play window, change your content preference or pursue an item. A ready nearby recurring hand-in can gain priority before a confirmed reset. Open Details to see the reason or a covered acquisition path, such as the Seal of Ascension route to Beaststalker's Tunic. See the build evidence for covered behavior and outstanding client checks.
 
-Download a candidate for WoW: Forever 1.60.1 builds 71346 and 71427 and check its current coverage before installing. [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [Installation](docs/INSTALL.md) · [71427 evidence](docs/validation/FOREVER_71427.md) · [71346 evidence](docs/validation/FOREVER_71346.md)
+Download a candidate for WoW: Forever 1.60.1 builds 71346, 71427 and 71542 and check its current coverage before installing. [Releases](https://github.com/felipebarbosa4/whatnow/releases) · [Installation](docs/INSTALL.md) · [71542 evidence](docs/validation/FOREVER_71542.md) · [71427 evidence](docs/validation/FOREVER_71427.md) · [71346 evidence](docs/validation/FOREVER_71346.md)
 
 [Roadmap / Epic #2](https://github.com/felipebarbosa4/whatnow/issues/2) · [Issues](https://github.com/felipebarbosa4/whatnow/issues) · [Contributing](CONTRIBUTING.md) · [Development workflow](docs/ISSUE_TRACKING.md)
 
@@ -27,7 +27,7 @@ The [product plan](docs/plan/PRODUCT_PLAN.md) defines the full scope. The [accep
 
 Build the installable candidate with `python3 tools/build_addon.py`. Extract the
 `WhatNow` folder into the installed Forever client's `Interface/AddOns` folder.
-The archive targets interface 16001 and builds 71346 and 71427. Use `/whatnow` for details
+The archive targets interface 16001 and builds 71346, 71427 and 71542. Use `/whatnow` for details
 and `/whatnow settings` for optional controls. The development replay runs with
 `python3 tests/run_addon.py` and Lua 5.1.
 
