@@ -553,6 +553,56 @@ do
     assert(plan.current and plan.current.reason:find("Direct run  about 19 sec", 1, true))
     assert(not plan.current.reason:find("Synthetic follow-up", 1, true))
     print("PASS Auto separates skipped locations, live standing, follow-ups, run estimates and available time")
+    SlashCmdList.WHATNOW("goal quests")
+    amber, blue, green = shard("Amber shard"), shard("Blue shard"), shard("Green shard")
+    quest.id, quest.title, quest.rows, x = 910640, "Synthetic relics", {green, amber, blue}, 0.201
+    refresh()
+    -- The pane lists the same three items as the log, in a different order
+    -- from both the journal and the nearest unfinished target.
+    local oldPanel, oldID, oldOffer, oldHidden = QuestFrameProgressPanel, GetQuestID, C_QuestOffer, IsQuestItemHidden
+    local oldCount, oldInfo, oldLink = GetNumQuestItems, GetQuestItemInfo, GetQuestItemLink
+    local shown, ids, mismatch = false, {910641, 910642, 910643}, false
+    QuestFrameProgressPanel = {IsVisible = function() return shown end}
+    GetQuestID = function() return quest.id end
+    C_QuestOffer = {GetHideRequiredItems = function() return false end}
+    IsQuestItemHidden = function() return 0 end
+    GetNumQuestItems = function() return #ids end
+    local function paneID(i) return mismatch and i == 2 and 910655 or ids[i] end
+    GetQuestItemInfo = function(_, i) return names[ids[i]], ids[i] + 1000, 1, 1, true, paneID(i) end
+    GetQuestItemLink = function(_, i) return "|cffffffff|Hitem:" .. paneID(i) .. "::::::::60::::::::|h[" .. names[ids[i]] .. "]|h|r" end
+    local function readPane()
+        shown = true
+        update("QUEST_PROGRESS")
+        shown = false
+        update("QUEST_FINISHED")
+        refresh()
+    end
+    readPane()
+    local icon = namedFrame("WhatNowObjectiveIcon")
+    assert(icon.target.item == 910642 and icon.target.itemLink == GetQuestItemLink("required", 2))
+    assert(icon.art.texture == 911642 and not plan.current.reason:find("Green shard", 1, true))
+    assert(not plan.current.reason:find("Quest progress", 1, true))
+    mismatch = true
+    readPane()
+    assert(plan.current.destination == "Blue shard" and not plan.current.item)
+    mismatch = false
+    readPane()
+    SlashCmdList.WHATNOW("goal auto")
+    refresh()
+    assert(plan.current.collectionItem.id == 910642 and plan.current.item == 910642)
+    blue.finished, blue.numFulfilled, blue.text, x = true, 1, "Blue shard: 1/1", 0.101
+    refresh()
+    assert(plan.current.collectionItem.id == 910641 and icon.target.item == 910641)
+    SlashCmdList.WHATNOW("goal quests")
+    ids, quest.id, quest.title, x = {910641}, 910644, "Mixed targets", 0.411
+    quest.rows = {amber, {type="monster", text="Synthetic target: 1/3", numFulfilled=1, numRequired=3, finished=false}}
+    refresh()
+    readPane()
+    assert(plan.current.destination == "Synthetic target" and not plan.current.item and not plan.current.collectionItem)
+    assert(not plan.current.reason:find("Amber shard", 1, true))
+    QuestFrameProgressPanel, GetQuestID, C_QuestOffer, IsQuestItemHidden = oldPanel, oldID, oldOffer, oldHidden
+    GetNumQuestItems, GetQuestItemInfo, GetQuestItemLink = oldCount, oldInfo, oldLink
+    print("PASS remembered item links and Auto collection evidence follow the selected objective through a target change")
     GetUnitSpeed, C_Reputation, GetPlayerFacing, GetServerTime = oldSpeed, oldRep, oldFacing, oldServer
     GetTime, C_Timer, GetLibQuestieDB = oldTime, oldTimer, oldGet
     C_QuestLog, C_Map, GetNumGroupMembers, IsInInstance, Enum = oldAPI, oldMap, oldGroup, oldInstance, oldEnum

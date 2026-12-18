@@ -162,4 +162,10 @@ Reviewed December 18. The [Forever entry for quest 3371](https://zephras.com/for
 
 With installed Forever QuestieDB 1.1.15 and simulated client reads the alpha.403 package reproduced the location cue. Alpha.405 kept the blocked stop in Details, with the listed benefit and an explanation of the unknown travel time. A local free hand-in 101.4 yards away with a simulated [run speed](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L314-L329) of seven yards per second showed a bearing and about 15 seconds. This direct estimate excludes terrain and quest work. Verify the live route, time, actual reward and alternative task in game.
 
+## Multi-item quest guidance
+
+For [#875](https://github.com/felipebarbosa4/whatnow/issues/875), a simulated Hunter observed the four native item links for quest 5245 with the installed Forever QuestieDB 1.1.15. On alpha.405, Auto selected the second fragment while Details also reported progress on the first. After collection Auto selected the fourth fragment and the progress line still named the first.
+
+In the alpha.406 replay, the item cue followed the second fragment and then the fourth. The selected objective supplies one progress line. A conflicting item ID or creature objective cannot borrow another required item as evidence. Verify this after a real interaction, a change of target and a reward.
+
 [Installation and rollback](../INSTALL.md).

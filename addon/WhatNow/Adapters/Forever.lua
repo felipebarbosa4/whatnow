@@ -943,7 +943,9 @@ local function collectionRequirements(snapshot, pane)
         charge = charge, canContinue = canContinue }
 end
 
-function Forever.collectionItem(snapshot, id, observed)
+function Forever.collectionItem(snapshot, id, observed, stop)
+    -- Journal order is useful only when no particular objective is selected.
+    if stop and stop.objective and not stop.itemID then return end
     local items = collectionProfiles[id] or (observed and observed.items)
     if not items or not activeCollectionQuest(snapshot, id) then return end
     local rows = readOne(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
@@ -974,7 +976,9 @@ function Forever.collectionItem(snapshot, id, observed)
                     or field(row, "finished", "boolean") ~= (count == required)
                     or (textCount and (count ~= textCount or required ~= textRequired)) then return end
                 seen[item.id], matched = true, matched + 1
-                if not missing and count < required then
+                local selected = not stop or not stop.objective or (item.id == stop.itemID
+                    and label == stop.itemTarget and count == stop.done and required == stop.total)
+                if selected and not missing and count < required then
                     missing = { id = item.id, name = label, count = count, required = required,
                         link = item.link, texture = item.texture }
                 end

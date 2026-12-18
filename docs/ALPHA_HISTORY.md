@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.404**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.405**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **399 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.404 are the published updates after project recovery.
+GitHub lists **400 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.405 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.404
+## Alpha.271–alpha.405
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -444,9 +444,10 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.402](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.402) | Looks up quest stops in the installed Forever QuestieDB | Details can name the turn-in even with an unknown fee. A single supported local stop can supply a missing direction. |
 | [alpha.403](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.403) | Matches remaining QuestieDB targets to live quest progress | The cue names the item to collect and updates on progress. Auto can recognize a nearby last objective. |
 | [alpha.404](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.404) | Reads the charge on the open quest hand-in | Auto can guide a ready delivery when the log lacks a price. It keeps the coin and item reserves until the panel changes. |
+| [alpha.405](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.405) | Keeps skipped quest stops off the Auto cue | Details explain the available reward, follow-up and local run time when known. |
 
 ## In verification
 
 | Candidate | Change | Improvement |
 | --- | --- | --- |
-| alpha.405 | Keeps skipped quest stops off the Auto cue | Details explain the available reward, follow-up and local run time when known. |
+| alpha.406 | Matches the quest item to the selected objective | The icon and progress follow the destination when you collect items out of order. |
