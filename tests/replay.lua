@@ -11435,8 +11435,8 @@ end
 do
     local oldLog, oldSave, oldCash, oldAPI, oldLocale = quests, WhatNowCharacter, cash, C_QuestLog, GetLocale
     local oldApp, oldFrames, oldSlash, oldBuild = app, frames, SlashCmdList.WHATNOW, build
-    local blocked = {id = 900210, title = "Dwarven Justice", map = 90001, ready = true, fee = secret}
-    local other = {id = 900211, title = "Nearby work", map = 90001, ready = true, fee = 0}
+    local blocked = {id = 900210, title = "Dwarven Justice", map = 90001, x = 0.4, ready = true, complete = true, fee = secret}
+    local other = {id = 900211, title = "Nearby work", map = 90001, x = 0.4, ready = true, complete = true, fee = 0}
     C_QuestLog = setmetatable({GetRequiredMoney = function(id) return questByID(id).fee end}, {__index = oldAPI})
     build, quests, WhatNowCharacter, cash = "71542", {blocked}, nil, 1000
     local event = boot()
