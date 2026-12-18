@@ -3,6 +3,7 @@ local Quests = {}
 app.Quests = Quests
 local E = app.Evidence
 Quests.pickupRange = 250
+Quests.readyReason = "The game reports this accepted quest is ready to turn in."
 
 local pendingCost = "The game has not confirmed the hand-in cost. WhatNow will retry automatically."
 
@@ -428,7 +429,7 @@ local function candidate(quest, occurrence, snapshot, state)
         label, detail, location = "Check shipping label", "Confirm the Shipping Label is in your bags before handing it in.", nil
     elseif ready then
         phase, label, priority = "turnIn", "Turn in quest", 5
-        detail = "The game reports this accepted quest is ready to turn in."
+        detail = Quests.readyReason
         if trade or wardens then
             local point = location and location.point
             local nativeMap = location and location.waypointMap

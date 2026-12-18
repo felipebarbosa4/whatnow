@@ -31251,7 +31251,9 @@ do
     SlashCmdList.WHATNOW("details")
     local explanation
     for _, object in ipairs(frames) do
-        if type(object.text) == "string" and object.text:find("375 copper", 1, true) then explanation = object.text end
+        if type(object.text) == "string" and object.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("Collect 3s 75c nearby.", 1, true) then
+            explanation = object.text
+        end
     end
     assert(detailsShown() and explanation and not explanation:find("Synthetic journal clutter", 1, true)
         and not explanation:find(distant.title, 1, true) and not explanation:find(fee.title, 1, true))
@@ -31869,7 +31871,35 @@ do
     assert(plan.current.quest == large.id and plan.next.quest == middle.id and plan.sharedQuestStop,
         "Auto should put the two larger comparable rewards first at this stop")
     assert(hud() == "Turn in quest" and not detailsShown())
-    assert(plan.priorityNote:find("300 copper", 1, true) and plan.priorityNote:find("pays more", 1, true))
+    local function payoutText()
+        return (namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    end
+    SlashCmdList.WHATNOW("details")
+    local why = payoutText()
+    assert(why:find("Why\nCollect 3s nearby. No coin required.", 1, true)
+        and why:find("2s 20c more than the next comparable quest here.", 1, true)
+        and not why:find("ready to turn in", 1, true), why)
+    large.reward, middle.reward = 124003, 124003
+    event("QUEST_LOG_UPDATE")
+    assert(payoutText():find("Collect 12g 40s 3c nearby.", 1, true) and not payoutText():find("more than", 1, true),
+        "A smaller third reward cannot break a top tie")
+    middle.reward = 124002
+    event("QUEST_LOG_UPDATE")
+    assert(payoutText():find("1c more than", 1, true))
+    middle.reward, small.reward = secret, secret
+    event("QUEST_LOG_UPDATE")
+    assert(plan.current.quest == other.id and payoutText():find("Collect 9s nearby.", 1, true)
+        and not payoutText():find("more than", 1, true), "Do not compare a different waypoint")
+    other.reward = secret
+    event("QUEST_LOG_UPDATE")
+    assert(payoutText():find("Collect 12g 40s 3c", 1, true) and not payoutText():find("more than", 1, true),
+        "Unreadable rewards cannot supply a comparison")
+    other.reward = 900
+    large.reward, middle.reward, small.reward = 300, 80, 40
+    event("QUEST_LOG_UPDATE")
+    assert(payoutText() == why)
+    SlashCmdList.WHATNOW("details")
+    print("PASS reward-first Details refreshes the comparable lead and drops it on a top tie or missing payout")
     quests = { middle, large, other, small }
     SlashCmdList.WHATNOW("session 30")
     assert(plan.current.quest == large.id and plan.next.quest == middle.id and plan.sharedQuestStop)
@@ -31879,11 +31909,11 @@ do
     assert(plan.current.quest == large.id)
     large.reward, middle.reward = secret, 40
     event("QUEST_LOG_UPDATE")
-    assert(plan.current.quest == small.id and not plan.priorityNote:find("pays more", 1, true))
+    assert(plan.current.quest == small.id and plan.payout and not plan.payout.lead)
     SlashCmdList.WHATNOW("pin")
     large.reward = 300
     event("QUEST_LOG_UPDATE")
-    assert(plan.current.quest == small.id and not plan.priorityNote:find("pays more", 1, true))
+    assert(plan.current.quest == small.id and not (plan.payout and plan.payout.lead))
     local flight = WhatNowCharacter.flight
     flight.intent, flight.spent = plan.current.flightIntent, 3
     SlashCmdList.WHATNOW("pin")
@@ -31899,8 +31929,9 @@ do
     start()
     assert(hud() == "Entregar missão" and plan.current.quest == large.id)
     SlashCmdList.WHATNOW("details")
-    local detail = namedFrame("WhatNowDetailsSummary"):GetText()
-    assert(detail:find("paga mais", 1, true) and detail:find("300 cobres", 1, true), detail)
+    local detail = payoutText()
+    assert(detail:find("Por quê\nReceba 3s aqui perto. A entrega não exige dinheiro.", 1, true)
+        and detail:find("2s 60c a mais que a próxima missão equivalente aqui.", 1, true), detail)
     SlashCmdList.WHATNOW("details")
     local key = plan.current.key
     quests = { small, other, middle }
@@ -32048,7 +32079,9 @@ do
     summary = namedFrame("WhatNowDetailsSummary"):GetText()
     assert(plan.current.quest == weekly.id
         and summary:find("A próxima renovação semanal acontece em 4 min.", 1, true)
-        and summary:find("O diário mostra uma recompensa de 400 cobres.", 1, true))
+        and summary:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("Por quê\nReceba 4s aqui perto.", 1, true)
+        and not summary:find("O jogo indica que esta missão aceita", 1, true)
+        and not summary:find("falta pouco para o reset", 1, true))
     GetLocale = function() return "enUS" end
     dailyRemaining = 120
     event = boot()
