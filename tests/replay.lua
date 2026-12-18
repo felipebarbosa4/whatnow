@@ -21827,6 +21827,12 @@ do
         local site = "farm:skinning:eastwall-tower"
         skinning, rank, faction = true, 280, "Alliance"
         map, x, y, subzone = 1423, 0.578 - 755 / 4302.1, 0.416, "Synthetic origin"
+        local oldLog, oldClass, oldBuild = C_QuestLog, class, build
+        class, build = "HUNTER", "71542"
+        C_QuestLog = setmetatable({
+            GetNextWaypoint = function(id) if id == 910630 then return map, x, y end end,
+            GetRequiredMoney = function(id) if id == 910630 then return 0 end end,
+        }, { __index = oldLog })
         local update = boot()
         local function noDetour()
             assert(hud() ~= "Find rugged leather" and select(2, hud()) ~= "Eastwall Tower", hud())
@@ -21844,9 +21850,9 @@ do
         SlashCmdList.WHATNOW("goal auto")
         noDetour()
         assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
-        quests = {{ id = 910630, title = "Synthetic nearby reward", map = map, ready = true }}
+        quests = {{ id = 910630, title = "Synthetic nearby reward", map = map, x = x, y = y, ready = true, complete = true, fee = 0 }}
         update("QUEST_LOG_UPDATE")
-        assert(hud() == "Go to destination" and namedFrame("WhatNowObjectiveIcon").target.title == quests[1].title, hud())
+        assert(hud() == "Turn in quest" and namedFrame("WhatNowObjectiveIcon").target.title == quests[1].title, hud())
         quests = {}
         x, subzone = 0.578, "Eastwall Tower"
         update("ZONE_CHANGED")
@@ -21859,6 +21865,7 @@ do
         x, subzone = 0.578 - 755 / 4302.1, "Synthetic origin"
         update("ZONE_CHANGED")
         noDetour()
+        C_QuestLog, class, build = oldLog, oldClass, oldBuild
         skinning, rank, faction, WhatNowCharacter = false, 0, "Horde", nil
         map, x, y, subzone = 1454, 0.55, 0.5, "Orgrimmar"
         print("PASS Auto skips an unmeasured 755-yard skinning detour, keeps local work and honors explicit Gold")
