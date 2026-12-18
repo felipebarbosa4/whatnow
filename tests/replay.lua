@@ -6159,6 +6159,22 @@ do
             quests = { hand }
             event("QUEST_LOG_UPDATE")
             confirmed(pair[3])
+            do
+                local previous = ItemLocation
+                ItemLocation = { CreateFromEquipmentSlot = function(_, index) return { index = index } end }
+                C_Item.DoesItemExist = function(location) return location.index ~= slot end
+                equipped = nil
+                event("PLAYER_EQUIPMENT_CHANGED", slot)
+                assert(selected() == higher and plan.current.autoRoleStats and plan.current.fillsEmptySlot, hud())
+                assert(plan.current.gearComparison.retained.link == retained and summary():find("empty slot", 1, true))
+                SlashCmdList.WHATNOW("content pvp")
+                assert(selected() == higher)
+                C_Item.DoesItemExist = function() return secret end
+                event("PLAYER_EQUIPMENT_CHANGED", slot)
+                assert(not selected())
+                ItemLocation, C_Item.DoesItemExist, equipped = previous, nil, worn
+                SlashCmdList.WHATNOW("content both")
+            end
             local key = assert(plan.next.key)
             assert(plan.next.quest == hand.id and summary():find("No purchase or travel needed", 1, true))
             hand.reward = 80
@@ -6298,6 +6314,21 @@ do
         event("QUEST_LOG_UPDATE")
         weapon(higher)
         assert(plan.next.quest == hand.id and summary():find("No purchase or travel needed", 1, true))
+        do
+            local present = C_Item.DoesItemExist
+            equipped = nil
+            C_Item.DoesItemExist = function() return false end
+            event("PLAYER_EQUIPMENT_CHANGED", slot)
+            weapon(higher)
+            assert(plan.current.fillsEmptySlot and summary():find("empty slot", 1, true))
+            SlashCmdList.WHATNOW("content pvp")
+            weapon(higher)
+            skill = 0
+            event("BAG_UPDATE_DELAYED")
+            assert(not selected())
+            skill, equipped, C_Item.DoesItemExist = 300, worn, present
+            SlashCmdList.WHATNOW("content both")
+        end
         local key = plan.next.key
         hand.reward = 80
         event("QUEST_LOG_UPDATE")
@@ -6554,6 +6585,67 @@ do
             local ordinary = { id = 973483, title = "Synthetic hand-in", ready = true, reward = 0 }
             quests, links = { ordinary }, { lower, higher }
             GetNumQuestLogRewards = function() return 0 end
+            do
+                local oldBuild = build
+                local oldLocation, previous = ItemLocation, worn
+                local exists = false
+                ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return { slot = slot } end }
+                C_Item.DoesItemExist = function(location) if location.slot == 15 then return exists end end
+                worn = nil
+                build = "71542"
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    WhatNowCharacter = nil
+                    start()
+                    SlashCmdList.WHATNOW("session 30")
+                    for _, scope in ipairs({ "pve", "pvp", "both" }) do
+                        SlashCmdList.WHATNOW("content " .. scope)
+                        assert(selected() == higher and plan.current.autoRoleStats and plan.current.fillsEmptySlot,
+                            class .. " " .. scope .. " expected the stronger cape, got " .. hud())
+                        assert(not detailsShown() and not next(plan.reservations))
+                    end
+                    assert(plan.next and plan.next.quest == ordinary.id)
+                end
+                local pending = plan.next.key
+                local function handIn()
+                    event("BAG_UPDATE_DELAYED")
+                    assert(plan.current.quest == ordinary.id and not WhatNowCharacter.progress[pending], hud())
+                end
+                links, exists = { higher }, nil
+                handIn()
+                exists = true
+                handIn()
+                exists, proc = false, higher
+                handIn()
+                proc, extra = nil, 9
+                handIn()
+                extra, staged = nil, true
+                handIn()
+                staged, protected = false, secret
+                handIn()
+                protected = false
+                C_Item.GetItemUniquenessByID = function() return secret end
+                handIn()
+                C_Item.GetItemUniquenessByID = function() return false end
+                local reserve = WhatNowCharacter.prefs.materialReserve
+                WhatNowCharacter.prefs.materialReserve = { [id(higher)] = 1 }
+                handIn()
+                WhatNowCharacter.prefs.materialReserve = reserve
+                links, locale = { higher, lower }, "ptBR"
+                start()
+                assert(selected() == higher)
+                SlashCmdList.WHATNOW("details")
+                local text = namedFrame("WhatNowDetailsSummary"):GetText()
+                assert(text:find("espaço vazio", 1, true) and text:find("Poder de ataque à distância +8", 1, true), text)
+                SlashCmdList.WHATNOW("details")
+                worn, links = higher, {}
+                event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                assert(plan.current.quest == ordinary.id and not WhatNowCharacter.progress[pending])
+                ItemLocation, worn, links, locale, build = oldLocation, previous, { lower, higher }, "enUS", oldBuild
+                C_Item.DoesItemExist = nil
+                print("PASS Auto compares carried choices for a verified vacant armor slot across nine classes and resumes the separate hand-in")
+            end
             local key
             for i = #roleCases, 1, -1 do
                 local row = roleCases[i]

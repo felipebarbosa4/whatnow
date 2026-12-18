@@ -434,3 +434,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.392](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.392) | Redraws the cue, Details and session picker with dark textures and brass trim | Short tips take less space. Time presets and the action stand out. |
 | [alpha.393](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.393) | Compares carried weapons for the same slot in Auto | A stronger role gain can come before a routine hand-in, including in PvP scope. |
 | [alpha.394](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.394) | Compares measured local farms against routine hand-ins in timed Auto | A strong farm can come first. Details separates wallet changes from the vendor value of unsold drops. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.395 | Compares gear in your bags for confirmed empty slots, including in PvP | Auto can suggest the stronger role gain before a routine hand-in. |

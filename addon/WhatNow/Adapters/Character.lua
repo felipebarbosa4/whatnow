@@ -1438,6 +1438,7 @@ local function captureCarriedEquipment(snapshot, context)
                     local item = compareEquipment(entry.link, snapshot, slots)
                     if item and item.title and item.inventorySlot and not item.limited then
                         item.reference = entry.reference
+                        if item.worn[1].empty then item.simpleLimit = simpleItemLimit(C_Item, entry.link) end
                         items[#items + 1] = item
                     end
                 end

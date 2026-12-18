@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.395 candidate compares carried items for confirmed empty slots across Auto content scopes. Release and signed-in verification are pending. [#847](https://github.com/felipebarbosa4/whatnow/issues/847)
+
 - Alpha.394 can keep timed Auto at an exceptional local farm before a routine hand-in with no listed coin or items. Verify empty currency and spell reads, the wallet and unsold loot breakdown and the return to the hand-in as evidence changes. [#844](https://github.com/felipebarbosa4/whatnow/issues/844)
 - Alpha.393 compares carried weapons against the same equipped slot in Auto, including PvP. Verify the actual weapon, skill, attack context and return to the hand-in after an equipment change. [#841](https://github.com/felipebarbosa4/whatnow/issues/841)
 - Alpha.392 centers one-line cues, sizes Details to its contents and gives session choices a new layout. Check the compass, native icons, long headings, scroll range, primary buttons and both languages in game. [#838](https://github.com/felipebarbosa4/whatnow/issues/838)
