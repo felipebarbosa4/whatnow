@@ -46,11 +46,17 @@ async function check() {
     await page.locator("#wn-collapse").click();
     assert.equal(await cue.innerText(), "Review professions");
     await page.reload();
+    const cueSizes = () => cue.locator("span").evaluateAll((rows) =>
+      rows.map((row) => getComputedStyle(row).fontSize));
+    assert.deepEqual(await cueSizes(), ["13px", "17px"]);
     await page.addStyleTag({ content: "#whatnow-preview { font-size: 28px !important; }" });
     await page.locator("#wn-cue-destination").evaluate((node) => {
       node.textContent = "Summit of Eternity in the Eastern Mountains";
     });
-    assert.equal(await cue.evaluate((node) => getComputedStyle(node).fontSize), "28px");
+    assert.deepEqual(await cueSizes(), ["26px", "34px"]);
+    const target = await cue.locator("#wn-cue-destination").boundingBox();
+    const action = await cue.locator("#wn-cue-label").boundingBox();
+    assert.ok(target.height > 32 && target.y + target.height <= action.y);
     assert.equal(await cue.evaluate((node) => node.scrollWidth <= node.clientWidth), true);
     assert.equal(await cue.evaluate((node) => node.scrollHeight <= node.clientHeight), true);
     assert.equal(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth), true);
