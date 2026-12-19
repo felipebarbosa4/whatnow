@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.437**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.438**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **432 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.437 are the published updates after project recovery.
+GitHub lists **433 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.438 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.437
+## Alpha.271–alpha.438
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -477,7 +477,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.435](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.435) | Compares full reward stops within the original walk time | An unrewarded quest can no longer hide a faster stop with a stronger upgrade and more coin. |
 | [alpha.436](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.436) | Keeps exact farm rates and rechecks the first qualifying window | Auto can spot a better farm or trip without waiting for another game event. |
 | [alpha.437](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.437) | Compares a selected recipe with equipped gear for your role | See the stat gain, materials and cast allowance before deciding to craft. |
-
-## In verification
-
-The alpha.438 candidate compares a single QuestieDB upgrade with the complete payout at a separate shared game waypoint. Release and native verification are pending. [#977](https://github.com/felipebarbosa4/whatnow/issues/977)
+| [alpha.438](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.438) | Compares a single QuestieDB upgrade against a shared game waypoint | Auto can pick a stronger item when the trip is no longer and the full payout is at least as good. |
