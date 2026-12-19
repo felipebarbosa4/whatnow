@@ -551,10 +551,28 @@ local function farmWalkChanged(snapshot, watch, position, sample, remaining)
     end
 end
 
+local function gateRun(snapshot, step, position, sample, now)
+    local run = directRun(snapshot, step.point, position, sample, app.Routes.serviceRange)
+    if run and now + run < step.dungeonTiming.expiresAt then return run end
+end
+
+local function gateChanged(state, snapshot, plan, position)
+    local step, now = plan.dungeonApproach, app.Forever.read(GetServerTime)
+    local left = app.State.sessionRemaining(state, now)
+    if not left then return end
+    local run = gateRun(snapshot, step, position, {}, now)
+    if not run then return step.dungeonRun ~= nil end
+    if not step.dungeonRun or run == 0 then return true end
+    local reset = step.weekly and step.resetIn and step.resetIn - (now - snapshot.serverTime)
+    local fits = math.min(left, reset or left) > step.dungeonAllowance + run
+    return fits ~= (step == plan.current)
+end
+
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position)
     local step = plan.current
+    if position and plan.dungeonApproach then return gateChanged(state, snapshot, plan, position) end
     if position and plan.queueWalks and (not step or (step.queueVisit and step.point == step.approachPoint)) then
         return queueWalkChanged(state, snapshot, plan, position)
     end
@@ -1160,6 +1178,11 @@ local function activeMatchTimeNote(match, remaining, queued)
     return note
 end
 
+local function gateBudget(step)
+    return "Allow " .. clockText(step.dungeonBudget) .. " including about "
+        .. clockText(step.dungeonRun) .. " to reach the entrance, your longest visit and two extra minutes."
+end
+
 local function dungeonTimeNote(step)
     local timing = step.dungeonTiming
     if not timing then return end
@@ -1253,7 +1276,7 @@ end
 
 local function plannedTime(step, travel)
     if step.matchBudget then return step.matchTiming.mean end
-    if step.dungeonBudget then return step.dungeonTiming.mean end
+    if step.dungeonBudget then return step.dungeonTiming.mean + (step.dungeonRun or 0) end
     if step.questBudget then return step.questTiming.mean + (travel and travel.maximum or 0) end
     if activeQuestBudget(step) then return activeQuestTiming(step).timing.mean end
     return math.huge
@@ -1269,7 +1292,9 @@ local function measuredWork(step, travel)
     local matchBudget, matchExpires = liveMatchBudget(step)
     if matchBudget then return matchBudget, matchExpires end
     if step.matchBudget then return step.matchBudget, step.matchTiming.expiresAt end
-    if step.dungeonBudget then return step.dungeonBudget, step.dungeonTiming.expiresAt, step.resetIn end
+    if step.dungeonBudget then
+        return step.dungeonBudget, step.dungeonTiming.expiresAt - (step.dungeonRun or 0), step.resetIn
+    end
     if step.questBudget then
         local expiresAt = step.questTiming.expiresAt
         if travel then
@@ -1552,6 +1577,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         pickupTravel[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit) or false
                     end
                 end
+                if step.dungeonAllowance then
+                    step.dungeonRun, step.dungeonBudget = nil, nil
+                    if limited and remaining and remaining > 0 and not (state.finish or committedTravel)
+                        and (not step.weekly or step.resetIn) then
+                        step.dungeonRun = gateRun(snapshot, step, position, snapshot, snapshot.serverTime)
+                        step.dungeonBudget = step.dungeonRun and step.dungeonAllowance + step.dungeonRun
+                    end
+                end
                 local workBudget, evidenceUntil = measuredWork(step, pickupTravel[step])
                 local activeBudget = activeQuestBudget(step)
                 local resetIn = step.dungeonVisit and step.weekly and (step.resetIn or 0)
@@ -1829,7 +1862,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or (step.gearHandPair and current.gearSlot == "SecondaryHandSlot"))
         local slack = followUpSlack(current, step)
         local positionDependentTime = current and timedFit[step]
-            and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
+            and (step.dungeonRun or current.dungeonRun or step.activeObjectiveTiming
+                or (current.activeObjectiveTiming and timedFit[current]))
         if sameUnlock and not (current and (current.plannedDungeon or step.plannedDungeon
             or step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
             or ranks[step] == evidenceCheckTier))
@@ -1902,6 +1936,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     if current then
+        if current.dungeonRun then
+            plan.dungeonApproach = current
+            current.travelLabel = current.travelLabel or "Reach dungeon"
+        end
         if current.queueVisit and plan.sessionRecheckAt then
             plan.queueWalks = snapshot.queueWalks
             local function recheckVisit(visit)
@@ -2023,7 +2061,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif current.dungeonTiming then
             plan.priorityNote = dungeonTimeNote(current)
             if timedFit[current] and current.dungeonBudget then
-                if current.spelunkerDungeon then
+                if current.dungeonRun then
+                    plan.priorityNote = gateBudget(current) .. " Terrain can slow the run. " .. plan.priorityNote
+                        .. (current.spelunkerDungeon and " The game confirms dungeon credit."
+                            or " The visit does not guarantee a drop.")
+                elseif current.spelunkerDungeon then
                     plan.priorityNote = plan.priorityNote .. " Allow " .. clockText(current.dungeonBudget)
                         .. " including a two-minute margin. The game confirms dungeon credit."
                 else
@@ -2133,6 +2175,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             elseif deferred.dungeonBudget then
                 local budget = "Allow " .. clockText(deferred.dungeonBudget) .. " for the gate-to-gate visit with the planning margin."
+                if deferred.dungeonRun then budget = gateBudget(deferred) end
                 if state.finish or committedTravel then
                     reason = budget .. " Keep time for your current finish or travel."
                 elseif deferred.weekly and (not deferred.resetIn or deferred.resetIn <= deferred.dungeonBudget) then
@@ -2173,6 +2216,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     .. (needed == remaining and " with no time to spare."
                         or (", about " .. clockText(needed - remaining) .. " short."))
             end
+            if deferred.dungeonRun then label = "Dungeon won't fit" end
             plan.status = status(label, reason)
             plan.status.lootPath = deferred.lootPath
             plan.status.pvpObjective = deferred.pvpObjective
@@ -2181,6 +2225,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or questTimeNote(deferred, remaining, lateActiveQuests[deferred])
             if work == "dungeon" and (deferred.weekly or deferred.dungeonVisit or deferred.goal == "tier") then
                 plan.deferredDungeon = deferred
+                if deferred.dungeonAllowance and remaining and not (state.finish or committedTravel)
+                    and (not deferred.weekly or deferred.resetIn) and plan.sessionRecheckAt then
+                    plan.dungeonApproach = deferred
+                    local expiry = deferred.dungeonTiming.expiresAt - snapshot.serverTime - (deferred.dungeonRun or 0)
+                    plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + expiry)
+                end
             end
         elseif needsEvidence then
             local reason = "Some requirements for " .. (needsEvidence.title or needsEvidence.label) .. " are unconfirmed."

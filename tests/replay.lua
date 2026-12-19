@@ -11922,6 +11922,55 @@ do
         SlashCmdList.WHATNOW("session 30")
         assert(hud() == "Enter dungeon" and not WhatNowCharacter.progress["set:16677:found"])
         print("PASS Auto learns separate boss times without choosing a dungeon, awarding loot or assuming group readiness")
+        do
+            local oldSpeed, oldTimer, ticker = GetUnitSpeed, C_Timer
+            local speed, original, plan = 7, app.Planner.plan
+            app.Planner.plan = function(...)
+                plan = original(...)
+                return plan
+            end
+            GetUnitSpeed = function() return 0, speed end
+            C_Timer = { NewTicker = function(_, runTick)
+                ticker = { run = runTick, Cancel = function(self) self.cancelled = true end }
+                return ticker
+            end }
+            x = 0.56
+            event("PLAYER_STOPPED_MOVING")
+            assert(hud() == "Reach Scholomance" and select(2, hud()):find("Scholomance door", 1, true))
+            assert(plan.current.direction and plan.current.dungeonBudget == 1140)
+            SlashCmdList.WHATNOW("details")
+            local summary = namedFrame("WhatNowDetailsSummary").text
+            assert(summary:find("Allow 19 min including about 20 sec", 1, true)
+                and summary:find("Darkmaster Gandling", 1, true) and summary:find("does not guarantee", 1, true))
+            SlashCmdList.WHATNOW("details")
+            SlashCmdList.WHATNOW("session 19")
+            assert(hud() == "Dungeon won't fit" and not plan.current, "Exact equality leaves no spare time")
+            event("PLAYER_STARTED_MOVING")
+            local stable = plan
+            for _ = 1, 12 do ticker.run() assert(plan == stable) end
+            x = 0.57
+            ticker.run()
+            assert(hud() == "Reach Scholomance" and plan.sessionRecheckAt == clock + 1)
+            x = 0.56
+            ticker.run()
+            assert(hud() == "Dungeon won't fit" and not ticker.cancelled)
+            x, speed = 0.57, secret
+            ticker.run()
+            assert(not plan.current)
+            speed = 7
+            ticker.run()
+            assert(hud() == "Reach Scholomance")
+            x = 0.3
+            ticker.run()
+            assert(not plan.current)
+            x = 0.697
+            ticker.run()
+            assert(hud() == "Enter dungeon" and not plan.current.dungeonRun)
+            event("PLAYER_STOPPED_MOVING")
+            assert(ticker.cancelled and #WhatNowCharacter.dungeonSamples == 6 and not WhatNowCharacter.progress["set:16677:found"])
+            app.Planner.plan, GetUnitSpeed, C_Timer = original, oldSpeed, oldTimer
+            print("PASS agreed gear visit budgets the direct run, recovers while moving and grants no loot or sample")
+        end
 
         C_Map = setmetatable({
             GetBestMapForUnit = function() return 1444 end,
@@ -12077,6 +12126,38 @@ do
     app.DungeonTiming.describe(weeklyState, facts, weekly)
     assert(weekly.dungeonBudget == 1320 and app.Planner.plan(weeklyState, facts, { weekly }).current == weekly)
     assert(weekly.point == gate, "The ready weekly keeps a watched gate after arrival")
+    do
+        local oldSpeed = GetUnitSpeed
+        GetUnitSpeed = function() return 0, 7 end
+        x = 0.56
+        local outside = app.Forever.capture(20, weeklyState.prefs, {})
+        outside.quests, outside.groupQuest, outside.groupOccurrence = facts.quests, definition.id, occurrence.key
+        local route = outside.quests[1].weeklyApproach
+        route.point = gate
+        local function approach(reset, freshness)
+            local step = assert(app.Quests.candidates(weeklyState, outside)[1])
+            app.DungeonTiming.describe(weeklyState, outside, step)
+            step.resetIn = reset
+            if freshness then step.dungeonTiming.expiresAt = GetServerTime() + freshness end
+            return app.Planner.plan(weeklyState, outside, { step })
+        end
+        weeklyState.prefs.goal = nil
+        local fit = approach(1341)
+        assert(fit.current and fit.current.dungeonBudget == 1340 and fit.sessionRecheckAt == clock + 1)
+        assert(not approach(1340).current and not approach(nil).current)
+        assert(not approach(1600, 20).current and approach(1600, 21).sessionRecheckAt == clock + 1)
+        route.point = app.Forever.mapPoint(1422, 0.69, 0.732)
+        assert(not approach(1600).current, "A different waypoint cannot supply the gate walk")
+        route.point = gate
+        hiddenRoster = true
+        assert(not approach(1600).current)
+        hiddenRoster = false
+        weeklyState.finish = { kind = "bind", key = "finish:1" }
+        assert(not approach(1600).current)
+        weeklyState.finish, weeklyState.prefs.goal = nil, "dungeons"
+        x, route.point, GetUnitSpeed = 0.697, nil, oldSpeed
+        print("PASS timed Auto requires the exact weekly gate, fresh visits, group and strict reset after travel")
+    end
     weekly.resetIn = 1320
     local waiting = app.Planner.plan(weeklyState, facts, { weekly })
     assert(not waiting.current and waiting.status.reason:find("current reset", 1, true))

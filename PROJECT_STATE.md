@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.447 candidate includes local travel to agreed dungeons in the play window. Release and native verification are pending. [#1004](https://github.com/felipebarbosa4/whatnow/issues/1004)
+
 - Alpha.446 rechecks Battlemaster visits while moving and explains a measured shortfall. Verify actual approaches, queue changes, waits and timing in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001)
 - Alpha.445 compares timed local Battlemaster visits. Verify the approach, active offer, queue, match duration and scoped milestones in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#998](https://github.com/felipebarbosa4/whatnow/issues/998)
 - Alpha.444 rechecks previously excluded hand-ins as you move. Verify actual walking times, rewards, changing fees and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#995](https://github.com/felipebarbosa4/whatnow/issues/995)

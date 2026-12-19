@@ -486,3 +486,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.444](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.444) | Reconsiders ready gold rewards that come within reach | Auto can switch to a better payout as you move and names the benefit even with one eligible coin delivery. |
 | [alpha.445](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.445) | Compares local battlegrounds before you walk to a queue | Auto can point to a Battlemaster whose recent waits, matches and approach fit your session. |
 | [alpha.446](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.446) | Rechecks competing Battlemaster visits as you move | Auto can resume a trip that fits again and explain a missed time limit or another queue in Details. |
+
+## In verification
+
+Alpha.447 · Includes the run to an agreed dungeon entrance. Auto can guide a confirmed group toward the gate when travel and the measured visit fit, and reconsider the trip as you move. [#1004](https://github.com/felipebarbosa4/whatnow/issues/1004)
