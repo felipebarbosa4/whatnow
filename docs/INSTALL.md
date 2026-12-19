@@ -335,6 +335,12 @@ means you have reached the listed location. Open the matching queue
 to review the match. Terrain, waits and match lengths can change.
 You decide whether to join.
 
+As you move, Auto can switch to a better local queue or resume a visit
+when the shorter walk leaves enough time. Details can show a second
+battleground's estimate for comparison. **Match won't fit** means the
+allowance would use all your remaining time or more. Open Details to
+see the difference. Estimates can change before you arrive.
+
 PvP Auto can guide you toward your faction's Greater Insignia. Hover the
 item icon for its tooltip or open Details to see the control-break benefit,
 your PvP rank and your available Honor. The guide favors an eligible

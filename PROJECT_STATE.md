@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.446 candidate rechecks competing PvP visits during movement. Release and native verification are pending. [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001)
+
 - Alpha.445 compares timed local Battlemaster visits. Verify the approach, active offer, queue, match duration and scoped milestones in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#998](https://github.com/felipebarbosa4/whatnow/issues/998)
 - Alpha.444 rechecks previously excluded hand-ins as you move. Verify actual walking times, rewards, changing fees and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#995](https://github.com/felipebarbosa4/whatnow/issues/995)
 - Alpha.443 rechecks the farm window and competing hand-in rates during movement. Verify actual travel, farm yield, fare and quest receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#992](https://github.com/felipebarbosa4/whatnow/issues/992)

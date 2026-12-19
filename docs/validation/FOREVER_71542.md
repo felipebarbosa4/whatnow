@@ -587,4 +587,19 @@ The time margin and tie order are planner choices. Verify real offers,
 walking time, bonus, waiting and completion on a signed-in character.
 [#998](https://github.com/felipebarbosa4/whatnow/issues/998) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Battlemaster comparisons while moving
+
+In the public alpha.445 ZIP, a simulated 1,603-second visit grew to
+1,607 seconds and then fit again with 1,604 seconds left. Guidance
+waited for a stop. A separate comparison stayed on Aethalas after
+Keras Wolfheart became closer until the next battlefield update.
+
+Alpha.446 recovered during movement. Packaged replay covered equality,
+a four-second shortfall, both crossing directions, unavailable speed,
+a changed live offer, interruption by taxi and the local queue handoff.
+Twenty stable samples kept one plan and used one speed read apiece.
+No queue enrollment occurred. The approaches, waiting time and actual
+matches still require signed-in verification.
+[#1001](https://github.com/felipebarbosa4/whatnow/issues/1001) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).
