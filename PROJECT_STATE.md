@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.445` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.446` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.445](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.445) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.444. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7869001868) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.446](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.446) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.445. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7869380535) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.446 candidate rechecks competing PvP visits during movement. Release and native verification are pending. [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001)
-
+- Alpha.446 rechecks Battlemaster visits while moving and explains a measured shortfall. Verify actual approaches, queue changes, waits and timing in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001)
 - Alpha.445 compares timed local Battlemaster visits. Verify the approach, active offer, queue, match duration and scoped milestones in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#998](https://github.com/felipebarbosa4/whatnow/issues/998)
 - Alpha.444 rechecks previously excluded hand-ins as you move. Verify actual walking times, rewards, changing fees and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#995](https://github.com/felipebarbosa4/whatnow/issues/995)
 - Alpha.443 rechecks the farm window and competing hand-in rates during movement. Verify actual travel, farm yield, fare and quest receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#992](https://github.com/felipebarbosa4/whatnow/issues/992)
@@ -44,7 +43,7 @@ The alpha.446 candidate rechecks competing PvP visits during movement. Release a
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.445 passed 554 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.444 rollback files were verified. Its ZIP SHA-256 is `4b7c2015c970cd1fe8006d4f85b2c219233684ddba5a48c99fac9c89a24c815a`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7869001868)
+- Alpha.446 passed 555 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.445 rollback files were verified. Its ZIP SHA-256 is `9db8139ef91d297a3425f93ae1691e8f5066c9b7cac73f7ddff0fba1d710a1bd`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7869380535)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
