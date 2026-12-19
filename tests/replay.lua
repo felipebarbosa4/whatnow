@@ -8494,6 +8494,96 @@ do
                 a.reward, b.reward = 0, 0
                 print("PASS timed Auto compares verified gear plus coin against the best solo coin run across nine classes")
             end
+            do
+                local previousCount = GetNumQuestLogRewards
+                GetNumQuestLogRewards = function(q) return questByID(q).link and 1 or 0 end
+                local coin = { id = 973483, title = "Coin only", ready = true, reward = 500, x = 0.8 }
+                a.x, a.reward, b.reward = 0.6, 600, 700
+                local function compare(rows, pin)
+                    quests = {coin}
+                    timed()
+                    assert(plan.current.quest == coin.id)
+                    if pin then SlashCmdList.WHATNOW("pin") end
+                    quests = rows or {coin, a, b}
+                    event("QUEST_LOG_UPDATE")
+                end
+                local function winner(step)
+                    assert(plan.current.quest == step.id and plan.gearRun and hud() == "Claim gear upgrade", class)
+                    assert(plan.runReturn.gear and plan.runReturn.amount == 700 and plan.runReturn.time == "20 sec")
+                    assert(plan.runReturn.alternative == 500 and plan.runReturn.otherTime == "1 min 20 sec")
+                    assert(plan.priorityNote:find("+5 vs +2", 1, true) and plan.priorityNote:find("20 sec vs 40 sec", 1, true))
+                    assert(not detailsShown() and not next(plan.reservations) and not next(WhatNowCharacter.progress))
+                    assert(not plan.next or plan.next.quest == coin.id)
+                end
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    compare()
+                    winner(b)
+                    quests = {b, a, coin}
+                    event("QUEST_LOG_UPDATE")
+                    winner(b)
+                    a.link, b.link, a.x, b.x, a.reward, b.reward = higher, lower, 0.5, 0.6, 700, 600
+                    compare({coin, b, a})
+                    winner(a)
+                    a.link, b.link, a.x, b.x, a.reward, b.reward = lower, higher, 0.6, 0.5, 600, 700
+                end
+                compare()
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                assert(why:find("7s in about 20 sec", 1, true) and why:find("5s in about 1 min 20 sec", 1, true)
+                    and why:find("Ranged Attack Power +5 vs +2", 1, true), why)
+                SlashCmdList.WHATNOW("details")
+                local third = { id = 973484, title = "Another cape", ready = true, reward = 650, x = 0.7, link = lower }
+                local rows = {coin, a, b, third}
+                compare(rows)
+                winner(b)
+                third.reward = 701
+                compare(rows)
+                assert(plan.current.quest == a.id and not plan.priorityNote)
+                event("QUEST_LOG_UPDATE")
+                assert(plan.current.quest == a.id and not plan.priorityNote)
+                third.link, third.reward, third.x = nil, 201, coin.x
+                compare(rows)
+                assert(plan.current.quest == coin.id and not plan.gearRun)
+                third.reward = 200
+                compare(rows)
+                assert(plan.current.quest == b.id and plan.runReturn.alternative == 700 and plan.runReturn.otherCount == 2)
+                b.reward = 599
+                compare()
+                assert(plan.current.quest == a.id and not plan.priorityNote)
+                b.reward, b.x = 700, 0.7
+                compare()
+                assert(plan.current.quest == a.id and not plan.priorityNote)
+                b.x, other = 0.5, 5
+                compare()
+                assert(plan.current.quest == a.id and not plan.priorityNote)
+                other, room = 6, 0
+                compare()
+                assert(not plan.gearRun)
+                room, staged = 1, true
+                compare()
+                assert(not plan.gearRun)
+                staged, proc = false, higher
+                compare()
+                assert(not plan.priorityNote and plan.current.quest ~= b.id)
+                proc, fee = nil, secret
+                compare()
+                assert(not plan.priorityNote and plan.current.quest ~= b.id)
+                fee = 0
+                compare(nil, true)
+                assert(plan.current.quest == coin.id and not plan.gearRun)
+                SlashCmdList.WHATNOW("pin")
+                winner(b)
+                local paid, pending = plan.current.key, WhatNowCharacter.accepted[coin.id].key
+                quests = {coin, a}
+                event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                assert(plan.current.quest == a.id and not WhatNowCharacter.progress[plan.current.key])
+                a.x, a.reward, b.reward, quests = 0.8, 0, 0, {a, b}
+                GetNumQuestLogRewards = previousCount
+                print("PASS a current coin run compares all independent same-slot upgrades on the first refresh across nine classes")
+            end
             for _, competing in ipairs({false, true}) do
                 local previousCount = GetNumQuestLogRewards
                 if competing then
