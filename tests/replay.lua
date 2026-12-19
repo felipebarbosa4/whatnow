@@ -25031,6 +25031,87 @@ do
                 and trips.flight.reservation.fare == price and trips.flight.spent == 0, hud())
         end
         freeTrip()
+        do
+            local originalX, originalPoint = landingX, flights[1].point
+            local function expiring(history, source)
+                local row = {}
+                for k, v in pairs(history[source or 1]) do row[k] = v end
+                row.observedAt = GetServerTime() - 7 * 86400 + 1
+                history[#history + 1] = row
+                return row
+            end
+            local function tick()
+                assert(wake.at == clock + 1 and not wake.cancelled, "Recheck when the rejected option can improve")
+                clock = wake.at
+                wake.callback()
+                assert(wake.at > clock and not detailsShown())
+            end
+            local ores, startClock = trips.thoriumOreSamples, clock
+            for _, proceeds in ipairs({2, 0, false}) do
+                expiring(ores).unsoldVendorValue = proceeds or nil
+                event("BAG_UPDATE_DELAYED")
+                flightTrip()
+                assert(details():find("Over " .. (300 - clock + startClock) .. " seconds", 1, true))
+                tick()
+                freeTrip()
+                ores[3] = nil
+            end
+            expiring(trips.hearthSamples).seconds = 270
+            event("BAG_UPDATE_DELAYED")
+            flightTrip()
+            tick()
+            freeTrip()
+            trips.hearthSamples[3] = nil
+            expiring(runs).unsoldVendorValue = nil
+            event("BAG_UPDATE_DELAYED")
+            assert(hud() ~= "Use Hearthstone" and hud() ~= "Take flight")
+            tick()
+            freeTrip()
+            runs[5] = nil
+            for _, sample in ipairs(ores) do sample.seconds, sample.unsoldVendorValue = 300, 36 end
+            expiring(flights).seconds = 270
+            event("TAXI_NODE_STATUS_CHANGED")
+            freeTrip()
+            tick()
+            flightTrip()
+            flights[3] = nil
+            local low, high = runs[3].unsoldVendorValue, runs[4].unsoldVendorValue
+            runs[3].unsoldVendorValue, runs[4].unsoldVendorValue = 120, 120
+            landingX = originalX + 0.06
+            local landing = app.Forever.mapPoint(targetMap, landingX, landingY)
+            local approaches = {}
+            trips.farmApproachSamples = approaches
+            for i, sample in ipairs(flights) do
+                sample.point = landing
+                approaches[i] = { site = "farm:runecloth:winterfall-village", landing = offered, point = landing,
+                    seconds = 30, mode = 123, faction = faction, build = tonumber(build),
+                    observedAt = GetServerTime() - 60, pack = app.Pack.revision }
+            end
+            expiring(approaches).seconds = 160
+            event("TAXI_NODE_STATUS_CHANGED")
+            freeTrip()
+            tick()
+            flightTrip()
+            assert(details():find("measured ground approach", 1, true))
+            landingX, trips.farmApproachSamples = originalX, nil
+            for _, sample in ipairs(flights) do sample.point = originalPoint end
+            runs[3].unsoldVendorValue, runs[4].unsoldVendorValue = low, high
+            expiring(flights).seconds = 270
+            event("TAXI_NODE_STATUS_CHANGED")
+            freeTrip()
+            local stale = wake
+            event("TAXIMAP_CLOSED")
+            clock = clock + 1
+            stale.callback()
+            assert(hud() == "Use Hearthstone" and not trips.flight.reservation)
+            flights[3] = nil
+            for _, sample in ipairs(ores) do sample.seconds, sample.unsoldVendorValue = 180, 27 end
+            SlashCmdList.WHATNOW("session 5")
+            event("TAXIMAP_OPENED")
+            freeTrip()
+            assert(not trips.progress[trips.farmTravel.intent] and not trips.flight.pending)
+            print("PASS timed Auto revisits excluded farms, flights, returns and ground approaches at the first useful expiry")
+        end
         body = details()
         assert(body:find("Over 180 seconds", 1, true) and body:find("at least 15 copper versus up to 9 here", 1, true)
             and body:find("Winterfall Village", 1, true) and body:find("net vendor estimate of 4 copper", 1, true), body)

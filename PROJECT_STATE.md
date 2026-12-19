@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.431 candidate rechecks previously excluded farms and travel times when a weak observation expires. Release and signed-in verification are pending. [#955](https://github.com/felipebarbosa4/whatnow/issues/955)
+
 - Alpha.430 keeps observed stages and the first plan after the latest hand-in until another receipt or UI reload. Verify one real sequence with a single optional diagnostic under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#952](https://github.com/felipebarbosa4/whatnow/issues/952)
 - Alpha.429 resolves equal farm alternatives by verified gear gains for the same slot. In a simulated tie the Hunter chose +5 ranged attack power over +2 at the same 6 silver and 20 seconds. Verify the native rewards and actual travel under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#949](https://github.com/felipebarbosa4/whatnow/issues/949)
 - Alpha.428 compares measured Legacy runs at the entrance. A simulated party with 15 minutes chose the Library with a 10 minute 30 second allowance. Verify the suggestion and subsequent group agreement in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#946](https://github.com/felipebarbosa4/whatnow/issues/946)

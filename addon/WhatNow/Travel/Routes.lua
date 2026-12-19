@@ -893,6 +893,10 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected,
             approach = app.FarmTravel.approachEstimate(state, snapshot, step.farmTravel.site, point, landing, bind)
             if approach then seconds = estimate.maximum + approach.maximum end
         end
+        if seconds and farming and snapshot.autoFarmBaseline then
+            app.Economy.watchFarmExpiry(snapshot, estimate)
+            app.Economy.watchFarmExpiry(snapshot, approach)
+        end
         if seconds and seconds + workTime < remaining then return true, seconds, approach end
     end
     local position = E.value(snapshot, "position")

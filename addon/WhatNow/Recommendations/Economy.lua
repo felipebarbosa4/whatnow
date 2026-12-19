@@ -535,6 +535,16 @@ local function sampleRecheck(snapshot, expiresAt)
     snapshot.farmComparisonRecheck = math.min(snapshot.farmComparisonRecheck or at, at)
 end
 
+-- A rejected comparison can improve when its oldest sample expires.
+-- Only schedule a fresh read if at least two samples could remain.
+-- This does not qualify the option or shorten the comparison window.
+function Economy.watchFarmExpiry(snapshot, range)
+    if snapshot.autoFarmWindow and range and range.count > 2
+        and range.expiresAt < snapshot.serverTime + snapshot.autoFarmWindow - app.FarmTravel.minimumWorkTime then
+        sampleRecheck(snapshot, range.expiresAt)
+    end
+end
+
 local function farmRange(history, snapshot, area, profile)
     local deltaKey = profile.deltaField
     local count, clothLow, clothHigh, cashLow, cashHigh = 0, math.huge, -math.huge, math.huge, -math.huge
@@ -684,6 +694,7 @@ function Economy.autoRemoteRange(state, snapshot, area, profile)
     local id = profile.item
     if state.later[area.id] or protectedStock(state, snapshot, id) ~= 0 then return end
     local range = farmRange(comparisonHistory(state, profile, true), snapshot, area, profile)
+    Economy.watchFarmExpiry(snapshot, range)
     if range and range.clothLow > 0 and range.vendorLow and range.vendorLow > 0 then return range end
 end
 
@@ -716,6 +727,8 @@ local function measuredLocalFarm(state, snapshot, area, profile)
                 if comparisons and range and range.vendorHigh then
                     comparisons[#comparisons + 1] = { profile = option, range = range }
                     sampleRecheck(snapshot, range.expiresAt)
+                elseif comparisons then
+                    Economy.watchFarmExpiry(snapshot, range)
                 end
                 if range and range.vendorLow and range.clothLow > 0
                     and range.vendorLow > (auto and 0 or math.max(0, baseline.vendorHigh))
