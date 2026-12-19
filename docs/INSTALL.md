@@ -31,6 +31,9 @@ two estimated runs. Each hand-in still needs its own confirmation. When two
 stops offer upgrades for the same slot, Details can show the difference in
 role stats alongside both totals. Auto favors the stronger piece when you
 give up no other stats or money and the run takes no longer.
+One upgrade can be at a nearby turn-in listed by QuestieDB. Auto compares
+that quest alone against the full payout at the other waypoint. Only
+destinations confirmed by the game can combine several hand-ins.
 If you were already heading for a coin reward, Auto compares the eligible
 upgrades for that slot before changing direction. Details shows the stat
 difference and how long each run should take.

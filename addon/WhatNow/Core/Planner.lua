@@ -544,6 +544,9 @@ end
 local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
     local stop = { total = 0, count = #group }
     for _, step in ipairs(group) do
+        -- A listed point can only stand alone against another destination.
+        -- Never pool its rewards or use it to displace a measured farm.
+        if step.databasePoint and (window or #group ~= 1) then return end
         local seconds = gear[step] or runs[step]
         if not seconds or (window and seconds >= window) or (stop.seconds and seconds ~= stop.seconds)
             or (ranks[step] ~= 10 and ranks[step] ~= 11) or step.chainNext or step.tradeFollowUp
@@ -566,7 +569,7 @@ end
 local function bestUpgradeStop(state, snapshot, upgrades, gear, stops)
     local base = upgrades[1]
     for _, step in ipairs(upgrades) do
-        if step.databasePoint or step.priority ~= base.priority
+        if step.priority ~= base.priority
             or step.gearComparison.inventorySlot ~= base.gearComparison.inventorySlot then return end
     end
     local index, advantage, other = app.GearPlan.bestReadyReward(state, snapshot, upgrades, gear, stops)

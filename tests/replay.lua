@@ -8607,7 +8607,106 @@ do
                     Support = {Get = function() return {private = {areaIdToUiMapId = "return {\n    [51] = 90001,\n}"}} end},
                 }
                 GetLibQuestieDB = function() return provider end
-
+                do
+                    local previousCount = GetNumQuestLogRewards
+                    local side = { id = 977003, title = "Companion", ready = true, reward = 200, x = a.x }
+                    native[side.id] = true
+                    GetNumQuestLogRewards = function(q) return q == side.id and 0 or 1 end
+                    a.reward, b.reward = 550, 750
+                    local function compare(rows)
+                        quests = {a}
+                        timed()
+                        quests = rows
+                        event("QUEST_LOG_UPDATE")
+                        return plan.runReturn
+                    end
+                    local function winner(listed)
+                        local run = plan.runReturn
+                        assert(run and run.gear and run.statComparison:find("+5 vs +2", 1, true), class)
+                        assert(run.time == "20 sec" and run.amount == 750 and run.alternative == 750)
+                        assert(plan.current.quest == b.id and plan.current.bearing and not next(plan.reservations))
+                        assert(hud() == "Claim gear upgrade" and not detailsShown())
+                        if listed then
+                            assert(run.count == 1 and run.otherCount == 2 and run.otherTime == "1 min 20 sec")
+                            assert(plan.current.databasePoint and not plan.sharedQuestStop and not run.follow)
+                        else
+                            assert(run.count == 2 and run.otherCount == 1 and run.otherTime == "40 sec")
+                            assert(run.listedAlternative and plan.sharedQuestStop and plan.next.quest == side.id)
+                        end
+                    end
+                    local function details()
+                        SlashCmdList.WHATNOW("details")
+                        local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                        SlashCmdList.WHATNOW("details")
+                        assert(why:find("Ranged Attack Power +5 vs +2", 1, true) and why:find("20 sec", 1, true), why)
+                        return why
+                    end
+                    local rows = {a, b, side}
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        native[a.id], native[b.id], side.x = true, nil, a.x
+                        a.reward, b.reward = 550, 750
+                        compare(rows)
+                        winner(true)
+                        quests = {side, b, a}
+                        event("QUEST_LOG_UPDATE")
+                        winner(true)
+                        if i == 1 then
+                            local why = details()
+                            assert(why:find("Listed turn-in", 1, true)
+                                and why:find("7s 50c across 2 hand-ins in about 1 min 20 sec", 1, true), why)
+                        end
+                        native[a.id], native[b.id], side.x = nil, true, b.x
+                        a.reward, b.reward = 750, 550
+                        compare({side, b, a})
+                        winner(false)
+                    end
+                    local why = details()
+                    assert(why:find("other run uses a listed turn-in", 1, true)
+                        and why:find("7s 50c across 2 hand-ins in about 20 sec", 1, true)
+                        and why:find("7s 50c in about 40 sec", 1, true), why)
+                    local paid, pending = plan.current.key, WhatNowCharacter.accepted[side.id].key
+                    quests = {a, side}
+                    event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                    assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                    native[a.id], native[b.id], side.x = true, nil, a.x
+                    a.reward, b.reward = 550, 750
+                    local function withheld()
+                        local run = compare(rows)
+                        assert(not (run and run.statComparison), "Unexpected comparison with a listed reward")
+                    end
+                    side.reward = 201
+                    withheld()
+                    side.reward, fee = 200, 1
+                    withheld()
+                    fee, proc = 0, higher
+                    withheld()
+                    proc, protected = nil, true
+                    withheld()
+                    protected, room = false, 0
+                    withheld()
+                    room, ambiguous = 1, true
+                    withheld()
+                    ambiguous, points[b.id] = false, 80
+                    withheld()
+                    points[b.id] = 50
+                    quests = {a}
+                    timed()
+                    SlashCmdList.WHATNOW("pin")
+                    quests = rows
+                    event("QUEST_LOG_UPDATE")
+                    assert(plan.current.quest == a.id and not plan.runReturn)
+                    compare(rows)
+                    winner(true)
+                    paid, pending = plan.current.key, WhatNowCharacter.accepted[a.id].key
+                    quests = {a, side}
+                    event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                    assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                    assert(not WhatNowCharacter.progress[WhatNowCharacter.accepted[side.id].key])
+                    native[side.id], quests, GetNumQuestLogRewards = nil, {a, b}, previousCount
+                    print("PASS a single QuestieDB upgrade competes with a distinct shared native stop for all nine classes")
+                end
                 a.reward, b.reward = 600, 700
                 for i = #roleCases, 1, -1 do
                     local row = roleCases[i]

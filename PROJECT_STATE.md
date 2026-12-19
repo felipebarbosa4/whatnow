@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.438 candidate compares a single QuestieDB upgrade with the complete payout at a separate shared game waypoint. Release and native verification are pending. [#977](https://github.com/felipebarbosa4/whatnow/issues/977)
+
 - Alpha.437 reviews a selected recipe for a role upgrade using available materials and cast time. Verify the preview and finished item separately in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#974](https://github.com/felipebarbosa4/whatnow/issues/974)
 - Alpha.436 preserves whole-copper farm rates and rechecks local and remote alternatives as the session shrinks. Verify real returns, a live fare and the timer in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#970](https://github.com/felipebarbosa4/whatnow/issues/970) · [#971](https://github.com/felipebarbosa4/whatnow/issues/971)
 - Alpha.435 keeps the complete gear and coin comparison when a delivery with no listed rewards sets the running limit. Verify the two totals, estimated runs and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#967](https://github.com/felipebarbosa4/whatnow/issues/967)
