@@ -516,4 +516,17 @@ map cleared the diagnostic. WN-T04, WN-T05 and WN-T06 still need live
 observations of the lists and actual fares.
 [#983](https://github.com/felipebarbosa4/whatnow/issues/983) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Quest gold during movement
+
+In a synthetic three-stop test, alpha.440 kept a 600 copper hand-in
+after its direct run grew to 44 seconds. A log update revealed a
+300 copper hand-in only 17 seconds away. Alpha.441 selected that
+originally third-ranked stop during movement and switched back on
+the return. Opening Details after a shorter move showed 25 seconds
+instead of the initial 16. The replay also covers a listed location,
+a shared stop, a new fee, a tie, an unreadable speed, a pin, a cancelled
+ticker and twelve stable samples with one speed read each. Verify
+real travel, quest payouts and separate receipts in the client.
+[#986](https://github.com/felipebarbosa4/whatnow/issues/986) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

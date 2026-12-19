@@ -480,3 +480,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.438](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.438) | Compares a single QuestieDB upgrade against a shared game waypoint | Auto can pick a stronger item when the trip is no longer and the full payout is at least as good. |
 | [alpha.439](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.439) | Rechecks local quest travel time as you move | Auto can drop a run that no longer fits or pick it up when you get closer without waiting for you to stop. |
 | [alpha.440](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.440) | Explains why a known flight stop was skipped | See whether the map omitted the stop, marked it unreachable or showed a fare outside your budget. |
+
+## In verification
+
+The alpha.441 candidate rechecks competing quest gold rates during movement and refreshes the estimates when opening Details. Release and native verification are pending. [#986](https://github.com/felipebarbosa4/whatnow/issues/986)

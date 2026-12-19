@@ -377,7 +377,20 @@ function Planner.questRunChanged(state, snapshot, plan, position)
     local sample = {}
     if active then
         local seconds = directRun(snapshot, step.point, position, sample)
-        return seconds and seconds >= remaining
+        if not seconds or seconds == 0 then return end
+        if seconds >= remaining then return true end
+        -- A third stop can overtake both leaders. Reuse only the points and
+        -- totals that qualified together. A crossing requests a fresh plan.
+        local run = plan.runReturn
+        if run and run.step == step and run.coinAlternatives then
+            for _, other in ipairs(run.coinAlternatives) do
+                local travel = directRun(snapshot, other.point, position, sample, other.localRange)
+                if travel and travel < remaining and other.amount * seconds > run.amount * travel then
+                    return true
+                end
+            end
+        end
+        return
     end
     for _, missed in ipairs(plan.missedRuns) do
         local seconds = directRun(snapshot, missed.point, position, sample, missed.localRange)
@@ -438,7 +451,7 @@ local function coinStops(eligible, ranks, runs, limit, first)
             end
         end
     end
-    return best, second
+    return best, second, ordered
 end
 
 local function promoteStop(eligible, best)
@@ -457,10 +470,19 @@ local function promoteStop(eligible, best)
 end
 
 local function compareRuns(eligible, ranks, runs, limit)
-    local best, second = coinStops(eligible, ranks, runs, limit, eligible[1])
+    local best, second, stops = coinStops(eligible, ranks, runs, limit, eligible[1])
     if not second then return end
+    local alternatives = {}
+    for _, stop in ipairs(stops) do
+        if stop ~= best and stop.lead and (not limit or stop.seconds <= limit) then
+            alternatives[#alternatives + 1] = {
+                point = stop.lead.point, localRange = stop.lead.localRange, amount = stop.total,
+            }
+        end
+    end
     promoteStop(eligible, best)
     return { step = best.lead, amount = best.total, count = best.count, time = clockText(best.seconds),
+        coinAlternatives = alternatives,
         alternative = second.total, otherCount = second.count, otherTime = clockText(second.seconds),
         listedAlternative = second.lead.databasePoint,
         tied = best.total * second.seconds == second.total * best.seconds }

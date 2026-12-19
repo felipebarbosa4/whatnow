@@ -64,6 +64,11 @@ looks for another task. If Auto is idle, getting closer or gaining speed
 can bring a quest back into consideration. The estimate covers the
 direct run. Terrain and the quest itself can take extra time.
 
+When Auto compares free hand-ins for gold, it can switch destinations
+while you run. It counts each shared stop once and rechecks the rewards
+and fees when another stop offers more gold per second of running.
+A tie keeps the current route. Open Details for a fresh estimate.
+
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.
