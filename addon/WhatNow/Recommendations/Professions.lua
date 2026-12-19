@@ -520,6 +520,30 @@ local function fitCraftWindow(step, state, snapshot, seconds, batch)
     return fit
 end
 
+-- Review only. Leave ownership, stock targets and reservations untouched.
+function Professions.gearPreview(state, snapshot, step)
+    local recipe = step.craftRecipe
+    local retained, inputs = {}, {}
+    for key, count in pairs(recipe.inputs) do
+        local id = tonumber(key)
+        if (snapshot.uncertainDeliveries or {})[id] then return end
+        retained[Professions.resource(id)] = (snapshot.questHandInItems or {})[id]
+        local name = snapshot.itemNames[id]
+        if not name then return end
+        inputs[#inputs + 1] = count .. " x " .. name
+    end
+    local _, _, possible = Professions.stockCosts(state, snapshot, recipe, 1, retained)
+    local seconds = snapshot.recipes[recipe.id].castSeconds
+    if possible ~= 1 or not fitCraftWindow(step, state, snapshot, seconds, 1) then return end
+    table.sort(inputs)
+    step.reason = step.reason .. "\nUses " .. table.concat(inputs, ", ") .. "."
+        .. inputValue(snapshot, recipe, 1)
+    if seconds then
+        step.reason = step.reason .. string.format("\nAllow %d seconds including the cast and a two-second buffer.", math.ceil(seconds + 2))
+    end
+    return step
+end
+
 local leatherworking = app.Pack.leatherworkingSkill
 local legacyCrafts = { [164] = true, [165] = true, [171] = true, [197] = true, [202] = true, [333] = true }
 local colorPriority = { Orange = 1, Yellow = 2, Green = 3 }

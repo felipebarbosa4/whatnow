@@ -1115,7 +1115,8 @@ function Guidance.create(dispatch, prefs)
         controls.pin:SetText(app.Locale.text(pinned and "Unpin" or "Pin"))
         setEnabled(controls.pause, state ~= nil)
         setEnabled(controls.pin, plan.current
-            and not (plan.current.finish or plan.current.repair or plan.current.realLoot or plan.current.gearHandPair))
+            and not (plan.current.finish or plan.current.repair or plan.current.realLoot or plan.current.gearHandPair
+                or plan.current.gearRecipeReview))
         setEnabled(controls.later, plan.current and not (step.finish or step.realLoot or step.gearPlanPinned))
         setEnabled(controls.done, plan.current and plan.current.manual)
         setEnabled(controls.undo, state and state.lastManual ~= nil)

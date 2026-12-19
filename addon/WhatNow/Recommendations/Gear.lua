@@ -1328,6 +1328,32 @@ function Gear.followPinnedCoin(state, snapshot, candidates)
     candidates[#candidates + 1] = step
 end
 
+local function selectedCraftReview(state, snapshot, item, candidates)
+    local recipe = snapshot.selectedRecipe
+    if snapshot.carried[item.id] ~= 0 or snapshot.questCoverage ~= "visible log"
+        or (snapshot.questHandInItems or {})[item.id] or (snapshot.uncertainDeliveries or {})[item.id]
+        or ((state.prefs.materialReserve or {})[item.id] or 0) > 0 then return end
+    -- Don't compete with a free ready reward for this slot.
+    for _, other in ipairs(candidates) do
+        if other.phase == "turnIn" and other.gearRewardSlots and other.gearComparison
+            and other.gearComparison.inventorySlot == item.inventorySlot and not other.costs
+            and not (other.conflict or other.fallback or state.later[other.key]) then return end
+    end
+    local gains = Gear.merchantStatGain(item, snapshot, state.prefs)
+    if not gains then return end
+    local step = {
+        key = "recipe-gear:" .. recipe.id .. ":" .. item.id, goal = "gear", title = item.title,
+        item = item.id, itemName = item.title, itemLink = item.link, gearSlot = item.inventorySlot,
+        gearComparison = item, craftRecipe = recipe, gearRecipeReview = true,
+        label = "Review crafted upgrade", destination = item.title, priority = 2, fallback = true,
+        reason = "Recipe preview  " .. gains .. " Compare the finished item before equipping it.",
+        evidence = "Current learned recipe, preview and equipment",
+    }
+    if app.GearPlan.previewGain(state, snapshot, step) then
+        return app.Professions.gearPreview(state, snapshot, step)
+    end
+end
+
 local function craftEquipment(state, snapshot)
     local offer = snapshot.craftEquipment
     if not offer then return end
@@ -1563,7 +1589,12 @@ function Gear.candidates(state, snapshot, candidates, reviewing)
             vendorEquipment(state, snapshot, reservedSlot, carriedSlots, candidates, alternatives, reviewing)
         end
         undermineEquipment(state, snapshot, carriedSlots, candidates, alternatives, reviewing)
-        local craftStep = craft and not filled[craft.item.inventorySlot] and craftEquipment(state, snapshot)
+        local preview = snapshot.selectedCraftGear
+        local craftStep = preview and not carriedSlots[preview.inventorySlot]
+            and selectedCraftReview(state, snapshot, preview, candidates)
+        if not craftStep and craft and not filled[craft.item.inventorySlot] then
+            craftStep = craftEquipment(state, snapshot)
+        end
         if craftStep then candidates[#candidates + 1] = craftStep end
     end
     if state.prefs.goal ~= "gear" then return end

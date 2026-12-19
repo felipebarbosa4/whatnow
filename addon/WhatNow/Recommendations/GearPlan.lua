@@ -525,6 +525,13 @@ function GearPlan.bestAccessory(state, snapshot, choices)
     return best, reason .. best.changes .. (note and ("\n" .. note) or "")
 end
 
+function GearPlan.previewGain(state, snapshot, step)
+    if not GearPlan.clearCarriedGain(step, snapshot) then return end
+    local role = GearPlan.currentAutoRole(state, snapshot)
+    local weight, _, stats = statEvidence(step.gearComparison, role, snapshot)
+    return weight == 3 and stats ~= nil
+end
+
 function GearPlan.readyRoleGain(state, snapshot, step)
     local item = step.gearComparison
     if item.setID ~= false or #item.worn ~= 1 or item.worn[1].empty

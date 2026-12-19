@@ -565,6 +565,14 @@ A loss in the compared stats leaves the item for deliberate comparison. A carrie
 option for an empty slot takes precedence over buying or starting an
 unplanned craft for the same slot. Open details for the comparison.
 
+**Review crafted upgrade** can appear while you have a learned recipe
+selected in your profession window. Open Details for the role improvement,
+ingredients, their vendor value when available and the estimated time to
+craft one item. The recipe must fit your remaining time with two seconds
+to spare. You need the unreserved materials and a free general bag slot.
+The preview ends when you close the window. Only you can craft the item.
+Compare the actual result before equipping it.
+
 **Ring stat gain** or **Trinket stat gain** means an item in your bags
 improves stats for your selected role or a role supported by your active
 talents. Open Details to see the slot, the item you keep equipped and the

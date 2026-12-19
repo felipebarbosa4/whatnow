@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.437 candidate checks the selected learned recipe for a role upgrade and explains its inputs and cast time. Release and native verification are pending. [#974](https://github.com/felipebarbosa4/whatnow/issues/974)
+
 - Alpha.436 preserves whole-copper farm rates and rechecks local and remote alternatives as the session shrinks. Verify real returns, a live fare and the timer in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#970](https://github.com/felipebarbosa4/whatnow/issues/970) · [#971](https://github.com/felipebarbosa4/whatnow/issues/971)
 - Alpha.435 keeps the complete gear and coin comparison when a delivery with no listed rewards sets the running limit. Verify the two totals, estimated runs and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#967](https://github.com/felipebarbosa4/whatnow/issues/967)
 - Alpha.434 records one completed planner release locally. After a normal client save, use the [read-only check](docs/INSTALL.md#last-recorded-planner-release) against the exact archive. A match confirms historical execution only. Keep current-session evidence separate in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#964](https://github.com/felipebarbosa4/whatnow/issues/964)

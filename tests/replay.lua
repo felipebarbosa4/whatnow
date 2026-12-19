@@ -7521,6 +7521,173 @@ do
         {"WARLOCK", 355, "SPELL_DAMAGE_DONE"}, {"WARRIOR", 257, "BLOCK_VALUE"},
     }
     do
+        local priorApp, priorFrames, priorSlash, priorState, priorClass = app, frames, SlashCmdList.WHATNOW, WhatNowCharacter, class
+        local oldTrade, oldForm, oldSpells, oldClock, oldUptime = C_TradeSkillUI, ProfessionsFrame, C_Spell, GetServerTime, GetTime
+        local oldBuild, oldItem, oldBags, oldEnum, oldLinks = build, C_Item, C_Container, Enum, links
+        local oldLocation, oldWorn, oldInventory = ItemLocation, worn, GetInventoryItemLink
+        local recipe, input, output = 974001, 974002, id(higher)
+        local now, ms, room, stock, supplies = 1800000000, 6000, 1, 0, 2
+        local learned, linked, ready, visible, quantity = true, false, true, true, 1
+        local shown, reported, unique, wake, writes = higher, output, false, nil, 0
+        build, class, links, WhatNowCharacter = "71542", "HUNTER", {}, nil
+        GetServerTime = function() return now end
+        GetTime = function() return now - 1799999000 end
+        C_Timer = { NewTimer = function(delay, callback)
+            wake = { at = now + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return wake
+        end }
+        C_Spell = setmetatable({ GetSpellInfo = function(key)
+            if key == recipe then return { spellID = key, castTime = ms } end
+        end }, { __index = oldSpells })
+        Enum = setmetatable({ TradeskillRecipeType = { Item = 1 },
+            TradeskillSlotDataType = { Reagent = 1 }, CraftingReagentType = { Basic = 1 } }, { __index = oldEnum })
+        ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return {slot = slot} end }
+        C_Container = setmetatable({ GetContainerNumFreeSlots = function() return room, 0 end }, { __index = oldBags })
+        C_Item = setmetatable({
+            GetItemUniquenessByID = function() return unique end,
+            GetItemCount = function(key)
+                if key == output then return stock end
+                if key == input then return supplies end
+                return 0
+            end,
+            DoesItemExist = function(location) if location.slot == 15 then return worn ~= nil end end,
+            GetItemInfo = function(key)
+                if key == input then return "Test silk", nil, nil, nil, nil, nil, nil, 20, nil, nil, 7 end
+                return oldItem.GetItemInfo(key)
+            end,
+        }, { __index = oldItem })
+        local function info(key)
+            if key == recipe then
+                return { recipeID = key, name = "Test cape", learned = learned, disabled = false,
+                    craftable = ready, supportsQualities = false, supportsCraftingStats = false }
+            end
+        end
+        C_TradeSkillUI = {
+            IsTradeSkillLinked = function() return linked end,
+            IsTradeSkillGuild = function() return false end,
+            IsNPCCrafting = function() return false end,
+            GetBaseProfessionInfo = function() return { professionID = 197 } end,
+            IsRecipeInSkillLine = function(key, profession) return key == recipe and profession == 197 end,
+            GetRecipeInfo = info,
+            GetRecipeCooldown = function() return nil, false end,
+            GetRecipeRequirements = function() return {{met = true, type = 0}} end,
+            GetRecipeOutputItemData = function(key)
+                if key == recipe then return { itemID = reported, hyperlink = shown } end
+            end,
+            GetRecipeSchematic = function(key)
+                if key ~= recipe then return end
+                return { recipeID = key, recipeType = 1, isRecraft = false, outputItemID = output,
+                    quantityMin = quantity, quantityMax = quantity,
+                    reagentSlotSchematics = {{ required = true, hiddenInCraftingForm = false, reagentType = 1,
+                        dataSlotType = 1, quantityRequired = 2, variableQuantities = {}, reagents = {{itemID = input}} }} }
+            end,
+            CraftRecipe = function() writes = writes + 1 end,
+        }
+        ProfessionsFrame = { CraftingPage = { SchematicForm = {
+            IsVisible = function() return visible end,
+            GetRecipeInfo = function() return info(recipe) end,
+            GetTransaction = function() return { IsRecraft = function() return false end } end,
+        } } }
+        local function open()
+            WhatNowCharacter = nil
+            start()
+            SlashCmdList.WHATNOW("session 1")
+            event("TRADE_SKILL_SHOW")
+        end
+        local function refresh(expected)
+            event("TRADE_SKILL_DETAILS_UPDATE")
+            assert((selected() == higher) == expected, "Unexpected recipe choice " .. tostring(hud()))
+        end
+        for i = #roleCases, 1, -1 do
+            local row = roleCases[i]
+            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+            open()
+            assert(selected() == higher and plan.current.gearRecipeReview, class)
+            local label, destination = hud()
+            assert(label == "Review crafted upgrade" and destination == "Synthetic cape " .. output and not detailsShown())
+            assert(not next(plan.reservations) and not WhatNowCharacter.craft and not WhatNowCharacter.current)
+        end
+        SlashCmdList.WHATNOW("details")
+        local why = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(why:find("Ranged Attack Power +5", 1, true) and why:find("2 x Test silk", 1, true))
+        assert(why:find("14 copper") and why:find("8 seconds"))
+        SlashCmdList.WHATNOW("details")
+        SlashCmdList.WHATNOW("pin")
+        assert(not WhatNowCharacter.pinned and selected() == higher)
+        assert(wake.at == now + 53)
+        now = wake.at
+        wake.callback()
+        assert(selected() == nil)
+        open()
+        shown = nil
+        refresh(false)
+        shown, reported = higher, id(lower)
+        refresh(false)
+        reported, quantity = output, 2
+        refresh(false)
+        quantity, ready = 1, false
+        refresh(false)
+        ready, learned = true, false
+        refresh(false)
+        learned, linked = true, true
+        refresh(false)
+        linked, visible = false, false
+        refresh(false)
+        visible, unique = true, true
+        refresh(false)
+        unique, proc = false, higher
+        refresh(false)
+        proc, other = nil, 3
+        refresh(false)
+        other, staged = 6, true
+        refresh(false)
+        staged, protected = false, true
+        refresh(false)
+        protected, ms = false, nil
+        refresh(false)
+        ms = 58001
+        refresh(false)
+        ms = 58000
+        refresh(true)
+        ms, room = 6000, 0
+        refresh(false)
+        room, stock = 1, 1
+        refresh(false)
+        stock, supplies = 0, 1
+        refresh(false)
+        supplies, links = 2, {lower}
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and not plan.next)
+        links, worn = {}, nil
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        assert(selected() == higher)
+        worn = oldWorn
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        local reserve = app.Quests.reserveHandIns
+        app.Quests.reserveHandIns = function(candidates, state, snap, ...)
+            reserve(candidates, state, snap, ...)
+            snap.questHandInItems = { [input] = 1 }
+        end
+        refresh(false)
+        app.Quests.reserveHandIns = reserve
+        refresh(true)
+        SlashCmdList.WHATNOW("keep " .. input .. " 1")
+        assert(not selected())
+        open()
+        visible = false
+        event("TRADE_SKILL_CLOSE")
+        assert(not selected())
+        visible = true
+        open()
+        SlashCmdList.WHATNOW("craft " .. recipe .. " 1")
+        assert(WhatNowCharacter.craft.profession == 197 and not WhatNowCharacter.craft.gear and writes == 0)
+        C_TradeSkillUI, ProfessionsFrame, C_Spell, GetServerTime, GetTime = oldTrade, oldForm, oldSpells, oldClock, oldUptime
+        build, C_Item, C_Container, Enum, links = oldBuild, oldItem, oldBags, oldEnum, oldLinks
+        ItemLocation, worn, GetInventoryItemLink, C_Timer = oldLocation, oldWorn, oldInventory, nil
+        app, frames, SlashCmdList.WHATNOW, WhatNowCharacter, class = priorApp, priorFrames, priorSlash, priorState, priorClass
+        print("PASS selected recipe gear preview respects nine roles, cast time, carried upgrades, protected inputs and Stock")
+    end
+    do
         local oldSlots, oldLink, oldAPI = GetInventorySlotInfo, GetInventoryItemLink, C_Item
         local oldClock, oldLog, oldGroup, oldMoney = GetServerTime, C_QuestLog, GetNumGroupMembers, GetQuestLogRewardMoney
         local oldBuild = build
