@@ -865,4 +865,24 @@ focus, Pause and an individual receipt. Verify live approaches under
 [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
 [#1049](https://github.com/felipebarbosa4/whatnow/issues/1049) · [#1050](https://github.com/felipebarbosa4/whatnow/issues/1050)
 
+### December 19 · Personal stops versus travel in a party
+
+The pinned [speed fields](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L314-L328)
+and [flight price lookup](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua#L228)
+support the existing personal inputs. Party travel time is unknown.
+
+With simulated build 71542, joining a party on public alpha.461
+replaced a 40 second walk worth 465 copper with a flight taking at
+least 68 seconds and paying 500 less a 48 copper fare. It also hid a
+role upgrade. On a separate route the Hearthstone cue persisted
+until movement stopped, even when the local hand-in was in reach.
+
+Alpha.462 checks nine role profiles, equal returns, changed fares,
+two deliveries at one point, incomplete rewards and individual credit.
+In a two-minute session, a walk initially taking 160 seconds comes
+inside the window and then beats an 81 second return. Unchanged
+movement samples avoid full log reads. Verify actual terrain,
+prices and receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+[#1053](https://github.com/felipebarbosa4/whatnow/issues/1053) · [#1054](https://github.com/felipebarbosa4/whatnow/issues/1054)
+
 [Installation and rollback](../INSTALL.md).

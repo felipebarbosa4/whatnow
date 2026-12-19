@@ -9766,6 +9766,128 @@ do
                             local quest = questByID(id)
                             return quest.map or target, quest.x or 0.4, 0.5
                         end
+                        local near = {id=973497, title="Local reward", ready=true, x=0.6, map=origin, reward=465}
+                        quests, links, cash, worn = {coin}, {}, 1000, oldWorn
+                        timed()
+                        local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+                        command("bind")
+                        map = origin
+                        event("ZONE_CHANGED_NEW_AREA")
+                        state.flightSamples = {sample(68), sample(75)}
+                        local key = state.accepted[coin.id].key
+                        local priorTalent, priorStat = talent, stat
+                        local ledger = state.flight
+                        local function expect(label, trigger)
+                            event(trigger or "QUEST_LOG_UPDATE")
+                            assert(hud() == label, class .. " expected " .. label .. " got " .. hud())
+                            assert(state.flight == ledger and ledger.intent == key and ledger.allowance == 100)
+                            assert(not state.progress[key] and not ledger.pending and ledger.totalSpent == 0)
+                            if label == "Take flight" then
+                                assert(ledger.reservation.fare == fare and plan.current.quest == coin.id)
+                            else
+                                assert(not ledger.reservation)
+                            end
+                        end
+                        quests = {coin, near}
+                        expect("Collect quest gold", "TAXIMAP_OPENED")
+                        group = 3
+                        expect("Collect quest gold", "GROUP_ROSTER_UPDATE")
+                        command("details")
+                        local why = namedFrame("WhatNowDetailsSummary"):GetText()
+                        assert(why:find("40 sec of running", 1, true) and why:find("48c", 1, true)
+                            and why:find("52c", 1, true) and why:find("1 min 8 sec", 1, true), why)
+                        command("details")
+                        local nearKey = state.accepted[near.id].key
+                        for i, row in ipairs(roleCases) do
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            quests = i % 2 == 0 and {coin, near} or {near, coin}
+                            near.reward, near.link = 451, nil
+                            expect("Take flight")
+                            near.reward = 452
+                            expect("Collect quest gold")
+                            assert(plan.runReturn.trip.net == 452 and plan.runReturn.amount == 452 and not plan.next)
+                            near.x = 0.74
+                            expect("Take flight")
+                            near.link = higher
+                            expect("Claim gear upgrade")
+                            assert(plan.runReturn.gear and plan.current.quest == near.id and not state.progress[nearKey])
+                            fare = 47
+                            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+                            near.x, fare = 0.6, 48
+                        end
+                        class, talent, stat = priorClass, priorTalent, priorStat
+                        near.link, near.reward = nil, 200
+                        local together = {id=973498, title="Second local reward", ready=true, x=near.x, map=origin, reward=252}
+                        quests = {near, coin, together}
+                        expect("Collect quest gold")
+                        assert(plan.runReturn.count == 2 and plan.runReturn.amount == 452 and plan.next.quest == near.id)
+                        local secondKey = state.accepted[together.id].key
+                        together.reward = nil
+                        expect("Take flight")
+                        together.reward, together.x = 252, 0.601
+                        expect("Take flight")
+                        together.x, state.pinned = near.x, key
+                        expect("Take flight")
+                        state.pinned = nil
+                        expect("Collect quest gold")
+                        quests[3] = nil
+                        event("QUEST_TURNED_IN", together.id, 0, 0)
+                        assert(state.progress[secondKey].client and not state.progress[key] and not state.progress[nearKey])
+                        expect("Take flight")
+                        near.reward, group = 465, 0
+                        expect("Collect quest gold", "GROUP_ROSTER_UPDATE")
+                        event("TAXIMAP_CLOSED")
+                        print("PASS personal cash and role upgrades beat costlier trips in outdoor parties across nine classes")
+                        local oldTimer, oldPos, oldInfo, oldSpeed = C_Timer, C_Map.GetPlayerMapPosition, C_QuestLog.GetInfo, GetUnitSpeed
+                        local ticker, px, calls, reads = nil, 0.1, 0, 0
+                        C_QuestLog.GetInfo = function(...) calls = calls + 1 return oldInfo(...) end
+                        GetUnitSpeed = function(...) reads = reads + 1 return oldSpeed(...) end
+                        C_Map.GetPlayerMapPosition = function() return {GetXY=function() return px, 0.5 end} end
+                        C_Timer = {NewTicker = function(_, fire)
+                            ticker = {fire=fire, Cancel=function(self) self.cancelled=true end}
+                            return ticker
+                        end}
+                        near.x, near.reward, quests = 0.9, 525, {coin,near}
+                        hearth = true
+                        state.hearthSamples = {returnSample(81),returnSample(90)}
+                        command("session 2")
+                        for _, size in ipairs({0, 3}) do
+                            group, px, near.reward, ticker = size, 0.1, 525, nil
+                            expect("Use Hearthstone", "GROUP_ROSTER_UPDATE")
+                            event("PLAYER_STARTED_MOVING")
+                            local function move(at, label, refresh)
+                                local before = calls
+                                px, reads = at, 0
+                                assert(ticker and not ticker.cancelled)
+                                ticker.fire()
+                                assert(hud() == label and (calls > before) == refresh, at .. " " .. hud())
+                                if not refresh then assert(reads <= 1) end
+                                assert(not state.progress[key] and not state.progress[nearKey] and not ledger.reservation)
+                            end
+                            move(0.2, "Use Hearthstone", false)
+                            move(0.31, "Use Hearthstone", true)
+                            move(0.34, "Use Hearthstone", false)
+                            move(0.52, "Collect quest gold", true)
+                            move(0.46, "Use Hearthstone", true)
+                            near.reward = 40
+                            expect("Use Hearthstone")
+                            move(0.82, "Use Hearthstone", false)
+                            move(0.9, "Turn in quest", true)
+                            event("PLAYER_STOPPED_MOVING")
+                            assert(plan.current.quest == near.id)
+                        end
+                        C_Timer, C_Map.GetPlayerMapPosition, C_QuestLog.GetInfo, GetUnitSpeed = oldTimer, oldPos, oldInfo, oldSpeed
+                        C_QuestLog.GetNextWaypoint, IsInInstance, group, map, hearth = waypoint, priorInstance, priorGroup, target, false
+                        print("PASS measured travel rechecks missed walks and newly reached hand-ins on movement before stopping")
+                    end
+                    do
+                        local priorClass, priorGroup, priorInstance = class, group, IsInInstance
+                        local waypoint = C_QuestLog.GetNextWaypoint
+                        IsInInstance = function() return false end
+                        C_QuestLog.GetNextWaypoint = function(id)
+                            local quest = questByID(id)
+                            return quest.map or target, quest.x or 0.4, 0.5
+                        end
                         local near = {id=973497, title="Local reward", ready=true, x=0.4, map=origin, reward=65}
                         quests, links, cash, worn = {coin}, {}, 1000, oldWorn
                         timed()

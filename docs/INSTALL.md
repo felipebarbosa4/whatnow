@@ -88,6 +88,10 @@ outdoors, timed Auto can show **Stay with group**. As you move,
 it can pick up a nearby task that now fits your remaining time.
 The distant quest stays in your log.
 
+While grouped outdoors, timed Auto compares your own ready rewards
+with a measured trip. A short walk can save the fare or leave your
+Hearthstone ready. Details shows the estimated time and what you keep.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
