@@ -1525,7 +1525,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     else
         if remaining == 0 then
-            plan.status = timeChoice("Session time elapsed", "Click the cue to choose a new duration or play without a time limit.")
+            plan.status = timeChoice("Add play time", "Click the cue to choose a new duration or play without a time limit.")
+            plan.status.title = "Session time elapsed"
+            if snapshot.raidKey and not (preference or state.pinned or pvpAuto or state.finish or committedTravel) then
+                app.Raids.sessionContext(plan.status, snapshot)
+            end
         elseif deferred then
             local work = deferred.sessionWork or "quest"
             local activity = work == "match" and (deferred.matchName or deferred.destination) or deferred.title
