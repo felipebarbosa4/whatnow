@@ -8775,6 +8775,88 @@ do
                 GetNumQuestLogRewards, C_Item.GetItemStats = oldRewards, oldStats
                 print("PASS Auto reconciles a confirmed carried role gain with same-slot quest rewards in both event orders across nine classes")
             end
+            do
+                local previousCount = GetNumQuestLogRewards
+                GetNumQuestLogRewards = function(q) return questByID(q).link and 1 or 0 end
+                local empty = { id = 973480, title = "Ordinary walk", ready = true, reward = 0, x = 0.9 }
+                local side = { id = 973483, title = "Coin with cape", ready = true, reward = 200, x = b.x }
+                a.x, a.reward, b.reward = 0.6, 600, 550
+                local function compare(initial, pin)
+                    quests = initial or {empty}
+                    timed()
+                    assert(plan.current.quest == quests[1].id)
+                    if pin then SlashCmdList.WHATNOW("pin") end
+                    quests = {empty, a, b, side}
+                    event("QUEST_LOG_UPDATE")
+                end
+                local function winner()
+                    local run = plan.runReturn
+                    assert(plan.current.quest == b.id and plan.gearRun and plan.current.bearing, class)
+                    assert(run and run.amount == 750 and run.count == 2 and run.time == "20 sec")
+                    assert(run.alternative == 600 and run.otherTime == "40 sec")
+                    assert(plan.next.quest == side.id and plan.sharedQuestStop and hud() == "Claim gear upgrade")
+                    assert(not plan.priorityNote and not detailsShown() and not next(plan.reservations))
+                end
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    compare()
+                    winner()
+                    quests = {side, b, a, empty}
+                    event("QUEST_LOG_UPDATE")
+                    winner()
+                    a.link = nil
+                    compare({a})
+                    winner()
+                    a.link = lower
+                end
+                compare()
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                assert(why:find("Ranged Attack Power +5 vs +2", 1, true)
+                    and why:find("7s 50c across 2 hand-ins in about 20 sec", 1, true)
+                    and why:find("6s in about 40 sec", 1, true) and not why:find("no listed coin", 1, true), why)
+                SlashCmdList.WHATNOW("details")
+                local far = { id = 973484, title = "Longer trip", ready = true, reward = 4000, x = 0.95 }
+                quests = {empty, a, b, side, far}
+                event("QUEST_LOG_UPDATE")
+                winner()
+                empty.x = 0.6
+                quests = {empty}
+                timed()
+                b.x, side.x = 0.7, 0.7
+                quests = {empty, b, side}
+                event("QUEST_LOG_UPDATE")
+                assert(plan.current.quest == empty.id and not plan.runReturn)
+                empty.x, b.x, side.x = 0.9, 0.5, 0.5
+                local function protect()
+                    compare()
+                    assert(not (plan.runReturn and plan.runReturn.gear) and plan.current.quest ~= b.id, hud())
+                end
+                side.reward = 49
+                protect()
+                side.reward = secret
+                protect()
+                side.reward, fee = 200, 1
+                protect()
+                fee, room = 0, 0
+                protect()
+                room, proc = 1, higher
+                protect()
+                proc = nil
+                compare(nil, true)
+                assert(plan.current.quest == empty.id and not plan.runReturn)
+                SlashCmdList.WHATNOW("pin")
+                winner()
+                local paid, pending = plan.current.key, WhatNowCharacter.accepted[side.id].key
+                quests = {empty, a, side}
+                event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                assert(not (plan.runReturn and plan.runReturn.amount == 750))
+                GetNumQuestLogRewards = previousCount
+                a.x, a.reward, b.reward, quests = 0.8, 0, 0, {a, b}
+                print("PASS an empty walk bounds complete gear and coin comparisons on the first refresh across nine classes")
+            end
             for _, competing in ipairs({false, true}) do
                 local previousCount = GetNumQuestLogRewards
                 if competing then
