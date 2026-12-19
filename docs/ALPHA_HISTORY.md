@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.449**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.450**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **444 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.449 are the published updates after project recovery.
+GitHub lists **445 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.450 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.449
+## Alpha.271–alpha.450
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -489,7 +489,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.447](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.447) | Includes the run to an agreed dungeon entrance | Auto can guide you to the gate when the trip fits and reconsider as you move. |
 | [alpha.448](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.448) | Matches the open trainer to either learned primary profession | Auto shows the rank benefit and price, and respects your training budget and cash reserve. |
 | [alpha.449](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.449) | Compares nearby hand-ins with measured travel after fares | Auto can skip a slower trip that pays less and show the time and net reward in Details. |
-
-## In verification
-
-Alpha.450 · Checks the gear you have before a quest trip. Auto can save a fare or Hearthstone use when the only reward is weaker for your role. [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#1013](https://github.com/felipebarbosa4/whatnow/issues/1013)
+| [alpha.450](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.450) | Checks the gear you have before a quest trip | Auto can save a fare or Hearthstone use when the only reward is weaker for your role. |
