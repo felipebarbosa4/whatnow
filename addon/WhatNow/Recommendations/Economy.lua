@@ -808,13 +808,14 @@ function Economy.farmEstimate(range, window, travel, fare)
         high = math.ceil(range.vendorHigh * (window - travel) / comparisonPeriod) - fare }
 end
 
-function Economy.beatsFarm(snapshot, estimate, money, run, upgrade)
+function Economy.beatsFarm(snapshot, estimate, money, upgrade)
     if money > estimate.high or (upgrade and money == estimate.high) then return true end
     -- Revisit the first shorter whole-second window where a fixed reward
     -- beats the high estimate. A verified role upgrade may break a tie.
     local target = money + estimate.fare - (upgrade and 0 or 1)
     local crossover = math.floor(target * comparisonPeriod / estimate.rate + estimate.travel)
-    if crossover > run and crossover > app.FarmTravel.minimumWorkTime and crossover < estimate.window then
+    -- The player may have moved closer by then. Recheck the walk at the crossover.
+    if crossover > app.FarmTravel.minimumWorkTime and crossover < estimate.window then
         sampleRecheck(snapshot, snapshot.serverTime + snapshot.autoFarmWindow - crossover)
     end
     return false

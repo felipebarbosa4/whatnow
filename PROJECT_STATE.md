@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.443 candidate rechecks quest payouts against measured farms during movement. Release and native verification are pending. [#992](https://github.com/felipebarbosa4/whatnow/issues/992)
+
 - Alpha.442 rechecks ready gear when movement changes the competing run times. Verify the equipped item, actual run times, payout and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#989](https://github.com/felipebarbosa4/whatnow/issues/989)
 - Alpha.441 rechecks the best quest gold rate during movement. Verify the change of destination, timed estimates and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#986](https://github.com/felipebarbosa4/whatnow/issues/986)
 - Alpha.440 explains open flight map limits in Details. Verify a partial list, a known unreachable stop and a changed fare in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#983](https://github.com/felipebarbosa4/whatnow/issues/983)
