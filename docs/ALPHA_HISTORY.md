@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.447**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.448**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **442 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.447 are the published updates after project recovery.
+GitHub lists **443 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.448 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.447
+## Alpha.271–alpha.448
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -487,7 +487,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.445](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.445) | Compares local battlegrounds before you walk to a queue | Auto can point to a Battlemaster whose recent waits, matches and approach fit your session. |
 | [alpha.446](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.446) | Rechecks competing Battlemaster visits as you move | Auto can resume a trip that fits again and explain a missed time limit or another queue in Details. |
 | [alpha.447](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.447) | Includes the run to an agreed dungeon entrance | Auto can guide you to the gate when the trip fits and reconsider as you move. |
-
-## In verification
-
-Alpha.448 · Matches the open trainer to either learned primary profession. Auto shows the rank benefit and price, and respects your training budget and cash reserve. [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
+| [alpha.448](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.448) | Matches the open trainer to either learned primary profession | Auto shows the rank benefit and price, and respects your training budget and cash reserve. |
