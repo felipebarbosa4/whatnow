@@ -386,4 +386,16 @@ On December 19, 2026, the published alpha.424 ZIP retained a +2 role gain with 6
 
 The focused ZIP checks also covered a third upgrade, an identical item, two items at one waypoint, a one-copper disadvantage, a tie in payouts, an independent coin stop, an active pin, missing evidence, a longer run, group play, an item effect, insufficient space and separate hand-in events. Verify actual role stats, each amount, running estimates and separate receipts under [#936](https://github.com/felipebarbosa4/whatnow/issues/936) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Five-player Blackfathom Deeps timing
+
+Pack `forever-71542.157` adds a single encounter to the timing inputs.
+The compiler removes this addition when comparing the previous pack's timing digest.
+The client still checks build, faction, mode, party, role and entrance for each estimate.
+
+Reviewed December 19 against 1.60.1 builds 71346, 71427 and 71542. Each extract has the same relevant rows. [DungeonEncounter](https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71542) has three Aku'mai rows on map 48. Difficulty 1 corresponds to 2910. Exclude 2767 on 201 and 2891 on 198. [MapDifficulty](https://wago.tools/db2/MapDifficulty/csv?build=1.60.1.71542) row 16 is the only map 48 row for five players and content tuning 5237. Both other map rows allow ten. [LFGDungeons](https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71542) listing 9 uses 5237 but leaves the map and difficulty fields zero. A listing or a difficulty name alone is insufficient. [Difficulty](https://wago.tools/db2/Difficulty/csv?build=1.60.1.71542) calls all three Normal. Require actual party, instance, listing and difficulty corroboration. [Native instance fields](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103) make the listing optional. [Both encounter events](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncounterInfoDocumentation.lua#L40) include difficulty.
+
+The [review record](https://github.com/felipebarbosa4/whatnow/issues/938#issuecomment-7862164520) covers the December 19 extracts. The 71542 DungeonEncounter and MapDifficulty CSV files had SHA-256 digests `0be29d09354dfe7d8ea2985bea49e2d9566c321ad1538fc6a3fad2e3c1b287d1` and `67f5ce283a81942cef51872e70167149d262f23009f511645eb5c11f15ab3e03`. The corresponding rows matched 71346 and 71427.
+
+With simulated entrances for both factions on build 71542, alpha.425 identified map 48 but saved no Aku'mai time. Alpha.426 used three complete 600-second visits for a later estimate. Missing or incorrect listing, a different map, mismatched events and other difficulties could not qualify. The simulated gate is not a published coordinate. Confirm the real listing, events and same-group return under [#938](https://github.com/felipebarbosa4/whatnow/issues/938) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11). Scarlet Commander Mograine still lacks a unique encounter match.
+
 [Installation and rollback](../INSTALL.md).

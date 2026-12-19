@@ -53,7 +53,7 @@ def pack_digest(pack):
     return hashlib.sha256(canonical).hexdigest()
 
 
-def timing_digest(pack, added_creatures=(), added_builds=()):
+def timing_digest(pack, added_creatures=(), added_builds=(), added_encounters=()):
     metadata = {"revision", "predecessor", "timingPredecessor", "sha256", "coverage", "sources"}
     inputs = {name: value for name, value in pack.items() if name not in metadata}
     # Reconstruct the predecessor for comparison. Runtime samples still have
@@ -62,6 +62,8 @@ def timing_digest(pack, added_creatures=(), added_builds=()):
         inputs["builds"] = [build for build in pack["builds"] if build not in added_builds]
     dungeon = {name: value for name, value in pack["dungeonTiming"].items() if name != "sources"}
     dungeon["creatures"] = [row for row in dungeon.get("creatures", []) if row["creature"] not in added_creatures]
+    if added_encounters:
+        dungeon["encounters"] = [row for row in dungeon["encounters"] if row["id"] not in added_encounters]
     inputs["dungeonTiming"] = dungeon
     return pack_digest(inputs)
 
@@ -70,7 +72,7 @@ def validate_timing_predecessor(pack):
     claim = pack.get("timingPredecessor")
     if claim is None:
         return
-    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds"} != {"revision", "digest", "addedCreatures"}
+    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds", "addedEncounters"} != {"revision", "digest", "addedCreatures"}
             or not isinstance(claim["revision"], str) or claim["revision"] != pack.get("predecessor")
             or claim["revision"] == pack["revision"] or not isinstance(claim["digest"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", claim["digest"])):
@@ -83,7 +85,12 @@ def validate_timing_predecessor(pack):
     if (not isinstance(builds, list) or (builds and not valid_item_ids(builds))
             or not set(builds) < set(pack["builds"])):
         raise ValueError("Timing compatibility may exclude only newly supported builds.")
-    if timing_digest(pack, added, builds) != claim["digest"]:
+    encounters = claim.get("addedEncounters", [])
+    ids = {row["id"] for row in pack["dungeonTiming"]["encounters"]}
+    if (not isinstance(encounters, list) or (encounters and not valid_item_ids(encounters))
+            or not set(encounters) <= ids):
+        raise ValueError("Timing compatibility may exclude only added dungeon encounters.")
+    if timing_digest(pack, added, builds, encounters) != claim["digest"]:
         raise ValueError("Timing predecessor is incompatible because existing timing inputs changed.")
 
 
@@ -584,6 +591,12 @@ def validate_dungeon_timing(timing, sets, weekly, spelunker, key_targets, urls):
     names = set()
     for encounter in encounters:
         game_map = encounter["map"]
+        if {"difficulty", "listing", "difficultySource"}.intersection(encounter):
+            if (not valid_item_ids([encounter.get("difficulty")]) or not valid_item_ids([encounter.get("listing")])
+                    or encounter.get("source") not in urls or encounter.get("difficultySource") not in urls
+                    or not any(place["map"] == game_map and place["boss"] == encounter["name"]
+                               and place.get("listing") == encounter["listing"] for place in spelunker)):
+                raise ValueError("Scoped encounter timing needs a sourced difficulty and matching dungeon listing.")
         declared = [(game_map, encounter["name"])]
         for alias in encounter.get("aliases", []):
             if alias["source"] not in urls:

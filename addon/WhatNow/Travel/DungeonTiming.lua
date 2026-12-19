@@ -20,9 +20,9 @@ end
 
 function DungeonTiming.target(map, wing, listing, boss, gate, strictListing)
     local encounter = encounters[map] and encounters[map][boss]
-    if gate and encounter then
+    if gate and encounter and (not encounter.listing or encounter.listing == listing) then
         return { map = map, wing = wing, listing = listing, encounter = encounter.id, boss = encounter.name, gate = gate,
-            strictListing = strictListing }
+            difficulty = encounter.difficulty, strictListing = encounter.listing ~= nil or strictListing }
     end
 end
 
@@ -38,7 +38,7 @@ end
 
 function DungeonTiming.encounterID(map, boss)
     local match = encounters[map] and encounters[map][boss]
-    return match and match.id
+    return match and match.id, match and match.difficulty, match and match.listing
 end
 
 local function atGate(gate, position)
@@ -54,6 +54,12 @@ function DungeonTiming.gateCandidate(chosen, target, position)
         and (chosen.strictListing == true) == (target.strictListing == true)
         and app.Routes.distance(chosen.gate, target.gate) == 0 then return chosen end
     return false
+end
+
+-- Difficulty-specific records are limited to the listed five-player party.
+-- A shared boss name or the same display name for two modes is insufficient.
+local function compatibleParty(target, difficulty, raid)
+    return not target.difficulty or (not raid and target.difficulty == difficulty)
 end
 
 local function currentParty()
@@ -149,7 +155,7 @@ function DungeonTiming.arm(state, context, snapshot, step, observation)
     if (faction ~= "Alliance" and faction ~= "Horde") or not E.integer(mode) or not E.finite(snapshot.observedAt)
         or not E.integer(difficulty) or difficulty == 0 then return end
     local roster, size, raid = currentParty()
-    if roster then
+    if roster and compatibleParty(target, difficulty, raid) then
         context.dungeonVisit = {
             phase = "gate", target = target, roster = roster, size = size, raid = raid, difficulty = difficulty,
             faction = faction, mode = mode, build = snapshot.build, role = state.prefs.role, lastAt = snapshot.observedAt,
@@ -267,7 +273,8 @@ function DungeonTiming.encounter(context, event, id, difficulty, success)
         if attempt.engagedID ~= id then attempt.engagedAt = nil end
         record = attempt.target.watches[id]
         if not record or record.defeatedAt or not attempt.returnScoped then return end
-        if attempt.returnListing and record.listing ~= attempt.returnListing then return end
+        if not compatibleParty(record, attempt.difficulty, attempt.raid) then return end
+        if (record.difficulty or attempt.returnListing) and record.listing ~= attempt.returnListing then return end
     elseif attempt.defeatedAt or not attempt.target.encounter or id ~= attempt.target.encounter then
         return
     end
@@ -329,6 +336,7 @@ local function sameVisit(sample, target, difficulty, size, raid, role)
     -- Older full visits can predate pack tags. Never reuse a conflicting tag or wing.
     if not E.integer(sample.seconds) or sample.seconds == 0 or sample.seconds > visitLimit
         or (sample.pack ~= nil and not app.Timing.matchesPack(sample.pack)) then return false end
+    if not compatibleParty(target, difficulty, raid) then return false end
     if target.listing and (target.strictListing or sample.listing ~= nil)
         and sample.listing ~= target.listing then return false end
     return sample.encounter == target.encounter and sample.creature == target.creature and sample.wing == target.wing

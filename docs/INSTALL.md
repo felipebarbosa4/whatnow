@@ -451,7 +451,10 @@ WhatNow can time the trip for each covered boss you defeat if it sees a
 fresh instance, the fight and your return to the same entrance with the
 same group. For example, defeating two bosses in one visit gives each
 boss one observation. Three comparable visits are still needed to plan
-another run. Shared entrances require a confirmed wing.
+another run. Shared entrances require a confirmed wing. For Blackfathom
+Deeps, the game must also identify the five-player version and the
+matching Aku'mai encounter. A missing dungeon listing leaves the visit
+unmeasured.
 
 When a current objective requires crossing between the covered zones, the
 cue can give a straight-line bearing to the dock or tower from the departure

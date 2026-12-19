@@ -144,11 +144,11 @@ function Dungeons.observationGate(position, faction, size, raid, class)
         if gate and gate.map ~= map then gate = false return end
         gate = gate or { map = map, gate = checked[map], watches = {}, shared = maps[map].count > 1 }
         wings[place.name] = place
-        local id = app.DungeonTiming.encounterID(map, boss or place.boss)
-        if not id then return end
+        local id, difficulty, listing = app.DungeonTiming.encounterID(map, boss or place.boss)
+        if not id or (listing and listing ~= place.listing) then return end
         local prior = gate.watches[id]
         if prior == nil then
-            gate.watches[id] = { encounter = id, wing = place.name, listing = place.listing }
+            gate.watches[id] = { encounter = id, wing = place.name, listing = place.listing, difficulty = difficulty }
         elseif prior and (prior.wing ~= place.name or prior.listing ~= place.listing) then
             gate.watches[id] = false
         end

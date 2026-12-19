@@ -10266,6 +10266,91 @@ do
     end
 
     do
+        local oldBuild, info, map, journal = build, GetInstanceInfo, C_Map, C_EncounterJournal
+        local oldFaction, getDifficulty = UnitFactionGroup, GetDungeonDifficultyID
+        local listing, selected = 9, 1
+        build = "71542"
+        C_Map = setmetatable({
+            GetBestMapForUnit = function() return 1439 end,
+            GetPlayerMapPosition = function() return { GetXY = function() return 0.40, 0.50 end } end,
+        }, { __index = map })
+        C_EncounterJournal = {
+            GetInstanceForGameMap = function(id) if id == 48 then return 947001 end end,
+            GetDungeonEntrancesForMap = function()
+                return {{journalInstanceID = 947001, areaPoiID = 947002,
+                    position = {GetXY = function() return 0.40, 0.50 end}}}
+            end,
+        }
+        GetDungeonDifficultyID = function() return selected end
+        GetInstanceInfo = function()
+            return "Synthetic dungeon", "party", difficulty, nil, 5, nil, nil, instanceMap, 5, listing
+        end
+        local event
+        local function visit(boss, mode, area)
+            local start = clock
+            event("PLAYER_LEAVING_WORLD")
+            clock, instanceMap = start + 4, area or 48
+            event("PLAYER_ENTERING_WORLD", false, false)
+            clock = start + 300
+            event("ENCOUNTER_START", boss, "Synthetic boss", mode, 5)
+            clock = start + 360
+            event("ENCOUNTER_END", boss, "Synthetic boss", mode, 5, 1)
+            clock = start + 590
+            event("PLAYER_LEAVING_WORLD")
+            clock, instanceMap = start + 600, nil
+            event("PLAYER_ENTERING_WORLD", false, false)
+            return #(WhatNowCharacter.dungeonSamples or {})
+        end
+        for _, faction in ipairs({"Alliance", "Horde"}) do
+            UnitFactionGroup = function() return faction end
+            WhatNowCharacter = nil
+            event = boot()
+            SlashCmdList.WHATNOW("session 180")
+            local gate = app.Forever.mapPoint(1439, 0.40, 0.50)
+            assert(visit(2767, 1) == 0 and visit(2891, 1) == 0)
+            assert(visit(2910, 201) == 0 and visit(2910, 1, 189) == 0)
+            listing = nil
+            assert(visit(2910, 1) == 0)
+            listing = 33
+            assert(visit(2910, 1) == 0)
+            listing, difficulty, selected = 9, 201, 201
+            assert(visit(2910, 201) == 0 and visit(2767, 201) == 0)
+            difficulty, selected = 1, 1
+            assert(visit(2910, 1) == 1 and visit(2910, 1) == 2 and visit(2910, 1) == 3)
+            local rows = WhatNowCharacter.dungeonSamples
+            local row = rows[1]
+            assert(row.encounter == 2910 and row.listing == 9 and row.difficulty == 1 and row.seconds == 600)
+            local D, E = app.DungeonTiming, app.Evidence
+            local boss = "Aku'mai"
+            assert(not D.target(48, row.wing, 33, boss, gate))
+            local target = assert(D.target(48, row.wing, 9, boss, gate))
+            local snapshot = {revision = 1, build = row.build, observedAt = clock, serverTime = GetServerTime(), facts = {
+                faction = E.observed(faction, "synthetic", 1), gameMode = E.observed(row.mode, "synthetic", 1),
+                position = E.observed(gate, "synthetic", 1),
+            }}
+            local function estimate()
+                local step = {dungeonVisit = target}
+                D.describe(WhatNowCharacter, snapshot, step)
+                return step.dungeonBudget
+            end
+            assert(estimate(), "Use the three returns for the selected party visit")
+            row.listing = nil
+            assert(not estimate())
+            row.listing, row.difficulty = 9, 201
+            assert(not estimate())
+            selected = 201
+            for _, sample in ipairs(rows) do sample.difficulty = selected end
+            assert(not estimate(), "An unsupported difficulty cannot match even three records")
+            selected = 1
+        end
+        build, GetInstanceInfo, C_Map, C_EncounterJournal = oldBuild, info, map, journal
+        UnitFactionGroup, GetDungeonDifficultyID = oldFaction, getDifficulty
+        clock, WhatNowCharacter = 100, nil
+        app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+        print("PASS Blackfathom Deeps party timing requires the exact Aku'mai variant and listing for both factions")
+    end
+
+    do
         local priorBuild, originalInfo, originalMap = build, GetInstanceInfo, C_Map
         build = "71542"
         local event, listing
