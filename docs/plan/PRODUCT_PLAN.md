@@ -201,6 +201,8 @@ Outputs:
 
 In Auto, compare the current trainer service against both learned primary professions. Require an available next-rank service, a matching English name and skill ID, a supported intermediate cap reached without modifiers, and a known quote. Exclude new profession slots. Keep training at review until an explicit budget and unreserved cash cover the quote. Never replace a committed flight, a craft target, a pin, a carried upgrade or a qualifying measured farm with this review. Keep it temporary and separate from actual skill gains and Legacy credit. [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
 
+In timed solo Auto, compare a single measured, cash-only one-time delivery with a complete local stop using native waypoints. Use the selected route's current fare and shortest measured travel time. A direct run can replace it only for at least the net coin in no more time and a strict improvement in time, coin or role gear. Preserve other protected priorities and confirmed travel. Recheck quotes, rewards and movement. Each actual turn-in still requires separate evidence. [#1010](https://github.com/felipebarbosa4/whatnow/issues/1010)
+
 Secondary professions, class-specific tradeskills and progression systems are included only if supported by the ruleset and observed character. Profession slots, caps, recipe levels and bonuses come from the catalog, not assumed Classic constants. No profession is unlearned automatically.
 
 ## 7. Gear advisor and acquisition planner

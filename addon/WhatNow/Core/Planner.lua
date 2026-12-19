@@ -568,6 +568,24 @@ local function gateChanged(state, snapshot, plan, position)
     return fits ~= (step == plan.current)
 end
 
+-- Never turn a stat into coin. A walk must match both trip bounds and
+-- improve at least one of time, net coin or equipment.
+local function bestTripWalk(watch, snapshot, position, sample)
+    local best, duration
+    for _, stop in ipairs(watch) do
+        local seconds = stop.seconds
+        if position then seconds = directRun(snapshot, stop.lead.point, position, sample) end
+        if seconds and seconds > 0 and seconds <= watch.minimum
+            and (seconds < watch.minimum or stop.total > watch.net or stop.gear) then
+            if not best or stop.total * duration > best.total * seconds
+                or (stop.total * duration == best.total * seconds and stop.gear and not best.gear) then
+                best, duration = stop, seconds
+            end
+        end
+    end
+    return best
+end
+
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position)
@@ -577,12 +595,15 @@ function Planner.localRunChanged(state, snapshot, plan, position)
         return queueWalkChanged(state, snapshot, plan, position)
     end
     local active = step and step.timedDirectRun and step.point == step.approachPoint
+    local trip = plan.tripWalks
     local watch = plan.farmWalks
-    if not position or not (active or plan.missedRuns or (watch and watch.step == step)) then return end
+    if not position or not (active or plan.missedRuns or (watch and watch.step == step)
+        or (trip and trip.step == step)) then return end
     local remaining = app.State.sessionRemaining(state, app.Forever.read(GetServerTime))
     if not remaining then return end
     if remaining == 0 then return true end
     local sample = {}
+    if trip and trip.step == step and bestTripWalk(trip, snapshot, position, sample) ~= trip.winner then return true end
     if watch and watch.step == step then
         return farmWalkChanged(snapshot, watch, position, sample, remaining)
     end
@@ -627,6 +648,7 @@ function Planner.localRunChanged(state, snapshot, plan, position)
         end
         return
     end
+    if not plan.missedRuns then return end
     for _, missed in ipairs(plan.missedRuns) do
         local seconds = directRun(snapshot, missed.point, position, sample, missed.localRange)
         if seconds and seconds < remaining then return true end
@@ -923,6 +945,49 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit)
         time = clockText(best.seconds), alternative = alternative.total, otherCount = alternative.count,
         otherTime = clockText(alternative.seconds), listedAlternative = alternative.lead.databasePoint,
         statComparison = stat }, note
+end
+
+-- A measured journey proves the trip fits, not that its reward pays
+-- better. Use the chosen edge's current price, never a sample's fare.
+local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, plan, timing, remaining)
+    local remote = eligible[1]
+    local edge, ledger = remote.handInEdge, state.flight
+    if not (edge and timing and plan.sessionRecheckAt and ranks[remote] == 7
+        and remote.phase == "turnIn" and remote.goal == "quests" and remote.ordinaryQuest
+        and remote.soloQuest and remote.oneTimeQuest and remote.shareable and remote.questWaypoint
+        and remote.coinReward and remote.coinReward > 0 and remote.noRewardItems)
+        or remote.costs or remote.progressionGoal or remote.resetKind or remote.attunement
+        or remote.legacyPoint or remote.conversationHandIn or remote.road or remote.sessionWork
+        or remote.npcApproach or remote.conflict or remote.questTiming or remote.chainNext
+        or remote.tradeFollowUp or remote.readyHandIn or remote.trivialQuest or remote.gearComparison
+        or remote.item or remote.databasePoint or remote.travelLabel
+        or (ledger and ((ledger.spent or 0) > 0 or (ledger.reservation and ledger.intent ~= remote.flightIntent))) then return end
+    for i = 2, #eligible do
+        if ranks[eligible[i]] < 10 then return end
+    end
+    local destinations = groupHandIns(eligible, remote.point)
+    if not destinations or #destinations[remote.point.x][remote.point.y] ~= 1
+        or not app.Character.emptyQuestExtras(remote.quest) or questBenefit(remote, snapshot, true) then return end
+    local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
+    if not groups then return end
+    local watch = { minimum = timing.minimum, net = remote.coinReward - edge.fare }
+    for _, group in ipairs(groups) do
+        local stop = rewardStop(state, snapshot, group, ranks, gear, runs)
+        if stop and not stop.lead.databasePoint and stop.total >= watch.net then
+            watch[#watch + 1] = stop
+        end
+    end
+    if #watch == 0 then return end
+    local best = bestTripWalk(watch)
+    watch.step, watch.winner = best and best.lead or remote, best
+    plan.tripWalks = watch
+    if not best then return end
+    plan.sessionRecheckAt = math.min(plan.sessionRecheckAt,
+        snapshot.observedAt + math.min(remaining - timing.maximum, timing.expiresAt - snapshot.serverTime))
+    promoteStop(eligible, best)
+    return { step = best.lead, gear = best.gear, count = best.count, follow = best.follow,
+        time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
+        trip = { mode = edge.mode, fare = edge.fare, gross = remote.coinReward, net = watch.net } }
 end
 
 -- Compare one walk against the high observed rate and fastest measured
@@ -1610,7 +1675,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     and app.Routes.requiresApproach(position, step.point, snapshot) then
                     local limit = math.min(remaining, step.resetIn or remaining) - 1
                     handInLimits[step] = limit
-                    measured[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
+                    measured[step], step.handInEdge = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
                     if step.questRecheckAt and plan.sessionRecheckAt then
                         plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, step.questRecheckAt)
                     end
@@ -1773,8 +1838,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
+    if timedTravel and canImproveRoutine and runCount + gearCount > 0 and measured[eligible[1]]
+        and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
+        and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0 then
+        runReturn = compareHandInTrip(state, snapshot, eligible, ranks, gearRuns, runs, plan, measured[eligible[1]], remaining)
+        if runReturn and runReturn.gear then gearWinner = runReturn.step end
+    end
     local watchFarm = missedRuns and eligible[1] and eligible[1].farmEstimate
-    if (watchFarm or (emptyRuns and missedRuns)
+    if not runReturn and (watchFarm or (emptyRuns and missedRuns)
         or (runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or missedRuns or eligible[1].farmEstimate)))
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
@@ -1878,7 +1949,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
-            if runReturn and runReturn.farm and step == runReturn.step and not runReturn.follow then break end
+            if runReturn and (runReturn.farm or runReturn.trip) and step == runReturn.step and not runReturn.follow then break end
             if step.finish or lateActiveQuests[step] or (pendingFinish and step.flightIntent == pendingFinish)
                 or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip or pickupTravel[step])) then break end
             if #plan.queue == 2 then

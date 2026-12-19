@@ -632,4 +632,17 @@ matching applies on enUS and enGB. Verify the trainer, actual price,
 learned rank and account award separately in the client.
 [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Net payout after travel
+
+Public alpha.448 chose a simulated flight of 68–75 seconds to collect
+100 copper with a 48-copper fare. Alpha.449 chose a 40-second run for
+60 copper. Changing the fare to 30 restored the flight. Restoring the
+48-copper offer released the quote without spending.
+
+Focused replays cover equal returns, speed and position changes,
+missing currency data, losses, two rewards at one destination, a pin
+and free Hearthstone travel. These numbers are synthetic. Check the
+offered price, wallet changes and separate receipts in the client.
+[#1010](https://github.com/felipebarbosa4/whatnow/issues/1010) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).
