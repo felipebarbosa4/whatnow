@@ -803,4 +803,26 @@ equipment, gear across nine classes and a separate receipt.
 Actual fares, roster changes, equipped items and turn-ins still
 need [signed-in verification](https://github.com/felipebarbosa4/whatnow/issues/11). [#1038](https://github.com/felipebarbosa4/whatnow/issues/1038)
 
+### December 19 · Comparing measured cash routes
+
+The pinned [flight map](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua#L228)
+uses the node slot for the fare. The [item cooldown](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L409-L422)
+and [usability check](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L1538)
+are separate. The comparison uses the existing character observations.
+It adds no fare or route duration to the pack.
+
+In a synthetic 71542 session, published alpha.458 spent 48 of a
+50 copper payout in its proposed route despite a free return
+taking at most 90 seconds in the samples versus 75 by flight.
+It also raised a Lua error while formatting a missing lower
+bound when a carried upgrade competed with a tram delivery.
+
+Alpha.459 replays compare the two routes across nine classes.
+At 288 copper the rates tie and the free route wins. At 289
+the flight wins. Checks include a shorter window, a reserved or
+cooling Hearthstone, two landings, quote changes, shared payout,
+local work, a bag upgrade and separate credit. A measured 60 to
+100 second tram ride retains its 220 second upper allowance.
+Confirm real quotes, timing and rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1041](https://github.com/felipebarbosa4/whatnow/issues/1041) · [#1042](https://github.com/felipebarbosa4/whatnow/issues/1042)
+
 [Installation and rollback](../INSTALL.md).

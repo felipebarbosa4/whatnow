@@ -861,7 +861,9 @@ local function priceDelivery(state, snapshot, group, measured, plan, home, limit
     end
     if gross == 0 and edge.mode ~= "taxi" then return end
     local quote = { title = step.title, count = #group, gross = gross, offered = edge.fare }
-    if edge.mode == "taxi" and edge.fare >= gross then
+    -- Even a profitable fast flight may cost most of the reward. Price
+    -- alternatives only after verifying every delivery at this stop.
+    if edge.mode == "taxi" and (edge.fare > 0 or gross == 0) then
         if plan.sessionRecheckAt then
             watchTrip(plan, snapshot, remaining, measured[step])
             local hearth = Evidence.value(snapshot, "hearth")
@@ -881,8 +883,13 @@ local function priceDelivery(state, snapshot, group, measured, plan, home, limit
             end
         end
         if not timing then
+            if edge.fare < gross then return end
             quote.skipped, plan.skippedFare = true, quote
         else
+            if edge.fare < gross and alternative.fare < edge.fare then
+                quote.otherSeconds = clockText(measured[step].maximum)
+                quote.seconds = clockText(timing.maximum)
+            end
             for _, member in ipairs(group) do
                 measured[member], member.handInEdge = timing, alternative
             end
@@ -948,7 +955,7 @@ local function preferGearBeforeCashTrip(state, snapshot, eligible, ranks, plan, 
     if not promoted then return end
     local edge = eligible[1].handInEdge
     plan.gearBeforeTrip = { mode = edge.mode, fare = edge.fare, net = quote.gross - edge.fare, count = quote.count,
-        minimum = clockText(timing.minimum), maximum = clockText(timing.travelMaximum or timing.maximum) }
+        minimum = clockText(timing.minimum), maximum = clockText(timing.measuredMaximum or timing.travelMaximum or timing.maximum) }
     plan.preserveCurrent = true
     return true
 end

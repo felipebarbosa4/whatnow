@@ -812,14 +812,25 @@ local function nearer(node, distance, other)
     return not other or distance < other.distance or (distance == other.distance and node.id < other.node.id)
 end
 
-local function faster(offer, best)
+-- Compare the same verified cash stop using each route's full time
+-- allowance. Keep the lower fare when both rates are equal.
+local function betterRate(gross, fare, seconds, otherFare, otherSeconds)
+    local a, b = (gross - fare) * otherSeconds, (gross - otherFare) * seconds
+    return a > b or (a == b and fare < otherFare)
+end
+
+local function preferFlight(offer, best, payout)
     if not best then return true end
+    if payout and offer.node.fare ~= best.node.fare then
+        return betterRate(payout, offer.node.fare, offer.seconds, best.node.fare, best.seconds)
+    end
     if offer.seconds ~= best.seconds then return offer.seconds < best.seconds end
     if offer.node.fare ~= best.node.fare then return offer.node.fare < best.node.fare end
     return nearer(offer.node, offer.distance, best)
 end
 
-local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, questApproach, firstLegs, payout)
+local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, questApproach, firstLegs,
+        payout, hearthMinimum)
     local offers = snapshot.taxi
     if not offers or not offers.origin then return end
     local cash = E.value(snapshot, "cash")
@@ -845,7 +856,11 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
                 if direct or onward then
                     offer.estimate = timingFor(node)
                     offer.seconds = travelSeconds(offer.estimate, distance)
-                    if direct and offer.seconds and offer.seconds <= limit and faster(offer, best) then best = offer end
+                    -- A slower paid landing that overlaps a fitting free return
+                    -- must not hide a clearly faster, better-paying flight.
+                    if direct and offer.seconds and offer.seconds <= limit
+                        and (not hearthMinimum or (offer.estimate.travelMaximum or offer.seconds) < hearthMinimum)
+                        and preferFlight(offer, best, payout) then best = offer end
                     -- A slower first leg may be the only one that leaves enough for the return.
                     if onward and offer.estimate and offer.estimate.count >= 2 then
                         firstLegs[#firstLegs + 1] = offer
@@ -896,7 +911,8 @@ local function tramTravel(state, snapshot, point, position, questApproach)
     local ground = questApproach and app.Timing.questApproachEstimate(state, snapshot, questApproach, landing, nil, nil, position.map)
     local timing = includingApproach(ride, ground, snapshot.serverTime, allowance)
     if distance + spread > Routes.arrivalRange and not timing.ground then return end
-    local travel = { tram = position.map, point = landing, ride = ride, maximum = allowance + (timing.ground or 0),
+    local travel = { tram = position.map, point = landing, ride = ride,
+        minimum = timing.minimum, measuredMaximum = timing.maximum, maximum = allowance + (timing.ground or 0),
         ground = timing.ground, groundExpiresAt = timing.groundExpiresAt, expiresAt = timing.expiresAt }
     return app.Timing.includeHandIn(state, snapshot, questApproach, travel, landing)
 end
@@ -1013,12 +1029,18 @@ end
 -- Compare the same legs in the planner and the cue. Overlapping ranges favor
 -- the free return, unless a committed itinerary requires a different leg.
 local function travelEdges(taxi, flightEstimate, flightSeconds, canReturn, hearthEstimate, hearthSeconds,
-        tram, cap, chosen, secondLimit)
+        tram, cap, chosen, secondLimit, payout)
     local clearlyFasterFlight = hearthSeconds and flightSeconds
         and (flightEstimate.travelMaximum or flightSeconds) < hearthEstimate.minimum
-    local preferFreeReturn = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
+    local preferFree = cap and hearthSeconds and hearthSeconds <= cap and not clearlyFasterFlight
+    if payout and not chosen and cap and taxi and taxi.fare > 0 and flightSeconds and flightSeconds <= cap then
+        local function worthWaiting(seconds)
+            return seconds and seconds <= cap and betterRate(payout, 0, seconds, taxi.fare, flightSeconds)
+        end
+        preferFree = preferFree or (canReturn and worthWaiting(hearthSeconds)) or (tram and worthWaiting(tram.maximum))
+    end
     local edges = {}
-    if taxi and (chosen == "taxi" or (not chosen and not preferFreeReturn)) then
+    if taxi and (chosen == "taxi" or (not chosen and not preferFree)) then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
             landing = taxi.id, seconds = (cap or secondLimit or clearlyFasterFlight) and flightSeconds or nil }
     end
@@ -1046,11 +1068,12 @@ function Routes.measuredApproach(state, snapshot, step, position, home, limit, p
         local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
         local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
         taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit,
-            acceptLanding, step, nil, payout)
+            acceptLanding, step, nil, payout,
+            payout and hearthSeconds and hearthSeconds <= limit and hearthEstimate.minimum)
     end
     local tram = tramTravel(state, snapshot, step.point, position, step)
     if not (hearthSeconds or flightSeconds or tram) then return end
-    local edges = travelEdges(taxi, flightEstimate, flightSeconds, canReturn, hearthEstimate, hearthSeconds, tram, limit)
+    local edges = travelEdges(taxi, flightEstimate, flightSeconds, canReturn, hearthEstimate, hearthSeconds, tram, limit, nil, nil, payout)
     local route = Routes.find(edges, "here", "goal", {
         cash = E.value(snapshot, "cash"), saveHearth = state.prefs.saveHearth, seconds = limit,
     })
@@ -1258,17 +1281,19 @@ function Routes.guidance(state, plan, snapshot, home)
         acceptLanding = function(node) return Routes.ferryShore(node.point) == ferryTarget end
         if home and Routes.ferryShore(home.point) ~= ferryTarget then home = nil end
     end
-    local taxi, flightEstimate, flightSeconds
-    local firstLegs = plan.itinerary and not unknownLimit and {}
-    if not access then
-        taxi, flightEstimate, flightSeconds =
-            flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, questApproach, firstLegs,
-                plan.delivery and plan.delivery.gross)
-    end
     local directHome = home
     if access and home and not atMoteSite(access, home.point, home.subzone) then directHome = nil end
     local hearth, returnLabel, atHomeGoal, possibleReturn, hearthEstimate =
         hearthTravel(state, snapshot, step.point, position, directHome, plan.reserveHearth and not plan.itinerary, questApproach)
+    local taxi, flightEstimate, flightSeconds
+    local firstLegs = plan.itinerary and not unknownLimit and {}
+    local payout = plan.delivery and plan.delivery.gross
+    if not access then
+        local freeSeconds = payout and cap and not plan.reserveHearth and travelSeconds(hearthEstimate, atHomeGoal)
+        taxi, flightEstimate, flightSeconds =
+            flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, questApproach, firstLegs,
+                payout, freeSeconds and freeSeconds <= cap and hearthEstimate.minimum)
+    end
     local chosen
     if firstLegs then
         local offer
@@ -1288,7 +1313,7 @@ function Routes.guidance(state, plan, snapshot, home)
     local tram = cap and not (plan.itinerary or plan.finishTravelPending or access or ferryTarget)
         and tramTravel(state, snapshot, step.point, position, questApproach)
     local edges, clearlyFasterFlight = travelEdges(taxi, flightEstimate, flightSeconds, canReturn, hearthEstimate,
-        hearthSeconds, tram, cap, chosen, secondLimit)
+        hearthSeconds, tram, cap, chosen, secondLimit, payout)
     local mage = app.Pack.mageTeleports
     local rune = app.Professions.resource(mage.reagent)
     local reservedRunes = plan.reservations[rune] or 0

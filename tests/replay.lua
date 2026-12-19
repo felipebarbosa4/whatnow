@@ -9759,6 +9759,153 @@ do
                     end
                     local coin = {id=973489, title="Another delivery", ready=true, reward=500}
                     do
+                        local priorClass, priorGroup, priorInstance = class, group, IsInInstance
+                        IsInInstance = function() return false end
+                        local nodes, price, cooldown = C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost, C_Item.GetItemCooldown
+                        quests, links, cash, worn = {coin}, {}, 1000, oldWorn
+                        timed()
+                        local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+                        command("bind")
+                        map = origin
+                        event("ZONE_CHANGED_NEW_AREA")
+                        state.flightSamples = {sample(68), sample(75)}
+                        state.hearthSamples = {returnSample(81), returnSample(90)}
+                        local key, startTime = state.accepted[coin.id].key, state.playWindow.start
+                        local function check(expected, name)
+                            event(name or "QUEST_LOG_UPDATE")
+                            assert(not state.progress[key] and not state.flight.pending and not detailsShown())
+                            local reserved = state.flight.reservation
+                            if expected == 0 then
+                                assert(hud() == "Use Hearthstone" and not reserved and plan.delivery.fare == 0, class .. " " .. hud())
+                            else
+                                assert(hud() == "Take flight" and reserved and reserved.fare == expected, class .. " " .. hud())
+                            end
+                        end
+                        check(48, "TAXIMAP_OPENED")
+                        hearth = true
+                        for _, token in ipairs(app.Pack.classes) do
+                            class, coin.reward = token, 50
+                            check(0)
+                            -- (288 - 48) / 75 equals 288 / 90. One more copper wins the flight.
+                            coin.reward = 288
+                            check(0)
+                            coin.reward = 289
+                            check(48)
+                        end
+                        class, coin.reward = priorClass, 50
+                        check(0)
+                        command("details")
+                        local reason = namedFrame("WhatNowDetailsSummary"):GetText()
+                        assert(reason:find("1 min 30 sec", 1, true) and reason:find("1 min 15 sec", 1, true)
+                            and reason:find("50c", 1, true) and reason:find("48c", 1, true) and reason:find("2c", 1, true), reason)
+                        command("details")
+                        a.map, a.link, a.reward, quests = origin, nil, 30, {coin, a}
+                        local previousPoint = C_QuestLog.GetNextWaypoint
+                        C_QuestLog.GetNextWaypoint = function(id)
+                            if id == a.id then return origin, 0.6, 0.5 end
+                            return previousPoint(id)
+                        end
+                        check(0)
+                        hearth = false
+                        event("BAG_UPDATE_DELAYED")
+                        assert(plan.current.quest == a.id and not state.flight.reservation and not state.progress[key], hud())
+                        C_QuestLog.GetNextWaypoint = previousPoint
+                        a.map, a.reward, a.link, quests, hearth = nil, 0, lower, {coin}, true
+                        state.playWindow.start = startTime - 1709
+                        check(0)
+                        assert(plan.sessionRecheckAt == GetTime() + 1)
+                        state.playWindow.start = startTime - 1710
+                        check(48)
+                        state.playWindow.start, state.prefs.saveHearth = startTime, true
+                        check(48)
+                        state.prefs.saveHearth = nil
+                        C_Item.GetItemCooldown = function() return GetTime() - 2, 12, true end
+                        check(48, "BAG_UPDATE_DELAYED")
+                        assert(plan.sessionRecheckAt == GetTime() + 10)
+                        C_Item.GetItemCooldown = cooldown
+                        check(0, "BAG_UPDATE_DELAYED")
+                        state.pinned = key
+                        check(48)
+                        assert(not plan.delivery)
+                        state.pinned, links = nil, {lower, higher}
+                        event("BAG_UPDATE_DELAYED")
+                        assert(selected() == higher and plan.gearBeforeTrip.net == 50 and plan.gearBeforeTrip.mode == "hearth")
+                        links, group = {}, 3
+                        check(0, "GROUP_ROSTER_UPDATE")
+                        a.link, a.reward, quests = nil, 239, {a, coin}
+                        check(48)
+                        assert(plan.delivery.count == 2 and plan.delivery.gross == 289)
+                        local second = state.accepted[a.id].key
+                        a.reward = 238
+                        check(0)
+                        quests = {coin}
+                        event("QUEST_TURNED_IN", a.id, 0, 0)
+                        assert(state.progress[second].client and not state.progress[key] and plan.delivery.gross == 50)
+                        a.link, a.reward, group, hearth = lower, 0, priorGroup, false
+                        check(48, "GROUP_ROSTER_UPDATE")
+                        local alternate, reverse = 10, false
+                        C_TaxiMap.GetAllTaxiNodes = function()
+                            local rows = nodes()
+                            rows[3] = {nodeID=940022, name="Alternate", state=1, slotIndex=3, useSpecialIcon=false,
+                                isMapLayerTransition=false, position={GetXY=function() return 0.4, 0.5 end}}
+                            if reverse then rows[3], rows[2] = rows[2], rows[3] end
+                            return rows
+                        end
+                        TaxiNodeCost = function(index) return index == 3 and alternate or fare end
+                        local m, n = sample(81), sample(90)
+                        m.landing, n.landing, m.fare, n.fare = 940022, 940022, 10, 10
+                        state.flightSamples = {sample(68), sample(75), m}
+                        check(48, "TAXI_NODE_STATUS_CHANGED")
+                        state.flightSamples[4] = n
+                        check(10, "TAXI_NODE_STATUS_CHANGED")
+                        assert(state.flight.reservation.id == 940022 and plan.delivery.fare == 10)
+                        reverse = true
+                        check(10, "TAXI_NODE_STATUS_CHANGED")
+                        alternate = 48
+                        check(48, "TAXI_NODE_STATUS_CHANGED")
+                        assert(state.flight.reservation.id == 940021)
+                        -- The cheaper 81-82s landing overlaps the 81-90s free route.
+                        n.seconds = 82
+                        alternate, coin.reward, hearth = 1, 500, true
+                        check(48, "BAG_UPDATE_DELAYED")
+                        hearth = false
+                        check(1, "BAG_UPDATE_DELAYED")
+                        C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost = nodes, price
+                        event("TAXIMAP_CLOSED")
+                        print("PASS timed Auto compares net payout per second for measured flights and Hearthstone across nine classes")
+
+                        local position, waypoint = C_Map.GetPlayerMapPosition, C_QuestLog.GetNextWaypoint
+                        local ends = {}
+                        for _, city in ipairs(app.Pack.deeprunTram.cities) do ends[city.map] = city.entrance end
+                        map, coin.map = 1453, 1455
+                        local enter, leave = ends[map], ends[coin.map]
+                        C_Map.GetPlayerMapPosition = function() return {GetXY=function() return enter.x, enter.y end} end
+                        C_QuestLog.GetNextWaypoint = function() return coin.map, leave.x, leave.y end
+                        state.tramSamples = {}
+                        for i, seconds in ipairs({60,80,100}) do
+                            local ride = sample(seconds)
+                            ride.origin, ride.landing, ride.tram, ride.pack = nil, nil, map, app.Pack.revision
+                            ride.point = app.Forever.mapPoint(coin.map, leave.x, leave.y)
+                            state.tramSamples[i] = ride
+                        end
+                        event("ZONE_CHANGED_NEW_AREA")
+                        assert(hud() == "Enter tram station" and plan.delivery.gross == 500, hud())
+                        links = {lower, higher}
+                        event("BAG_UPDATE_DELAYED")
+                        local review = plan.gearBeforeTrip
+                        assert(selected() == higher and review.mode == "tram" and review.minimum == "1 min" and review.maximum == "1 min 40 sec")
+                        assert(not state.progress[key] and not state.flight.reservation)
+                        state.playWindow.start = startTime - 1580
+                        event("QUEST_LOG_UPDATE")
+                        assert(not plan.gearBeforeTrip, "Keep the tram margin when only 220 seconds remain")
+                        state.playWindow.start, links = startTime, {}
+                        event("BAG_UPDATE_DELAYED")
+                        assert(hud() == "Enter tram station" and not state.progress[key])
+                        C_Map.GetPlayerMapPosition, C_QuestLog.GetNextWaypoint = position, waypoint
+                        map, coin.map, IsInInstance = target, nil, priorInstance
+                        print("PASS tram delivery compares carried gear using observed ride times and preserves the session margin")
+                    end
+                    do
                         local oldInside, oldFee = IsInInstance, C_QuestLog.GetRequiredMoney
                         local oldClass, oldTalent, oldStat = class, talent, stat
                         local inside = false
