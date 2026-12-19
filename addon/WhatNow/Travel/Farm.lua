@@ -220,6 +220,7 @@ local function collectDepartures(options, state, snapshot, step, home, remote)
                     estimate.expiresAt, approach and approach.expiresAt or math.huge)
                 options[#options + 1] = {
                     step = step, remote = remote, seconds = seconds, fare = fare, mode = mode, label = label,
+                    fastest = estimate.minimum + (approach and approach.minimum or 0),
                     distance = Routes.distance(quote and quote.point or home.point, step.point),
                 }
             end
@@ -263,6 +264,7 @@ local function autoDeparture(options, snapshot, remaining)
     local expires = math.min(options.expiresAt, travel.evidenceUntil, travel.autoDeadline - cutoff)
     step.travelRecheckAt = snapshot.observedAt + expires - snapshot.serverTime
     step.measuredAutoFarm, step.farmTravelMode = true, winner.mode
+    step.farmEstimate = Economy.farmEstimate(winner.remote, window, winner.fastest, winner.fare)
     step.label, step.travelCost, step.travelDistance = winner.label, winner.fare, winner.distance
     step.reason = step.reason .. "\n" .. string.format(
         "Over %d seconds, the vendor estimate after travel is at least %d copper versus up to %d here.",

@@ -73,6 +73,7 @@ local function stepTitle(step)
 end
 
 local function coinAmount(amount)
+    if amount == 0 then return "0c" end
     local units = {}
     local gold, silver, copper = math.floor(amount / 10000), math.floor(amount / 100) % 100, amount % 100
     if gold > 0 then units[#units + 1] = "|cffffd36a" .. gold .. "g|r" end
@@ -102,7 +103,16 @@ local function detailText(step, plan, marketNote, compactJourney)
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
-    if run and run.gear then
+    if run and run.farm then
+        local estimate = run.farm
+        local trip = run.travelTime and (" after " .. run.travelTime .. " of travel"
+            .. (run.mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(estimate.fare) .. " fare")) or " here"
+        reason = (run.gear and "Role upgrade and " or "Collect ") .. coinAmount(run.amount)
+            .. " after about " .. run.time .. " of running. No hand-in fee."
+            .. "\n" .. run.material .. " over " .. run.otherTime .. " could yield up to " .. coinAmount(estimate.high)
+            .. trip .. " at the best observed rate. Includes wallet changes and unsold drops at vendor prices."
+            .. " Drops vary. Supplies and return costs are unknown. Terrain and the hand-in can add time.\n" .. reason
+    elseif run and run.gear then
         reason = "Role upgrade and " .. coinAmount(run.amount) .. " in about " .. run.time
             .. " of running. The other hand-in pays " .. coinAmount(run.alternative) .. " in about " .. run.otherTime
             .. ". Both hand-ins are free. Terrain can add time.\n" .. reason

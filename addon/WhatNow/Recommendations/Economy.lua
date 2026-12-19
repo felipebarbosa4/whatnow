@@ -759,6 +759,24 @@ function Economy.autoTripValue(here, remote, travel, fare, seconds)
     return math.floor(net / comparisonPeriod), math.ceil(here.high * seconds / comparisonPeriod), net
 end
 
+-- Estimates stay on the candidate. Unsold gains never enter the wallet.
+function Economy.farmEstimate(range, window, travel, fare)
+    return { window = window, travel = travel, fare = fare, rate = range.vendorHigh,
+        high = math.ceil(range.vendorHigh * (window - travel) / comparisonPeriod) - fare }
+end
+
+function Economy.beatsFarm(snapshot, estimate, money, run, upgrade)
+    if money > estimate.high or (upgrade and money == estimate.high) then return true end
+    -- Revisit the first shorter whole-second window where a fixed reward
+    -- beats the high estimate. A verified role upgrade may break a tie.
+    local target = money + estimate.fare - (upgrade and 0 or 1)
+    local crossover = math.floor(target * comparisonPeriod / estimate.rate + estimate.travel)
+    if crossover > run and crossover > app.FarmTravel.minimumWorkTime and crossover < estimate.window then
+        sampleRecheck(snapshot, snapshot.serverTime + snapshot.autoFarmWindow - crossover)
+    end
+    return false
+end
+
 function Economy.farmTravelComparison(alternative, fare, remaining, seconds)
     if not (remaining and seconds) then
         return false, "A net comparison after the " .. fare .. " copper fare needs a measured trip and a set play window."
@@ -1180,6 +1198,9 @@ function Economy.candidate(state, snapshot)
         if autoValue and step.localFarm then
             local distance = step.point and app.Routes.distance(position, step.point)
             step.exceptionalLocalFarm = not step.point or (distance and distance <= app.Routes.arrivalRange)
+            if step.exceptionalLocalFarm then
+                step.farmEstimate = Economy.farmEstimate(betterRange, autoValue.seconds, 0, 0)
+            end
         end
     end
     if recentRun then

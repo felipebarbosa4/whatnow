@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.418 candidate compares a ready payout with the measured farm opportunity in timed Auto. Release and signed-in verification are pending. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
+
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
 - Alpha.415 rechecks a walk with empty reward lists when a free gear or coin reward becomes ready. Verify the changed cue, actual route, prior quest and separate credit in game. [#904](https://github.com/felipebarbosa4/whatnow/issues/904)
