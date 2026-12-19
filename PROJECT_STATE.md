@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.428` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.429` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.428](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.428) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.427. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863074751) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.429](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.429) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.428. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863360954) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.429 candidate compares tied same-slot upgrades when a measured farm competes. Release and signed-in verification are pending. [#949](https://github.com/felipebarbosa4/whatnow/issues/949)
-
+- Alpha.429 resolves equal farm alternatives by verified gear gains for the same slot. In a simulated tie the Hunter chose +5 ranged attack power over +2 at the same 6 silver and 20 seconds. Verify the native rewards and actual travel under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#949](https://github.com/felipebarbosa4/whatnow/issues/949)
 - Alpha.428 compares measured Legacy runs at the entrance. A simulated party with 15 minutes chose the Library with a 10 minute 30 second allowance. Verify the suggestion and subsequent group agreement in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#946](https://github.com/felipebarbosa4/whatnow/issues/946)
 - Alpha.427 requires the paired Cathedral fight and the final witnessed Mograine death. Synthetic lookups matched 33 of 33 Legacy objectives per faction. Verify the native events and same-party return under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#943](https://github.com/felipebarbosa4/whatnow/issues/943) also preserves eligible timings from packs .156 and .157. [#942](https://github.com/felipebarbosa4/whatnow/issues/942)
 - Alpha.426 distinguishes the five-player Aku'mai encounter by instance, listing and difficulty. [Synthetic matching](https://github.com/felipebarbosa4/whatnow/issues/938#issuecomment-7862369325) reached 32 of 33 objectives per faction. Scarlet Commander Mograine remains unverified. Verify an actual group departure, victory, return and later time estimate under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#938](https://github.com/felipebarbosa4/whatnow/issues/938)
@@ -27,7 +26,7 @@ The alpha.429 candidate compares tied same-slot upgrades when a measured farm co
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.428 passed 534 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.427 rollback files were verified. Its ZIP SHA-256 is `12fa9a24ac85c459434acc18db9f73c48f872b577b577fa0a50e5ec6edc50a9b`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863074751)
+- Alpha.429 passed 535 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.428 rollback files were verified. Its ZIP SHA-256 is `ea328b19dfae45f049fd3fc4d654b7bf56586388173996c7221ebe68309e19c8`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863360954)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
