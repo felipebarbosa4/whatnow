@@ -462,4 +462,27 @@ remained separate. Check real window changes, output links, material
 counts, stat differences and post-craft ownership in game.
 [#974](https://github.com/felipebarbosa4/whatnow/issues/974) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · One listed reward versus a shared game waypoint
+
+In a simulated 30-minute session the public alpha.437 ZIP kept a cape
+with +2 ranged attack power and a second delivery at the same point.
+The estimated run was 80 seconds. A +5 cape at a distinct listed point
+needed 20 seconds. Both stops paid 750 copper in total. Supplying the
+second position through the game restored the comparison on alpha.437.
+
+The isolated alpha.438 ZIP chose the stronger upgrade in both directions
+across nine simulated class profiles. The shared point alone counted
+two payments. Replays covered journal order, a one-copper trade-off,
+changed gear evidence, ambiguous and overlapping locations, pinning
+and separate receipts.
+
+An offline replay loaded installed QuestieDB for Forever 1.1.15 with
+quest 5211 and simulated character and reward data. The provider supplied
+Carlin Redpath in Eastern Plaguelands. Alpha.437 kept the 80-second
+destination. Alpha.438 selected the listed 21-second run and withdrew
+the comparison when the competing total rose to 751 copper. The items,
+payouts, player position and running times are fixture inputs or estimates.
+Confirm the actual NPC, route, rewards and receipts in the client.
+[#977](https://github.com/felipebarbosa4/whatnow/issues/977) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

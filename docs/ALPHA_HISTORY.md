@@ -477,3 +477,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.435](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.435) | Compares full reward stops within the original walk time | An unrewarded quest can no longer hide a faster stop with a stronger upgrade and more coin. |
 | [alpha.436](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.436) | Keeps exact farm rates and rechecks the first qualifying window | Auto can spot a better farm or trip without waiting for another game event. |
 | [alpha.437](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.437) | Compares a selected recipe with equipped gear for your role | See the stat gain, materials and cast allowance before deciding to craft. |
+
+## In verification
+
+The alpha.438 candidate compares a single QuestieDB upgrade with the complete payout at a separate shared game waypoint. Release and native verification are pending. [#977](https://github.com/felipebarbosa4/whatnow/issues/977)
