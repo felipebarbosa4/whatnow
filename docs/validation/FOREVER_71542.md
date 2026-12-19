@@ -504,4 +504,16 @@ These distances, speed and time are synthetic. Check actual movement,
 navigation and hand-in events on the supported client.
 [#980](https://github.com/felipebarbosa4/whatnow/issues/980) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Open flight map evidence
+
+In a synthetic replay, alpha.439 discarded the quest purpose when a known
+stop disappeared from the list. Alpha.440 retained the ready hand-in and
+distinguished all seven map and spending outcomes. A fare of 101 exceeded
+the simulated allowance of 100. Returning to 40 restored the reservation
+without a debit. A different origin, duplicate records, a special offer and
+a conflicting landing map withheld the specific explanation. Closing the
+map cleared the diagnostic. WN-T04, WN-T05 and WN-T06 still need live
+observations of the lists and actual fares.
+[#983](https://github.com/felipebarbosa4/whatnow/issues/983) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

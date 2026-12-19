@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.440 candidate explains missing, unreachable and unaffordable flights while retaining the purpose of the trip. Release and native verification are pending. [#983](https://github.com/felipebarbosa4/whatnow/issues/983)
+
 - Alpha.439 rechecks the direct run against time left during movement. Verify the cue when moving closer and farther away without stopping in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#980](https://github.com/felipebarbosa4/whatnow/issues/980)
 - Alpha.438 compares one listed gear hand-in against a separate shared game waypoint. Check the actual NPC, both estimated runs and independent rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#977](https://github.com/felipebarbosa4/whatnow/issues/977)
 - Alpha.437 reviews a selected recipe for a role upgrade using available materials and cast time. Verify the preview and finished item separately in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#974](https://github.com/felipebarbosa4/whatnow/issues/974)

@@ -353,7 +353,7 @@ local function taxiSnapshot()
             node.slot = nil
         end
     end
-    return { map = map, nodes = nodes, origin = origin, bySlot = bySlot, coverage = "open flight map" }
+    return { map = map, nodes = nodes, origin = origin, bySlot = bySlot, seenIDs = ids, coverage = "open flight map" }
 end
 
 local function rememberFlightCheck(snapshot, context)
@@ -452,6 +452,23 @@ function Forever.flightConnection(snapshot, from, to, originID, landingID)
     local origin = discoveredFlightNode(snapshot, from.map, faction, originID)
     local landing = origin and discoveredFlightNode(snapshot, to.map, faction, landingID)
     if landing then return origin, landing end
+end
+
+-- Explain only a single learned destination. Never create an offer from the zone listing.
+function Forever.flightStopEvidence(snapshot, goal)
+    local taxi = snapshot.taxiOpen and snapshot.taxi
+    local position, faction = E.value(snapshot, "position"), E.value(snapshot, "faction")
+    if not (taxi and taxi.origin and taxi.seenIDs and position and faction and goal and goal.map ~= position.map
+        and discoveredFlightNode(snapshot, position.map, faction, taxi.origin)) then return end
+    local stops = observedFlightNodes(snapshot, goal.map, faction)
+    local stop = #stops == 1 and stops[1]
+    if not (stop and stop.id and stop.id ~= taxi.origin and stop.undiscovered == false
+        and app.Routes.distance(stop.point, goal)) then return end
+    if not taxi.seenIDs[stop.id] then return stop end
+    local offer = matchingFlightNode(taxi.nodes, nil, stop.id)
+    if offer and offer.state == "unreachable" then return stop, offer end
+    if offer and offer.state == "reachable" and offer.slot and offer.point and offer.point.map == goal.map
+        and Forever.matchesZoneLanding(snapshot, offer) then return stop, offer end
 end
 
 function Forever.captureDirectFlightOffers(snapshot, map)

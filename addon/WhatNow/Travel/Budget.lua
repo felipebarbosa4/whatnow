@@ -57,12 +57,18 @@ function Budget.preview(state, intent, snapshot, protected)
     return Budget.open({ flight = flight, prefs = state.prefs, progress = state.progress }, intent, snapshot, protected or 0)
 end
 
+function Budget.reserveObstacle(budget, prefs, fare, cash, protected)
+    if not E.integer(fare) then return "unknown fare" end
+    if not E.integer(cash) then return "unknown cash" end
+    if not budget or budget.pending or not E.integer(budget.allowance)
+        or not E.integer(protected) or not E.integer(prefs.cashReserve or 0) then return "unconfirmed" end
+    if fare > cash then return "insufficient cash" end
+    if fare + protected + (prefs.cashReserve or 0) > cash then return "protected funds" end
+    if budget.spent + fare > budget.allowance then return "over allowance" end
+end
+
 function Budget.canReserve(budget, prefs, fare, cash, protected)
-    if not budget or budget.pending or not E.integer(budget.allowance) or not E.integer(fare)
-        or not E.integer(cash) or not E.integer(protected) or not E.integer(prefs.cashReserve or 0) then
-        return false
-    end
-    return budget.spent + fare <= budget.allowance and fare + protected + (prefs.cashReserve or 0) <= cash
+    return Budget.reserveObstacle(budget, prefs, fare, cash, protected) == nil
 end
 
 function Budget.outstandingFare(ledger)
