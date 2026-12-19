@@ -504,6 +504,24 @@ do
             assert(not selected.sharedQuestStop and not selected.reservations.cash and hud() == "Collect quest gold")
             assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
         end
+        do
+            local ticker
+            C_Timer = {NewTicker = function(_, cb)
+                ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+                return ticker
+            end}
+            update("PLAYER_STARTED_MOVING")
+            player = 0.73
+            ticker.run()
+            assert(selected.current.quest == far.id and selected.runReturn.listedAlternative)
+            player = 0.59
+            ticker.run()
+            assert(selected.current.quest == near.id and selected.current.databasePoint)
+            player = 0.4
+            update("PLAYER_STOPPED_MOVING")
+            assert(ticker.cancelled and selected.runReturn.time == "20 sec")
+            C_Timer = nil
+        end
         SlashCmdList.WHATNOW("details")
         local info = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
         assert(info:find("Listed turn-in  Delivery", 1, true) and info:find("Collect 6s after about 20 sec", 1, true)
@@ -567,6 +585,82 @@ do
     assert(check() == far.id and not plan.runReturn)
     SlashCmdList.WHATNOW("session 30")
     assert(check() == near.id and plan.runReturn and hud() == "Collect quest gold", hud())
+    do
+        local third = { id = 973486, title = "Another reward", ready = true, reward = 550, x = 0.2 }
+        quests, player = {far, near, third}, 0.58
+        local ticker
+        C_Timer = {NewTicker = function(_, cb)
+            ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+            return ticker
+        end}
+        SlashCmdList.WHATNOW("session 30")
+        event("PLAYER_STARTED_MOVING")
+        local nearKey, farKey = plan.current.key, WhatNowCharacter.accepted[far.id].key
+        assert(plan.current.quest == near.id and plan.runReturn.alternative == third.reward)
+        local originalSpeed, reads, stable = GetUnitSpeed, 0, plan
+        GetUnitSpeed = function() reads = reads + 1 return 0, speed end
+        for i = 1, 12 do
+            player = 0.58 + i / 1000
+            ticker.run()
+            assert(plan == stable and reads == i)
+        end
+        GetUnitSpeed = originalSpeed
+        player, speed = 0.72, secret
+        ticker.run()
+        assert(plan == stable)
+        speed = 5
+        ticker.run()
+        assert(plan.current.quest == far.id and plan.runReturn.amount == 300
+            and plan.runReturn.time == "17 sec" and not plan.reservations.cash)
+        assert(hud() == "Collect quest gold" and not detailsShown() and namedFrame("WhatNowDirectionArrow"):IsShown())
+        player = 0.58
+        ticker.run()
+        assert(plan.current.quest == near.id and plan.runReturn.time == "16 sec")
+        player = 0.625
+        ticker.run()
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("25 sec of running", 1, true))
+        SlashCmdList.WHATNOW("details")
+
+        far.x = 0.875
+        check()
+        stable, player = plan, 0.75
+        ticker.run()
+        assert(plan == stable, "Equal rates must not switch the plan")
+        player = 0.76
+        ticker.run()
+        assert(plan.current.quest == far.id)
+        player = 0.58
+        ticker.run()
+        local companion = {id = 973487, title = "Companion", ready = true, reward = 300, x = far.x}
+        quests = {far, near, third, companion}
+        assert(check() == near.id)
+        player = 0.71
+        ticker.run()
+        assert(plan.sharedQuestStop and plan.runReturn.amount == 600 and plan.runReturn.count == 2)
+        assert(plan.current.quest == far.id or plan.current.quest == companion.id)
+        player = 0.58
+        ticker.run()
+        assert(plan.current.quest == near.id)
+        player, far.fee = 0.71, 100
+        ticker.run()
+        assert(plan.current.quest == near.id and plan.runReturn.alternative == companion.reward,
+            "The paid delivery can no longer contribute to the competing free stop")
+        assert(plan.next.quest == far.id and plan.reservations.cash == 100 and not WhatNowCharacter.flight.reservation)
+        far.fee, WhatNowCharacter.pinned = nil, nearKey
+        assert(check() == near.id and not plan.runReturn)
+        ticker.run()
+        assert(plan.current.quest == near.id and not WhatNowCharacter.progress[nearKey] and not WhatNowCharacter.progress[farKey])
+        WhatNowCharacter.pinned, player, quests, far.x = nil, 0.4, {far, near}, 0.8
+        event("PLAYER_STOPPED_MOVING")
+        assert(ticker.cancelled)
+        stable, player = plan, 0.72
+        ticker.run()
+        assert(plan == stable)
+        player, C_Timer = 0.4, nil
+        assert(check() == near.id)
+        print("PASS moving Auto rechecks competing coin rates, full stops, fresh fees and displayed travel time")
+    end
     assert(plan.sessionRecheckAt == GetTime() + 1720 and not plan.reservations.cash)
     assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
     assert(readDiagnostic():find("decision evidence=local quest return", 1, true))

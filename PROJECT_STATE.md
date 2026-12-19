@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.441 candidate rechecks competing quest gold rates during movement and refreshes the estimates when opening Details. Release and native verification are pending. [#986](https://github.com/felipebarbosa4/whatnow/issues/986)
+
 - Alpha.440 explains open flight map limits in Details. Verify a partial list, a known unreachable stop and a changed fare in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#983](https://github.com/felipebarbosa4/whatnow/issues/983)
 - Alpha.439 rechecks the direct run against time left during movement. Verify the cue when moving closer and farther away without stopping in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#980](https://github.com/felipebarbosa4/whatnow/issues/980)
 - Alpha.438 compares one listed gear hand-in against a separate shared game waypoint. Check the actual NPC, both estimated runs and independent rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#977](https://github.com/felipebarbosa4/whatnow/issues/977)
