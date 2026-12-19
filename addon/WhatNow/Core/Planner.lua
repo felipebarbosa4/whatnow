@@ -815,15 +815,19 @@ end
 
 -- A trip can be reconsidered only before commitment and for a single
 -- ordinary stop. Keep any other benefit or incomplete reward evidence.
+local function ordinaryDelivery(remote)
+    return remote.phase == "turnIn" and remote.ordinaryQuest and remote.soloQuest
+        and remote.oneTimeQuest and remote.shareable and remote.questWaypoint and remote.point
+        and not (remote.costs or remote.progressionGoal or remote.resetKind or remote.attunement
+            or remote.legacyPoint or remote.conversationHandIn or remote.road or remote.sessionWork
+            or remote.npcApproach or remote.conflict or remote.questTiming or remote.chainNext
+            or remote.tradeFollowUp or remote.readyHandIn or remote.trivialQuest
+            or remote.handInContinuation or remote.databasePoint or remote.travelLabel)
+end
+
 local function singleDeliveryTrip(state, snapshot, eligible, remote)
     local ledger = state.flight
-    if not (remote.phase == "turnIn" and remote.ordinaryQuest and remote.soloQuest
-        and remote.oneTimeQuest and remote.shareable and remote.questWaypoint and remote.point)
-        or remote.costs or remote.progressionGoal or remote.resetKind or remote.attunement
-        or remote.legacyPoint or remote.conversationHandIn or remote.road or remote.sessionWork
-        or remote.npcApproach or remote.conflict or remote.questTiming or remote.chainNext
-        or remote.tradeFollowUp or remote.readyHandIn or remote.trivialQuest
-        or remote.handInContinuation or remote.databasePoint or remote.travelLabel
+    if not ordinaryDelivery(remote)
         or (ledger and ((ledger.spent or 0) > 0 or (ledger.reservation and ledger.intent ~= remote.flightIntent))) then return end
     local destinations = groupHandIns(eligible, remote.point)
     return destinations and #destinations[remote.point.x][remote.point.y] == 1
@@ -835,15 +839,29 @@ local function watchTrip(plan, snapshot, remaining, timing)
         snapshot.observedAt + math.min(remaining - timing.maximum, timing.expiresAt - snapshot.serverTime))
 end
 
--- A flight can fit the budget yet cost the whole reward. Try every
--- measured alternative again with the same fare limit used by guidance.
-local function checkDeliveryFare(state, snapshot, eligible, step, measured, plan, home, limit, remaining)
-    local edge = step.handInEdge
-    if not edge or edge.mode ~= "taxi" or step.goal ~= "quests" or step.item or step.gearComparison then return end
-    local gross = step.noRewardItems and step.coinReward or (step.noCoinOrItems and not step.questRewards and 0)
-    if not gross or not singleDeliveryTrip(state, snapshot, eligible, step) then return end
-    local quote = { title = step.title, gross = gross, offered = edge.fare }
-    if edge.fare >= gross then
+local function sameJourney(edge, timing, other, sample)
+    return other and sample and edge.mode == other.mode and edge.fare == other.fare
+        and edge.landing == other.landing and timing.minimum == sample.minimum
+        and timing.maximum == sample.maximum and timing.travelMaximum == sample.travelMaximum
+end
+
+-- Price the complete native stop before removing anything from eligibility.
+-- One unknown, protected or differently routed member invalidates the sum.
+local function priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining)
+    local step, ledger = group[1], state.flight
+    local edge, gross = step.handInEdge, 0
+    if not edge or not measured[step] or (ledger and (ledger.pending or (ledger.spent or 0) > 0)) then return end
+    for _, member in ipairs(group) do
+        if not ordinaryDelivery(member) or member.goal ~= "quests" or member.item or member.gearComparison
+            or limits[member] ~= limits[step] or not sameJourney(edge, measured[step], member.handInEdge, measured[member])
+            or not app.Character.emptyQuestExtras(member.quest) or questBenefit(member, snapshot, true) then return end
+        local amount = member.noRewardItems and member.coinReward or (member.noCoinOrItems and not member.questRewards and 0)
+        if not amount then return end
+        gross = gross + amount
+    end
+    if gross == 0 and edge.mode ~= "taxi" then return end
+    local quote = { title = step.title, count = #group, gross = gross, offered = edge.fare }
+    if edge.mode == "taxi" and edge.fare >= gross then
         if plan.sessionRecheckAt then
             watchTrip(plan, snapshot, remaining, measured[step])
             local hearth = Evidence.value(snapshot, "hearth")
@@ -853,39 +871,83 @@ local function checkDeliveryFare(state, snapshot, eligible, step, measured, plan
         end
         local timing, alternative
         if gross > 0 then
-            timing, alternative = app.Routes.measuredApproach(state, snapshot, step,
-                Evidence.value(snapshot, "position"), home, limit, gross)
+            for _, member in ipairs(group) do
+                local sample, route = app.Routes.measuredApproach(state, snapshot, member,
+                    Evidence.value(snapshot, "position"), home, limits[member], gross)
+                if member == step then
+                    timing, alternative = sample, route
+                elseif (alternative and not sameJourney(alternative, timing, route, sample))
+                    or (not alternative and route) then return end
+            end
         end
         if not timing then
-            plan.skippedFare = quote
-            return true
+            quote.skipped, plan.skippedFare = true, quote
+        else
+            for _, member in ipairs(group) do
+                measured[member], member.handInEdge = timing, alternative
+            end
         end
-        measured[step], step.handInEdge = timing, alternative
     end
     plan.deliveryQuotes = plan.deliveryQuotes or {}
-    plan.deliveryQuotes[step] = quote
+    for _, member in ipairs(group) do plan.deliveryQuotes[member] = quote end
+end
+
+local function priceDeliveries(state, snapshot, eligible, measured, plan, home, limits, remaining)
+    local visited = {}
+    local function price(step)
+        if visited[step] or not measured[step] or not step.handInEdge
+            or step.goal ~= "quests" or not ordinaryDelivery(step) then return end
+        local stops = groupHandIns(eligible, step.point)
+        local column = stops and stops[step.point.x]
+        local group = column and column[step.point.y]
+        if not group then return end
+        for _, member in ipairs(group) do visited[member] = true end
+        priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining)
+    end
+
+    -- A quote for a stop that just split may no longer cover even one
+    -- flight. Only reconsider other trips if that quote is being dropped.
+    local ledger = state.flight
+    if ledger and ledger.reservation then
+        for _, step in ipairs(eligible) do
+            if step.flightIntent == ledger.intent then
+                price(step)
+                break
+            end
+        end
+        if not plan.skippedFare then return end
+    end
+    for _, step in ipairs(eligible) do price(step) end
+end
+
+-- Compare against the first independent alternative only when the entire
+-- stop leads the ranking. Never jump over an unrelated commitment.
+local function leadingDelivery(eligible, ranks, plan)
+    local quote = plan.deliveryQuotes and plan.deliveryQuotes[eligible[1]]
+    if not quote or quote.gross <= 0 then return end
+    for i = 1, quote.count do
+        local member = eligible[i]
+        if ranks[member] ~= 7 or plan.deliveryQuotes[member] ~= quote then return end
+    end
+    return quote
 end
 
 -- A free upgrade can be reviewed before departure without pricing stats
 -- in copper. Keep comparable items together for the usual slot comparison.
 local function preferGearBeforeCashTrip(state, snapshot, eligible, ranks, plan, timing)
-    local remote = eligible[1]
-    local edge = remote.handInEdge
-    if not (edge and ranks[remote] == 7 and remote.goal == "quests" and remote.noRewardItems
-        and remote.coinReward and remote.coinReward > 0 and ranks[eligible[2]] == 8)
-        or remote.item or remote.gearComparison then return end
+    local quote = leadingDelivery(eligible, ranks, plan)
+    if not quote then return end
     local promoted
-    for i = 2, #eligible do
+    for i = quote.count + 1, #eligible do
         local step = eligible[i]
         if ranks[step] ~= 8 then break end
         if app.GearPlan.freeCarriedUpgrade(state, snapshot, step) then
-            if not promoted and not (plan.deliveryQuotes and plan.deliveryQuotes[remote])
-                and not singleDeliveryTrip(state, snapshot, eligible, remote) then return end
             ranks[step], promoted = 4, true
         end
     end
     if not promoted then return end
-    plan.gearBeforeTrip = { mode = edge.mode, fare = edge.fare, net = remote.coinReward - edge.fare,
+    local edge = eligible[1].handInEdge
+    plan.gearBeforeTrip = { mode = edge.mode, fare = edge.fare, net = quote.gross - edge.fare, count = quote.count,
         minimum = clockText(timing.minimum), maximum = clockText(timing.travelMaximum or timing.maximum) }
     plan.preserveCurrent = true
     return true
@@ -1034,42 +1096,39 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit)
         statComparison = stat }, note
 end
 
-local function compareFarmTrip(state, snapshot, eligible, ranks, plan, timing, remaining)
-    local remote, farm = eligible[1], eligible[2]
-    local edge = remote.handInEdge
-    if not (edge and plan.sessionRecheckAt and ranks[remote] == 7
-        and remote.goal == "quests" and remote.coinReward and remote.coinReward > 0 and remote.noRewardItems)
-        or remote.gearComparison or remote.item then return end
+local function compareFarmTrip(snapshot, eligible, ranks, plan, timing, remaining)
+    local quote = leadingDelivery(eligible, ranks, plan)
+    if not quote or not plan.sessionRecheckAt then return end
+    local index = quote.count + 1
+    local remote, farm = eligible[1], eligible[index]
     if not (farm and ranks[farm] == 8 and farm.measuredAutoFarm and farm.exceptionalLocalFarm
-        and farm.farmEstimate) or farm.costs or farm.farmTravel
-        or not singleDeliveryTrip(state, snapshot, eligible, remote) then return end
-    for i = 3, #eligible do
+        and farm.farmEstimate) or farm.costs or farm.farmTravel then return end
+    for i = index + 1, #eligible do
         if ranks[eligible[i]] < 10 then return end
     end
-    local net = remote.coinReward - edge.fare
+    local edge = remote.handInEdge
+    local net = quote.gross - edge.fare
     local low, seconds = app.Economy.localFarmPremium(farm.farmEstimate, timing.minimum, net)
     if not low then return end
     watchTrip(plan, snapshot, remaining, timing)
-    eligible[1], eligible[2] = farm, remote
+    eligible[1], eligible[index] = farm, remote
     plan.localFarmReturn = { step = farm, low = low, time = clockText(seconds), otherTime = clockText(timing.minimum),
-        trip = { mode = edge.mode, fare = edge.fare, gross = remote.coinReward, net = net } }
+        trip = { mode = edge.mode, fare = edge.fare, gross = quote.gross, count = quote.count, net = net } }
 end
 
 -- A measured journey proves the trip fits, not that its reward pays
 -- better. Use the chosen edge's current price, never a sample's fare.
 local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, plan, timing, remaining)
+    local quote = leadingDelivery(eligible, ranks, plan)
+    if not quote or not plan.sessionRecheckAt then return end
     local remote = eligible[1]
     local edge = remote.handInEdge
-    if not (edge and timing and plan.sessionRecheckAt and ranks[remote] == 7
-        and remote.goal == "quests" and remote.coinReward and remote.coinReward > 0 and remote.noRewardItems)
-        or remote.gearComparison or remote.item then return end
-    for i = 2, #eligible do
+    for i = quote.count + 1, #eligible do
         if ranks[eligible[i]] < 10 then return end
     end
-    if not singleDeliveryTrip(state, snapshot, eligible, remote) then return end
     local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
     if not groups then return end
-    local watch = { minimum = timing.minimum, net = remote.coinReward - edge.fare }
+    local watch = { minimum = timing.minimum, net = quote.gross - edge.fare }
     for _, group in ipairs(groups) do
         local stop = rewardStop(state, snapshot, group, ranks, gear, runs)
         if stop and not stop.lead.databasePoint and stop.total >= watch.net then
@@ -1085,7 +1144,7 @@ local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, p
     promoteStop(eligible, best)
     return { step = best.lead, gear = best.gear, count = best.count, follow = best.follow,
         time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
-        trip = { mode = edge.mode, fare = edge.fare, gross = remote.coinReward, net = watch.net } }
+        trip = { mode = edge.mode, fare = edge.fare, gross = quote.gross, count = quote.count, net = watch.net } }
 end
 
 -- Compare one walk against the high observed rate and fastest measured
@@ -1830,9 +1889,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
     if compareTrips then
+        priceDeliveries(state, snapshot, eligible, measured, plan, home, handInLimits, remaining)
         for i = #eligible, 1, -1 do
             local step = eligible[i]
-            if measured[step] and checkDeliveryFare(state, snapshot, eligible, step, measured, plan, home, handInLimits[step], remaining) then
+            local quote = plan.deliveryQuotes and plan.deliveryQuotes[step]
+            if quote and quote.skipped then
                 table.remove(eligible, i)
             elseif handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
                 and singleDeliveryTrip(state, snapshot, eligible, step)
@@ -1963,7 +2024,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local runReturn
     if compareTrips and measured[eligible[1]] then
-        compareFarmTrip(state, snapshot, eligible, ranks, plan, measured[eligible[1]], remaining)
+        compareFarmTrip(snapshot, eligible, ranks, plan, measured[eligible[1]], remaining)
     end
     if compareTrips and runCount + gearCount > 0 and measured[eligible[1]] then
         runReturn = compareHandInTrip(state, snapshot, eligible, ranks, gearRuns, runs, plan, measured[eligible[1]], remaining)
