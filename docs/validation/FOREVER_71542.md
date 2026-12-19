@@ -645,4 +645,20 @@ and free Hearthstone travel. These numbers are synthetic. Check the
 offered price, wallet changes and separate receipts in the client.
 [#1010](https://github.com/felipebarbosa4/whatnow/issues/1010) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Gear already in your bags or equipped
+
+Public alpha.449 suggested a simulated 48-copper flight or a Hearthstone
+trip to collect a weaker cloak. The flight remained after equipping
+the stronger piece. Alpha.450 showed **Review stat gain** for the bag
+item. In the Hunter case, the two alternatives added 5 and 2 ranged
+attack power to the same equipped baseline. After the swap, Auto
+dropped the trip and kept the quest open.
+
+The packaged fixture compares all nine class profiles. It checks
+a fare change, a second delivery, explicit choices, paid travel,
+unknown money, other rewards, saved equipment, item effects and
+mixed stats. Verify the native tooltip, flight quote, Hearthstone,
+equipment change and independent quest receipt in the client.
+[#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#1013](https://github.com/felipebarbosa4/whatnow/issues/1013) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

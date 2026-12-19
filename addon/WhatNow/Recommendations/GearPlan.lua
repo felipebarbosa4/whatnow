@@ -541,7 +541,35 @@ function GearPlan.readyRoleGain(state, snapshot, step)
     return weight == 3 and stats ~= nil, stats
 end
 
-function GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward)
+-- Absence of an upgrade is insufficient. Confirm a role loss with the
+-- same complete stat keys and no compensating gain on the reward.
+function GearPlan.wornBeatsReward(state, snapshot, item)
+    if not item.ordinaryQuestGear or item.limited or item.setID ~= false or not item.inventorySlot
+        or item.weaponSkill or item.replaceBoth or not item.worn or #item.worn ~= 1 then return end
+    local worn = item.worn[1]
+    if not worn.link or worn.empty or worn.setID ~= false or worn.inventorySlot ~= item.inventorySlot
+        or worn.kind ~= item.slot or worn.incompleteStats or type(worn.stats) ~= "table"
+        or type(item.stats) ~= "table" or snapshot.savedSetsReadable ~= true then return end
+    local _, id = Gear.itemReference(worn.link)
+    local reserved, saved = state.prefs.materialReserve or {}, snapshot.savedSetItems or {}
+    if not id or saved[id] or saved[item.id] or (reserved[id] or 0) > 0 or (reserved[item.id] or 0) > 0
+        or (snapshot.questHandInItems or {})[item.id] then return end
+    for token in pairs(item.stats) do
+        local key = app.Forever.plain(token)
+        if type(key) ~= "string" or not Gear.statNames[key] or key == weaponDPSToken then return end
+        local before, after = Gear.statValue(worn.stats, key), Gear.statValue(item.stats, key)
+        if not before or not after or after < 0 or after > before then return end
+    end
+    for token in pairs(worn.stats) do
+        local key = app.Forever.plain(token)
+        if type(key) ~= "string" or item.stats[key] == nil then return end
+    end
+    return statEvidence(item, GearPlan.currentAutoRole(state, snapshot), snapshot) == -3
+        and Gear.permanentEnchant(item.link) == 0 and Gear.permanentEnchant(worn.link) == 0
+        and clearEffects(item.link, snapshot) and clearEffects(worn.link, snapshot)
+end
+
+function GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward, travel)
     if carried.gearComparison.setID ~= false or not GearPlan.clearCarriedGain(carried, snapshot) then return end
     local ready, other = GearPlan.readyRoleGain(state, snapshot, reward)
     if not ready then return end
@@ -549,7 +577,7 @@ function GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward)
     local field = strongerRoleItem(carried, reward, snapshot, owned, other)
     if field then
         return Gear.statNames[field] .. " +" .. owned.deltas[field] .. " in your bags vs +" .. other.deltas[field]
-            .. " from the nearby quest. Both replace the same item."
+            .. (travel and " from the quest. Both replace the same item." or " from the nearby quest. Both replace the same item.")
     end
 end
 

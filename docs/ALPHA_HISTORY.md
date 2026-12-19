@@ -489,3 +489,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.447](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.447) | Includes the run to an agreed dungeon entrance | Auto can guide you to the gate when the trip fits and reconsider as you move. |
 | [alpha.448](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.448) | Matches the open trainer to either learned primary profession | Auto shows the rank benefit and price, and respects your training budget and cash reserve. |
 | [alpha.449](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.449) | Compares nearby hand-ins with measured travel after fares | Auto can skip a slower trip that pays less and show the time and net reward in Details. |
+
+## In verification
+
+Alpha.450 · Checks the gear you have before a quest trip. Auto can save a fare or Hearthstone use when the only reward is weaker for your role. [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#1013](https://github.com/felipebarbosa4/whatnow/issues/1013)
