@@ -29,6 +29,8 @@ A verified map leg shows a faceted copper arrow outside the guidance card. Drag 
 
 For a local action, a small stationary arrow inside the cue points at the action text. It carries no distance or heading. The floating arrow takes its place on a verified approach. An unresolved route, entrance, travel time or fare is a passive status. Auto skips requests to verify weekly eligibility and reconsiders alternatives. [#1061](https://github.com/felipebarbosa4/whatnow/issues/1061) · [#1062](https://github.com/felipebarbosa4/whatnow/issues/1062)
 
+On **Take flight**, move the local arrow above the uniquely matched native landing, pointing down. Leave native mouse input untouched. Keep the pointer beside the action when the native target cannot be resolved. Hide it for an invalid quote or a blocked direct flight. [#1065](https://github.com/felipebarbosa4/whatnow/issues/1065) · [#1066](https://github.com/felipebarbosa4/whatnow/issues/1066)
+
 Show the current straight-line distance in whole yards under the arrow when the player and the approach share verified map geometry. Update the distance during movement and clear it when the arrow withdraws. The reading belongs to the directional cue. [Distance and marker hover](https://github.com/felipebarbosa4/whatnow/issues/245)
 
 The same approach has a copper marker on its matching world map and on the minimap while the point is in view. Hovering over either marker describes the current stop, the action and any distinct objective or item. The tooltip dismisses with the marker or when the pointer leaves. The game retains map clicks, the player's own waypoint and tracking. [Map marker acceptance](https://github.com/felipebarbosa4/whatnow/issues/235)

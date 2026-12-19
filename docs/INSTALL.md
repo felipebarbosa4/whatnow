@@ -101,6 +101,11 @@ the cue points at an action you can take here. It has no compass
 direction. A missing route or unresolved travel time appears as a
 status. Auto skips weekly eligibility checks and looks for other work.
 
+When **Take flight** appears, the small arrow can move to the verified
+destination on the open flight map. If the button cannot be identified,
+the arrow stays beside the text. You choose the flight. A fare above the
+plan limit shows **Flight limit reached**.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

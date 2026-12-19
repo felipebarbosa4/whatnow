@@ -1537,6 +1537,7 @@ local function startRuntime()
         for name in pairs(app.Mail.events) do pcall(events.RegisterEvent, events, name) end
         for name in pairs(app.Bank.events) do pcall(events.RegisterEvent, events, name) end
         app.Forever.observeTaxiSelection(function(slot)
+            if view then view.clearFlight() end
             lastFlightReport = nil
             if not canGuide() then return end
             local flight = state.flight
@@ -1880,12 +1881,14 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "UI_ERROR_MESSAGE" then
             if not observeTaxiRefusal(value) then return end
         elseif event == "TAXIMAP_OPENED" or event == "TAXI_NODE_STATUS_CHANGED" then
+            if view then view.clearFlight() end
             if event == "TAXIMAP_OPENED" then context.taxi, context.flightTiming = true, nil end
             if context.taxi then
                 context.taxiSession, context.taxiRefusal = {}, nil
                 if state.flight then state.flight.reservation = nil end
             end
         elseif event == "TAXIMAP_CLOSED" then
+            if view then view.clearFlight() end
             -- A native selection post-hook can follow the close in the same action.
             context.taxi = false
         elseif event == "PLAYER_DEAD" then

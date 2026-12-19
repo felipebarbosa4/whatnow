@@ -637,6 +637,12 @@ end
 -- A taxi destination is one player selection even if the ride crosses intermediate nodes.
 -- When timing or budget blocks booking, keep the check at the departure instead of
 -- substituting a longer crossing. A check never reserves a fare or confirms arrival.
+local flightLabels = {
+    ["unknown fare"] = "Fare unknown", ["unknown cash"] = "Balance unknown",
+    ["insufficient cash"] = "Not enough gold", ["protected funds"] = "Gold reserved",
+    ["over allowance"] = "Flight limit reached", unconfirmed = "Flight unavailable",
+}
+
 local function checkDirectFlight(state, snapshot, step, position, faction, protected)
     local link = position and Routes.flightCorridor(position.map, step.point.map, faction)
     if not (link and link.onward and link.fromID and link.toID) then return end
@@ -645,20 +651,18 @@ local function checkDirectFlight(state, snapshot, step, position, faction, prote
         if not offers or offers.origin ~= link.fromID then return end
         for _, offer in ipairs(offers.nodes) do
             if offer.id == link.toID and offer.slot and offer.state == "reachable" then
-                if app.Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) ~= offer
-                    or offer.point.map ~= step.point.map then
-                    step.label, step.destination, step.worldPin = "Check flight", offer.name, nil
-                    local reason = flightExplanation(state, step, snapshot, protected)
-                        or "The open flight map could not confirm a suitable flight within the current limits."
-                    step.reason = reason .. "\n\n" .. step.reason
-                    return true
+                local obstacle = "unconfirmed"
+                if snapshot.taxiSession and offers.bySlot and offers.bySlot[offer.slot] == offer
+                    and offer.point and offer.point.map == step.point.map then
+                    obstacle = app.Budget.reserveObstacle(state.flight, state.prefs, offer.fare,
+                        E.value(snapshot, "cash"), protected)
                 end
-                local fits = app.Budget.canReserve(state.flight, state.prefs, offer.fare, E.value(snapshot, "cash"), protected)
-                step.label, step.destination = fits and "Travel time unknown" or "Fare unknown", offer.name
+                step.flightBlocked, step.flightObstacle = true, obstacle
+                step.label, step.destination = flightLabels[obstacle] or "Travel time unknown", offer.name
                 step.worldPin = nil
-                local reason = fits and "The flight is offered here. Check whether the ride and final walk fit your remaining time."
-                    or flightExplanation(state, step, snapshot, protected)
-                    or "The fare could not be cleared within your travel budget."
+                local reason = flightReasons[obstacle] and offer.name .. flightReasons[obstacle]
+                    or obstacle and "The open flight map could not confirm a suitable flight within the current limits."
+                    or "The flight is offered here. The ride and final walk have no confirmed duration."
                 step.reason = reason .. "\n\n" .. step.reason
                 return true
             end
