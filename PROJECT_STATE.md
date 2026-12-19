@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.448` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.449` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.448](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.448) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.447. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7870188787) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.449](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.449) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.448. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7870611098) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.449 candidate compares direct hand-ins with measured trips after the current fare. Release and native verification are pending. [#1010](https://github.com/felipebarbosa4/whatnow/issues/1010)
-
+- Alpha.449 compares a nearby hand-in with the fastest measured trip and the current fare. Verify wallet changes and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1010](https://github.com/felipebarbosa4/whatnow/issues/1010)
 - Alpha.448 matches the open trainer to either learned primary profession. Verify quoted price, skill cap and separate Legacy credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
 - Alpha.447 includes the run to an agreed dungeon in timed guidance. Verify terrain, the selected gate, reset and party changes, return time and separate reward credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1004](https://github.com/felipebarbosa4/whatnow/issues/1004)
 - Alpha.446 rechecks Battlemaster visits while moving and explains a measured shortfall. Verify actual approaches, queue changes, waits and timing in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001)
@@ -47,7 +46,7 @@ The alpha.449 candidate compares direct hand-ins with measured trips after the c
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.448 passed 558 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.447 rollback files were verified. Its ZIP SHA-256 is `310fe32542fe372a93677f2ac1b85231f59db7921a9f2d31866493c2ad60aa01`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7870188787)
+- Alpha.449 passed 559 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.448 rollback files were verified. Its ZIP SHA-256 is `0c20f16e70c8531a7ed498b1fc43ea1b0ececd98a23f80ebc48822ed0c61e8e3`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7870611098)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
