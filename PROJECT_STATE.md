@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.441` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.442` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.441](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.441) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.440. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7867267357) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.442](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.442) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.441. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7867615085) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.442 candidate rechecks ready gear upgrades when the competing run times change during movement. Release and native verification are pending. [#989](https://github.com/felipebarbosa4/whatnow/issues/989)
-
+- Alpha.442 rechecks ready gear when movement changes the competing run times. Verify the equipped item, actual run times, payout and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#989](https://github.com/felipebarbosa4/whatnow/issues/989)
 - Alpha.441 rechecks the best quest gold rate during movement. Verify the change of destination, timed estimates and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#986](https://github.com/felipebarbosa4/whatnow/issues/986)
 - Alpha.440 explains open flight map limits in Details. Verify a partial list, a known unreachable stop and a changed fare in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#983](https://github.com/felipebarbosa4/whatnow/issues/983)
 - Alpha.439 rechecks the direct run against time left during movement. Verify the cue when moving closer and farther away without stopping in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#980](https://github.com/felipebarbosa4/whatnow/issues/980)
@@ -40,7 +39,7 @@ The alpha.442 candidate rechecks ready gear upgrades when the competing run time
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.441 passed 550 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.440 rollback files were verified. Its ZIP SHA-256 is `d978af46057cdca4633dbe1a8dc8d1fd86b20d271293b5a93a65e4e12848e54e`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7867267357)
+- Alpha.442 passed 551 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.441 rollback files were verified. Its ZIP SHA-256 is `37fbb5a6d7d2accf4f633e12405018811b083c0c5c4afe647069b3663cf1af3e`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7867615085)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
