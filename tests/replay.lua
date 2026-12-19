@@ -7801,6 +7801,89 @@ do
                 proc, b.reward = nil, 599
                 event("QUEST_LOG_UPDATE")
                 assert(hud() == "Gather Felcloth", hud())
+                do
+                    local function refresh()
+                        event("QUEST_LOG_UPDATE")
+                        return plan.runReturn
+                    end
+                    local function shared(amount, count, lead, follow)
+                        local run = refresh()
+                        assert(run and run.farm and run.amount == amount and run.count == count and run.time == "20 sec", hud())
+                        assert(plan.current.quest == lead.id and plan.next.quest == follow.id and plan.sharedQuestStop)
+                        assert(plan.current.bearing and not next(plan.reservations) and not detailsShown())
+                    end
+                    a.x, a.reward, b.reward, gear = b.x, 350, 400, false
+                    farmOrGear()
+                    quests = { a, b }
+                    shared(750, 2, b, a)
+                    assert(hud() == "Collect quest gold")
+                    local otherStop = { id = 973483, title = "Another delivery", ready = true, reward = 1000, x = 0.8 }
+                    quests = { otherStop, b, a }
+                    shared(750, 2, b, a)
+                    otherStop.x = b.x
+                    shared(1750, 3, otherStop, b)
+                    otherStop.x = 0.55
+                    otherStop.reward = 2000
+                    assert(refresh().amount == 2000 and plan.current.quest == otherStop.id and not plan.next)
+                    quests = { a, b }
+                    a.x = b.x - 0.000001
+                    assert(not refresh() and hud() == "Gather Felcloth", "Never group distinct points with the same rounded time")
+                    a.x, b.reward = b.x, 250
+                    assert(not refresh() and hud() == "Gather Felcloth", "A coin-only tie keeps the farm")
+                    b.reward = secret
+                    assert(not refresh())
+                    b.reward, fee = 400, 10
+                    assert(not refresh(), "Do not sum paid hand-ins")
+                    fee, extras = 0, true
+                    assert(not refresh(), "An extra currency changes the comparison")
+                    extras, fee = false, secret
+                    assert(not refresh(), "An unknown cost cannot become a free hand-in")
+                    fee = 0
+                    shared(750, 2, b, a)
+                    print("PASS timed Auto weighs complete shared coin stops against farming and charges one walk per exact point")
+
+                    gear, b.reward = true, 250
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        farmOrGear()
+                        quests = { a, b }
+                        shared(600, 2, b, a)
+                        assert(hud() == "Claim gear upgrade" and plan.gearRun, class)
+                    end
+                    SlashCmdList.WHATNOW("details")
+                    local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                    assert(why:find("6s across 2 hand-ins", 1, true) and why:find("This quest pays 2s 50c.", 1, true)
+                        and why:find("Ranged Attack Power +5", 1, true) and why:find("Same quest destination.", 1, true), why)
+                    SlashCmdList.WHATNOW("details")
+                    a.reward, b.reward = 600, 0
+                    shared(600, 2, b, a)
+                    room = 0
+                    assert(not refresh())
+                    room, proc = 1, higher
+                    assert(not refresh())
+                    proc, staged = nil, true
+                    assert(not refresh())
+                    staged, a.reward, b.reward = false, 350, 250
+                    local rewardCount = GetNumQuestLogRewards
+                    GetNumQuestLogRewards = function() return 1 end
+                    assert(not refresh(), "Two equipment rewards need independent capacity and slot checks")
+                    GetNumQuestLogRewards = rewardCount
+                    shared(600, 2, b, a)
+                    local first, second = WhatNowCharacter.accepted[b.id].key, WhatNowCharacter.accepted[a.id].key
+                    local oldPosition = C_Map.GetPlayerMapPosition
+                    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return b.x, 0.5 end } end
+                    assert(not refresh() and not WhatNowCharacter.progress[first] and not WhatNowCharacter.progress[second])
+                    quests = { a }
+                    event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                    assert(WhatNowCharacter.progress[first].client and not WhatNowCharacter.progress[second])
+                    assert(plan.current.quest == a.id and plan.current.phase == "turnIn")
+                    quests = {}
+                    event("QUEST_TURNED_IN", a.id, 0, a.reward)
+                    assert(WhatNowCharacter.progress[second].client)
+                    C_Map.GetPlayerMapPosition, a.x, a.reward = oldPosition, 0.8, 0
+                    print("PASS shared farm alternatives allow one verified role gain across nine classes and require separate receipts")
+                end
                 b.reward = 0
                 Enum.BagIndex, C_Container.GetContainerNumSlots, C_Item = oldBags, oldSlots, oldItems
                 print("PASS timed Auto breaks an equal farm return tie only for a verified role gain across all nine classes")
@@ -23812,13 +23895,49 @@ do
             SlashCmdList.WHATNOW("session 5")
             event("TAXIMAP_OPENED")
             local function verifyTravel(high, trip)
-                assert(hud() == "Collect quest gold" and not (auto.flight and auto.flight.reservation) and not auto.farmTravel, hud())
+                assert(hud() == "Collect quest gold" and not (auto.flight and auto.flight.reservation) and not (auto.farmTravel and auto.farmTravel.site), hud())
                 SlashCmdList.WHATNOW("details")
                 local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
                 assert(why:find("over 5 min", 1, true) and why:find(high, 1, true) and why:find(trip, 1, true), why)
                 SlashCmdList.WHATNOW("details")
             end
             verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
+            do
+                quests[2] = { id = 973484, title = "Another delivery", ready = true, map = map }
+                reward = 20
+                event("QUEST_LOG_UPDATE")
+                verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
+                price = 0
+                event("TAXI_NODE_STATUS_CHANGED")
+                assert(hud() == "Take flight" and auto.flight.reservation.fare == 0, hud())
+                local trip, budget = auto.farmTravel.intent, auto.flight
+                price = 10
+                event("TAXI_NODE_STATUS_CHANGED")
+                verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
+                assert(auto.farmTravel.intent == trip and auto.flight == budget and budget.spent == 0)
+                price = 0
+                event("TAXI_NODE_STATUS_CHANGED")
+                assert(hud() == "Take flight" and auto.farmTravel.intent == trip and auto.flight == budget)
+                quests[2], reward, price = nil, 40, 10
+                event("QUEST_LOG_UPDATE")
+                verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
+                event("TAXIMAP_CLOSED")
+                quests[1].ready = false
+                map, x, y, subzone = targetMap, landingX, landingY, "Winterfall Village"
+                event("ZONE_CHANGED_NEW_AREA")
+                -- The local material can still qualify independently of the discarded journey.
+                SlashCmdList.WHATNOW("details")
+                local reason = namedFrame("WhatNowDetailsSummary"):GetText()
+                assert(reason:find("You are already here", 1, true) and not reason:find("You reached the higher-value farm", 1, true)
+                    and not auto.progress[trip] and not auto.farmTravel.site, reason)
+                SlashCmdList.WHATNOW("details")
+                map, x, y, subzone = 1430, 0.567, 0.650, "The Vice"
+                event("ZONE_CHANGED_NEW_AREA")
+                quests[1].ready, reward = true, 10000
+                event("TAXIMAP_OPENED")
+                event("QUEST_LOG_UPDATE")
+                print("PASS Auto compares two payments against one live flight fare and releases a losing farm quote")
+            end
             price = 0
             event("TAXI_NODE_STATUS_CHANGED")
             verifyTravel("47c", "1 min 40 sec of travel and a 0c fare")

@@ -29,9 +29,22 @@ local function scoped(state, snapshot)
     end
 end
 
+-- Preserve the serial used by the fare ledger. A rejected destination
+-- cannot certify a later arrival or earn credit for unrelated gathering.
+function FarmTravel.withdraw(state, snapshot)
+    local travel, position = scoped(state, snapshot), E.value(snapshot, "position")
+    local flight = state.flight
+    if not travel or not travel.autoDeadline or not position or position.map ~= travel.sourceMap
+        or state.prefs.goal or state.pinned or state.finish
+        or (flight and (flight.pending or flight.reservation or (flight.spent or 0) > 0)) then return end
+    state.farmTravel = { intent = travel.intent, serial = travel.serial,
+        build = travel.build, mode = travel.mode, faction = travel.faction }
+end
+
 function FarmTravel.active(state, snapshot)
     local travel = scoped(state, snapshot)
-    if travel and not state.prefs.goal and state.prefs.content ~= "pvp" and not state.pinned and not state.finish
+    if not travel or not travel.site then return end
+    if not state.prefs.goal and state.prefs.content ~= "pvp" and not state.pinned and not state.finish
         and E.integer(travel.autoDeadline) and E.integer(travel.evidenceUntil)
         and not state.later["farm-route:" .. tostring(travel.site)] then
         local remaining, _, deadline = app.State.sessionRemaining(state, snapshot.serverTime)
@@ -40,7 +53,7 @@ function FarmTravel.active(state, snapshot)
             and E.finite(snapshot.observedAt)
             and site and position and position.map == site.area.map and not state.later[travel.site] then return travel end
     end
-    if travel and state.prefs.goal == "gold" and state.prefs.content ~= "pvp"
+    if state.prefs.goal == "gold" and state.prefs.content ~= "pvp"
         and not state.later["farm-route:" .. tostring(travel.site)] then
         local position = E.value(snapshot, "position")
         if E.integer(travel.evidenceUntil) and position and position.map == travel.sourceMap
@@ -417,7 +430,7 @@ end
 
 function FarmTravel.measured(state, sample, item, gain)
     local travel = state.farmTravel
-    if type(travel) == "table" and E.integer(sample.observedAt) and gain > 0 and travel.item == item
+    if type(travel) == "table" and travel.site and E.integer(sample.observedAt) and gain > 0 and travel.item == item
         and travel.site == sample.site and travel.build == sample.build and travel.mode == sample.mode
         and travel.faction == sample.faction and type(travel.intent) == "string" then
         app.State.record(state, travel.intent, "client")
