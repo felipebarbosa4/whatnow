@@ -306,6 +306,13 @@ exact requested goods. Once the game reports the writ ready, WhatNow can
 guide you to the current hand-in location. The Journal updates when the
 game confirms a delivery.
 
+When you open a trainer on an English client, Auto can spot the next
+rank for either of your learned primary professions at its current cap.
+**Review training** shows the price and benefit in Details. **Train Mining**,
+for example, means the offer fits your explicit training budget and
+available cash after your reserve. You decide whether to buy. Closing the
+trainer or learning the rank removes this temporary cue.
+
 With your own profession window open, use **Settings → Stock** to select a
 verified learned recipe and the number of additional items to plan.
 

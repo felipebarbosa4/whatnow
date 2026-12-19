@@ -617,4 +617,19 @@ freshness at arrival and a requested finish. A live party still needs
 to verify the route, terrain, timing, return and reward.
 [#1004](https://github.com/felipebarbosa4/whatnow/issues/1004) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Auto at the profession trainer
+
+In the public alpha.447 package a simulated Hunter with Mining at
+75/75 in the second slot saw **No verified task** at a matching trainer
+even with a 500-copper price and the same training budget. Alpha.448
+showed the quote at review and **Train Mining** with funding.
+
+The replay covers both slots for six primary crafts and three gathering
+professions, base and skill line identifiers, a competing Legacy milestone,
+unknown cash, protected funds, reserved travel, a capped budget, changed
+skill, session expiry and closing the window. Existing English service
+matching applies on enUS and enGB. Verify the trainer, actual price,
+learned rank and account award separately in the client.
+[#1007](https://github.com/felipebarbosa4/whatnow/issues/1007) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

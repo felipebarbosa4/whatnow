@@ -199,6 +199,8 @@ Outputs:
 - Gold protects the sum of confirmed quest deliveries alongside explicit reserves and craft commitments. Use only the surplus for vendor values and whole-stack advice. Warn if a selected Auction House listing would consume protected quest stock. Native delivery terms belong to one accepted occurrence in the current world. Hidden terms prevent sale advice for previously identified materials until clarified. Keep quest costs in the shared action ledger so each hand-in can still use its own stock. [#858](https://github.com/felipebarbosa4/whatnow/issues/858)
 - Small crafting batches followed by a state refresh when skill gain or yield is uncertain.
 
+In Auto, compare the current trainer service against both learned primary professions. Require an available next-rank service, a matching English name and skill ID, a supported intermediate cap reached without modifiers, and a known quote. Exclude new profession slots. Keep training at review until an explicit budget and unreserved cash cover the quote. Never replace a committed flight, a craft target, a pin, a carried upgrade or a qualifying measured farm with this review. Keep it temporary and separate from actual skill gains and Legacy credit. [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
+
 Secondary professions, class-specific tradeskills and progression systems are included only if supported by the ruleset and observed character. Profession slots, caps, recipe levels and bonuses come from the catalog, not assumed Classic constants. No profession is unlearned automatically.
 
 ## 7. Gear advisor and acquisition planner

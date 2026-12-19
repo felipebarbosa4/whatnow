@@ -33304,6 +33304,28 @@ do
         service = "Alchemy"
         update("TRAINER_UPDATE")
         assert(hud() == "Review training", "Auto can review the exact currently offered prerequisite")
+        do
+            local owned, info, lines = GetProfessions, GetProfessionInfo, C_TradeSkillUI.GetProfessionInfoBySkillLineID
+            GetProfessions = function() return 7, 8 end
+            GetProfessionInfo = function(id)
+                if id == 8 then return "Blacksmithing", nil, 140, 150, nil, nil, 164 end
+                return info(id)
+            end
+            C_TradeSkillUI.GetProfessionInfoBySkillLineID = function(id)
+                if id == unavailable.asset then return { professionID=id, parentProfessionID=164,
+                    skillLevel=140, maxSkillLevel=150, isPrimaryProfession=true } end
+                return lines(id)
+            end
+            update("SKILL_LINES_CHANGED")
+            assert(hud() == "Review training" and select(2, hud()) == "Alchemy")
+            SlashCmdList.WHATNOW("details")
+            local note = namedFrame("WhatNowDetailsSummary").text
+            assert(note:find(profile.title, 1, true) and note:find("at skill 150", 1, true)
+                and not note:find(unavailable.title, 1, true), "Only attach the matching open Legacy objective")
+            SlashCmdList.WHATNOW("details")
+            GetProfessions, GetProfessionInfo, C_TradeSkillUI.GetProfessionInfoBySkillLineID = owned, info, lines
+            update("SKILL_LINES_CHANGED")
+        end
         SlashCmdList.WHATNOW("trainingbudget 29")
         assert(hud() == "Review training")
         SlashCmdList.WHATNOW("trainingbudget 30")
@@ -45490,6 +45512,147 @@ do
     for _, key in ipairs(keys) do _G[key] = saved[key] end
     WhatNowCharacter, quests, cash = previous, previousQuests, previousCash
     print("PASS all three gathering rank goals, both faction trainers, carried tools, timed local work, base rank completion and rollback")
+end
+
+do
+    local keys = { "GetProfessions", "GetProfessionInfo", "GetLocale", "GetServerTime", "C_Trainer", "Enum",
+        "GetTrainerServiceStepIndex", "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceSkillLine",
+        "GetTrainerServiceCost", "BuyTrainerService" }
+    local saved, oldState, oldQuests, oldCash, oldClass, oldBuild = {}, WhatNowCharacter, quests, cash, class, build
+    for _, key in ipairs(keys) do saved[key] = _G[key] end
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local name, line, rank, cap, slot = "Mining", 186, 75, 75, 2
+    local lineName, status, cost, opens, kind, locale = name, "available", 500, false, 1, "enUS"
+    local server, index, bought = 1900000000, 1, 0
+    GetProfessions = function() return 7, 8 end
+    GetProfessionInfo = function(id)
+        if id == 6 + slot then return name, 1, rank, cap, 0, 0, line, 20 end
+        if name == "Alchemy" then return "Mining", 1, 300, 300, 0, 0, 186 end
+        return "Alchemy", 1, 300, 300, 0, 0, 171
+    end
+    GetLocale = function() return locale end
+    GetServerTime = function() return server end
+    Enum = setmetatable({ TrainerType = { Pet = 2 } }, { __index = saved.Enum })
+    C_Trainer = { GetTrainerType = function() return kind end }
+    GetTrainerServiceStepIndex = function() return index end
+    GetNumTrainerServices = function() return 1 end
+    GetTrainerServiceInfo = function() return "Synthetic rank service", status end
+    GetTrainerServiceSkillLine = function() return lineName end
+    GetTrainerServiceCost = function() return cost, opens end
+    BuyTrainerService = function() bought = bought + 1 end
+    WhatNowCharacter, quests, cash, class, build = nil, {}, 1000, "HUNTER", "71542"
+    local update = boot()
+    local command = SlashCmdList.WHATNOW
+    command("session 30")
+    update("TRAINER_SHOW")
+    assert(hud() == "Review training" and select(2, hud()) == name)
+    command("details")
+    local why = namedFrame("WhatNowDetailsSummary").text
+    assert(why:find("Mining is at 75/75", 1, true) and why:find("500 copper", 1, true)
+        and not why:find("Legacy Point", 1, true))
+    command("details")
+    command("trainingbudget 500")
+    local before = WhatNowCharacter.current
+    local original, active, captured = app.Planner.plan
+    app.Planner.plan = function(state, snapshot, ...)
+        active = original(state, snapshot, ...)
+        captured = snapshot
+        return active
+    end
+    local trades = {
+        {"Alchemy",171,2937}, {"Blacksmithing",164,2938}, {"Enchanting",333,2940},
+        {"Engineering",202,2941}, {"Leatherworking",165,2945}, {"Tailoring",197,2948},
+        {"Herbalism",182,2944}, {"Skinning",393,2947}, {"Mining",186,2946},
+    }
+    local classes = {"DRUID","MAGE","PALADIN","PRIEST","ROGUE","SHAMAN","WARLOCK","WARRIOR","HUNTER"}
+    for i, trade in ipairs(trades) do
+        class, name, lineName = classes[i], trade[1], trade[1]
+        for position = 1, 2 do
+            slot, line = position, trade[1 + position]
+            update("TRAINER_UPDATE")
+            assert(hud() == "Train " .. name and active.current.trainerReview, name)
+            assert(active.reservations.cash == 500 and not active.next and WhatNowCharacter.current == before)
+        end
+    end
+    command("pin")
+    command("done")
+    assert(not WhatNowCharacter.pinned and not WhatNowCharacter.progress[active.current.key] and not WhatNowCharacter.skillTarget)
+    command("reserve 501")
+    assert(hud() == "Review training" and not active.reservations.cash)
+    command("reserve 500")
+    assert(hud() == "Train Mining")
+    cash = secret
+    update("PLAYER_MONEY")
+    assert(hud() == "Review training" and not active.reservations.cash)
+    cash, cost = 1000, 501
+    update("TRAINER_UPDATE")
+    assert(hud() == "Review training")
+    cost = 500
+    local function absent(event)
+        update(event or "TRAINER_UPDATE")
+        assert(not (active.current and active.current.trainerReview) and not active.reservations.cash)
+    end
+    status = "unavailable"
+    absent()
+    status, opens = "available", true
+    absent()
+    opens, kind = false, 2
+    absent()
+    kind, index = 1, 2
+    absent()
+    index, cost = 1, secret
+    absent()
+    cost, lineName = 500, "Skinning"
+    absent()
+    lineName, line = name, 393
+    absent()
+    line, rank = 186, 55
+    absent("SKILL_LINES_CHANGED")
+    rank, cap = 300, 300
+    absent("SKILL_LINES_CHANGED")
+    rank, cap, locale = 75, 75, "ptBR"
+    absent()
+    locale = "enUS"
+    command("content pvp")
+    absent()
+    command("content both")
+    command("goal gold")
+    absent()
+    command("goal auto")
+    assert(hud() == "Train Mining")
+    local state, offer = WhatNowCharacter, active.current
+    local function preserved(rival)
+        local plan = original(state, captured, {offer, rival})
+        assert(plan.current == rival and not plan.next and not plan.reservations.cash)
+    end
+    preserved({key="free",goal="gear",label="Upgrade gear",priority=1,carriedStatGain=true})
+    preserved({key="farm",goal="gold",label="Earn gold",priority=1,measuredAutoFarm=true})
+    state.pinned = "saved"
+    absent()
+    state.pinned = nil
+    local flight = state.flight
+    state.flight = { reservation={fare=50} }
+    assert(not app.Professions.candidate(state, captured, {trainer=true}), "Do not displace a reserved flight")
+    state.flight = flight
+    state.craft = { id=3275, target=40, output=1251, key="stock:training-test" }
+    absent()
+    state.craft = nil
+    update("TRAINER_UPDATE")
+    assert(hud() == "Train Mining")
+    cap = 150
+    absent("SKILL_LINES_CHANGED")
+    cap = 75
+    update("TRAINER_UPDATE")
+    assert(hud() == "Train Mining")
+    absent("TRAINER_CLOSED")
+    server = server + 1800
+    absent("TRAINER_SHOW")
+    assert(hud() == "Add play time" and bought == 0 and not state.progress[offer.key])
+    app.Planner.plan = original
+    for _, key in ipairs(keys) do _G[key] = saved[key] end
+    WhatNowCharacter, quests, cash, class, build = oldState, oldQuests, oldCash, oldClass, oldBuild
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS Auto matches both slots across nine primary trades and respects price, cap, priority and independent receipts")
 end
 
 do

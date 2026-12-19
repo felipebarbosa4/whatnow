@@ -324,6 +324,13 @@ function Legacy.candidates(state, snapshot, candidates, reviewing, context)
         for _, challenge in ipairs(snapshot.legacy.rows) do
             if challenge.skill then
                 local skill = professionMilestone(challenge, slots, faction)
+                local review = snapshot.trainerReview
+                if review and skill and skill.training and skill.rank == skill.cap
+                    and skill.training.name == review.destination then
+                    if not review.legacyPoint or challenge.required < review.legacyPoint.required then
+                        review.legacyPoint = challenge
+                    end
+                end
                 if skill and preferProfession(skill, best, opened, state.pinned) then best = skill end
             end
         end
@@ -340,12 +347,18 @@ function Legacy.candidates(state, snapshot, candidates, reviewing, context)
             step.reason = "This quest can earn a Legacy Point for " .. reward.title .. ".\n\n" .. step.reason
         end
     end
+    local review = snapshot.trainerReview
+    if review and review.legacyPoint then
+        local point = review.legacyPoint
+        review.reason = review.reason .. "\nThis unlocks progress toward " .. point.title
+            .. " at skill " .. point.required .. ". The game confirms the Legacy Point separately."
+    end
     if best then
         snapshot.legacyMilestone = best
         local goal = state.prefs.goal
         local planned = not best.training or goal == "legacy" or state.pinned == best.key
         local currentCraft = best.training and best.rank < best.cap and ownProfession(best, opened)
-        if (not goal or goal == "legacy") and (planned or currentCraft or context.trainer) then
+        if (not goal or goal == "legacy") and (planned or currentCraft) then
             local challenge = best.challenge
             local step = {
                 key = best.key, goal = "legacy", content = "pve", legacyPoint = challenge,
@@ -354,8 +367,8 @@ function Legacy.candidates(state, snapshot, candidates, reviewing, context)
                 reason = "Your " .. best.name .. " skill is " .. best.rank .. "/" .. challenge.required
                     .. ". This milestone can earn a Legacy Point.",
             }
-            local matchedOffer = app.Professions.guideSkillMilestone(step, best, state, snapshot, context)
-            if planned or currentCraft or matchedOffer then candidates[#candidates + 1] = step end
+            app.Professions.guideSkillMilestone(step, best, state, snapshot, context)
+            candidates[#candidates + 1] = step
         end
     end
 end

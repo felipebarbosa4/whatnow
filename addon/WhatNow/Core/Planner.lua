@@ -1381,7 +1381,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and (step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory
                 or (timedFit[step] and knownGear) or step.measuredAutoFarm)) then return 8 end
         if immediateRewards[step] or (canImproveRoutine
-            and (step.merchantGearReview or step.readyBankGear or step.gearRecipeReview or step.study or step.transmuteReview or step.saltReview
+            and (step.merchantGearReview or step.readyBankGear or step.gearRecipeReview or step.trainerReview or step.study or step.transmuteReview or step.saltReview
                 or step.argentReward or step.blastedReady
                 or step.fishingTournament or step.darkmoonReady or (limited and step.readyAttunementOffer)
                 or (step.writForDelivery and not step.fallback))) then return 9 end
@@ -1864,7 +1864,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local positionDependentTime = current and timedFit[step]
             and (step.dungeonRun or current.dungeonRun or step.activeObjectiveTiming
                 or (current.activeObjectiveTiming and timedFit[current]))
-        if sameUnlock and not (current and (current.plannedDungeon or step.plannedDungeon
+        if sameUnlock and not (current and (step.trainerReview or current.trainerReview or current.plannedDungeon or step.plannedDungeon
             or step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
             or ranks[step] == evidenceCheckTier))
             and not (positionDependentTime or sameQueue or sameMatch or sameVisit or sameGearSlot or pairConflict
@@ -2304,7 +2304,7 @@ function Planner.commit(state, plan, currentRevision)
     local current = plan.current
     local temporary = current and (current.study or current.transmuteReview or current.saltReview or current.argentReward or current.carriedStatGain
         or current.fishingTournament or current.blasted or current.realLoot or current.bankedGear or current.carriedWeapon
-        or current.carriedAccessory or current.autoRaid or current.saleReview or current.gearRecipeReview
+        or current.carriedAccessory or current.autoRaid or current.saleReview or current.gearRecipeReview or current.trainerReview
         or (not state.prefs.goal and (current.merchantGearReview or current.pvpPurchase)))
     if current and not plan.preserveCurrent and not current.repair and (not temporary or state.pinned == current.key) then
         if current.key ~= state.current then state.currentQuestDestination = nil end

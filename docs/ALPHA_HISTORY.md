@@ -487,3 +487,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.445](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.445) | Compares local battlegrounds before you walk to a queue | Auto can point to a Battlemaster whose recent waits, matches and approach fit your session. |
 | [alpha.446](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.446) | Rechecks competing Battlemaster visits as you move | Auto can resume a trip that fits again and explain a missed time limit or another queue in Details. |
 | [alpha.447](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.447) | Includes the run to an agreed dungeon entrance | Auto can guide you to the gate when the trip fits and reconsider as you move. |
+
+## In verification
+
+Alpha.448 · Matches the open trainer to either learned primary profession. Auto shows the rank benefit and price, and respects your training budget and cash reserve. [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
