@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.424**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.425**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **419 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.424 are the published updates after project recovery.
+GitHub lists **420 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.425 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.424
+## Alpha.271–alpha.425
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -464,7 +464,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.422](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.422) | Compares verified equipment at nearby QuestieDB turn-ins | Auto can pick an upgrade without losing money or running farther. |
 | [alpha.423](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.423) | Rechecks nearby quest stops while you move | Auto can show a newly eligible direction without waiting for you to stop. |
 | [alpha.424](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.424) | Counts gear and coin deliveries together at a shared waypoint | Auto can pick an upgrade without missing part of the payout or counting the walk twice. |
-
-## In verification
-
-The alpha.425 candidate compares competing same-slot upgrades with nearby coin deliveries at each waypoint. Release and signed-in verification are pending. [#936](https://github.com/felipebarbosa4/whatnow/issues/936)
+| [alpha.425](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.425) | Compares same-slot upgrades with every eligible payout at each stop | Auto can choose stronger gear when the whole stop pays at least as much and takes no longer to reach. |
