@@ -262,6 +262,7 @@ local function flightVerification(state, step, position, snapshot, protected)
         return true
     else
         step.label = "Check route"
+        step.noTransport = true
         step.reason = "Confirm a local direction or an available transport for this destination."
     end
 end
@@ -1187,7 +1188,7 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
-    step.approachAction, step.routeYards, step.flightObstacle = nil, nil, nil
+    step.approachAction, step.routeYards, step.flightObstacle, step.noTransport = nil, nil, nil, nil
     step.handInRide, step.pickupRide, step.attunementApproach = nil, nil, nil
     if step.mapMarker then
         Routes.localGuidance(step, E.value(snapshot, "position"), step.mapMarker)

@@ -1328,7 +1328,7 @@ refresh = function()
             -- Keep the saved focus and flight intent during a temporary local step.
             localPlan.dungeonObservation = plan.dungeonObservation
             plan = localPlan
-            if committed then app.Quests.trackCurrentHandIn(state, snapshot, plan.current) end
+            if committed and plan.current then app.Quests.trackCurrentHandIn(state, snapshot, plan.current) end
         end
     end
     local current = plan.current

@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.453 candidate sets aside ordinary deliveries with no usable transport. Release and native verification are pending. [#1021](https://github.com/felipebarbosa4/whatnow/issues/1021)
+
 - Alpha.452 skips flights that cost the whole ordinary quest reward. Check live fares, the free return and separate quest completion in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1019](https://github.com/felipebarbosa4/whatnow/issues/1019)
 - Alpha.451 compares net quest money with farming during travel time. Check the current fare, actual drops and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1016](https://github.com/felipebarbosa4/whatnow/issues/1016)
 - Alpha.450 compares bag and worn gear with remote rewards. Check item stats, current fare and separate quest progress in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#1013](https://github.com/felipebarbosa4/whatnow/issues/1013)

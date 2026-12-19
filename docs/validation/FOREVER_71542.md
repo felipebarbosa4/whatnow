@@ -692,4 +692,20 @@ and both sides of the break-even fare. Verify actual fare changes,
 the chosen landing and the independent quest receipt in the client.
 [#1019](https://github.com/felipebarbosa4/whatnow/issues/1019) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Closing the flight map
+
+Public alpha.452 showed **Check route** for an ordinary ready
+quest after closing the flight map. The simulated character had
+a readable position, a native quest destination on a different
+map and no supported way to get there. Alpha.453 showed
+**No confirmed route** and kept the quest open.
+
+The packaged fixture uses two quest IDs and all nine class
+profiles. It checks local work, redacted status, the missing
+arrow, a known departure, a new Hearthstone route, explicit
+choices and a paid journey. Arrival restored **Turn in quest**.
+Only a matching event credited completion. Verify these changes
+on a signed-in character with an actual flight map and quest.
+[#1021](https://github.com/felipebarbosa4/whatnow/issues/1021) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

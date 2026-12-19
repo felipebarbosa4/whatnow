@@ -37,6 +37,13 @@ and how much you would keep or lose. This applies to a single
 ordinary hand-in with no other confirmed or unresolved rewards.
 A pin, a paid journey or a reserved Hearthstone stays protected.
 
+After you close the flight map, timed solo Auto can set aside a
+routine delivery when it has no way to direct you there. If no
+nearby task qualifies, **No confirmed route** appears. Details
+names the quest and any known reward. Auto can resume when a
+route opens or you arrive on your own. A known flight master
+can still appear as your next destination.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
