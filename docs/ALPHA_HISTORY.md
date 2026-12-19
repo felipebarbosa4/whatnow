@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.427**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.428**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **422 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.427 are the published updates after project recovery.
+GitHub lists **423 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.428 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.427
+## Alpha.271–alpha.428
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -467,7 +467,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.425](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.425) | Compares same-slot upgrades with every eligible payout at each stop | Auto can choose stronger gear when the whole stop pays at least as much and takes no longer to reach. |
 | [alpha.426](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.426) | Learns five-player Blackfathom Deeps visit times | Auto can use three confirmed returns to plan another visit without mixing in other versions of the fight. |
 | [alpha.427](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.427) | Learns Cathedral times after the full fight and preserves compatible earlier measurements | Auto can plan from three visits without counting the first fall or losing recent timings after a skipped update. |
-
-## In verification
-
-The alpha.428 candidate compares measured Legacy runs at the party entrance before agreement. Release and signed-in verification are pending. [#946](https://github.com/felipebarbosa4/whatnow/issues/946)
+| [alpha.428](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.428) | Compares measured Legacy runs at the entrance before group agreement | Auto can suggest a wing that fits the remaining time and explain the boss, credit and allowance. |
