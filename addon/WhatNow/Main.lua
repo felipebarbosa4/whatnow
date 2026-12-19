@@ -160,7 +160,8 @@ end
 local function watchMovement()
     local step = plan and plan.current
     local search = context.farm and context.farm.searchPoint
-    local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search or (plan and plan.questRanges)
+    local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search
+        or (plan and (plan.questRanges or plan.missedRuns))
     if not (canGuide() and playerMoving and tracking) then
         if movementTicker then
             movementTicker:Cancel()
@@ -180,9 +181,10 @@ local function watchMovement()
         local objective = current and current.activeObjectiveTiming
         local approachPoint = current and current.approachPoint
         local ranges = plan.questRanges
+        local idleWatch = ranges or plan.missedRuns
         if F.travelState() == false then
             guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
-            if boundary or objective or guideBearing or ranges then
+            if boundary or objective or guideBearing or idleWatch then
                 local indoor = current and current.indoor
                 if indoor then
                     position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
@@ -198,7 +200,7 @@ local function watchMovement()
                 schedule()
                 return
             end
-            if not (approachPoint or objective or ranges) then return end
+            if not (approachPoint or objective or idleWatch) then return end
         end
         if objective then
             local distance = app.Routes.distance(position, objective.origin)
@@ -208,10 +210,13 @@ local function watchMovement()
             end
             if not approachPoint then return end
         end
-        if ranges then
-            -- Only entering range wakes the full planner. The new snapshot
-            -- must still confirm the log, costs, route and competing work.
-            if position then
+        if app.Planner.questRunChanged(state, snapshot, plan, position) then
+            schedule()
+            return
+        end
+        if idleWatch then
+            -- A radius crossing also needs fresh costs and quest evidence.
+            if ranges and position then
                 for _, point in ipairs(ranges) do
                     local yards = app.Routes.distance(position, point)
                     if yards and yards <= app.Routes.serviceRange then

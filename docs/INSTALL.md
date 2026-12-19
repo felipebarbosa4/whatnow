@@ -58,6 +58,12 @@ If Auto has no verified task, it can recheck nearby work while you move.
 Entering the 250-yard range of a supported quest pin or listed stop
 triggers a fresh decision. A direction appears only if the task qualifies.
 
+In a timed session, Auto can reconsider a local quest while you keep
+moving. If the estimated run would use all your remaining time, Auto
+looks for another task. If Auto is idle, getting closer or gaining speed
+can bring a quest back into consideration. The estimate covers the
+direct run. Terrain and the quest itself can take extra time.
+
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.

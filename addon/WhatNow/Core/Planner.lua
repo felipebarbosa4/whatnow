@@ -349,18 +349,39 @@ end
 
 -- This is a distance estimate for one local leg. Never treat it as a
 -- measured path, a flight quote, or the time needed to complete a quest.
-local function directRun(snapshot, point)
-    local position = Evidence.value(snapshot, "position")
+local function directRun(snapshot, point, position, sample, limit)
+    position = position or Evidence.value(snapshot, "position")
+    sample = sample or snapshot
     local yards = app.Routes.distance(position, point)
-    if not yards or app.Routes.requiresApproach(position, point, snapshot) then return end
+    if not yards or (limit and yards > limit) or app.Routes.requiresApproach(position, point, snapshot) then return end
     if yards <= app.Routes.arrivalRadius(point) then return 0 end
-    if snapshot.questRunSpeed == nil then
+    if sample.questRunSpeed == nil then
         local _, speed = app.Forever.read(GetUnitSpeed, "player")
-        snapshot.questRunSpeed = Evidence.finite(speed) and speed > 0 and speed or false
+        sample.questRunSpeed = Evidence.finite(speed) and speed > 0 and speed or false
     end
-    if snapshot.questRunSpeed then
-        local seconds = math.ceil(yards / snapshot.questRunSpeed)
+    if sample.questRunSpeed then
+        local seconds = math.ceil(yards / sample.questRunSpeed)
         if Evidence.integer(seconds) then return seconds end
+    end
+end
+
+-- Movement can cross a time boundary without crossing the search or
+-- arrival radius. Share one fresh speed read across this tick only.
+function Planner.questRunChanged(state, snapshot, plan, position)
+    local step = plan.current
+    local active = step and step.timedDirectRun and step.point == step.approachPoint
+    if not position or not (active or plan.missedRuns) then return end
+    local remaining = app.State.sessionRemaining(state, app.Forever.read(GetServerTime))
+    if not remaining then return end
+    if remaining == 0 then return true end
+    local sample = {}
+    if active then
+        local seconds = directRun(snapshot, step.point, position, sample)
+        return seconds and seconds >= remaining
+    end
+    for _, missed in ipairs(plan.missedRuns) do
+        local seconds = directRun(snapshot, missed.point, position, sample, missed.localRange)
+        if seconds and seconds < remaining then return true end
     end
 end
 
@@ -726,7 +747,7 @@ local function skippedQuest(step, snapshot, cost)
     if cost then
         reason = reason .. (step.chargeReason or "The hand-in cost is unconfirmed.")
     elseif step.runTooLong then
-        reason = reason .. "The direct run alone exceeds your remaining time."
+        reason = reason .. "The estimated run leaves no time to finish."
     else
         reason = reason .. "No usable route to the hand-in is confirmed."
     end
@@ -1118,7 +1139,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
     local missingStage, localStart, blockedItems, blockedCost, untimedObjective
     local questMarker, markerDistance, pendingHandIn, deferredQuest, listedTurnIn, missedRun
-    local questRanges
+    local questRanges, missedRuns
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -1195,6 +1216,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             if run and run >= remaining and not (skipQuest or incidental) then
                 step.runTooLong = true
+                if not (step.pendingQuestCost or step.unconfirmedQuestItems
+                    or (untimedWalk and untimedWalk > app.Routes.serviceRange)) then
+                    missedRuns = missedRuns or {}
+                    missedRuns[#missedRuns + 1] = { point = step.point, localRange = step.localRange }
+                end
                 if not missedRun or ahead(step, missedRun) then missedRun = step end
             elseif skipQuest then
                 deferredQuest = true
@@ -1289,6 +1315,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     timedFit[step] = workFits and true or nil
                     eligible[#eligible + 1] = step
                     if run and (run > 0 or step.listedReward) and run < remaining then
+                        step.timedDirectRun = true
                         if run > 0 and plan.sessionRecheckAt then
                             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - run)
                         end
@@ -1905,11 +1932,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("No verified task", "No covered step currently matches your progress and content choices.")
         end
     end
-    if questRanges and not plan.current and plan.status and plan.status.label == "No verified task"
+    if (questRanges or missedRuns) and not plan.current and plan.status and plan.status.label == "No verified task"
         and canImproveRoutine and not (state.pinned or state.finish or itemGoal or selectedKey or snapshot.questDialogue)
         and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
         and snapshot.questCoverage == "visible log" and snapshot.worldReads == "enabled" then
-        plan.questRanges = questRanges
+        plan.questRanges, plan.missedRuns = questRanges, missedRuns
     end
     plan.dungeonObservation = dungeonObservation or nil
     return plan
