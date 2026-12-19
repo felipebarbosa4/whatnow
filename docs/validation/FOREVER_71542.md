@@ -602,4 +602,19 @@ No queue enrollment occurred. The approaches, waiting time and actual
 matches still require signed-in verification.
 [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Timed approaches to agreed dungeons
+
+With a simulated group and three 1,000-second Scholomance visits, the
+public alpha.446 package showed **Check dungeon time** 137 yards from
+the entrance despite a 30-minute window. Alpha.447 showed **Reach
+Scholomance** and the direction to the door. At seven yards per second
+the estimate was 20 seconds to the gate and 19 minutes overall, including
+the two-minute margin. A 19-minute session left no slack. Approaching
+by ten yards restored guidance before stopping.
+
+The weekly replay checks the exact destination, group evidence, reset,
+freshness at arrival and a requested finish. A live party still needs
+to verify the route, terrain, timing, return and reward.
+[#1004](https://github.com/felipebarbosa4/whatnow/issues/1004) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

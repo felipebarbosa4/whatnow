@@ -161,7 +161,7 @@ local function watchMovement()
     local step = plan and plan.current
     local search = context.farm and context.farm.searchPoint
     local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search
-        or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks or plan.queueWalks))
+        or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks or plan.queueWalks or plan.dungeonApproach))
     if not (canGuide() and playerMoving and tracking) then
         if movementTicker then
             movementTicker:Cancel()
@@ -181,7 +181,7 @@ local function watchMovement()
         local objective = current and current.activeObjectiveTiming
         local approachPoint = current and current.approachPoint
         local ranges = plan.questRanges
-        local idleWatch = ranges or plan.missedRuns or (not current and plan.queueWalks)
+        local idleWatch = ranges or plan.missedRuns or (not current and (plan.queueWalks or plan.dungeonApproach))
         if F.travelState() == false then
             guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
             if boundary or objective or guideBearing or idleWatch or plan.farmWalks then
@@ -526,7 +526,7 @@ local function dispatch(command, arg, extra)
     local step = plan.current
     local dungeonInside = context.dungeonVisit and context.dungeonVisit.phase == "inside"
     local movingReturn = (plan.status and plan.status.label == "Match won't fit")
-        or (playerMoving and (plan.runReturn or plan.handInWalks or (step and (step.timedDirectRun or step.queueVisit))))
+        or (playerMoving and (plan.dungeonApproach or plan.runReturn or plan.handInWalks or (step and (step.timedDirectRun or step.queueVisit))))
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")

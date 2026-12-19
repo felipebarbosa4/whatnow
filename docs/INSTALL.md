@@ -521,6 +521,13 @@ that visit. With three recent visits in the same scope, a future timed visit
 at that entrance can use the longest observation plus two minutes. Details
 shows the measured range. Loot still advances through current item evidence.
 
+Once your group agrees on a covered visit, WhatNow can point you to
+the same entrance from up to 250 yards away on the same map. Details
+includes the estimated run, your longest recent visit and two extra
+minutes. **Dungeon won't fit** means that allowance leaves no time to
+spare before the end of your session or the weekly reset. The estimate
+can change as you move. Obstacles may make the run longer.
+
 In Auto you can also enter with your group without selecting a dungeon.
 WhatNow can time the trip for each covered boss you defeat if it sees a
 fresh instance, the fight and your return to the same entrance with the

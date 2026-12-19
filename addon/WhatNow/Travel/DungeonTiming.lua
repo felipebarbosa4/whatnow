@@ -493,5 +493,10 @@ function DungeonTiming.describe(state, snapshot, step)
         step.dungeonBudget = estimate.maximum + planningMargin
         -- Retain the watched point after arrival so walking away rechecks fit.
         step.point = step.point or target.gate
+    elseif estimate.count >= sampleMinimum and step.sessionWork == "dungeon"
+        and not step.inDungeon and app.Routes.distance(step.point, target.gate) == 0 then
+        -- Only an agreed route can add a local approach. Proposals and
+        -- passive timing still require the player to reach the gate.
+        step.dungeonAllowance = estimate.maximum + planningMargin
     end
 end
