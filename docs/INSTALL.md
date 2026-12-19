@@ -326,6 +326,15 @@ A matching Field of Honor objective can use the corresponding Battlemaster.
 Warsong Gulch and Arathi Basin can advance Honor and Rank Points. Check the
 game's queue and match timing before committing to a new match.
 
+With a play window and PvP or Both selected, Auto can compare available
+local battlegrounds before you open a queue. It needs three recent solo
+runs for the same battleground. It adds the estimated run to the NPC
+to your longest queue and match, plus two minutes. Details also shows
+your average. **Find Battlemaster** leads to the NPC. **Talk to Battlemaster**
+means you have reached the listed location. Open the matching queue
+to review the match. Terrain, waits and match lengths can change.
+You decide whether to join.
+
 PvP Auto can guide you toward your faction's Greater Insignia. Hover the
 item icon for its tooltip or open Details to see the control-break benefit,
 your PvP rank and your available Honor. The guide favors an eligible

@@ -30220,6 +30220,122 @@ do
         history(7200, 5, gulch, faction, 124), history(7200, 5, gulch, faction, mode, 70000),
         history(7200, -5),
     }
+    do
+        local previousBuild, previousClass, previousState = build, class, WhatNowCharacter
+        local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+        local oldSpeed, oldInfo, oldWake = GetUnitSpeed, C_PvP.GetBattlegroundInfo, wake
+        local speed, reversed = 5, true
+        GetUnitSpeed = function() return 0, speed end
+        C_PvP.GetBattlegroundInfo = function(index)
+            return rows[reversed and 3 - index or index]
+        end
+        rows[1].canEnter, rows[2].canEnter = true, true
+        build, x = "71542", 0.80
+        local function visit(map, seconds, age)
+            return history(seconds, age, map, faction, mode, 71542)
+        end
+        local recent = {
+            visit(gulch, 980), visit(gulch, 1120), visit(gulch, 1440),
+            visit(basin, 1950), visit(basin, 2010), visit(basin, 2050),
+            history(40, 5, basin), visit(basin, 30, week),
+        }
+        local update, chosen, captured
+        local function refresh()
+            update("UPDATE_BATTLEFIELD_STATUS")
+            return chosen.current
+        end
+        assert(#app.Pack.classes == 9)
+        for _, token in ipairs(app.Pack.classes) do
+            class, WhatNowCharacter = token, nil
+            update = boot()
+            local decide = app.Planner.plan
+            app.Planner.plan = function(state, snapshot, ...)
+                captured = snapshot
+                chosen = decide(state, snapshot, ...)
+                return chosen
+            end
+            WhatNowCharacter.battlegroundSamples = recent
+            SlashCmdList.WHATNOW("content both")
+            SlashCmdList.WHATNOW("session 30")
+            for _, first in ipairs({true, false}) do
+                reversed = first
+                local current = refresh()
+                assert(current.battleground == 2 and current.queueVisit.total == 1603 and not current.matchBudget)
+                local label, target = hud()
+                assert(label == "Find Battlemaster" and target:find("Aethalas") and not detailsShown() and wake.delay == 197)
+            end
+        end
+        reversed = true
+        SlashCmdList.WHATNOW("content pvp")
+        assert(refresh().battleground == 2)
+        SlashCmdList.WHATNOW("details")
+        local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(summary:find("26 min 43 sec") and summary:find("19 min 40 sec") and summary:find("43 sec"), summary)
+        SlashCmdList.WHATNOW("details")
+        local state = WhatNowCharacter
+        local preferred = captured.battlegroundOffers[3]
+        local mark = {needsMarks = true, gear = {mark = {battleground = 3}}}
+        assert(app.Planner.battlemasterVisit(state, captured, mark, preferred).late, "Respect the required mark")
+        local previousFlight = state.flight
+        state.flight = {spent = 10}
+        assert(not app.Planner.battlemasterVisit(state, captured))
+        state.flight = previousFlight
+        state.pinned = "another-goal"
+        assert(not app.Planner.battlemasterVisit(state, captured))
+        state.pinned = nil
+
+        -- A faster second option and a current bonus can change the comparison.
+        SlashCmdList.WHATNOW("pin")
+        for i = 4, 6 do recent[i] = visit(basin, 900) end
+        assert(refresh().battleground == 2 and state.pinned == chosen.current.key)
+        SlashCmdList.WHATNOW("pin")
+        assert(refresh().battleground == 3)
+        rows[1].isHoliday = true
+        assert(refresh().battleground == 2)
+        rows[1].isHoliday, rows[2].canEnter = nil, false
+        assert(refresh().battleground == 2)
+        rows[2].canEnter, rows[2].isRandom = true, true
+        assert(refresh().battleground == 2)
+        rows[2].isRandom = false
+        recent[4].faction = "Horde"
+        assert(refresh().battleground == 2, "Two scoped runs are not enough")
+        x = 0.799
+        recent[4] = visit(basin, 900, week - 45)
+        assert(refresh().battleground == 3 and wake.delay == 1)
+        local timer = wake
+        now = now + timer.delay
+        timer.callback()
+        assert(chosen.current.battleground == 2, "Evidence must stay fresh through the direct approach")
+        speed = secret
+        assert(not refresh().queueVisit)
+        speed = 5
+        assert(refresh().battleground == 2)
+        x = 0.588
+        update("PLAYER_STOPPED_MOVING")
+        assert(chosen.current.battleground == 3 and chosen.current.queueVisit.walk == 2)
+        for i = 4, 6 do recent[i] = visit(basin, 2050) end
+        assert(refresh().battleground == 2)
+        assert(hud() == "Talk to Battlemaster" and not chosen.current.matchBudget, hud())
+        assert(app.PvPRewards.preferredQueue(captured, {rankOpen = true}, 2).id == 2)
+        assert(app.PvPRewards.preferredQueue(captured, mark, 2).id == 3)
+        update("BATTLEFIELDS_SHOW", false, 2)
+        assert(hud() == "Review battleground" and chosen.current.matchBudget == 1560 and not chosen.current.queueVisit)
+        update("BATTLEFIELDS_CLOSED")
+        assert(hud() == "Talk to Battlemaster")
+        x = 0.8
+        assert(refresh().queueVisit.total == 1603)
+        timer = wake
+        now = now + timer.delay
+        timer.callback()
+        assert(hud() == "Check match time" and not chosen.current and writes == 0)
+        SlashCmdList.WHATNOW("content pve")
+        assert(not chosen.current or not chosen.current.battleground)
+        x, now, rows[2].canEnter = 0.588, 500, false
+        GetUnitSpeed, C_PvP.GetBattlegroundInfo, wake = oldSpeed, oldInfo, oldWake
+        build, class, WhatNowCharacter = previousBuild, previousClass, previousState
+        app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+        print("PASS timed Auto compares measured Battlemaster visits across nine classes without assuming an open queue")
+    end
     WhatNowCharacter.battlegroundSamples = samples
     event("BATTLEFIELDS_SHOW", true, 2)
     assert(hud() == "Check match time")
@@ -30240,7 +30356,7 @@ do
     assert(detailContains("16 min 20 sec to 24 min") and detailContains("plus two minutes fits"))
     SlashCmdList.WHATNOW("details")
     event("BATTLEFIELDS_CLOSED")
-    assert(hud() == "Check match time")
+    assert(hud() == "Talk to Battlemaster", "The closed panel supports only a visit, not a timed match")
     event("BATTLEFIELDS_SHOW", false, 2)
     assert(hud() == "Review battleground")
     local scopedSnapshot = app.Forever.capture(5, WhatNowCharacter.prefs, {})
@@ -30343,7 +30459,7 @@ do
     assert(hud() == "Find Battlemaster", "A remote offer cannot yet use the local estimate")
     x = 0.588
     event = boot()
-    assert(hud() == "Check match time" and #WhatNowCharacter.battlegroundSamples == 3)
+    assert(hud() == "Talk to Battlemaster" and #WhatNowCharacter.battlegroundSamples == 3)
     event("BATTLEFIELDS_SHOW", false, 2)
     assert(hud() == "Review battleground")
 

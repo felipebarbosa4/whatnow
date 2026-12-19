@@ -2905,7 +2905,8 @@ function Forever.capture(revision, prefs, context, home)
             local pvpAuto = not prefs.goal and prefs.content == "pvp"
             local localPanel = prefs.sessionSeconds and context.battlegroundPanel
             snapshot.battleground, snapshot.journeyMatches, snapshot.battlegroundOffers =
-                battlegroundSnapshot(groups, expected, pvpAuto or legacyFocus or localPanel)
+                battlegroundSnapshot(groups, expected, pvpAuto or legacyFocus or localPanel
+                    or (prefs.sessionSeconds and context.battlegroundHistory))
         end
         if expected or legacyFocus or (not prefs.goal and (prefs.content == "pvp" or snapshot.battleground)) then
             local travelGoals = not prefs.sessionSeconds and expected

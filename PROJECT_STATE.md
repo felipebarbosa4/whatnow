@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.445 candidate compares local Battlemaster visits in timed Auto. Release and native verification are pending. [#998](https://github.com/felipebarbosa4/whatnow/issues/998)
+
 - Alpha.444 rechecks previously excluded hand-ins as you move. Verify actual walking times, rewards, changing fees and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#995](https://github.com/felipebarbosa4/whatnow/issues/995)
 - Alpha.443 rechecks the farm window and competing hand-in rates during movement. Verify actual travel, farm yield, fare and quest receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#992](https://github.com/felipebarbosa4/whatnow/issues/992)
 - Alpha.442 rechecks ready gear when movement changes the competing run times. Verify the equipped item, actual run times, payout and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#989](https://github.com/felipebarbosa4/whatnow/issues/989)
