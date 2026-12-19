@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.435 candidate compares complete gear and coin stops within the run time of an ordinary delivery with no listed rewards. Release and native verification are pending. [#967](https://github.com/felipebarbosa4/whatnow/issues/967)
+
 - Alpha.434 records one completed planner release locally. After a normal client save, use the [read-only check](docs/INSTALL.md#last-recorded-planner-release) against the exact archive. A match confirms historical execution only. Keep current-session evidence separate in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#964](https://github.com/felipebarbosa4/whatnow/issues/964)
 - Alpha.433 avoids suggesting a second replacement for the same slot. A stronger item confirmed in the bags can take precedence over a weaker nearby quest reward. Verify both event orders and independent receipts under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#961](https://github.com/felipebarbosa4/whatnow/issues/961)
 - Alpha.432 compares independent upgrades before replacing a coin run. The first simulated Hunter choice improved from +2 in 40 seconds to +5 in 20 seconds with one more silver. Check native items, run times and receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#958](https://github.com/felipebarbosa4/whatnow/issues/958)

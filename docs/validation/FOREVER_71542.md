@@ -436,4 +436,8 @@ In simulated 71542, public alpha.432 suggested a +2 ranged attack power cape aft
 
 Alpha.433 and the candidate used the same pack in simulated 71542. With no readable metadata only the candidate identified its executing release. Verified the marker across nine class profiles with 71346, 71427 and 71542 represented. Covered first use, below cap, incompatible state, combat, taxi, unsupported builds, a failed render, stale metadata, a restricted rollback and recovery. The local checker rejected mismatched, nested, duplicate and truncated data and an older archive without recording support. Native confirmation requires a matching client save after the new release runs. [#964](https://github.com/felipebarbosa4/whatnow/issues/964) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Comparing stops within an ordinary walk
+
+With a free 100-second walk in the simulated log, public alpha.434 kept a Hunter cape with +2 ranged attack power and 6 silver in 40 seconds. Removing that walk restored the better choice. The candidate selected +5 and a combined 7 silver 50 copper in 20 seconds immediately. This uses synthetic items, distances and rewards. Isolated tests covered nine class profiles, a coin lead, reordered observations, an out-of-range payout, cost, uncertainty, effects, capacity, pinning and separate progress. Confirm the actual items, runs and receipts in game. [#967](https://github.com/felipebarbosa4/whatnow/issues/967) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

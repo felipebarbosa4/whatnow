@@ -35,6 +35,10 @@ If you were already heading for a coin reward, Auto compares the eligible
 upgrades for that slot before changing direction. Details shows the stat
 difference and how long each run should take.
 
+If your current walk offers no listed reward, Auto can switch to a
+better stop within the same running time. A second delivery there
+can make the stronger upgrade the better coin trip too.
+
 If your bags already contain a stronger piece for the same slot, Auto
 can suggest reviewing it before a nearby quest that only offers a weaker
 piece. Details compares both gains against what you wear. Changing gear
