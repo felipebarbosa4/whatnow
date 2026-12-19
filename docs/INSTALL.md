@@ -425,6 +425,13 @@ that visit. With three recent visits in the same scope, a future timed visit
 at that entrance can use the longest observation plus two minutes. Details
 shows the measured range. Loot still advances through current item evidence.
 
+In Auto you can also enter with your group without selecting a dungeon.
+WhatNow can time the trip for each covered boss you defeat if it sees a
+fresh instance, the fight and your return to the same entrance with the
+same group. For example, defeating two bosses in one visit gives each
+boss one observation. Three comparable visits are still needed to plan
+another run. Shared entrances require a confirmed wing.
+
 When a current objective requires crossing between the covered zones, the
 cue can give a straight-line bearing to the dock or tower from the departure
 zone. Close to the boarding area it shows the name alone. Both factions can

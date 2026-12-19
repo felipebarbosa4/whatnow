@@ -9834,6 +9834,100 @@ do
         return "Player-synthetic-" .. unit
     end
 
+    do
+        local priorBuild, originalInfo, originalMap = build, GetInstanceInfo, C_Map
+        build = "71542"
+        local event, listing
+        local function fresh(command)
+            WhatNowCharacter = nil
+            event = boot()
+            SlashCmdList.WHATNOW("session 60")
+            if command then SlashCmdList.WHATNOW(command) end
+        end
+        local function fight(id, problem)
+            clock = clock + 100
+            if problem ~= "partial" then event("ENCOUNTER_START", id, "Synthetic boss", 1, 5) end
+            clock = clock + 60
+            if problem == "crossed" then event("ENCOUNTER_START", 2804, "Another boss", 1, 5) end
+            event("ENCOUNTER_END", id, "Synthetic boss", 1, 5, problem == "wipe" and 0 or 1)
+            event("ENCOUNTER_END", id, "Synthetic boss", 1, 5, 1)
+        end
+        local function run(problem, wing)
+            local start = clock
+            if problem == "gate" then x = 0.3 end
+            event("PLAYER_LEAVING_WORLD")
+            clock, instanceMap = start + 4, wing and 429 or 289
+            lockRead, alreadyDefeated = problem, problem == "backfill"
+            event("PLAYER_ENTERING_WORLD", false, false)
+            lockRead, alreadyDefeated = nil, nil
+            if problem == "party" then
+                changedMember = true
+                event("GROUP_ROSTER_UPDATE")
+                changedMember = nil
+            elseif problem == "drift" then
+                drift = 15
+            end
+            if wing then
+                fight(346)
+                fight(368)
+            elseif problem then
+                fight(problem == "other" and 346 or 2801, problem)
+            else
+                fight(2804)
+                fight(2801)
+            end
+            drift, clock = nil, start + 990
+            event("PLAYER_LEAVING_WORLD")
+            if problem == "exit" then x = 0.3 end
+            clock, instanceMap = start + 1000, nil
+            event("PLAYER_ENTERING_WORLD", false, false)
+            x = 0.697
+            return #(WhatNowCharacter.dungeonSamples or {})
+        end
+        for _, problem in ipairs({"missing", "backfill", "exit", "gate", "partial", "wipe", "crossed", "other",
+            "party", "drift", "pause", "content pvp", "goal gold"}) do
+            fresh(problem:find(" ") and problem or problem == "pause" and "pause" or nil)
+            assert(run(problem) == 0, "Ignore unqualified Auto visit: " .. problem)
+        end
+        for _, token in ipairs({"DRUID", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR", "HUNTER"}) do
+            class = token
+            fresh()
+            assert(run() == 2, token)
+            local rows = WhatNowCharacter.dungeonSamples
+            assert(rows[1].encounter == 2804 and rows[1].returnSeconds == 836)
+            assert(rows[2].encounter == 2801 and rows[2].returnSeconds == 676)
+            assert(rows[1].seconds == 1000 and rows[2].seconds == 1000 and not rows[1].roster)
+            assert(not WhatNowCharacter.prefs.goal and not WhatNowCharacter.progress["set:16677:found"])
+        end
+        assert(run() == 4 and run() == 6)
+        SlashCmdList.WHATNOW("sets")
+        SlashCmdList.WHATNOW("followset 16677")
+        assert(hud() == "Prepare dungeon group")
+        SlashCmdList.WHATNOW("group ready")
+        SlashCmdList.WHATNOW("session 18")
+        assert(hud() == "Check dungeon time")
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Enter dungeon" and not WhatNowCharacter.progress["set:16677:found"])
+        print("PASS Auto learns separate boss times without choosing a dungeon, awarding loot or assuming group readiness")
+
+        C_Map = setmetatable({
+            GetBestMapForUnit = function() return 1444 end,
+            GetPlayerMapPosition = function() return { GetXY = function() return 0.59, 0.45 end } end,
+        }, { __index = originalMap })
+        GetInstanceInfo = function()
+            return "Synthetic dungeon", "party", 1, nil, 5, nil, nil, instanceMap, 5, listing
+        end
+        fresh()
+        assert(run(nil, true) == 0)
+        listing = 33
+        assert(run(nil, true) == 1 and WhatNowCharacter.dungeonSamples[1].encounter == 346)
+        listing = 37
+        assert(run(nil, true) == 2 and WhatNowCharacter.dungeonSamples[2].encounter == 368)
+        print("PASS shared dungeon entrances require an exact listing and a matching encounter")
+        build, GetInstanceInfo, C_Map, clock, WhatNowCharacter = priorBuild, originalInfo, originalMap, 100, nil
+        app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    end
+
     local event = boot()
     SlashCmdList.WHATNOW("sets")
     SlashCmdList.WHATNOW("followset 16677")
