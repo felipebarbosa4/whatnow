@@ -25992,6 +25992,9 @@ do
             do
                 local ticker
                 local previousSpeed, ledger = GetUnitSpeed, auto.flight
+                local before, questKey = {}, auto.accepted[quests[1].id].key
+                for key, receipt in pairs(auto.progress) do before[key] = receipt end
+                assert(not before[questKey] and ledger.spent == 0 and ledger.totalSpent == 0)
                 C_Timer.NewTicker = function(_, callback)
                     ticker = {run = callback, Cancel = function(self) self.cancelled = true end}
                     return ticker
@@ -26000,10 +26003,15 @@ do
                 GetUnitSpeed = function() return 0, 0.14 end
                 ticker.run()
                 assert(hud() == "Take flight" and ledger.reservation.fare == 10 and not ticker.cancelled)
+                local trip = auto.farmTravel.intent
+                assert(not before[trip] and ledger == auto.flight and not ledger.pending)
                 GetUnitSpeed = previousSpeed
                 ticker.run()
                 assert(hud() == "Collect quest gold" and not ledger.reservation and not ledger.pending)
-                assert(ledger == auto.flight and ledger.spent == 0 and not next(auto.progress))
+                assert(ledger == auto.flight and ledger.spent == 0 and ledger.totalSpent == 0, "Movement changed the ledger")
+                assert(not auto.progress[questKey] and not auto.progress[trip], "Movement granted unconfirmed credit")
+                for key, receipt in pairs(auto.progress) do assert(before[key] == receipt, "Unexpected progress") end
+                for key, receipt in pairs(before) do assert(auto.progress[key] == receipt, "Lost prior progress") end
                 event("PLAYER_STOPPED_MOVING")
                 C_Timer.NewTicker = nil
                 verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
