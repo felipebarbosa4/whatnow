@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.453` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.454` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.453](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.453) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.452. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872167329) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.454](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.454) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.453. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872628177) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.454 candidate reviews a free carried role upgrade before a measured cash delivery. Release and native verification are pending. [#1025](https://github.com/felipebarbosa4/whatnow/issues/1025)
-
+- Alpha.454 reviews free carried role upgrades before measured trips for ordinary cash deliveries. Verify gear, flight quote, actual arrival and separate quest credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1025](https://github.com/felipebarbosa4/whatnow/issues/1025)
 - Alpha.453 removes generic route checks from timed solo Auto for ordinary deliveries. Verify flight map closure, local alternatives, arrival and independent completion in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1021](https://github.com/felipebarbosa4/whatnow/issues/1021)
 - Alpha.452 skips flights that cost the whole ordinary quest reward. Check live fares, the free return and separate quest completion in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1019](https://github.com/felipebarbosa4/whatnow/issues/1019)
 - Alpha.451 compares net quest money with farming during travel time. Check the current fare, actual drops and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1016](https://github.com/felipebarbosa4/whatnow/issues/1016)
@@ -52,7 +51,7 @@ The alpha.454 candidate reviews a free carried role upgrade before a measured ca
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.453 passed 563 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.452 rollback files were verified. Its ZIP SHA-256 is `427e9391fb7e3276cc7f246fa91034a564c6aa0dfab527ec4a0320c0b0360726`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872167329)
+- Alpha.454 passed 564 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.453 rollback files were verified. Its ZIP SHA-256 is `95dc621efab17434cf8841b94716081fa8ca113956cc1bc161a544206d05c2ee`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872628177)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
