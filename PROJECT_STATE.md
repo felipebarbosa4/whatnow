@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.433 candidate checks carried gear before recommending a competing quest reward for the same slot. Release and signed-in verification are pending. [#961](https://github.com/felipebarbosa4/whatnow/issues/961)
+
 - Alpha.432 compares independent upgrades before replacing a coin run. The first simulated Hunter choice improved from +2 in 40 seconds to +5 in 20 seconds with one more silver. Check native items, run times and receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#958](https://github.com/felipebarbosa4/whatnow/issues/958)
 - Alpha.431 reconsiders farms and trips when a weak sample expires. Verify a switch between flight and Hearthstone and check the fare reservation in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#955](https://github.com/felipebarbosa4/whatnow/issues/955)
 - Alpha.430 keeps observed stages and the first plan after the latest hand-in until another receipt or UI reload. Verify one real sequence with a single optional diagnostic under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#952](https://github.com/felipebarbosa4/whatnow/issues/952)

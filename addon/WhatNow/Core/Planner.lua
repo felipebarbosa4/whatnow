@@ -506,6 +506,38 @@ local function questBenefit(step, snapshot, payout)
     return note
 end
 
+local function sameQuestSlot(carried, reward)
+    return carried.gearCarried and carried.autoRoleStats and reward.quest and reward.phase == "turnIn"
+        and reward.gearRewardSlots == 1 and reward.gearComparison and carried.gearSlot
+        and carried.gearSlot == reward.gearComparison.inventorySlot
+end
+
+-- An item just received may already beat the reward at the next stop.
+-- Only defer a single nearby delivery with no other known benefit.
+local function preferOwnedReward(state, snapshot, eligible, ranks)
+    local reward = eligible[1]
+    if not reward or ranks[reward] ~= 5 or not reward.gearComparison or reward.gearRewardMoney ~= 0
+        or not (reward.soloQuest and reward.oneTimeQuest and reward.shareable and reward.questWaypoint)
+        or reward.costs or reward.progressionGoal or reward.attunement or reward.resetKind
+        or reward.legacyPoint or reward.tradeFollowUp or reward.chainNext or reward.trivialQuest
+        or reward.questTiming or reward.conversationHandIn or reward.readyHandIn then return end
+    local options = {}
+    for i = 2, #eligible do
+        local step = eligible[i]
+        if ranks[step] < 8 then return end
+        if ranks[step] == 8 and step.carriedStatGain and sameQuestSlot(step, reward) then
+            options[#options + 1] = step
+        end
+    end
+    if #options == 0 or not app.Character.emptyQuestExtras(reward.quest) or questBenefit(reward, snapshot) then return end
+    local carried = app.GearPlan.bestCarried(options, 1, nil, snapshot)
+    local note = app.GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward)
+    if note then
+        promoteStop(eligible, { lead = carried })
+        return note
+    end
+end
+
 -- Every eligible delivery at the exact point must qualify. At most one
 -- gear reward may use the verified free slot or replace the worn item.
 local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
@@ -1314,15 +1346,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     -- Only now are deadline, travel and timing decisions final for this plan.
-    local carriedFirst, farmFirst
+    local carriedFirst, farmFirst, ownedNote
     if #eligible > 1 then
         for _, step in ipairs(eligible) do ranks[step] = tier(step) end
-        if next(nearby) and timedTravel and canImproveRoutine and not (itemGoal or selectedKey or snapshot.questDialogue)
+        local compareNearby = next(nearby) and timedTravel and canImproveRoutine and not (itemGoal or selectedKey or snapshot.questDialogue)
             and Evidence.value(snapshot, "groupSize") == 0
-            and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
-            carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot)
-        end
+            and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
+        if compareNearby then carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot) end
         table.sort(eligible, ahead)
+        if compareNearby then ownedNote = preferOwnedReward(state, snapshot, eligible, ranks) end
     end
     local localDeadline = timedTravel and canImproveRoutine and not (itemGoal or selectedKey)
         and preferLocalDeadline(eligible, deadlines, nearby, measured, priorityOrder, state)
@@ -1469,6 +1501,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and current.gearSlot == step.gearSlot
         if current and current == gearWinner and gearRuns[current] and gearRuns[step]
             and current.gearComparison.inventorySlot == step.gearComparison.inventorySlot then
+            sameGearSlot = true
+        end
+        if current and timedTravel and canImproveRoutine and (sameQuestSlot(current, step) or sameQuestSlot(step, current)) then
             sameGearSlot = true
         end
         local pairConflict = current and ((current.gearHandPair and step.gearSlot == "SecondaryHandSlot")
@@ -1724,6 +1759,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         if current == farmFirst then
             plan.priorityNote = "Stay here for the higher estimated return. The nearby hand-in lists no coin or items and can wait."
+        elseif ownedNote and current.autoRoleStats then
+            plan.priorityNote = ownedNote
         elseif carriedFirst and current.autoRoleStats then
             plan.priorityNote = "No purchase or travel needed. This item in your bags improves your role stats. You can turn in the quest afterward."
         end

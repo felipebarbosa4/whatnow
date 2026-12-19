@@ -8584,6 +8584,121 @@ do
                 GetNumQuestLogRewards = previousCount
                 print("PASS a current coin run compares all independent same-slot upgrades on the first refresh across nine classes")
             end
+            do
+                local oldRewards, oldStats, oldWorn = GetNumQuestLogRewards, C_Item.GetItemStats, worn
+                GetNumQuestLogRewards = function(q) return questByID(q).link and 1 or 0 end
+                C_Item.GetItemStats = function(link)
+                    if link == higher then return { [stat] = secondGain, ITEM_MOD_STAMINA_SHORT = other } end
+                    return oldStats(link)
+                end
+                local function review()
+                    assert(selected() == higher and hud() == "Review stat gain" and not detailsShown(), class)
+                    assert(not plan.next or plan.next.quest ~= a.id)
+                    assert(not next(plan.reservations))
+                end
+                local function nearbyReview()
+                    review()
+                    assert(plan.priorityNote and plan.priorityNote:find("+5 in your bags vs +2", 1, true), class)
+                end
+                local function receipt(bagFirst)
+                    quests, links, a.x = {a, b}, {}, 0.8
+                    timed()
+                    assert(plan.current.quest == b.id and not plan.next and plan.gearRun)
+                    local paid, pending = plan.current.key, WhatNowCharacter.accepted[a.id].key
+                    if bagFirst then
+                        links = {higher}
+                        event("BAG_UPDATE_DELAYED")
+                        review()
+                        assert(not plan.next and not WhatNowCharacter.progress[paid])
+                    end
+                    quests = {a}
+                    event("QUEST_TURNED_IN", b.id, 0, 0)
+                    if not bagFirst then
+                        assert(plan.current.quest == a.id, "A receipt alone is not a carried item")
+                        links = {higher}
+                        event("BAG_UPDATE_DELAYED")
+                    end
+                    review()
+                    a.x = 0.4
+                    event("QUEST_LOG_UPDATE")
+                    nearbyReview()
+                    assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                    return pending
+                end
+                local pending
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    pending = receipt(i % 2 == 0)
+                end
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText()
+                assert(why:find("Ranged Attack Power +5 in your bags vs +2", 1, true) and not why:find(a.title, 1, true), why)
+                SlashCmdList.WHATNOW("details")
+                local function keep()
+                    event("QUEST_LOG_UPDATE")
+                    assert(plan.current.quest == a.id and not (plan.priorityNote and plan.priorityNote:find("in your bags vs", 1, true)), hud())
+                    assert(not WhatNowCharacter.progress[pending])
+                end
+                links, a.link = {lower}, higher
+                event("BAG_UPDATE_DELAYED")
+                keep()
+                assert(not plan.next, "Review the stronger reward without also queueing a weaker bag item")
+                links, a.link = {higher}, lower
+                event("BAG_UPDATE_DELAYED")
+                nearbyReview()
+                local oldPanel = QuestFrameProgressPanel
+                QuestFrameProgressPanel = { IsVisible = function() return true end }
+                keep()
+                QuestFrameProgressPanel = oldPanel
+                a.reward = 100
+                keep()
+                assert(not plan.next, "Do not queue a second replacement after a paid reward")
+                a.reward = secret
+                keep()
+                a.reward, extras = 0, true
+                keep()
+                extras, group = false, 2
+                keep()
+                group, other = 0, 5
+                keep()
+                other, proc = 6, lower
+                keep()
+                proc, staged = nil, true
+                keep()
+                staged, room = false, 0
+                keep()
+                room, protected = 1, true
+                keep()
+                protected = false
+                SlashCmdList.WHATNOW("pin")
+                keep()
+                SlashCmdList.WHATNOW("pin")
+                nearbyReview()
+                local coin = { id = 973483, title = "Other payment", ready = true, reward = 500, x = 0.7 }
+                quests, coin.x = {a, coin}, a.x
+                event("QUEST_LOG_UPDATE")
+                assert(not plan.current.gearCarried, "Keep other nearby benefits")
+                coin.x = 0.7
+                event("QUEST_LOG_UPDATE")
+                nearbyReview()
+                assert(plan.next and plan.next.quest == coin.id)
+                quests, links = {a}, {}
+                event("BAG_UPDATE_DELAYED")
+                assert(plan.current.quest == a.id and not WhatNowCharacter.progress[pending])
+                links = {higher}
+                event("BAG_UPDATE_DELAYED")
+                nearbyReview()
+                worn, links = higher, {}
+                event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                assert(plan.current.quest == a.id and not plan.current.gearComparison and not WhatNowCharacter.progress[pending])
+                quests = {}
+                event("QUEST_TURNED_IN", a.id, 0, 0)
+                assert(WhatNowCharacter.progress[pending].client)
+                worn, a.x, quests = oldWorn, 0.8, {a, b}
+                GetNumQuestLogRewards, C_Item.GetItemStats = oldRewards, oldStats
+                print("PASS Auto reconciles a confirmed carried role gain with same-slot quest rewards in both event orders across nine classes")
+            end
             for _, competing in ipairs({false, true}) do
                 local previousCount = GetNumQuestLogRewards
                 if competing then

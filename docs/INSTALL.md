@@ -34,6 +34,11 @@ give up no other stats or money and the run takes no longer.
 If you were already heading for a coin reward, Auto compares the eligible
 upgrades for that slot before changing direction. Details shows the stat
 difference and how long each run should take.
+
+If your bags already contain a stronger piece for the same slot, Auto
+can suggest reviewing it before a nearby quest that only offers a weaker
+piece. Details compares both gains against what you wear. Changing gear
+updates the comparison. Each quest still needs its own hand-in.
 This also applies when two upgrade stops tie for the best coin rate
 against a measured farm. Details shows the stat difference alongside
 the farm estimate.

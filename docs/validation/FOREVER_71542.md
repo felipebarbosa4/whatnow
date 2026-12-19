@@ -428,4 +428,8 @@ With five minutes left in simulated 71427, public alpha.430 scheduled the next c
 
 Public alpha.431 initially replaced a 5 silver, 80 second delivery with a Hunter cape granting +2 ranged attack power and 6 silver in 40 seconds. Another log event with unchanged rewards switched to +5 and 7 silver in 20 seconds. The candidate chose the latter immediately on simulated 71542. Exercised all nine class profiles, swapped items, a third gear alternative, competing coin totals, cost uncertainty, protected choices, bag space, effects and separate receipts. Confirm native reward stats, both routes and the actual receipt in game. [#958](https://github.com/felipebarbosa4/whatnow/issues/958) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Carried gear after a quest reward
+
+In simulated 71542, public alpha.432 suggested a +2 ranged attack power cape after reviewing a +5 cape in the bags. At the nearby hand-in it put the weaker item first. The candidate compared both against the worn cape and showed a single review. Tested all nine class profiles with both event orders represented, distinct receipts, item removal and equip, unrelated payments, a stronger quest reward, other stat losses, effects, capacity, a protected set, a pin and an open interaction. Observe native bag and reward events separately in game. [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

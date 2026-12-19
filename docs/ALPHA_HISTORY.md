@@ -472,3 +472,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.430](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.430) | Keeps observed quest stages and the first plan after a hand-in in memory | One optional diagnostic can show what happened even after the cue changes. |
 | [alpha.431](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.431) | Rechecks farms and travel when a poor sample expires | Auto can switch between a flight and Hearthstone without waiting for movement. |
 | [alpha.432](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.432) | Compares same-slot upgrades before switching from a coin delivery | Auto picks the stronger reward on the first update when it pays at least as much and takes no longer. |
+
+## In verification
+
+The alpha.433 candidate checks carried gear before recommending a competing quest reward for the same slot. Release and signed-in verification are pending. [#961](https://github.com/felipebarbosa4/whatnow/issues/961)

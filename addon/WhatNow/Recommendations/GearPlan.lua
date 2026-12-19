@@ -531,7 +531,19 @@ function GearPlan.readyRoleGain(state, snapshot, step)
         or not app.Character.hasGeneralBagSpace(1) or not GearPlan.clearCarriedGain(step, snapshot) then return end
     local role = GearPlan.currentAutoRole(state, snapshot)
     local weight, _, stats = statEvidence(item, role, snapshot)
-    return weight == 3 and stats ~= nil
+    return weight == 3 and stats ~= nil, stats
+end
+
+function GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward)
+    if carried.gearComparison.setID ~= false or not GearPlan.clearCarriedGain(carried, snapshot) then return end
+    local ready, other = GearPlan.readyRoleGain(state, snapshot, reward)
+    if not ready then return end
+    local owned = carried.autoRoleStats
+    local field = strongerRoleItem(carried, reward, snapshot, owned, other)
+    if field then
+        return Gear.statNames[field] .. " +" .. owned.deltas[field] .. " in your bags vs +" .. other.deltas[field]
+            .. " from the nearby quest. Both replace the same item."
+    end
 end
 
 function GearPlan.applyListedReward(state, snapshot, step)
