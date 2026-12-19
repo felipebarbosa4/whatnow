@@ -494,3 +494,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.452](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.452) | Skips flights that eat up the whole quest payout | Auto looks for a cheaper flight or free return and shows how much you keep. |
 | [alpha.453](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.453) | Replaces vague route checks with a clear waiting state | Auto can show local work or resume the delivery when a real route appears. |
 | [alpha.454](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.454) | Reviews free gear upgrades before routine cash trips | You see the stat gain, travel time and quest payout after the fare. |
+
+## In verification
+
+Alpha.455 · Counts one fare for cash quests at the same stop. Auto compares the combined payout with gear, a local farm and nearby rewards. [#1028](https://github.com/felipebarbosa4/whatnow/issues/1028)

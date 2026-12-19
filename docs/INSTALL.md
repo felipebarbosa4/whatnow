@@ -50,6 +50,12 @@ money. Details shows the stat change, measured travel time and
 what you would keep after the fare. You decide what to equip.
 Auto checks the route again when your equipment changes.
 
+For ready quests that pay only money at the same destination,
+timed solo Auto adds the confirmed rewards and subtracts one
+fare. If the flight would cost the entire payout, Auto looks
+for a cheaper route or other work. Each quest stays open until
+its own turn-in.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

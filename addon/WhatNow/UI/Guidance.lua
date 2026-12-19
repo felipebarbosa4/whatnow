@@ -112,7 +112,7 @@ local function detailText(step, plan, marketNote, compactJourney)
     if run and run.trip then
         local trip = run.trip
         local mode = trip.mode == "taxi" and "flight" or (trip.mode == "hearth" and "Hearthstone" or "tram")
-        local payout = coinAmount(trip.gross)
+        local payout = stopAmount(trip.gross, trip.count)
         if trip.fare > 0 then
             payout = payout .. ". After the " .. coinAmount(trip.fare) .. " fare, you "
                 .. (trip.net < 0 and ("lose " .. coinAmount(-trip.net)) or ("keep " .. coinAmount(trip.net)))
@@ -126,7 +126,8 @@ local function detailText(step, plan, marketNote, compactJourney)
                 .. " after about " .. run.time .. " of running."
                 .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney or step.coinReward) .. ".") or "")
         end
-        reason = choice .. "\nOther hand-in by " .. mode .. " pays " .. payout .. ". Fastest measured travel " .. run.otherTime
+        local other = trip.count > 1 and "Other stop by " or "Other hand-in by "
+        reason = choice .. "\n" .. other .. mode .. " pays " .. payout .. ". Fastest measured travel " .. run.otherTime
             .. ". No hand-in fees. Terrain and hand-ins can add time.\n" .. reason
     elseif run and run.farm then
         local estimate = run.farm
@@ -179,13 +180,13 @@ local function detailText(step, plan, marketNote, compactJourney)
         if time ~= deferred.maximum then time = time .. " to " .. deferred.maximum end
         local net = deferred.fare > 0 and (" after the " .. coinAmount(deferred.fare) .. " fare") or " with no fare"
         reason = "This role upgrade is already in your bags. No purchase or travel needed.\n"
-            .. "The quest pays " .. coinAmount(deferred.net) .. net .. ". The " .. mode .. " took " .. time
+            .. (deferred.count > 1 and "The stop pays " or "The quest pays ") .. stopAmount(deferred.net, deferred.count) .. net .. ". The " .. mode .. " took " .. time
             .. " before hand-in. Auto will check the route again.\n" .. reason
     end
     local delivery = plan.delivery
     if delivery and delivery.fare then
         local net = delivery.gross - delivery.fare
-        local summary = "Quest pays " .. coinAmount(delivery.gross) .. ". "
+        local summary = (delivery.count > 1 and "Stop pays " or "Quest pays ") .. stopAmount(delivery.gross, delivery.count) .. ". "
         if delivery.offered ~= delivery.fare then
             summary = summary .. "Skip the " .. coinAmount(delivery.offered) .. " flight. "
         end
@@ -196,7 +197,8 @@ local function detailText(step, plan, marketNote, compactJourney)
     local skipped = plan.skippedFare
     if skipped then
         local loss = skipped.offered - skipped.gross
-        local note = "Skipped " .. (skipped.title or "a delivery") .. ". Reward " .. coinAmount(skipped.gross)
+        local name = skipped.count > 1 and (skipped.count .. " hand-ins at the same stop") or skipped.title or "a delivery"
+        local note = "Skipped " .. name .. ". Reward " .. coinAmount(skipped.gross)
             .. ", flight " .. coinAmount(skipped.offered) .. ". "
             .. (loss > 0 and ("You would lose " .. coinAmount(loss) .. ".") or "You would break even.")
         reason = plan.current and (reason .. "\n" .. note) or (note .. "\n" .. reason)

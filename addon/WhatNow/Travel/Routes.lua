@@ -1020,7 +1020,7 @@ local function travelEdges(taxi, flightEstimate, flightSeconds, canReturn, heart
     local edges = {}
     if taxi and (chosen == "taxi" or (not chosen and not preferFreeReturn)) then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "taxi", fare = taxi.fare,
-            seconds = (cap or secondLimit or clearlyFasterFlight) and flightSeconds or nil }
+            landing = taxi.id, seconds = (cap or secondLimit or clearlyFasterFlight) and flightSeconds or nil }
     end
     if canReturn then
         edges[#edges + 1] = { from = "here", to = "goal", available = true, mode = "hearth", fare = 0,

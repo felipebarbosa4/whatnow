@@ -9618,6 +9618,13 @@ do
                         assert(body:find("1 min 8 sec to 1 min 15 sec", 1, true) and body:find("48c", 1, true)
                             and body:find("52c", 1, true) and body:find("+5", 1, true), body)
                         command("details")
+                        quests, a.link, a.reward = {coin, a}, nil, 50
+                        event("QUEST_LOG_UPDATE")
+                        deferred()
+                        assert(plan.gearBeforeTrip.count == 2 and plan.gearBeforeTrip.net == 502)
+                        quests, a.link, a.reward = {coin}, lower, 0
+                        event("QUEST_LOG_UPDATE")
+                        deferred()
                         local oldLocation = ItemLocation
                         ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return {slot=slot} end }
                         C_Item.DoesItemExist = function(location) if location.slot == 15 then return false end end
@@ -18932,6 +18939,14 @@ do
             C_QuestLog.GetNextWaypoint = function(id) return handInMap, known[id].x, 0.5 end
             expect("Take flight", "QUEST_LOG_UPDATE")
             assert(not current.localFarmReturn)
+            assert(current.delivery.gross == 266 and current.delivery.fare == 48)
+            remote.money = 206
+            expect("Gather Felcloth", "QUEST_LOG_UPDATE")
+            assert(current.localFarmReturn.trip.net == 188 and not state.flight.reservation)
+            command("details")
+            assert(noteContains("across 2 hand-ins") and noteContains("48c") and noteContains("unsold drops"))
+            command("details")
+            remote.money = 236
             quests[2], C_QuestLog.GetNextWaypoint = nil, waypoint
             extras = nil
             expect("Take flight", "QUEST_LOG_UPDATE")
@@ -19031,6 +19046,71 @@ do
             quests[2] = other
             expect("Take flight", "QUEST_LOG_UPDATE")
             assert(not current.skippedFare)
+            do
+                local firstKey, secondKey = intent, state.accepted[other.id].key
+                local function reprice(first, second, label)
+                    remote.money, other.money = first, second
+                    expect(label, "QUEST_LOG_UPDATE")
+                    assert(not state.progress[firstKey] and not state.progress[secondKey] and not state.flight.pending)
+                end
+                for _, token in ipairs(app.Pack.classes) do
+                    class = token
+                    reprice(25, 12, "No verified task")
+                    assert(not state.flight.reservation and current.skippedFare.gross == 37 and not current.next, token)
+                    reprice(25, 23, "No verified task")
+                    reprice(25, 24, "Take flight")
+                    assert(current.delivery.count == 2 and current.delivery.gross == 49 and state.flight.reservation.fare == 48)
+                    hearthReady = true
+                    reprice(25, 12, "Use Hearthstone")
+                    assert(current.delivery.fare == 0 and not state.flight.reservation)
+                    hearthReady = false
+                end
+                class = oldClass
+                reprice(25, 12, "No verified task")
+                command("details")
+                assert(noteContains("2 hand-ins") and noteContains("37c") and noteContains("48c") and noteContains("11c"))
+                command("details")
+                fare = 36
+                expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+                command("details")
+                assert(noteContains("across 2 hand-ins") and noteContains("you keep ") and noteContains("1c"))
+                command("details")
+                fare = 48
+                local cheapA, cheapB = flightSample(95, 100), flightSample(99, 60)
+                cheapA.landing, cheapB.landing = landing + 1, landing + 1
+                state.flightSamples[3], state.flightSamples[4], extraOffer = cheapA, cheapB, true
+                expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+                assert(state.flight.reservation.fare == 30 and current.delivery.gross == 37)
+                state.flightSamples[3], state.flightSamples[4], extraOffer = nil, nil, false
+                other.x = remote.x + 0.001
+                reprice(25, 24, "No verified task")
+                assert(current.skippedFare.count == 1)
+                other.x = remote.x
+                reprice(25, nil, "Take flight")
+                assert(not current.delivery)
+                extras = {{currencyID=900601}}
+                reprice(25, 12, "Take flight")
+                assert(not current.delivery)
+                extras, state.pinned = {}, secondKey
+                reprice(25, 12, "Take flight")
+                assert(current.current.quest == other.id and not current.delivery)
+                state.pinned, state.flight.spent = nil, 1
+                reprice(25, 12, "Take flight")
+                assert(not current.delivery and state.flight.spent == 1)
+                state.flight.spent = 0
+                quests[3] = nearby
+                C_QuestLog.GetNextWaypoint = function(id)
+                    return id == nearby.id and originMap or handInMap, known[id].x, 0.5
+                end
+                x, nearby.money = 0.352, 61
+                reprice(60, 48, "Collect quest gold")
+                assert(current.runReturn.trip.net == 60 and not state.flight.reservation)
+                reprice(60, 50, "Take flight")
+                assert(current.delivery.gross == 110)
+                quests[3] = nil
+                remote.money, other.money = 35, 30
+                print("PASS Auto prices a shared delivery once across nine classes, changed fares, returns and nearby rewards")
+            end
             quests[2], C_QuestLog.GetNextWaypoint = nil, waypoint
             local cheapA, cheapB = flightSample(95, 100), flightSample(99, 60)
             cheapA.landing, cheapB.landing = landing + 1, landing + 1
@@ -19109,11 +19189,22 @@ do
             waitingForRoute("TAXIMAP_CLOSED")
             hearthReady = true
             expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+            quests[2] = other
+            C_QuestLog.GetNextWaypoint = function(id) return handInMap, known[id].x, 0.5 end
+            expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+            assert(current.delivery.gross == 130)
+            local companionKey = state.accepted[other.id].key
             map, x = handInMap, town.x
             expect("Turn in quest", "ZONE_CHANGED_NEW_AREA")
             assert(not state.progress[key])
             update("QUEST_TURNED_IN", remote.id, 0, 100)
             assert(state.progress[key].client)
+            assert(not state.progress[companionKey])
+            quests = {other}
+            expect("Turn in quest", "QUEST_LOG_UPDATE")
+            assert(current.current.quest == other.id)
+            update("QUEST_TURNED_IN", other.id, 0, 30)
+            assert(state.progress[companionKey].client)
             print("PASS timed Auto sets aside unreachable hand-ins until a local action, route or direct arrival")
             C_QuestLog, C_QuestInfoSystem, C_TooltipInfo, GetUnitSpeed = oldLog, oldInfo, oldTips, oldSpeed
             GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices

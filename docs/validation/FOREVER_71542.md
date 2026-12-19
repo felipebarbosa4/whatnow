@@ -723,4 +723,20 @@ pinning, a changed quote, prior spending, Hearthstone and arrival.
 Verify actual item variants, travel quotes and quest credit in game.
 [#1025](https://github.com/felipebarbosa4/whatnow/issues/1025) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · One fare for a shared stop
+
+With two ready quests paying 25 and 12 copper at the same point,
+public alpha.454 recommended a flight costing 48 copper in the
+simulated 71542 client. Alpha.455 explained the 11 copper loss.
+Changing the fare to 36 left a 1 copper gain. Moving one
+destination apart prevented a shared payout.
+
+The packaged fixture checks nine classes, cheaper flights, a free
+return, changed offers, partial rewards, a pin and prior spending.
+Separate comparisons cover a carried upgrade, a measured local
+farm and a competing walk. After arrival the first turn-in left
+the other quest open. Confirm live quotes, rewards and both
+receipts on a signed-in character.
+[#1028](https://github.com/felipebarbosa4/whatnow/issues/1028) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).
