@@ -2106,7 +2106,7 @@ do
     recheck("Concluir objetivo")
     now = now + 1800
     update("QUEST_LOG_UPDATE")
-    assert(hud() == "Adicionar tempo de jogo" and not WhatNowCharacter.progress[localKey], hud())
+    assert(hud() == "Adicionar tempo" and not WhatNowCharacter.progress[localKey], hud())
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     WhatNowCharacter, quests, C_QuestLog, C_Map = saved, prior, log, maps
     GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer = group, time, locale, enums, timer
@@ -31717,7 +31717,7 @@ do
     minutes:SetText("45")
     now = now + 1200
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Adicionar tempo de jogo" and prompt:IsShown() and minutes:GetText() == "45", hud())
+    assert(hud() == "Adicionar tempo" and prompt:IsShown() and minutes:GetText() == "45", hud())
     assert(option("Fechar") and not option("Manter tempo"), "The open prompt kept an expired window")
     assert(option("Adicionar"))
     option("Fechar").scripts.OnClick()
@@ -33518,7 +33518,7 @@ do
     stock[leather], now = 21, now + 60
     update("BAG_UPDATE_DELAYED")
     sample = WhatNowCharacter.ruggedLeatherSamples[3]
-    assert(hud() == "Adicionar tempo de jogo" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
+    assert(hud() == "Adicionar tempo" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
         and sample.subzone == "Eastwall Tower", "The shorter play window ends the current target")
     SlashCmdList.WHATNOW("session auto")
 
