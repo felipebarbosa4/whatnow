@@ -462,6 +462,11 @@ his final defeat and the successful encounter. If the game hides either
 enemy's identity, the timer skips that visit. Eligible timings from the two
 previous data packs still work after this update.
 
+At a dungeon entrance, Auto can suggest a Legacy run for your party during a
+timed session. Open Details for the boss, challenge credit, average time and
+allowance. After agreeing with your party, use `/whatnow group ready`.
+Use `/whatnow group solo` to dismiss proposals for that roster.
+
 When a current objective requires crossing between the covered zones, the
 cue can give a straight-line bearing to the dock or tower from the departure
 zone. Close to the boarding area it shows the name alone. Both factions can

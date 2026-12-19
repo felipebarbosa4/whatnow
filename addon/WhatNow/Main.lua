@@ -733,6 +733,7 @@ local function dispatch(command, arg, extra)
         elseif command == "group" and arg == "solo" then
             context.groupQuest, context.gearGroupAccess, context.setGroup = nil, nil, nil
             context.spelunkerGroup = nil
+            context.spelunkerSolo = app.DungeonTiming.party()
             context.dungeonVisit = nil
         elseif command == "owner" and (arg == "auto" or arg == "whatnow" or arg == "other") then
             state.prefs.owner = arg ~= "auto" and arg or nil
@@ -1690,7 +1691,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local forecast = plan and plan.current and plan.current.attunementForecast
             local activeQuestTiming = plan and (plan.runReturn or plan.deferredActiveQuest
                 or (plan.current and (plan.current.readyHandIn or plan.current.activeObjectiveTiming)))
-            if not playerMoving or (snapshot and snapshot.dungeonRemainder and snapshot.dungeonRemainder.defeated)
+            if not playerMoving or (plan and plan.current and plan.current.plannedDungeon)
+                or (snapshot and snapshot.dungeonRemainder and snapshot.dungeonRemainder.defeated)
                 or activeQuestTiming or (forecast and forecast.fromReady)
                 or (context.questTimingHistory and view and view.attunementsVisible()) then
                 schedule()
