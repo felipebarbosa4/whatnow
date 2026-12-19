@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.417 candidate compares a role upgrade plus money with a coin-only walk. Release and signed-in verification are pending. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
+
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
 - Alpha.415 rechecks a walk with empty reward lists when a free gear or coin reward becomes ready. Verify the changed cue, actual route, prior quest and separate credit in game. [#904](https://github.com/felipebarbosa4/whatnow/issues/904)
 - Alpha.414 compares role gains for the same worn slot across local hand-ins. Check the actual route, both gains and the separate reward receipt in game. [#901](https://github.com/felipebarbosa4/whatnow/issues/901)

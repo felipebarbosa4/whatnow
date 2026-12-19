@@ -7736,6 +7736,80 @@ do
                 addReward()
                 assert(plan.current.quest == a.id and not plan.gearRun and not plan.runReturn, hud())
             end
+            do
+                a.reward, b.reward = 600, 700
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    addReward()
+                    assert(plan.current.quest == b.id and plan.gearRun and plan.current.bearing, class)
+                    assert(hud() == "Claim gear upgrade" and not next(plan.reservations))
+                    event("QUEST_LOG_UPDATE")
+                    assert(plan.runReturn.gear and plan.runReturn.amount == 700 and plan.runReturn.alternative == 600)
+                end
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                assert(why:find("7s in about 20 sec", 1, true) and why:find("6s in about 1 min 20 sec", 1, true)
+                    and why:find("Ranged Attack Power +5", 1, true) and not why:find("700 copper", 1, true), why)
+                SlashCmdList.WHATNOW("details")
+                b.reward = 599
+                event("QUEST_LOG_UPDATE")
+                assert(not plan.runReturn and not plan.gearRun, "Drop a stale comparison after a payout change")
+                keep()
+                b.reward = secret
+                keep()
+                b.reward, b.x = 700, 0.9
+                keep()
+                b.x, room = 0.5, 0
+                keep()
+                room, proc = 1, higher
+                keep()
+                proc, staged = nil, true
+                keep()
+                staged, group = false, 2
+                keep()
+                group, extras = 0, true
+                keep()
+                extras, fee = false, secret
+                keep()
+                fee = 100
+                keep()
+                fee = 0
+                quests = { a }
+                timed()
+                SlashCmdList.WHATNOW("pin")
+                quests = { a, b }
+                event("QUEST_LOG_UPDATE")
+                assert(plan.current.quest == a.id and not plan.gearRun)
+                SlashCmdList.WHATNOW("pin")
+                assert(plan.current.quest == b.id and plan.gearRun)
+                local third = {id = 973483, title = "Other delivery", ready = true, reward = 900, x = 0.55}
+                local function compareThree()
+                    quests = { a }
+                    timed()
+                    quests = { a, b, third }
+                    event("QUEST_LOG_UPDATE")
+                end
+                compareThree()
+                assert(plan.current.quest == third.id and not plan.gearRun)
+                third.x = a.x
+                compareThree()
+                assert(plan.current.quest ~= b.id and not plan.gearRun, "Protect a shared coin stop")
+                third.x = b.x
+                compareThree()
+                assert(not plan.gearRun, "Keep uncertain shared stops out of the comparison")
+                third.x, third.reward = 0.6, 700
+                compareThree()
+                assert(plan.current.quest == b.id and plan.runReturn.alternative == 700)
+                event("QUEST_LOG_UPDATE")
+                assert(plan.runReturn.gear and plan.runReturn.otherTime == "40 sec")
+                local paid, pending = plan.current.key, WhatNowCharacter.accepted[third.id].key
+                quests = { a, third }
+                event("QUEST_TURNED_IN", b.id, 0, 700)
+                assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                a.reward, b.reward = 0, 0
+                print("PASS timed Auto compares verified gear plus coin against the best solo coin run across nine classes")
+            end
             room = 0
             keep()
             room, staged = 1, true

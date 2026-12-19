@@ -366,8 +366,7 @@ end
 
 -- Compare the walking cost once per exact destination. Keep the complete
 -- stop out of the comparison if even one shared delivery is uncertain.
-local function compareRuns(eligible, ranks, runs, limit)
-    local first = eligible[1]
+local function coinStops(eligible, ranks, runs, limit, first)
     if not runs[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
     local stops, ordered, seen = {}, {}, {}
     for _, step in ipairs(eligible) do
@@ -412,6 +411,11 @@ local function compareRuns(eligible, ranks, runs, limit)
             end
         end
     end
+    return best, second
+end
+
+local function compareRuns(eligible, ranks, runs, limit)
+    local best, second = coinStops(eligible, ranks, runs, limit, eligible[1])
     if not second then return end
     -- Keep one current cue and one follow-up. Further receipts trigger a
     -- fresh plan, never automatic completion of the other quests here.
@@ -484,6 +488,44 @@ local function questBenefit(step, snapshot, payout)
         note = note and (coin .. "\n" .. note) or coin
     end
     return note
+end
+
+-- After coin-only stops have been ranked, a role upgrade can beat the
+-- selected walk without trading away either money or time. Reconstruct
+-- the same comparison when the gear reward is already current.
+local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
+    local first = eligible[1]
+    if not (runs[first] or gear[first]) or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
+    local coin = runs[first] and first
+    if not coin then
+        for _, step in ipairs(eligible) do
+            if runs[step] and (ranks[step] == 10 or ranks[step] == 11) then
+                local best = coinStops(eligible, ranks, runs, nil, step)
+                coin = best and best.lead
+                break
+            end
+        end
+    end
+    if not coin or coin.chainNext or coin.tradeFollowUp or coin.readyHandIn or coin.trivialQuest
+        or not app.Character.emptyQuestExtras(coin.quest) or questBenefit(coin, snapshot, true) then return end
+    local counts = countHandIns(eligible, coin.point)
+    if not counts or counts[coin.point.x][coin.point.y] ~= 1 then return end
+    local choice
+    for i, step in ipairs(eligible) do
+        if gear[step] and (ranks[step] == 10 or ranks[step] == 11)
+            and gear[step] <= runs[coin] and step.gearRewardMoney >= coin.coinReward
+            and app.Routes.distance(coin.point, step.point) and counts[step.point.x][step.point.y] == 1
+            and app.Character.emptyQuestExtras(step.quest) and app.GearPlan.readyRoleGain(state, snapshot, step) then
+            choice = i
+            break
+        end
+        if first ~= coin then break end
+    end
+    if not choice then return end
+    if choice > 1 then table.insert(eligible, 1, table.remove(eligible, choice)) end
+    local winner = eligible[1]
+    return { step = winner, gear = true, amount = winner.gearRewardMoney, time = clockText(gear[winner]),
+        alternative = coin.coinReward, otherTime = clockText(runs[coin]) }
 end
 
 -- A saved Auto choice is not a commitment. Reconsider an ordinary walk
@@ -1208,7 +1250,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if (runCount > 1 or gearCount > 1 or (emptyRuns and runCount + gearCount > 0))
+    if (runCount + gearCount > 1 or (emptyRuns and runCount + gearCount > 0))
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
         and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
@@ -1230,6 +1272,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 runReturn = { step = winner, amount = winner.coinReward, count = 1, time = clockText(runs[winner]),
                     emptyAlternative = true, otherCount = 1, otherTime = clockText(limit) }
             end
+        end
+        -- An inconclusive multi-stop comparison cannot certify a coin winner.
+        if not limit and runCount > 0 and gearCount > 0 and (gearRuns[eligible[1]] or runCount == 1 or runReturn) then
+            local mixed = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs)
+            if mixed then runReturn, gearWinner = mixed, mixed.step end
         end
     end
     local function followUpSlack(first, second)
@@ -1346,7 +1393,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if current then
         if runReturn and current == runReturn.step then
             plan.runReturn = runReturn
-            current.travelLabel = "Collect quest gold"
+            current.travelLabel = runReturn.gear and "Claim gear upgrade" or "Collect quest gold"
+            if runReturn.gear then plan.gearRun = true end
         end
         local payout = immediateRewards[current] and current.coinReward
         if payout then
