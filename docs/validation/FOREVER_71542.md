@@ -556,4 +556,17 @@ and a shared reward. A separate flight case reserved and released a
 travel, fare and receipts in the client.
 [#992](https://github.com/felipebarbosa4/whatnow/issues/992) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Hand-ins that come within reach
+
+The published alpha.443 ZIP kept a 6 silver delivery in a simulated
+80-second window after a 36 silver run shortened to 77 seconds. A log
+update switched the cue. An empty walk also hid a newly shorter reward
+until an update. Alpha.444 changes the destination during movement.
+The packaged replay covers the strict session boundary, unchanged
+samples, an unreadable speed, a new fee and a pin. A separate case
+allows equal time against an empty walk and then compares a shared
+35 silver stop with a 6 silver stop. No movement grants quest credit.
+Verify the actual runs, rewards and receipts on a signed-in character.
+[#995](https://github.com/felipebarbosa4/whatnow/issues/995) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

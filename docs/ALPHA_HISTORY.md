@@ -483,3 +483,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.441](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.441) | Rechecks gold per running second as you move | Auto can switch to a better hand-in before you stop. Opening Details refreshes the estimates. |
 | [alpha.442](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.442) | Rechecks gear upgrades while you run | Auto can pick an upgrade when its stop pays at least as much and takes no longer to reach. |
 | [alpha.443](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.443) | Rechecks hand-ins against measured farms as you move | Auto can switch when the run outgrows the farm comparison period or becomes short enough again. |
+
+## In verification
+
+Alpha.444 · Reconsiders ready gold rewards that come within reach. Auto can switch to a better payout as you move and names the benefit even with one eligible coin delivery. [#995](https://github.com/felipebarbosa4/whatnow/issues/995)
