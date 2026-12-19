@@ -1109,6 +1109,57 @@ do
     assert(readDiagnostic():find("quest interaction=open hand-in", 1, true))
     SlashCmdList.WHATNOW("session 30")
     SlashCmdList.WHATNOW("reserve 200")
+    do
+        local oldSize, oldInside, oldToken = GetNumGroupMembers, IsInInstance, class
+        local members, inside = 4, false
+        GetNumGroupMembers = function() return members end
+        IsInInstance = function() return inside end
+        event("GROUP_ROSTER_UPDATE")
+        for _, token in ipairs(app.Pack.classes) do
+            class = token
+            assert(refresh() == "Turn in quest" and plan.current.conversationHandIn, token)
+            assert(not plan.current.point and not plan.current.flightIntent and not plan.reservations.cash)
+            local report = readDiagnostic()
+            assert(report:find("class=" .. token, 1, true) and report:find("quest interaction=open hand-in", 1, true))
+            assert(not report:find(q.title, 1, true) and not report:find(tostring(q.id), 1, true))
+        end
+        class = oldToken
+        panelFee = 800
+        assert(refresh() == "Turn in quest" and plan.reservations.cash == 800)
+        cash = 999
+        event("PLAYER_MONEY")
+        assert(not plan.current and not plan.reservations.cash)
+        cash, logFee = 1000, 10
+        deferred()
+        logFee, enabled = nil, false
+        deferred()
+        enabled, hidden = true, true
+        deferred()
+        hidden, id = false, q.id + 1
+        deferred()
+        id, members = q.id, secret
+        deferred()
+        members, inside = 4, true
+        deferred()
+        inside = secret
+        deferred()
+        inside = false
+        SlashCmdList.WHATNOW("goal quests")
+        assert(refresh() == "Turn in quest" and plan.reservations.cash == 800)
+        SlashCmdList.WHATNOW("goal auto")
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        assert(not plan.current and not plan.reservations.cash)
+        combat = false
+        event("PLAYER_REGEN_ENABLED")
+        assert(refresh() == "Turn in quest" and plan.reservations.cash == 800)
+        visible = false
+        event("QUEST_FINISHED")
+        assert(not plan.current and not plan.reservations.cash and not WhatNowCharacter.progress[key])
+        assert(actions == 0 and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        GetNumGroupMembers, IsInInstance, visible = oldSize, oldInside, true
+        print("PASS outdoor parties recover a personal open charge across nine classes without travel or payment")
+    end
     panelFee = 800
     assert(refresh() == "Turn in quest" and plan.reservations.cash == 800)
     assert(plan.current.costs.cash == 800)
@@ -1137,7 +1188,14 @@ do
     deferred()
     enabled, hidden = true, true
     deferred()
-    hidden, currency = false, 1
+    hidden = false
+    local firstRead = true
+    GetNumQuestItems = function() firstRead = not firstRead return firstRead and 1 or 0 end
+    deferred()
+    GetNumQuestItems = function() return count end
+    assert(refresh() == "Turn in quest" and not plan.reservations.cash)
+    print("PASS stable open zero-item terms recover a previously hidden solo hand-in")
+    currency = 1
     deferred()
     currency, complete = 0, false
     deferred()
@@ -1161,6 +1219,16 @@ do
     refresh()
     assert(not plan.reservations.cash and not WhatNowCharacter.progress[key])
     carried = 2
+    assert(refresh() == "Turn in quest" and plan.reservations.cash == 125)
+    assert(plan.reservations[app.Professions.resource(910651)] == 2)
+    GetNumGroupMembers = function() return 4 end
+    assert(refresh() == "Turn in quest" and plan.reservations.cash == 125)
+    assert(plan.reservations[app.Professions.resource(910651)] == 2)
+    hidden = true
+    deferred()
+    count, hidden = 0, false
+    deferred()
+    count = 1
     assert(refresh() == "Turn in quest" and plan.reservations.cash == 125)
     assert(plan.reservations[app.Professions.resource(910651)] == 2)
     assert(actions == 0)
@@ -2911,6 +2979,34 @@ do
         update("GOSSIP_OPTIONS_REFRESHED")
         assert(hud() == (label or normal), (label or normal) .. " expected, got " .. hud())
         assert(not WhatNowCharacter.progress[reward] and WhatNowCharacter.current == key)
+    end
+    do
+        local oldSize, oldInside = GetNumGroupMembers, IsInInstance
+        local members, inside = 4, false
+        GetNumGroupMembers = function() return members end
+        IsInInstance = function() return inside end
+        update("GROUP_ROSTER_UPDATE")
+        check("Turn in quest")
+        assert(select(2, hud()) == hand.title and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        active[2] = row
+        check()
+        active[2], fee = nil, 1
+        check()
+        fee, row.isComplete = 0, nil
+        check()
+        row.isComplete, members = true, secret
+        check()
+        members, inside = 4, true
+        check("Check route")
+        inside = false
+        check("Turn in quest")
+        update("GOSSIP_CLOSED")
+        assert(hud() == normal and WhatNowCharacter.current == key and not WhatNowCharacter.progress[reward])
+        assert(WhatNowCharacter.flight == ledger and ledger.intent == key and ledger.spent == 3 and ledger.totalSpent == 3)
+        update("GOSSIP_SHOW")
+        check("Turn in quest")
+        GetNumGroupMembers, IsInInstance = oldSize, oldInside
+        print("PASS outdoor party hand-ins respect the active NPC row and resume the original paid route on close")
     end
     for _, field in ipairs({ "questID", "title", "isComplete", "isIgnored", "isTrivial" }) do
         local value = row[field]
