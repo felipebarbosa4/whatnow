@@ -172,6 +172,16 @@ local function detailText(step, plan, marketNote, compactJourney)
         if reason ~= "" then summary = summary .. "\n" .. reason end
         reason = summary
     end
+    local deferred = plan.gearBeforeTrip
+    if deferred then
+        local mode = deferred.mode == "taxi" and "flight" or (deferred.mode == "hearth" and "Hearthstone trip" or "tram ride")
+        local time = deferred.minimum
+        if time ~= deferred.maximum then time = time .. " to " .. deferred.maximum end
+        local net = deferred.fare > 0 and (" after the " .. coinAmount(deferred.fare) .. " fare") or " with no fare"
+        reason = "This role upgrade is already in your bags. No purchase or travel needed.\n"
+            .. "The quest pays " .. coinAmount(deferred.net) .. net .. ". The " .. mode .. " took " .. time
+            .. " before hand-in. Auto will check the route again.\n" .. reason
+    end
     local delivery = plan.delivery
     if delivery and delivery.fare then
         local net = delivery.gross - delivery.fare

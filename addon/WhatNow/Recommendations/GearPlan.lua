@@ -249,21 +249,38 @@ local function clearEffects(link, snapshot)
     return report and report.complete and not report.restricted and #report.effects == 0
 end
 
+local function plainCarriedStats(item)
+    if type(item.stats) ~= "table" then return false end
+    for token, raw in pairs(item.stats) do
+        local key, value = app.Forever.plain(token), app.Forever.plain(raw)
+        if type(key) ~= "string" or not Gear.statNames[key] or not E.finite(value) or value < 0 then return false end
+    end
+    return true
+end
+
 function GearPlan.clearCarriedGain(step, snapshot)
     local worn = step.gearComparison.worn[1]
     if worn.empty then
         local item = step.source or step.gearComparison
-        if worn.empty ~= true or item.setID ~= false or item.limited or type(item.stats) ~= "table"
+        if worn.empty ~= true or item.setID ~= false or item.limited or not plainCarriedStats(item)
             or snapshot.savedSetsReadable ~= true or (snapshot.savedSetItems or {})[item.id]
             or (snapshot.questHandInItems or {})[item.id] then return false end
-        for token, raw in pairs(item.stats) do
-            local key, value = app.Forever.plain(token), app.Forever.plain(raw)
-            if type(key) ~= "string" or not Gear.statNames[key] or not E.finite(value) or value < 0 then return false end
-        end
         return Gear.permanentEnchant(step.itemLink) == 0 and clearEffects(step.itemLink, snapshot)
     end
     return Gear.permanentEnchant(step.itemLink) == 0 and Gear.permanentEnchant(worn.link) == 0
         and clearEffects(step.itemLink, snapshot) and clearEffects(worn.link, snapshot)
+end
+
+-- Reordering a trip needs a usable, unreserved item for the active role.
+function GearPlan.freeCarriedUpgrade(state, snapshot, step)
+    local item = step.gearComparison
+    if not (step.gearCarried and step.autoRoleStats and item and item.id
+        and (step.carriedStatGain or step.fillsEmptySlot))
+        or step.costs or step.gearPlanReviewOnly or item.setID ~= false or item.limited
+        or (snapshot.savedSetItems or {})[item.id] or (snapshot.questHandInItems or {})[item.id]
+        or ((state.prefs.materialReserve or {})[item.id] or 0) > 0 then return end
+    if step.carriedStatGain and not plainCarriedStats(item) then return end
+    return GearPlan.clearCarriedGain(step, snapshot)
 end
 
 local function strongerRoleItem(better, worse, snapshot, a, b)

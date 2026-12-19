@@ -9588,6 +9588,91 @@ do
                             seconds=seconds, build=71542, mode=123, faction="Alliance", observedAt=GetServerTime()-seconds-10 }
                     end
                     local coin = {id=973489, title="Another delivery", ready=true, reward=500}
+                    do
+                        quests, links, cash, worn = {coin}, {}, 1000, oldWorn
+                        timed()
+                        local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+                        command("bind")
+                        map = origin
+                        event("ZONE_CHANGED_NEW_AREA")
+                        state.flightSamples = {sample(68), sample(75)}
+                        state.hearthSamples = {returnSample(81), returnSample(90)}
+                        local key = state.accepted[coin.id].key
+                        event("TAXIMAP_OPENED")
+                        assert(hud() == "Take flight")
+                        links = {lower, higher}
+                        event("BAG_UPDATE_DELAYED")
+                        local function deferred()
+                            assert(selected() == higher and plan.gearBeforeTrip and not plan.next, class .. " " .. hud())
+                            assert(not state.flight.reservation and not state.flight.pending and not state.progress[key])
+                            assert(state.accepted[coin.id].key == key and state.current == key)
+                        end
+                        local function fly()
+                            event("QUEST_LOG_UPDATE")
+                            assert(hud() == "Take flight" and state.flight.reservation.fare == fare, hud())
+                            assert(not state.progress[key])
+                        end
+                        deferred()
+                        command("details")
+                        local body = namedFrame("WhatNowDetailsSummary"):GetText()
+                        assert(body:find("1 min 8 sec to 1 min 15 sec", 1, true) and body:find("48c", 1, true)
+                            and body:find("52c", 1, true) and body:find("+5", 1, true), body)
+                        command("details")
+                        local oldLocation = ItemLocation
+                        ItemLocation = { CreateFromEquipmentSlot = function(_, slot) return {slot=slot} end }
+                        C_Item.DoesItemExist = function(location) if location.slot == 15 then return false end end
+                        for i = #roleCases, 1, -1 do
+                            local row = roleCases[i]
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            event("TRAIT_CONFIG_UPDATED", 98001)
+                            deferred()
+                            assert(hud() == "Review stat gain")
+                            worn = nil
+                            event("PLAYER_EQUIPMENT_CHANGED", 15, false)
+                            deferred()
+                            assert(hud() == "Review carried gear")
+                            worn, links = higher, {}
+                            event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                            fly()
+                            worn, links = oldWorn, {higher}
+                            event("BAG_UPDATE_DELAYED")
+                        end
+                        C_Item.DoesItemExist, ItemLocation = nil, oldLocation
+                        protected = true
+                        fly()
+                        protected, proc = false, higher
+                        fly()
+                        proc, quests = nil, {coin, a}
+                        fly()
+                        quests = {coin}
+                        C_QuestLog.GetQuestRewardCurrencies = function() return nil end
+                        fly()
+                        C_QuestLog.GetQuestRewardCurrencies = nil
+                        command("pin")
+                        fly()
+                        command("pin")
+                        deferred()
+                        fare = 42
+                        event("TAXI_NODE_STATUS_CHANGED")
+                        deferred()
+                        assert(plan.gearBeforeTrip.net == 458)
+                        state.flight.spent, state.flight.totalSpent = 5, 15
+                        fly()
+                        assert(state.flight.spent == 5 and state.flight.totalSpent == 15)
+                        state.flight.spent, fare = 0, 48
+                        event("TAXIMAP_CLOSED")
+                        hearth = true
+                        event("BAG_UPDATE_DELAYED")
+                        deferred()
+                        assert(plan.gearBeforeTrip.mode == "hearth" and plan.gearBeforeTrip.net == 500)
+                        links = {}
+                        event("BAG_UPDATE_DELAYED")
+                        assert(hud() == "Use Hearthstone", hud())
+                        map, hearth = target, false
+                        event("ZONE_CHANGED_NEW_AREA")
+                        assert(plan.current.quest == coin.id and not state.progress[key])
+                        print("PASS Auto reviews carried role gains before a measured cash trip across nine classes")
+                    end
                     quests, links, cash, a.reward, a.link, worn = {a}, {higher}, 1000, 0, lower, oldWorn
                     timed()
                     local command, state = SlashCmdList.WHATNOW, WhatNowCharacter

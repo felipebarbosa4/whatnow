@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.454 candidate reviews a free carried role upgrade before a measured cash delivery. Release and native verification are pending. [#1025](https://github.com/felipebarbosa4/whatnow/issues/1025)
+
 - Alpha.453 removes generic route checks from timed solo Auto for ordinary deliveries. Verify flight map closure, local alternatives, arrival and independent completion in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1021](https://github.com/felipebarbosa4/whatnow/issues/1021)
 - Alpha.452 skips flights that cost the whole ordinary quest reward. Check live fares, the free return and separate quest completion in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1019](https://github.com/felipebarbosa4/whatnow/issues/1019)
 - Alpha.451 compares net quest money with farming during travel time. Check the current fare, actual drops and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1016](https://github.com/felipebarbosa4/whatnow/issues/1016)

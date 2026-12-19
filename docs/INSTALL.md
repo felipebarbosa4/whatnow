@@ -44,6 +44,12 @@ names the quest and any known reward. Auto can resume when a
 route opens or you arrive on your own. A known flight master
 can still appear as your next destination.
 
+If a free upgrade for your role is already in your bags, timed
+solo Auto can suggest reviewing it before a trip just for quest
+money. Details shows the stat change, measured travel time and
+what you would keep after the fare. You decide what to equip.
+Auto checks the route again when your equipment changes.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
