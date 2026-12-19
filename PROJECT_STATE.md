@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.422` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.423` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.422](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.422) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.421. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861409876) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.423](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.423) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.422. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861675699) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.423 candidate rechecks nearby quests during continuous movement when Auto has no verified task. Release and signed-in verification are pending. [#930](https://github.com/felipebarbosa4/whatnow/issues/930)
-
+- Alpha.423 rechecks eligible quest pins and listed stops as the character enters the local range while moving. Check a real approach, withdrawal and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). The [outdoor idle observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861438210) alone cannot establish which filter applied. [#930](https://github.com/felipebarbosa4/whatnow/issues/930)
 - Alpha.422 compares a verified role upgrade at a nearby listed turn-in against a direct walk for coin, no reward or another upgrade. Check the item, listed stop, running estimate and individual receipt in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#927](https://github.com/felipebarbosa4/whatnow/issues/927)
 - Alpha.421 includes nearby listed turn-ins when comparing coin per second of running. Check the actual NPC, route, fee, payout and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#924](https://github.com/felipebarbosa4/whatnow/issues/924)
 - Alpha.420 learns dungeon times during ordinary Auto play. [Synthetic entrance checks](https://github.com/felipebarbosa4/whatnow/issues/921#issuecomment-7860755087) matched 31 of 33 Legacy objectives per faction. Verify native events, group return and later fit in game. [#921](https://github.com/felipebarbosa4/whatnow/issues/921)
@@ -21,7 +20,7 @@ The alpha.423 candidate rechecks nearby quests during continuous movement when A
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.422 passed 524 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.421 rollback files were verified. Its ZIP SHA-256 is `eeb02d5809756da5a07acc77d47373efc3fa5d64edad2b86cc4f343b73baaf24`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861409876)
+- Alpha.423 passed 526 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.422 rollback files were verified. Its ZIP SHA-256 is `528d98e4c0c19b156bf1e83b7d80617d6c471597b67965ceb02063dd900c0121`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861675699)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
