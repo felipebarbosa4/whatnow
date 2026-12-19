@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.417**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.418**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **412 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.417 are the published updates after project recovery.
+GitHub lists **413 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.418 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.417
+## Alpha.271–alpha.418
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -457,9 +457,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.415](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.415) | Rechecks ordinary walks when another hand-in becomes ready | Auto can switch to a verified upgrade or coin without adding running time. |
 | [alpha.416](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.416) | Shows Add play time when the timer ends | You can reopen the timer and see your current raid progress in Details. |
 | [alpha.417](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.417) | Compares gear plus coin against a coin-only walk | Auto can pick an upgrade without sacrificing payout or adding running time. |
-
-## In verification
-
-| Candidate | Change | Improvement |
-| --- | --- | --- |
-| alpha.418 | Compares a ready payout with a measured farm after travel and fees | Auto can skip a weaker farm and use a verified gear upgrade to break a tie. |
+| [alpha.418](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.418) | Compares a ready payout with a measured farm after travel and fees | Auto can skip a weaker farm and use a verified gear upgrade to break a tie. |
