@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.421**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.422**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **416 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.421 are the published updates after project recovery.
+GitHub lists **417 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.422 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.421
+## Alpha.271–alpha.422
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -461,7 +461,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.419](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.419) | Counts the walk to shared rewards once and drops superseded farm destinations | Auto can choose several payouts over a weaker farm and keep each quest separate. |
 | [alpha.420](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.420) | Measures covered boss visits in Auto without a selected route | Three matching trips can inform whether a later group objective fits your session. |
 | [alpha.421](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.421) | Compares free local payouts even when only QuestieDB lists the stop | Auto can pick the better payout per running second and explain both trips. |
-
-## In verification
-
-The alpha.422 candidate checks for a verified role upgrade at an independent nearby listed turn-in. Release and signed-in verification are pending.
+| [alpha.422](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.422) | Compares verified equipment at nearby QuestieDB turn-ins | Auto can pick an upgrade without losing money or running farther. |
