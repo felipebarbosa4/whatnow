@@ -9600,11 +9600,11 @@ do
                     event("TAXIMAP_OPENED")
                     local function bag()
                         nearbyReview()
-                        assert(not state.flight.reservation and not state.flight.pending and not state.progress[key])
+                        assert(not (state.flight and (state.flight.reservation or state.flight.pending)) and not state.progress[key])
                     end
                     local function skip()
                         assert(hud() == "No verified task" and plan.skippedGearTrip, class .. " got " .. hud())
-                        assert(not state.flight.reservation and not state.progress[key])
+                        assert(not (state.flight and (state.flight.reservation or state.flight.pending)) and not state.progress[key])
                     end
                     local function flight()
                         event("QUEST_LOG_UPDATE")
