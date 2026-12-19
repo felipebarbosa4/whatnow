@@ -161,7 +161,7 @@ local function watchMovement()
     local step = plan and plan.current
     local search = context.farm and context.farm.searchPoint
     local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search
-        or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks))
+        or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks or plan.queueWalks))
     if not (canGuide() and playerMoving and tracking) then
         if movementTicker then
             movementTicker:Cancel()
@@ -181,7 +181,7 @@ local function watchMovement()
         local objective = current and current.activeObjectiveTiming
         local approachPoint = current and current.approachPoint
         local ranges = plan.questRanges
-        local idleWatch = ranges or plan.missedRuns
+        local idleWatch = ranges or plan.missedRuns or (not current and plan.queueWalks)
         if F.travelState() == false then
             guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
             if boundary or objective or guideBearing or idleWatch or plan.farmWalks then
@@ -453,7 +453,7 @@ local waitReasons = {
     ["Other guide selected"] = "other guide", ["Choose play time"] = "session choice",
     ["Add play time"] = "session expired", ["Session complete"] = "session complete",
     ["No verified task"] = "no verified task", ["No suitable task"] = "no suitable task",
-    ["Hand-in pending"] = "hand-in pending",
+    ["Hand-in pending"] = "hand-in pending", ["Match won't fit"] = "match time limit",
 }
 
 local function decisionEvidence(step)
@@ -468,6 +468,7 @@ local function decisionEvidence(step)
     if step.gearComparison then return "gear comparison" end
     if plan.runReturn and plan.runReturn.step == step then return "local quest return" end
     if plan.payout and plan.payout.step == step then return plan.payout.lead and "higher nearby payout" or "nearby payout" end
+    if step.queueVisit then return "timed Battlemaster visit" end
     if step.matchBudget or step.dungeonBudget or step.questBudget then return "activity timing" end
     if step.attunement then return "unlock stage" end
     if step.recipeCard then return "recipe" end
@@ -524,8 +525,8 @@ local function dispatch(command, arg, extra)
     if not (canGuide() and view and plan) then return end
     local step = plan.current
     local dungeonInside = context.dungeonVisit and context.dungeonVisit.phase == "inside"
-    local movingReturn = playerMoving and (plan.runReturn or plan.handInWalks
-        or (step and (step.timedDirectRun or step.queueVisit)))
+    local movingReturn = (plan.status and plan.status.label == "Match won't fit")
+        or (playerMoving and (plan.runReturn or plan.handInWalks or (step and (step.timedDirectRun or step.queueVisit))))
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")

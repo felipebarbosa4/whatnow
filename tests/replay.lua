@@ -30327,7 +30327,79 @@ do
         timer = wake
         now = now + timer.delay
         timer.callback()
-        assert(hud() == "Check match time" and not chosen.current and writes == 0)
+        assert(hud() == "Match won't fit" and not chosen.current and writes == 0)
+        do
+            local ticker, reads = nil, 0
+            local previousSpeed = GetUnitSpeed
+            C_Timer.NewTicker = function(_, callback)
+                ticker = {run = callback, Cancel = function(self) self.cancelled = true end}
+                return ticker
+            end
+            GetUnitSpeed = function() reads = reads + 1 return 0, speed end
+            local function summary()
+                SlashCmdList.WHATNOW("details")
+                local text = namedFrame("WhatNowDetailsSummary"):GetText()
+                SlashCmdList.WHATNOW("details")
+                return text
+            end
+            -- Exactly 1603 seconds left. Never turn equality into enough time.
+            assert(summary():find("no time to spare", 1, true))
+            update("PLAYER_STARTED_MOVING")
+            local stable = chosen
+            x = 0.822
+            ticker.run()
+            assert(chosen == stable and not ticker.cancelled)
+            assert(summary():find("about 4 sec short", 1, true))
+            stable, speed, x = chosen, secret, 0.790
+            ticker.run()
+            assert(chosen == stable)
+            speed = 5
+            ticker.run()
+            assert(chosen.current.battleground == 2 and chosen.current.queueVisit.total == 1601)
+            assert(not chosen.current.matchBudget and hud() == "Find Battlemaster")
+            x = 0.800
+            ticker.run()
+            assert(not chosen.current and hud() == "Match won't fit" and not ticker.cancelled)
+            x = 0.790
+            ticker.run()
+            assert(chosen.current.battleground == 2)
+
+            -- Compare both walks without a quest, queue or stop event.
+            for i = 1, 3 do recent[i + 3] = visit(basin, recent[i].seconds) end
+            x = 0.799
+            SlashCmdList.WHATNOW("session 30")
+            SlashCmdList.WHATNOW("content both")
+            assert(refresh().battleground == 2)
+            local why = summary()
+            assert(why:find("Arathi Basin needs about 26 min 44 sec", 1, true), why)
+            stable, reads = chosen, 0
+            for i = 1, 20 do
+                x = 0.799 + i / 10000
+                ticker.run()
+                assert(chosen == stable and reads == i)
+            end
+            x = 0.4
+            ticker.run()
+            assert(chosen.current.battleground == 3 and select(2, hud()):find("Keras Wolfheart"))
+            x = 0.799
+            ticker.run()
+            assert(chosen.current.battleground == 2 and not detailsShown())
+            -- Fresh game eligibility still wins over cached travel and reward.
+            rows[2].canEnter, x = false, 0.4
+            ticker.run()
+            assert(chosen.current.battleground == 2 and not chosen.current.queueVisit.other)
+            rows[2].canEnter, x = true, 0.799
+            refresh()
+            onTaxi = true
+            update("PLAYER_CONTROL_LOST")
+            ticker.run()
+            assert(ticker.cancelled and not chosen.current and writes == 0)
+            onTaxi = false
+            update("PLAYER_STOPPED_MOVING")
+            C_Timer.NewTicker, GetUnitSpeed = nil, previousSpeed
+            assert(refresh().battleground == 2)
+            print("PASS moving Auto recovers timed PvP visits, compares both runs and rechecks live availability")
+        end
         SlashCmdList.WHATNOW("content pve")
         assert(not chosen.current or not chosen.current.battleground)
         x, now, rows[2].canEnter = 0.588, 500, false
@@ -30372,7 +30444,7 @@ do
     local timer = wake
     now = now + timer.delay
     timer.callback()
-    assert(hud() == "Check match time", "Recheck when remaining time equals the longest run plus the margin")
+    assert(hud() == "Match won't fit", "Recheck when remaining time equals the longest run plus the margin")
     assert(not detailsShown())
 
     -- A matching third sample can age out while there is still time.

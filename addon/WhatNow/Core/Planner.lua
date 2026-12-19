@@ -365,6 +365,19 @@ local function directRun(snapshot, point, position, sample, limit)
     end
 end
 
+local function visitFits(visit, walk, now, remaining)
+    return walk and now + walk < visit.timing.expiresAt and walk + visit.allowance < remaining
+end
+
+-- Use one comparison for a fresh plan and for a moving character. Leave
+-- equal scores alone until another observation warrants a full refresh.
+local function visitAhead(visit, walk, other, otherWalk)
+    if visit.priority ~= other.priority then return visit.priority > other.priority end
+    local total, rival = walk + visit.allowance, otherWalk + other.allowance
+    if total ~= rival then return total < rival end
+    return walk + visit.timing.mean < otherWalk + other.timing.mean
+end
+
 -- Pick the NPC to consult. Only the open local panel can establish a
 -- match budget. A direct walk here never reserves time or enters a queue.
 function Planner.battlemasterVisit(state, snapshot, target, preferred)
@@ -376,7 +389,7 @@ function Planner.battlemasterVisit(state, snapshot, target, preferred)
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     if not remaining or remaining <= 0 then return end
     local required = target and app.PvPRewards.queuePriority(target, current)
-    local best, late
+    local options, best, second, late = {}
     for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do
         local offer, stop = offers[match.id], stops[match.id]
         local key = stop and ("pvp-battlemaster:" .. stop.id)
@@ -388,28 +401,61 @@ function Planner.battlemasterVisit(state, snapshot, target, preferred)
                 local expiry = snapshot.observedAt + (timing.expiresAt - snapshot.serverTime)
                 snapshot.queueVisitExpiry = math.min(snapshot.queueVisitExpiry or expiry, expiry)
             end
-            local walk = timing and directRun(snapshot, stop.point)
-            local allowance = walk and app.Timing.segmentAllowance(timing, snapshot.serverTime + walk, true)
+            local allowance = app.Timing.segmentAllowance(timing, snapshot.serverTime, true)
             if allowance then
-                local total = walk + allowance
                 local priority = required or ((match.rankPoints and 2 or 0) + (offer.holiday and 1 or 0))
-                local visit = { stop = stop, offer = offer, timing = timing, walk = walk,
-                    total = total, priority = priority, allowance = allowance }
-                if total >= remaining then
-                    if offer.id == current.id then late = visit end
-                elseif not best or priority > best.priority
-                    or (priority == best.priority and (total < best.total
-                        or (total == best.total and walk + timing.mean < best.walk + best.timing.mean))) then
-                    best = visit
+                local visit = { stop = stop, offer = offer, timing = timing, priority = priority, allowance = allowance }
+                options[#options + 1] = visit
+                local walk = directRun(snapshot, stop.point)
+                if walk and snapshot.serverTime + walk < timing.expiresAt then
+                    visit.walk, visit.total = walk, walk + allowance
+                    if visitFits(visit, walk, snapshot.serverTime, remaining) then
+                        if not best or visitAhead(visit, walk, best, best.walk) then
+                            second, best = best, visit
+                        elseif not second or visitAhead(visit, walk, second, second.walk) then
+                            second = visit
+                        end
+                    else
+                        visit.late = true
+                        if not late or visit.total < late.total then late = visit end
+                    end
                 end
             end
         end
     end
-    if not best then
-        if late then late.late = true end
-        return late
+    if best then
+        best.other = second or late
+    elseif late then
+        -- An unmeasured default is still a manual queue check. A long
+        -- alternative alone cannot establish that the default is too long.
+        for _, option in ipairs(options) do
+            if option.late and option.offer.id == current.id then best = late break end
+        end
     end
+    if best then snapshot.queueWalks = options end
     return best
+end
+
+local function queueWalkChanged(state, snapshot, plan, position)
+    local now = app.Forever.read(GetServerTime)
+    local left = app.State.sessionRemaining(state, now)
+    if not left then return end
+    if left == 0 then return true end
+    local active = plan.current and plan.current.queueVisit
+    local sample, seconds = {}
+    if active then
+        seconds = directRun(snapshot, active.stop.point, position, sample)
+        if not seconds then return end
+        if not visitFits(active, seconds, now, left) then return true end
+    end
+    for _, visit in ipairs(plan.queueWalks) do
+        if visit ~= active then
+            local walk = directRun(snapshot, visit.stop.point, position, sample)
+            if visitFits(visit, walk, now, left) and (not active or visitAhead(visit, walk, active, seconds)) then
+                return true
+            end
+        end
+    end
 end
 
 function Planner.describeVisit(step, visit)
@@ -425,6 +471,19 @@ function Planner.describeVisit(step, visit)
     local bonus = visit.offer.holiday and " The game lists bonus Honor." or ""
     step.reason = step.reason .. bonus .. "\nAllow " .. clockText(visit.total) .. " including your longest recent queue"
         .. " and match plus two minutes." .. approach .. " Terrain and the next wait can vary."
+    local other = visit.other
+    if other then
+        local note = other.offer.name .. " needs about " .. clockText(other.total) .. " including travel."
+        if other.late then
+            note = note .. " That leaves no time to spare."
+        elseif visit.priority > other.priority then
+            note = note .. (visit.stop.rankPoints and not other.stop.rankPoints
+                and " This choice can earn Rank Points." or " Bonus Honor takes priority.")
+        elseif other.total == visit.total and visit.walk + visit.timing.mean < other.walk + other.timing.mean then
+            note = note .. " This trip has the lower average including travel."
+        end
+        step.reason = step.reason .. "\n" .. note
+    end
 end
 
 -- Gear can beat another hand-in at equal travel time. Keep the two
@@ -496,12 +555,8 @@ end
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position)
     local step = plan.current
-    if position and step and step.queueVisit and step.point == step.approachPoint then
-        local now = app.Forever.read(GetServerTime)
-        local left = app.State.sessionRemaining(state, now)
-        local walk = directRun(snapshot, step.point, position, {})
-        local visit = step.queueVisit
-        return walk and left and (walk + visit.allowance >= left or now + walk >= visit.timing.expiresAt)
+    if position and plan.queueWalks and (not step or (step.queueVisit and step.point == step.approachPoint)) then
+        return queueWalkChanged(state, snapshot, plan, position)
     end
     local active = step and step.timedDirectRun and step.point == step.approachPoint
     local watch = plan.farmWalks
@@ -1848,10 +1903,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     if current then
         if current.queueVisit and plan.sessionRecheckAt then
-            local visit = current.queueVisit
-            local freshness = visit.timing.expiresAt - snapshot.serverTime - visit.walk
-            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt,
-                snapshot.observedAt + math.min(remaining - visit.total, freshness))
+            plan.queueWalks = snapshot.queueWalks
+            local function recheckVisit(visit)
+                local freshness = visit.timing.expiresAt - snapshot.serverTime - visit.walk
+                local fit = visit.late and math.huge or remaining - visit.total
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + math.min(fit, freshness))
+            end
+            recheckVisit(current.queueVisit)
+            if current.queueVisit.other then recheckVisit(current.queueVisit.other) end
         end
         if runReturn and current == runReturn.step then
             plan.runReturn = runReturn
@@ -2060,14 +2119,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     or "This estimate needs a longer play window."
             elseif deferred.missedVisit then
                 local visit = deferred.missedVisit
-                reason = "Allow " .. clockText(visit.total) .. " for " .. activity .. " including the approach,"
-                    .. " your longest recent queue and match, and two extra minutes. Your remaining window is too short."
+                plan.queueWalks = snapshot.queueWalks
+                reason = "Allow " .. clockText(visit.total) .. " for " .. activity .. " including "
+                    .. clockText(visit.walk) .. " of running, your longest recent queue and match, and two extra minutes."
             elseif deferred.matchBudget then
                 local budget = "Allow " .. clockText(deferred.matchBudget) .. " based on your longest recent run plus two minutes."
                 if state.finish or committedTravel then
                     reason = budget .. " Keep time for your current finish or travel."
                 elseif remaining then
-                    reason = budget .. " Your remaining window is too short."
+                    reason = deferred.quest and (budget .. " Your remaining window is too short.") or budget
                 else
                     reason = budget .. " Your remaining time is unavailable."
                 end
@@ -2105,7 +2165,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 reason = reason .. "\n\n" .. deferred.reason
             end
             if deferred.legacyPvPReason then reason = reason .. "\n\n" .. deferred.legacyPvPReason end
-            plan.status = status("Check " .. work .. " time", reason)
+            local label = "Check " .. work .. " time"
+            local needed = deferred.missedVisit and deferred.missedVisit.total or deferred.matchBudget
+            if needed and remaining and remaining <= needed and not (state.finish or committedTravel or deferred.quest) then
+                label = "Match won't fit"
+                reason = reason .. " You have " .. clockText(remaining) .. " left"
+                    .. (needed == remaining and " with no time to spare."
+                        or (", about " .. clockText(needed - remaining) .. " short."))
+            end
+            plan.status = status(label, reason)
             plan.status.lootPath = deferred.lootPath
             plan.status.pvpObjective = deferred.pvpObjective
             plan.deferredActiveQuest = lateActiveQuests[deferred]
