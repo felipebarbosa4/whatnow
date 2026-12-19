@@ -67,6 +67,12 @@ solo quest. **Turn in quest** appears for a matching free entry
 or a confirmed hand-in at the open NPC. You choose whether to
 complete it. Closing the conversation lets Auto resume your route.
 
+In an outdoor group, timed Auto still checks what you will earn
+from a personal delivery after the flight. It can suggest a free
+gear upgrade in your bags before you leave. If the flight would
+use up the reward, Details shows how much you would lose or
+whether you would break even.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
