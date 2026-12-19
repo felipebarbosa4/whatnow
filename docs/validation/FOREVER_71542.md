@@ -708,4 +708,19 @@ Only a matching event credited completion. Verify these changes
 on a signed-in character with an actual flight map and quest.
 [#1021](https://github.com/felipebarbosa4/whatnow/issues/1021) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Gear before a cash trip
+
+In a synthetic flight test public alpha.453 still showed **Take
+flight** when a stronger cape arrived in the bags. Alpha.454
+selected the better of two carried capes. The simulated flight
+took 68 to 75 seconds and cost 48 copper. Details showed 4 silver
+52 copper left from 5 silver. The flight reserve cleared and
+the original quest stayed open.
+
+The packaged fixture covers nine classes, empty and occupied slots,
+protected equipment, item effects, a shared stop, unknown rewards,
+pinning, a changed quote, prior spending, Hearthstone and arrival.
+Verify actual item variants, travel quotes and quest credit in game.
+[#1025](https://github.com/felipebarbosa4/whatnow/issues/1025) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

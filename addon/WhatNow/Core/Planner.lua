@@ -866,6 +866,31 @@ local function checkDeliveryFare(state, snapshot, eligible, step, measured, plan
     plan.deliveryQuotes[step] = quote
 end
 
+-- A free upgrade can be reviewed before departure without pricing stats
+-- in copper. Keep comparable items together for the usual slot comparison.
+local function preferGearBeforeCashTrip(state, snapshot, eligible, ranks, plan, timing)
+    local remote = eligible[1]
+    local edge = remote.handInEdge
+    if not (edge and ranks[remote] == 7 and remote.goal == "quests" and remote.noRewardItems
+        and remote.coinReward and remote.coinReward > 0 and ranks[eligible[2]] == 8)
+        or remote.item or remote.gearComparison then return end
+    local promoted
+    for i = 2, #eligible do
+        local step = eligible[i]
+        if ranks[step] ~= 8 then break end
+        if app.GearPlan.freeCarriedUpgrade(state, snapshot, step) then
+            if not promoted and not (plan.deliveryQuotes and plan.deliveryQuotes[remote])
+                and not singleDeliveryTrip(state, snapshot, eligible, remote) then return end
+            ranks[step], promoted = 4, true
+        end
+    end
+    if not promoted then return end
+    plan.gearBeforeTrip = { mode = edge.mode, fare = edge.fare, net = remote.coinReward - edge.fare,
+        minimum = clockText(timing.minimum), maximum = clockText(timing.travelMaximum or timing.maximum) }
+    plan.preserveCurrent = true
+    return true
+end
+
 -- An item just received may already beat the reward at the next stop.
 local function preferOwnedReward(state, snapshot, eligible, ranks, timing)
     local reward = eligible[1]
@@ -1851,8 +1876,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         table.sort(eligible, ahead)
         local timing = measured[eligible[1]]
         if timing and compareTrips and plan.sessionRecheckAt then
-            ownedNote = preferOwnedReward(state, snapshot, eligible, ranks, timing)
-            if ownedNote then watchTrip(plan, snapshot, remaining, timing) end
+            if preferGearBeforeCashTrip(state, snapshot, eligible, ranks, plan, timing) then
+                table.sort(eligible, ahead)
+            else
+                ownedNote = preferOwnedReward(state, snapshot, eligible, ranks, timing)
+            end
+            if ownedNote or plan.gearBeforeTrip then watchTrip(plan, snapshot, remaining, timing) end
         elseif compareNearby then
             ownedNote = preferOwnedReward(state, snapshot, eligible, ranks)
         end
@@ -2045,7 +2074,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
-            if plan.localFarmReturn and step == plan.localFarmReturn.step then break end
+            if plan.gearBeforeTrip or (plan.localFarmReturn and step == plan.localFarmReturn.step) then break end
             if runReturn and (runReturn.farm or runReturn.trip) and step == runReturn.step and not runReturn.follow then break end
             if step.finish or lateActiveQuests[step] or (pendingFinish and step.flightIntent == pendingFinish)
                 or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip or pickupTravel[step])) then break end
