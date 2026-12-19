@@ -416,4 +416,8 @@ In a synthetic 15-minute session on 71542, public alpha.427 had no Auto task and
 
 With two distinct synthetic stops worth six silver each in a 20-second run and a six-silver upper farm estimate over two minutes, public alpha.428 chose the same quest ID even after swapping the capes. The alpha.429 candidate followed the stronger piece across both quest orders and reward assignments in the nine class fixtures. For Hunter, Details compared +5 and +2 ranged attack power. Checked full shared payouts, a third competing upgrade, changed stats, charges, a separate stop with better coin, and independent receipts. These are simulated amounts and timings. Verify the live choice, destinations and receipts separately in [#949](https://github.com/felipebarbosa4/whatnow/issues/949) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+### December 19 · Quest observations in one report
+
+Public alpha.429 could report the current pause after a reward but could not identify the first plan that followed it. In simulated 71346, 71427 and 71542 the candidate preserved the first quest selection through a later pause. Tested coalesced events, duplicates, distinct occurrences, combat, missing location and completion evidence, manual records, eviction, reload and redaction. For WN-Q03, observe a live acceptance, approach, completion and hand-in and compare the first plan with a later diagnostic. Never infer an unobserved stage from the report. [#952](https://github.com/felipebarbosa4/whatnow/issues/952) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

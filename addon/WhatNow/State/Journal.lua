@@ -3,6 +3,69 @@ local Journal = {}
 app.Journal = Journal
 local F, E = app.Forever, app.Evidence
 
+-- Session-only evidence for the most recent hand-in report. The ring
+-- holds occurrence keys and first sightings of fixed categories only.
+local stages, ring, cursor = {}, {}, 0
+local function track(occurrence)
+    if not occurrence or occurrence.removed or occurrence.rewarded then return end
+    local key = occurrence.key
+    if not stages[key] then
+        cursor = cursor % 64 + 1
+        if ring[cursor] then stages[ring[cursor]] = nil end
+        ring[cursor], stages[key] = key, {}
+    end
+    return stages[key]
+end
+
+function Journal.accepted(occurrence)
+    local seen = track(occurrence)
+    if seen and not seen.accepted then
+        seen.accepted, seen[#seen + 1] = true, "accepted"
+    end
+end
+
+-- A single refresh cannot establish an order between its observations.
+local function add(seen, group, label)
+    if seen[label] then return group end
+    seen[label] = true
+    return group and (group .. " + " .. label) or label
+end
+
+function Journal.observeQuests(state, snapshot, current)
+    local active = current and current.quest and state.accepted[current.quest]
+    if active and active.key == current.key then track(active) end
+    if not next(stages) then return end
+    local position = E.value(snapshot, "position")
+    for _, quest in ipairs(snapshot.quests) do
+        local occurrence = state.accepted[quest.id]
+        local seen = occurrence and stages[occurrence.key]
+        if seen and not (occurrence.removed or occurrence.rewarded) then
+            local group
+            local objective = quest.ready == false and quest.complete == false
+            if objective and current and current.key == occurrence.key and current.phase == "objectives" then
+                group = add(seen, group, "objective cue")
+            end
+            if quest.complete == true then group = add(seen, group, "complete flag") end
+            if quest.ready == true then group = add(seen, group, "ready") end
+            local location = quest.location
+            local near = objective and "near objective" or quest.ready == true and "near hand-in"
+            if near and not seen[near] and position and location and (location.questWaypoint or location.mapPin) then
+                local distance = app.Routes.distance(position, location.point)
+                if distance and distance <= app.Routes.arrivalRange then group = add(seen, group, near) end
+            end
+            if group then seen[#seen + 1] = group end
+        end
+    end
+end
+
+function Journal.rewardStages(key)
+    local seen = stages[key]
+    if not seen then return "reward" end
+    stages[key] = nil
+    seen[#seen + 1] = "reward"
+    return table.concat(seen, " > ")
+end
+
 local function positive(value)
     if E.integer(value) and value > 0 then return value end
 end
