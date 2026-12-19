@@ -2564,7 +2564,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 reason = reason .. "\n\n" .. deferred.reason
             end
             if deferred.legacyPvPReason then reason = reason .. "\n\n" .. deferred.legacyPvPReason end
-            local label = "Check " .. work .. " time"
+            local label = work == "travel" and "Travel time unknown" or ("Check " .. work .. " time")
             local needed = deferred.missedVisit and deferred.missedVisit.total or deferred.matchBudget
             if needed and remaining and remaining <= needed and not (state.finish or committedTravel or deferred.quest) then
                 label = "Match won't fit"
