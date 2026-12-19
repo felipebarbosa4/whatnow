@@ -2035,7 +2035,7 @@ local function questEquipment(quest, snapshot, kind, countRewards, getReward)
                 if linkID == id then
                     local comparison = compareEquipment(link, snapshot)
                     if comparison and comparison.title and comparison.worn and not comparison.check then
-                        if quest.shareable and comparison.inventorySlot and #comparison.worn == 1 then
+                        if (quest.shareable or quest.listedGearKind) and comparison.inventorySlot and #comparison.worn == 1 then
                             local simple, unique = simpleItemLimit(C_Item, link)
                             comparison.ordinaryQuestGear = simple == true and not unique
                         end
@@ -2055,6 +2055,28 @@ function Character.emptyQuestExtras(id)
     local spells = read(C_QuestInfoSystem and C_QuestInfoSystem.GetQuestRewardSpells, id)
     return type(currencies) == "table" and type(spells) == "table"
         and read(function() return next(currencies) == nil and next(spells) == nil end) == true
+end
+
+-- Inspect only the single reward of an eligible local delivery. Keep it
+-- separate from native shared waypoints and merchant planning.
+function Character.listedQuestReward(quest, snapshot)
+    if not C_TooltipInfo or type(C_TooltipInfo.GetQuestLogItem) ~= "function" then return end
+    local kind = quest.listedGearKind
+    local choices = kind == "choice"
+    local items, count
+    if choices then
+        items, count = questEquipment(quest, snapshot, kind, GetNumQuestLogChoices, GetQuestLogChoiceInfo)
+        quest.choiceGear = items
+    else
+        items, count = questEquipment(quest, snapshot, kind, GetNumQuestLogRewards, GetQuestLogRewardInfo)
+        quest.fixedGear = items
+    end
+    if count == 1 and items then
+        Character.captureSavedGear(snapshot)
+        snapshot.questGear = true
+        quest.gearRewardSlots, quest.gearRewardChoices = 1, choices and 1 or 0
+        return quest
+    end
 end
 
 local function captureQuestEquipment(snapshot, wristQuest)

@@ -8002,6 +8002,106 @@ do
                 assert(plan.current.quest == a.id and not plan.gearRun and not plan.runReturn, hud())
             end
             do
+                local oldTrivial = C_QuestLog.IsQuestTrivial
+                C_QuestLog.IsQuestTrivial = function() return false end
+                local original, originalMap = C_QuestLog.GetNextWaypoint, C_Map.GetMapInfo
+                local points = {[b.id] = 50, [a.id] = 60}
+                local native, ambiguous = {[a.id] = true}, false
+                C_QuestLog.GetNextWaypoint = function(id) if native[id] then return original(id) end end
+                local oldArea, oldTypes, oldProvider = C_Map.GetAreaInfo, Enum.UIMapType, GetLibQuestieDB
+                Enum.UIMapType = {Zone = 3}
+                C_Map.GetAreaInfo = function() return "Local zone" end
+                C_Map.GetMapInfo = function() return {name = "Local zone", mapType = 3} end
+                local provider = {
+                    flavor = {name = "Forever"},
+                    Quest = {finishedBy = function(id) if points[id] and not native[id] then return {{id + 1}} end end},
+                    Npc = {
+                        name = function(id) return "Delivery " .. id end,
+                        spawns = function(id)
+                            return {[51] = ambiguous and {{50, 50}, {51, 50}} or {{points[id - 1], 50}}}
+                        end,
+                        waypoints = function() end,
+                    },
+                    Support = {Get = function() return {private = {areaIdToUiMapId = "return {\n    [51] = 90001,\n}"}} end},
+                }
+                GetLibQuestieDB = function() return provider end
+
+                a.reward, b.reward = 600, 700
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    addReward()
+                    assert(plan.current.quest == b.id and plan.gearRun and plan.runReturn.gear, class)
+                    assert(plan.current.bearing and plan.current.databasePoint and not plan.current.shareable)
+                    assert(hud() == "Claim gear upgrade" and not next(plan.reservations))
+                end
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                assert(why:find("7s in about 20 sec", 1, true) and why:find("6s in about 1 min 20 sec", 1, true)
+                    and why:find("Ranged Attack Power +5", 1, true) and why:find("Listed turn-in", 1, true), why)
+                SlashCmdList.WHATNOW("details")
+                proc = higher
+                event("QUEST_LOG_UPDATE")
+                assert(not plan.gearRun and not plan.runReturn)
+                keep()
+                proc, room = nil, 0
+                keep()
+                room, staged = 1, true
+                keep()
+                staged, protected = false, true
+                keep()
+                protected = secret
+                keep()
+                protected, group = false, 2
+                keep()
+                group, fee = 0, secret
+                keep()
+                fee = 100
+                keep()
+                fee, b.reward = 0, secret
+                keep()
+                b.reward = 599
+                keep()
+                b.reward, ambiguous = 700, true
+                keep()
+                ambiguous, points[b.id] = false, 80
+                keep()
+                points[b.id], a.x = 60, 0.6
+                keep()
+                points[b.id], a.x, b.x, native[b.id] = 50, 0.8, 0.9, true
+                keep()
+                native[b.id], b.x = nil, 0.5
+                local currencies = C_QuestLog.GetQuestRewardCurrencies
+                C_QuestLog.GetQuestRewardCurrencies = function(q) return q == b.id and {{}} or {} end
+                keep()
+                C_QuestLog.GetQuestRewardCurrencies = currencies
+                local oldChoices, oldInfo = GetNumQuestLogChoices, GetQuestLogChoiceInfo
+                local options = 1
+                gear = false
+                GetNumQuestLogChoices = function(q) return q == b.id and options or 0 end
+                GetQuestLogChoiceInfo = GetQuestLogRewardInfo
+                addReward()
+                assert(plan.current.quest == b.id and plan.gearRun)
+                options = 2
+                keep()
+                gear, GetNumQuestLogChoices, GetQuestLogChoiceInfo = true, oldChoices, oldInfo
+                a.reward, b.reward = 0, 0
+                addReward()
+                assert(plan.current.quest == b.id and plan.gearRun)
+                local oneReward = GetNumQuestLogRewards
+                GetNumQuestLogRewards, native[a.id] = oldCount, nil
+                addReward()
+                assert(plan.current.quest == b.id and plan.gearRun and plan.priorityNote:find("+5 vs +2", 1, true))
+                local pending, paid = WhatNowCharacter.accepted[a.id].key, plan.current.key
+                quests = {a}
+                event("QUEST_TURNED_IN", b.id, 0, 0)
+                assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                quests, GetNumQuestLogRewards = {a, b}, oneReward
+                C_QuestLog.GetNextWaypoint, C_QuestLog.IsQuestTrivial = original, oldTrivial
+                C_Map.GetMapInfo, C_Map.GetAreaInfo, Enum.UIMapType, GetLibQuestieDB = originalMap, oldArea, oldTypes, oldProvider
+                print("PASS listed turn-ins compare verified upgrades for nine classes without assuming a shared receipt")
+            end
+            do
                 a.reward, b.reward = 600, 700
                 for i = #roleCases, 1, -1 do
                     local row = roleCases[i]

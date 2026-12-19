@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.422 candidate checks for a verified role upgrade at an independent nearby listed turn-in. Release and signed-in verification are pending. [#927](https://github.com/felipebarbosa4/whatnow/issues/927)
+
 - Alpha.421 includes nearby listed turn-ins when comparing coin per second of running. Check the actual NPC, route, fee, payout and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#924](https://github.com/felipebarbosa4/whatnow/issues/924)
 - Alpha.420 learns dungeon times during ordinary Auto play. [Synthetic entrance checks](https://github.com/felipebarbosa4/whatnow/issues/921#issuecomment-7860755087) matched 31 of 33 Legacy objectives per faction. Verify native events, group return and later fit in game. [#921](https://github.com/felipebarbosa4/whatnow/issues/921)
 - Alpha.419 counts the run to a shared reward stop once. Verify the total, the separate receipts and the reason for a later independent arrival at a [discarded farm](https://github.com/felipebarbosa4/whatnow/issues/918). [#917](https://github.com/felipebarbosa4/whatnow/issues/917)

@@ -118,7 +118,8 @@ local function detailText(step, plan, marketNote, compactJourney)
     elseif run and run.gear then
         reason = "Role upgrade and " .. coinAmount(run.amount) .. " in about " .. run.time
             .. " of running. The other hand-in pays " .. coinAmount(run.alternative) .. " in about " .. run.otherTime
-            .. ". Both hand-ins are free. Terrain can add time.\n" .. reason
+            .. ". Both hand-ins are free." .. (run.listedAlternative and " The other run uses a listed turn-in." or "")
+            .. " Terrain can add time.\n" .. reason
     elseif run then
         local shared = run.count > 1 or run.otherCount > 1
         local total = coinAmount(run.amount) .. (run.count > 1 and (" across " .. run.count .. " hand-ins") or "")

@@ -658,7 +658,7 @@ local function questStopEvidence(api, quest, captureProgress, timedAuto)
     -- A unique local listing may support a payout comparison. It cannot
     -- establish a native waypoint, a shared stop or a timing observation.
     local listed = timedAuto and not location and quest.databaseStop and quest.databaseStop.point
-        and quest.ready == true and quest.requiredMoney == 0 and E.integer(quest.money) and quest.money > 0
+        and quest.ready == true and quest.requiredMoney == 0 and E.integer(quest.money)
         and quest.trivial == false and quest.ordinaryFrequency and not quest.dungeonTag
     if not (waypoint or pin or quest.mapMarker or listed) or quest.failed ~= false
         or quest.task ~= false or quest.elite ~= false or (quest.groupSize ~= 0 and quest.groupSize ~= 1)
@@ -692,8 +692,16 @@ local function questStopEvidence(api, quest, captureProgress, timedAuto)
         end
     end
     if listed then
-        quest.listedCoinOnly = finished and readOne(api.ShouldShowQuestRewards, quest.id) == true
-            and readOne(GetNumQuestLogRewards, quest.id) == 0 and readOne(GetNumQuestLogChoices, quest.id) == 0
+        if not finished or readOne(api.ShouldShowQuestRewards, quest.id) ~= true then return end
+        local fixed = readOne(GetNumQuestLogRewards, quest.id)
+        local choices = readOne(GetNumQuestLogChoices, quest.id)
+        if fixed == 0 and choices == 0 then
+            quest.listedCoinOnly = quest.money > 0
+        elseif fixed == 1 and choices == 0 then
+            quest.listedGearKind = "reward"
+        elseif fixed == 0 and choices == 1 then
+            quest.listedGearKind = "choice"
+        end
         return
     end
     if finished == quest.ready and quest.requiredMoney == 0 then return true, progress end

@@ -20,6 +20,9 @@ QuestieDB lists a nearby turn-in. The game must confirm the completed
 kill objectives, payment and absence of a fee or other reward types.
 Details shows the listed stop and both running estimates. A listed
 location alone cannot combine multiple deliveries into one payout.
+If the only item is a verified upgrade for your role, Auto can prefer
+it when the walk takes no longer and the coin reward is at least as
+high. Details shows the stat gain. You choose and equip the item.
 
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then

@@ -461,3 +461,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.419](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.419) | Counts the walk to shared rewards once and drops superseded farm destinations | Auto can choose several payouts over a weaker farm and keep each quest separate. |
 | [alpha.420](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.420) | Measures covered boss visits in Auto without a selected route | Three matching trips can inform whether a later group objective fits your session. |
 | [alpha.421](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.421) | Compares free local payouts even when only QuestieDB lists the stop | Auto can pick the better payout per running second and explain both trips. |
+
+## In verification
+
+The alpha.422 candidate checks for a verified role upgrade at an independent nearby listed turn-in. Release and signed-in verification are pending.
