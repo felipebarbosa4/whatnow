@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.457**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.458**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **452 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.457 are the published updates after project recovery.
+GitHub lists **453 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.458 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.457
+## Alpha.271–alpha.458
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -497,7 +497,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.455](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.455) | Counts one fare for cash quests at the same stop | Auto compares the combined payout with gear, a local farm and nearby rewards. |
 | [alpha.456](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.456) | Retries a missing cost for the selected quest | Grouped Auto can keep you with the party while a blocked delivery waits. |
 | [alpha.457](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.457) | Recognizes personal hand-ins in outdoor groups | Auto recovers when the NPC confirms a temporarily hidden item list is empty. |
-
-## In verification
-
-Alpha.458 · Checks personal flight costs in outdoor groups. Auto skips losing fares and reviews a free role upgrade before a cash trip. [#1038](https://github.com/felipebarbosa4/whatnow/issues/1038)
+| [alpha.458](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.458) | Checks personal flight costs in outdoor groups | Auto skips losing fares and reviews a free role upgrade before a cash trip. |
