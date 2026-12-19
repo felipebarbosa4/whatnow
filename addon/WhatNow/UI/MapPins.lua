@@ -23,6 +23,95 @@ local function createPin(name, parent, size, onEnter)
     return pin, art:SetTexture(texture)
 end
 
+-- Native frames can be created after the taxi event and reused while the map is open.
+-- Only the addon's own arrow moves. Never change a native control or select a node.
+local function visible(frame)
+    return frame and (not frame.IsForbidden or F.read(frame.IsForbidden, frame) == false)
+        and F.read(frame.IsVisible, frame) == true
+end
+
+local function flightTarget(offer, mapID)
+    local map = F.plain(FlightMapFrame)
+    if visible(map) then
+        if visible(TaxiFrame) or F.read(map.GetMapID, map) ~= mapID then return end
+        local target, count = nil, 0
+        for pin in map:EnumeratePinsByTemplate("FlightMap_FlightPointPinTemplate") do
+            count = count + 1
+            if count > 240 or not F.plain(pin) then return end
+            local node = F.plain(pin.taxiNodeData)
+            local id, slot = F.field(node, "nodeID", "number"), F.field(node, "slotIndex", "number")
+            if not id or not slot then return end
+            if id == offer.id or slot == offer.slot then
+                if target or id ~= offer.id or slot ~= offer.slot or not visible(pin)
+                    or F.field(node, "state", "number") ~= Enum.FlightPathState.Reachable
+                    or F.name(F.field(node, "name", "string")) ~= offer.name then return end
+                target = pin
+            end
+        end
+        return target
+    end
+    local button = F.plain(_G["TaxiButton" .. offer.slot])
+    if visible(TaxiFrame) and visible(TaxiRouteMap) and visible(button)
+        and F.read(button.GetParent, button) == TaxiRouteMap and F.read(button.GetID, button) == offer.slot
+        and F.read(TaxiNodeGetType, offer.slot) == "REACHABLE"
+        and F.name(F.read(TaxiNodeName, offer.slot)) == offer.name then return button end
+end
+
+function MapPins.flightPointer(hud, arrow, tip, label)
+    local anchor
+    local function point(target)
+        if anchor == target then return end
+        arrow:ClearAllPoints()
+        if target and pcall(arrow.SetPoint, arrow, "BOTTOM", target, "TOP", 0, 0) then
+            arrow:SetFrameStrata("DIALOG")
+            arrow:SetSize(36, 36)
+            tip:SetRotation(math.pi)
+            anchor = target
+        else
+            arrow:SetFrameStrata(F.read(hud.GetFrameStrata, hud) or "MEDIUM")
+            arrow:SetSize(22, 22)
+            tip:SetRotation(-math.pi / 2)
+            arrow:SetPoint("RIGHT", label, "LEFT", -2, 0)
+            anchor = nil
+        end
+    end
+    local function stop()
+        hud:SetScript("OnUpdate", nil)
+        point(nil)
+        arrow:Hide()
+    end
+    local function show(step, state, snapshot)
+        stop()
+        if not step then return end
+        arrow:SetPoint("RIGHT", label, "LEFT", -2, 0)
+        arrow:Show()
+        if step.label ~= "Take flight" then return end
+        local ledger = state and state.flight
+        local quote = ledger and ledger.reservation
+        local offer = quote and snapshot and F.selectedTaxiOffer(snapshot, snapshot.taxiSession, quote.slot)
+        if not offer or offer.id ~= quote.id or offer.point ~= quote.point or offer.fare ~= quote.fare
+            or offer.name ~= step.destination or not snapshot.taxiOpen then return stop() end
+        local elapsed = 0
+        local function refresh(_, delta)
+            elapsed = elapsed + delta
+            if elapsed < 0.2 then return end
+            elapsed = 0
+            if state.flight ~= ledger or ledger.reservation ~= quote or F.travelState() ~= false then return stop() end
+            local mapID = snapshot.taxi.map
+            if F.read(GetTaxiMapID) ~= mapID or F.read(TaxiNodeCost, offer.slot) ~= offer.fare then
+                point(nil)
+                arrow:Hide()
+                return
+            end
+            point(F.read(flightTarget, offer, mapID))
+            arrow:Show()
+        end
+        hud:SetScript("OnUpdate", refresh)
+        refresh(nil, 0.2)
+    end
+    return show, stop
+end
+
 function MapPins.create()
     local point, distance, currentStep
     local provider, mapPin, mapArt

@@ -993,12 +993,12 @@ function Guidance.create(dispatch, prefs)
     end
 
     local actionStep
-    function view.updateDirection(step, position)
-        if step and step == actionStep and not app.Evidence.finite(step.bearing) then
-            actionArrow:Show()
-        else
-            actionArrow:Hide()
-        end
+    local showAction, stopAction = app.MapPins.flightPointer(hud, actionArrow, actionTip, label)
+    function view.clearFlight()
+        if actionStep and actionStep.label == "Take flight" then stopAction() end
+    end
+    function view.updateDirection(step, position, state, snapshot)
+        showAction(step == actionStep and step and not app.Evidence.finite(step.bearing) and step, state, snapshot)
         local distance = step and app.Evidence.finite(step.bearing)
             and (step.routeYards or app.Routes.distance(position, step.approachPoint))
         if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
@@ -1023,11 +1023,10 @@ function Guidance.create(dispatch, prefs)
         preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
         minimumCueHeight = model.icon and 52 or 38
         local current = plan.current
-        local localAction = current and not app.Evidence.finite(current.bearing)
+        local localAction = current and not current.flightBlocked and not app.Evidence.finite(current.bearing)
             and not (current.label == "No confirmed route" or current.label == "Travel time unknown"
                 or current.label == "Fare unknown" or current.label == "Entrance unknown")
         actionStep = localAction and current or nil
-        if localAction then actionArrow:SetPoint("RIGHT", label, "LEFT", -2, 0) end
         local arrowInset = localAction and model.icon and 22 or 0
         hud:SetWidth(model.icon and 276 + arrowInset or 250)
         if model.icon or localAction then compass:Hide() else compass:Show() end
@@ -1040,7 +1039,7 @@ function Guidance.create(dispatch, prefs)
         destination:SetPoint("TOPRIGHT", -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = plan.current and plan.current.indoor
-        view.updateDirection(plan.current or plan.status, indoor and indoor.position or app.Evidence.value(snapshot, "position"))
+        view.updateDirection(plan.current or plan.status, indoor and indoor.position or app.Evidence.value(snapshot, "position"), state, snapshot)
         view.reflowCue()
         Icon.render(objective, model.icon)
         local forecastRecheck

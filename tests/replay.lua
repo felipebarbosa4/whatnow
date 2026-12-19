@@ -11379,12 +11379,30 @@ do
     SlashCmdList.WHATNOW("details")
     price = nil
     event("TAXI_NODE_STATUS_CHANGED")
-    check("Check flight", "Gadgetzan, Tanaris")
-    assert(not WhatNowCharacter.flight.reservation)
+    local arrow = namedFrame("WhatNowActionArrow")
+    local function blocked(label, obstacle)
+        check(label, "Gadgetzan, Tanaris")
+        assert(not arrow:IsShown() and not WhatNowCharacter.flight.reservation)
+        local report = readDiagnostic()
+        assert(report:find("flight route=" .. obstacle, 1, true), report)
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowFieldHonorAction"):GetText() == label)
+        SlashCmdList.WHATNOW("details")
+    end
+    blocked("Fare unknown", "unknown fare")
     price = 2100
     event("TAXI_NODE_STATUS_CHANGED")
-    check("Fare unknown", "Gadgetzan, Tanaris")
-    assert(not WhatNowCharacter.flight.reservation)
+    blocked("Flight limit reached", "over allowance")
+    price, cash = 2000, 1999
+    event("TAXI_NODE_STATUS_CHANGED")
+    blocked("Not enough gold", "insufficient cash")
+    cash, WhatNowCharacter.prefs.cashReserve = 20000, 18001
+    event("TAXI_NODE_STATUS_CHANGED")
+    blocked("Gold reserved", "protected funds")
+    WhatNowCharacter.prefs.cashReserve = 0
+    event("TAXI_NODE_STATUS_CHANGED")
+    check("Travel time unknown", "Gadgetzan, Tanaris")
+    assert(not arrow:IsShown() and not WhatNowCharacter.flight.reservation)
     price, available = 1980, false
     event("TAXI_NODE_STATUS_CHANGED")
     assert(select(2, hud()) ~= "Everlook" and not WhatNowCharacter.flight.reservation)
@@ -11398,7 +11416,72 @@ do
     event("TAXI_NODE_STATUS_CHANGED")
     check("Take flight", "Gadgetzan, Tanaris")
     assert(WhatNowCharacter.flight.reservation.id == 39 and not WhatNowCharacter.progress[key])
-    event("TAXIMAP_CLOSED")
+    do
+        local hudFrame = namedFrame("WhatNowGuidance")
+        local oldMapFrame, oldFrame, oldRoute, oldButton = FlightMapFrame, TaxiFrame, TaxiRouteMap, TaxiButton3
+        local oldType, oldName = TaxiNodeGetType, TaxiNodeName
+        local function yes() return true end
+        local function tick(target)
+            assert(hudFrame.scripts.OnUpdate, "Missing taxi refresh")(hudFrame, 0.25)
+            assert(arrow:IsShown())
+            if target then
+                assert(arrow.points.BOTTOM and arrow.points.BOTTOM[1] == target and not arrow.points.RIGHT)
+            else
+                assert(arrow.points.RIGHT and not arrow.points.BOTTOM)
+            end
+        end
+        local rows = C_TaxiMap.GetAllTaxiNodes()
+        local pins = { { IsVisible = yes, taxiNodeData = rows[2] }, { IsVisible = yes, taxiNodeData = rows[3] } }
+        FlightMapFrame = { IsVisible = yes, GetMapID = GetTaxiMapID,
+            EnumeratePinsByTemplate = function(_, template)
+                assert(template == "FlightMap_FlightPointPinTemplate")
+                local i = 0
+                return function() i = i + 1 return pins[i] end
+            end }
+        tick(pins[2])
+        pins[2].taxiNodeData = rows[2]
+        tick()
+        pins[2].taxiNodeData = rows[3]
+        pins[3] = { IsVisible = yes, taxiNodeData = rows[3] }
+        tick()
+        pins[3], rows[3].slotIndex = nil, secret
+        tick()
+        rows[3].slotIndex = 3
+        FlightMapFrame.GetMapID = function() return 999 end
+        tick()
+        FlightMapFrame.GetMapID = GetTaxiMapID
+        tick(pins[2])
+        price = 1981
+        hudFrame.scripts.OnUpdate(hudFrame, 0.25)
+        assert(not arrow:IsShown() and not arrow.points.BOTTOM)
+        price, FlightMapFrame = 1980, nil
+        TaxiFrame, TaxiRouteMap = { IsVisible = yes }, { IsVisible = yes }
+        TaxiButton3 = { IsVisible = yes, GetParent = function() return TaxiRouteMap end, GetID = function() return 3 end }
+        TaxiNodeGetType = function(index) if index == 3 then return "REACHABLE" end end
+        TaxiNodeName = function(index) return rows[index].name end
+        tick(TaxiButton3)
+        TaxiButton3.GetID = function() return 2 end
+        tick()
+        TaxiButton3.GetID = function() return 3 end
+        tick(TaxiButton3)
+        assert(WhatNowCharacter.flight.spent == 0 and not WhatNowCharacter.flight.pending and not WhatNowCharacter.progress[key])
+        event("TAXIMAP_CLOSED")
+        assert(not hudFrame.scripts.OnUpdate and not arrow.points.BOTTOM)
+        event("TAXIMAP_OPENED")
+        tick(TaxiButton3)
+        SlashCmdList.WHATNOW("pause")
+        assert(not hudFrame.scripts.OnUpdate and not arrow:IsShown() and not arrow.points.BOTTOM)
+        SlashCmdList.WHATNOW("pause")
+        tick(TaxiButton3)
+        combat = true
+        hudFrame.scripts.OnUpdate(hudFrame, 0.25)
+        assert(not hudFrame.scripts.OnUpdate and not arrow:IsShown() and not arrow.points.BOTTOM)
+        combat = false
+        event("TAXIMAP_CLOSED")
+        FlightMapFrame, TaxiFrame, TaxiRouteMap, TaxiButton3 = oldMapFrame, oldFrame, oldRoute, oldButton
+        TaxiNodeGetType, TaxiNodeName = oldType, oldName
+        print("PASS flight pointer follows only the current verified native target and never selects it")
+    end
     SlashCmdList.WHATNOW("session 30")
     SlashCmdList.WHATNOW("language ptBR")
     event("PLAYER_LEAVING_WORLD")
