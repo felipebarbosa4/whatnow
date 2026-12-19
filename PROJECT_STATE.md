@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.462` · **Pack:** `forever-71542.158` · **Last recorded planner refresh:** [alpha.459 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7875486319) · **Latest player report:** [0.1.0-alpha.454 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.463` · **Pack:** `forever-71542.158` · **Last recorded planner refresh:** [alpha.459 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7875486319) · **Latest player report:** [0.1.0-alpha.454 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076)
 
-[Alpha.462](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.462) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.461. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7875661660) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.463](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.463) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.462. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7876094213) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -14,8 +14,7 @@
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
-The alpha.463 candidate compares personal walks, ready upgrades and gear already owned in an outdoor party. Release and signed-in checks are pending. [#1058](https://github.com/felipebarbosa4/whatnow/issues/1058) [#1057](https://github.com/felipebarbosa4/whatnow/issues/1057)
-
+- Alpha.463 compares personal walks and owned gear while grouped outdoors. Verify outdoor stops, gear and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1058](https://github.com/felipebarbosa4/whatnow/issues/1058) [#1057](https://github.com/felipebarbosa4/whatnow/issues/1057)
 - Alpha.462 compares nearby personal rewards with priced trips outdoors in a party and rechecks walks during travel decisions. Verify the fare, gear, movement and separate credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1054](https://github.com/felipebarbosa4/whatnow/issues/1054) [#1053](https://github.com/felipebarbosa4/whatnow/issues/1053)
 - Alpha.461 keeps outdoor parties together when a route is missing and checks nearby work while moving. Verify the group cue, time boundary and separate credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1050](https://github.com/felipebarbosa4/whatnow/issues/1050) [#1049](https://github.com/felipebarbosa4/whatnow/issues/1049)
 - Alpha.460 compares cash destinations by net pay per second and reprices unbooked alternatives within the original budget. Verify actual quotes and independent rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1046](https://github.com/felipebarbosa4/whatnow/issues/1046) [#1045](https://github.com/felipebarbosa4/whatnow/issues/1045)
@@ -63,7 +62,7 @@ The alpha.463 candidate compares personal walks, ready upgrades and gear already
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.462 passed 578 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.461 rollback files were verified. Its ZIP SHA-256 is `45f982fe8e76251ba028d91f2185f29c63640beeb6a8090deb95db19cfe19bb1`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7875661660)
+- Alpha.463 passed 579 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.462 rollback files were verified. Its ZIP SHA-256 is `862f1e5b3649c9f7be7bdc1a3ae5ba8124651e7791fbff1b6ce5dacf6c9128f1`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7876094213)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
@@ -88,7 +87,7 @@ The alpha.463 candidate compares personal walks, ready upgrades and gear already
 | M4c Gold | Covered farm measurement, timing, expense and sale evidence, and alternative review | Signed-in timed Gold run and Details review on the current candidate [#178](https://github.com/felipebarbosa4/whatnow/issues/178) |
 | M5 release | Versioned deterministic package, provenance checks and compatible upgrade/rollback [#9](https://github.com/felipebarbosa4/whatnow/issues/9) | Case-level acceptance, signed-in smoke and timing, and release coverage sign-off [#11](https://github.com/felipebarbosa4/whatnow/issues/11) |
 
-The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content. The [case breakdown](docs/plan/ACCEPTANCE_MATRIX.md#acceptance-evidence-through-alpha363) records minimum evidence for 60 of 80 cases across releases. Twenty need in-game observations to reach that minimum. WN-T17 meets the provider integration minimum and still needs a live handoff, keeping 21 signed-in checks open. Native providers and individual import provenance remain open in [#554](https://github.com/felipebarbosa4/whatnow/issues/554).
+The [build evidence](docs/validation/FOREVER_71346.md) defines the candidate's supported content. The [case breakdown](docs/plan/ACCEPTANCE_MATRIX.md#acceptance-evidence-through-alpha363) records minimum evidence for 60 of 80 cases across releases. Twenty need in-game observations to reach that minimum. WN-T17 meets the provider integration minimum and still needs a live handoff, keeping 21 signed-in checks open. The [Auctionator 360 check](https://github.com/felipebarbosa4/whatnow/issues/554#issuecomment-7875951899) confirms that cached prices still lack market origin. Native providers and individual import provenance remain open in [#554](https://github.com/felipebarbosa4/whatnow/issues/554).
 
 ## Recovery history
 
