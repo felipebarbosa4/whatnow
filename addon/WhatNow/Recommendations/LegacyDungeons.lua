@@ -252,7 +252,7 @@ function Dungeons.candidate(state, snapshot, context)
     if group or deliberate or compare then
         local roster, size, raid = app.DungeonTiming.party()
         if roster then snapshot.spelunkerParty = { roster = roster, size = size, raid = raid } end
-        if context.spelunkerSolo ~= roster then context.spelunkerSolo = nil end
+        if roster and context.spelunkerSolo ~= roster then context.spelunkerSolo = nil end
         compare = compare and roster and not raid and not context.spelunkerSolo
         if group and (group.roster ~= roster or group.role ~= state.prefs.role) then
             context.spelunkerGroup, group = nil, nil

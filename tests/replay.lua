@@ -31702,6 +31702,12 @@ do
         command("group solo")
         refresh()
         assert(hud() ~= "Plan dungeon group")
+        local members = UnitGUID
+        UnitGUID = function() end
+        update("GROUP_ROSTER_UPDATE")
+        UnitGUID = members
+        update("GROUP_ROSTER_UPDATE")
+        assert(hud() ~= "Plan dungeon group", "An unreadable roster cannot cancel solo")
         roster = "party-c"
         for i = 1, 3 do rows[i].seconds = 2100 end
         refresh()
