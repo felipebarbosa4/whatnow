@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.424` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.425` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.424](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.424) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.423. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861951509) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.425](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.425) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.424. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7862267720) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.425 candidate compares competing same-slot upgrades with nearby coin deliveries at each waypoint. Release and signed-in verification are pending. [#936](https://github.com/felipebarbosa4/whatnow/issues/936)
-
+- Alpha.425 compares same-slot upgrades across shared delivery stops. Verify the stat gain, both payouts, running times and separate receipts in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#936](https://github.com/felipebarbosa4/whatnow/issues/936)
 - Alpha.424 compares complete free stops with at most one verified role upgrade per point. Check the gain, total, running estimates and separate receipts in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#933](https://github.com/felipebarbosa4/whatnow/issues/933)
 - Alpha.423 rechecks eligible quest pins and listed stops as the character enters the local range while moving. Check a real approach, withdrawal and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). The [outdoor idle observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861438210) alone cannot establish which filter applied. [#930](https://github.com/felipebarbosa4/whatnow/issues/930)
 - Alpha.422 compares a verified role upgrade at a nearby listed turn-in against a direct walk for coin, no reward or another upgrade. Check the item, listed stop, running estimate and individual receipt in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#927](https://github.com/felipebarbosa4/whatnow/issues/927)
@@ -23,7 +22,7 @@ The alpha.425 candidate compares competing same-slot upgrades with nearby coin d
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.424 passed 527 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.423 rollback files were verified. Its ZIP SHA-256 is `c6248fe4edbb61ba245e47ee0affc0291ae02c07829e77c3f5814a4a6a6b4cfa`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861951509)
+- Alpha.425 passed 528 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.424 rollback files were verified. Its ZIP SHA-256 is `849d7e943515c997a14e1c17072f52f07f1d1016a034c82e2396de9e55e0a37e`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7862267720)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
