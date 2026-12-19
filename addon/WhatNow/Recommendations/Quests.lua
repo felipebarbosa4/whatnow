@@ -514,6 +514,9 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local saved = state.progress[occurrence.key]
     local conflict = saved and saved.manual and saved.manualPhase and saved.manualPhase ~= phase
+    -- The player's own NPC interaction needs no travel or party readiness.
+    -- Keep the solo-quest guards and leave group objectives alone.
+    local personalHandIn = solo and (E.value(snapshot, "groupSize") == 0 or snapshot.outdoorGroup)
     local costs, costCheck, panelHandIn, chargeState
     if conflict then
         label, detail, location = "Check quest status",
@@ -524,7 +527,7 @@ local function candidate(quest, occurrence, snapshot, state)
         if panel and panel.id == quest.id and not (entry or journey or weeklyQuest) and solo then
             if fee ~= nil and panel.charge ~= nil and fee ~= panel.charge then
                 fee, chargeState = nil, "conflict"
-            elseif panel.canContinue and quest.trivial == false and E.value(snapshot, "groupSize") == 0
+            elseif panel.canContinue and quest.trivial == false and personalHandIn
                 and not (state.finish or (state.pinned and state.pinned ~= occurrence.key)
                     or (state.flight and (state.flight.pending or state.flight.reservation)))
                 and (not state.prefs.goal or state.prefs.goal == "quests") then
@@ -565,10 +568,10 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     local incompleteWaypoint = ordinary and location and location.questWaypoint and not location.point
     if incompleteWaypoint then location = nil end
-    local conversation = not location and not conflict and phase == "turnIn" and ordinary and solo
+    local conversation = not location and not conflict and phase == "turnIn" and ordinary and personalHandIn
         and quest.complete == true and quest.ordinaryFrequency and quest.trivial == false and quest.requiredMoney == 0
         and snapshot.questCoverage == "visible log" and snapshot.conversationHandIns
-        and snapshot.conversationHandIns[quest.id] == quest.title and E.value(snapshot, "groupSize") == 0
+        and snapshot.conversationHandIns[quest.id] == quest.title
         and not (state.prefs.goal or state.finish or state.pinned
             or (state.flight and (state.flight.pending or state.flight.reservation)))
     if panelHandIn and not costCheck then
@@ -811,6 +814,7 @@ function Quests.observeCollection(state, snapshot, context)
             remembered[observed.id] = { key = occurrence.key, items = observed.items,
                 -- Hidden terms cannot authorize a hand-in or release the last known material for sale.
                 uncertain = not observed.items and previous and (previous.items or previous.uncertain) or nil,
+                positiveItemCount = observed.positiveItemCount or (previous and previous.positiveItemCount),
                 requiresItems = observed.requiresItems or (previous and previous.requiresItems) }
         end
     end
@@ -896,7 +900,13 @@ function Quests.reserveHandIns(candidates, state, snapshot, remembered)
                     end
                 end
             elseif observed and observed.requiresItems then
-                checkHandInStock(step, nil, "Check the required items in the current quest dialog.")
+                -- A temporarily unreadable pane can recover in place. Never
+                -- use a later empty pane to release an observed requirement.
+                local panel = snapshot.collectionRequirements
+                if observed.positiveItemCount or observed.uncertain or not (step.conversationHandIn
+                    and panel and panel.id == step.quest and panel.canContinue and panel.requiresItems == false) then
+                    checkHandInStock(step, nil, "Check the required items in the current quest dialog.")
+                end
             end
         end
     end

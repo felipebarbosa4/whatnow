@@ -761,4 +761,27 @@ insufficient funds, combat, group changes, an instance, alternate
 work and bounded retries. Confirm actual readings and turn-ins
 in the signed-in client. [#1030](https://github.com/felipebarbosa4/whatnow/issues/1030) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Personal hand-ins while grouped outdoors
+
+With simulated 71542 inputs, published alpha.456 ignored an exact
+free entry in a party. A matching progress panel alone could not
+supply a missing log price. Even solo, one hidden item list could
+keep the same hand-in blocked after the list became readable.
+These are replay findings. The alpha.454 screenshot did not show
+an open conversation.
+
+The pinned [active quest API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua#L23-L28)
+has an [optional completion flag](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua#L399).
+Keep [quest readiness](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1113-L1125)
+separate from the [progress panel price](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua#L224-L225).
+These references describe interfaces. Their availability on Forever
+still needs client evidence.
+
+Alpha.457 simulations cover a personal interaction across nine
+classes, shifting party and instance state, paid and free cases,
+mixed cash and items, protected reads, recovery from hidden terms,
+combat, closing with a paid route active and separate quest credit.
+Check real NPC rows, price, item counts and turn-in events in
+[#11](https://github.com/felipebarbosa4/whatnow/issues/11). [#1034](https://github.com/felipebarbosa4/whatnow/issues/1034) · [#1035](https://github.com/felipebarbosa4/whatnow/issues/1035)
+
 [Installation and rollback](../INSTALL.md).

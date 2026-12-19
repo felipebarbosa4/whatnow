@@ -14,6 +14,8 @@
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+The alpha.457 candidate recognizes personal hand-ins in outdoor groups and recovers after temporarily hidden requirements. Release and signed-in checks are pending. [#1035](https://github.com/felipebarbosa4/whatnow/issues/1035) [#1034](https://github.com/felipebarbosa4/whatnow/issues/1034)
+
 - Alpha.456 rechecks missing charges against the already selected quest and keeps idle outdoor groups on task. Verify live readings, group changes and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1030](https://github.com/felipebarbosa4/whatnow/issues/1030)
 - Alpha.455 compares shared cash deliveries after a single fare. Verify the two payouts, flight, return and independent quest credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1028](https://github.com/felipebarbosa4/whatnow/issues/1028)
 - Alpha.454 reviews free carried role upgrades before measured trips for ordinary cash deliveries. Verify gear, flight quote, actual arrival and separate quest credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1025](https://github.com/felipebarbosa4/whatnow/issues/1025)

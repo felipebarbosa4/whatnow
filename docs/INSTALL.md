@@ -62,6 +62,11 @@ When you are grouped outdoors and that blocked delivery is all
 Auto has left, **Stay with group** keeps the skipped destination
 off the cue. Auto rechecks when the group or quest log changes.
 
+You can stay in your outdoor group while turning in your own
+solo quest. **Turn in quest** appears for a matching free entry
+or a confirmed hand-in at the open NPC. You choose whether to
+complete it. Closing the conversation lets Auto resume your route.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

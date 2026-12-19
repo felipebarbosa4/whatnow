@@ -981,7 +981,7 @@ local function collectionRequirements(snapshot, pane)
     if pane ~= plain(QuestFrameProgressPanel) or read(field(pane, "IsVisible", "function"), pane) ~= true
         or read(GetQuestID) ~= id then return end
     return { id = id, items = items, requiresItems = not readable or count > 0,
-        charge = charge, canContinue = canContinue }
+        positiveItemCount = E.integer(count) and count > 0, charge = charge, canContinue = canContinue }
 end
 
 function Forever.collectionItem(snapshot, id, observed, stop)
@@ -1322,7 +1322,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
             local authored = entry and entry.quest
             local tag = not (entry or weekly or journey) and field(readOne(api.GetQuestTagInfo, id), "tagID", "number")
             local trivial
-            if not (prefs.goal or entry or weekly or calendar or journey) then trivial = readOne(api.IsQuestTrivial, id) end
+            local openHandIn = prefs.goal == "quests" and snapshot.questDialogue and ready == true
+            if (not prefs.goal or openHandIn) and not (entry or weekly or calendar or journey) then
+                trivial = readOne(api.IsQuestTrivial, id)
+            end
             local required = authored and authored.objectiveCount
             local handInReady, handInCounts
             if authored and authored.handInItems then
