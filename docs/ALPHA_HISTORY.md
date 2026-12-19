@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.454**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.455**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **449 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.454 are the published updates after project recovery.
+GitHub lists **450 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.455 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.454
+## Alpha.271–alpha.455
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -494,7 +494,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.452](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.452) | Skips flights that eat up the whole quest payout | Auto looks for a cheaper flight or free return and shows how much you keep. |
 | [alpha.453](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.453) | Replaces vague route checks with a clear waiting state | Auto can show local work or resume the delivery when a real route appears. |
 | [alpha.454](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.454) | Reviews free gear upgrades before routine cash trips | You see the stat gain, travel time and quest payout after the fare. |
-
-## In verification
-
-Alpha.455 · Counts one fare for cash quests at the same stop. Auto compares the combined payout with gear, a local farm and nearby rewards. [#1028](https://github.com/felipebarbosa4/whatnow/issues/1028)
+| [alpha.455](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.455) | Counts one fare for cash quests at the same stop | Auto compares the combined payout with gear, a local farm and nearby rewards. |
