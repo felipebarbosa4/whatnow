@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.440**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.441**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **435 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.440 are the published updates after project recovery.
+GitHub lists **436 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.441 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.440
+## Alpha.271–alpha.441
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -480,7 +480,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.438](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.438) | Compares a single QuestieDB upgrade against a shared game waypoint | Auto can pick a stronger item when the trip is no longer and the full payout is at least as good. |
 | [alpha.439](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.439) | Rechecks local quest travel time as you move | Auto can drop a run that no longer fits or pick it up when you get closer without waiting for you to stop. |
 | [alpha.440](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.440) | Explains why a known flight stop was skipped | See whether the map omitted the stop, marked it unreachable or showed a fare outside your budget. |
-
-## In verification
-
-The alpha.441 candidate rechecks competing quest gold rates during movement and refreshes the estimates when opening Details. Release and native verification are pending. [#986](https://github.com/felipebarbosa4/whatnow/issues/986)
+| [alpha.441](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.441) | Rechecks gold per running second as you move | Auto can switch to a better hand-in before you stop. Opening Details refreshes the estimates. |
