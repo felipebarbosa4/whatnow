@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.448 candidate checks the open trainer against both learned primary professions. Release and native verification are pending. [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
+
 - Alpha.447 includes the run to an agreed dungeon in timed guidance. Verify terrain, the selected gate, reset and party changes, return time and separate reward credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1004](https://github.com/felipebarbosa4/whatnow/issues/1004)
 - Alpha.446 rechecks Battlemaster visits while moving and explains a measured shortfall. Verify actual approaches, queue changes, waits and timing in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001)
 - Alpha.445 compares timed local Battlemaster visits. Verify the approach, active offer, queue, match duration and scoped milestones in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#998](https://github.com/felipebarbosa4/whatnow/issues/998)

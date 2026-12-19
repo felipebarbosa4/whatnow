@@ -23,11 +23,15 @@ end
 for _, catalog in ipairs({ app.Pack.mining, app.Pack.skinning }) do
     for _, site in ipairs(catalog.areas) do gatheringSites[site.id] = site.point end
 end
-local choiceNames, primarySkills = {}, {}
+local choiceNames, primarySkills, trainerProfiles = {}, {}, {}
 for name in pairs(Professions.choices) do choiceNames[#choiceNames + 1] = name end
 for _, skill in ipairs(app.Pack.professionReview.primarySkills) do primarySkills[skill] = true end
-for _, profile in pairs(primarySkillGoals) do primarySkills[profile.skillLine] = true end
-for _, profile in pairs(gatheringSkillGoals) do primarySkills[profile.skillLine] = true end
+for _, profiles in ipairs({primarySkillGoals, gatheringSkillGoals}) do
+    for _, profile in pairs(profiles) do
+        primarySkills[profile.skillLine] = true
+        trainerProfiles[profile.skill], trainerProfiles[profile.skillLine] = profile, profile
+    end
+end
 table.sort(choiceNames)
 
 local function skillProfile(option)
@@ -2115,6 +2119,38 @@ function Professions.studyCandidate(state, snapshot)
     }
 end
 
+-- A trainer service can advance a learned trade even without a saved
+-- skill target. Match both the service and the base rank, never a bonus.
+local function trainerReview(state, snapshot, context)
+    local offer, slots = snapshot.rankOffer, snapshot.professionSlots
+    if not (context.trainer and offer and slots) or offer.unavailable or offer.opensPrimary
+        or state.prefs.goal or state.prefs.content == "pvp" or state.pinned or state.finish
+        or context.farm or snapshot.timedFarm or (state.flight and (state.flight.pending or state.flight.reservation)) then return end
+    if state.prefs.sessionSeconds and (app.State.sessionRemaining(state, snapshot.serverTime) or 0) <= 0 then return end
+    local choice, skill
+    for i = 1, 2 do
+        local slot = slots[i]
+        if slot and slot.name == offer.line then
+            if skill then return end
+            choice = trainerProfiles[slot.id]
+            skill = slot
+        end
+    end
+    if not choice or choice.name ~= offer.line or skill.rank ~= skill.cap
+        or not ((choice.trainers and choice.trainers[tostring(skill.cap)])
+            or (choice.trainer and (skill.cap == 75 or skill.cap == 150 or skill.cap == 225))) then return end
+    local step = {
+        key = "rank-offer:" .. choice.skill .. ":" .. skill.cap, goal = "professions", content = "pve",
+        title = choice.name, destination = choice.name, priority = 3, label = "Review training",
+        trainerReview = true, objectiveTexture = skill.texture, evidence = "Learned profession and open trainer service",
+        reason = choice.name .. " is at " .. skill.rank .. "/" .. skill.cap
+            .. ". The next rank lets you keep gaining skill.",
+    }
+    describeTraining(step, state, snapshot, choice, false, offer)
+    snapshot.trainerReview = step
+    return step
+end
+
 function Professions.candidate(state, snapshot, context)
     if state.prefs.goal == "skill" then
         local skill = skillCandidate(state, snapshot, context)
@@ -2122,6 +2158,10 @@ function Professions.candidate(state, snapshot, context)
     end
     local wanted = state.craft
     if state.prefs.goal == "professions" and state.prefs.professionFocus then return assessment(state, snapshot) end
+    if not wanted or (state.progress[wanted.key] or {}).client then
+        local review = trainerReview(state, snapshot, context)
+        if review then return review end
+    end
     if not wanted and state.prefs.goal ~= "professions" then return end
     if not wanted then return assessment(state, snapshot) end
     if state.progress[wanted.key] and state.progress[wanted.key].client then return end

@@ -397,11 +397,12 @@ function Character.trainerOffer(choice)
     local count = read(GetNumTrainerServices)
     if not E.integer(index) or index < 1 or not E.integer(count) or index > count then return end
     local service, status = read(GetTrainerServiceInfo, index)
-    if not F.name(service) or (status ~= "available" and status ~= "unavailable")
-        or read(GetTrainerServiceSkillLine, index) ~= choice.name then return end
+    if not F.name(service) or (status ~= "available" and status ~= "unavailable") then return end
+    local line = read(GetTrainerServiceSkillLine, index)
+    if not F.name(line) or (choice and line ~= choice.name) then return end
     local cost, opensPrimary = read(GetTrainerServiceCost, index)
     if E.integer(cost) and type(opensPrimary) == "boolean" then
-        return { cost = cost, opensPrimary = opensPrimary, unavailable = status ~= "available" }
+        return { cost = cost, line = line, opensPrimary = opensPrimary, unavailable = status ~= "available" }
     end
 end
 
@@ -411,8 +412,12 @@ local function professionContext(snapshot, state, context)
     local locale = read(GetLocale)
     snapshot.englishProfessionNames = locale == "enUS" or locale == "enGB"
     local choice = app.Professions.skillChoice(state) or (prefs.professionFocus and app.Pack.professionChoices[prefs.professionFocus])
-    if choice and context.trainer and snapshot.englishProfessionNames then
-        snapshot.training = Character.trainerOffer(choice)
+    if context.trainer and snapshot.englishProfessionNames then
+        if not prefs.goal then
+            snapshot.rankOffer = Character.trainerOffer()
+        elseif choice then
+            snapshot.training = Character.trainerOffer(choice)
+        end
     end
 end
 
@@ -2401,7 +2406,8 @@ function Character.capture(snapshot, state, context)
     snapshot.repair = repairSnapshot(snapshot, state, context)
     local craft = state.craft
     local activeCraft = craft and not (state.progress[craft.key] or {}).client
-    if prefs.goal == "professions" or prefs.goal == "skill" or context.skillSettings then
+    if prefs.goal == "professions" or prefs.goal == "skill" or context.skillSettings
+        or (context.trainer and not prefs.goal and prefs.content ~= "pvp") then
         professionContext(snapshot, state, context)
     end
     captureStudy(snapshot, state, context)
