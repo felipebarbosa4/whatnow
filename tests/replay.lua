@@ -1083,6 +1083,115 @@ do
     runSpeed = 0.05
     assert(refresh() == "No verified task" and plan.status.skippedQuest == "quest time")
     assert(not plan.current and not plan.reservations.cash)
+    do
+        local ticker, created = nil, 0
+        C_Timer = { NewTicker = function(seconds, cb)
+            created = created + 1
+            ticker = { run = cb, Cancel = function(self) self.cancelled = true end }
+            return ticker
+        end }
+        map, x, runSpeed = 1427, 0.21, 3
+        SlashCmdList.WHATNOW("session 1")
+        local function idle()
+            assert(not plan.current and plan.status.skippedQuest == "quest time", hud())
+            assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not next(plan.reservations))
+        end
+        idle()
+        update("PLAYER_STARTED_MOVING")
+        local prior, server = plan, GetServerTime
+        for i = 1, 12 do
+            x = 0.21 + i / 1000
+            ticker.run()
+            assert(plan == prior)
+        end
+        x, runSpeed = 0.31, secret
+        ticker.run()
+        runSpeed, GetServerTime = 3, function() return secret end
+        ticker.run()
+        GetServerTime, onTaxi = server, true
+        ticker.run()
+        onTaxi, map = false, 1455
+        ticker.run()
+        assert(plan == prior and created == 1)
+        map = 1427
+        ticker.run()
+        assert(hud() == "Reach turn-in" and plan.current.bearing and plan.current.databasePoint)
+        prior = plan
+        for i = 1, 10 do
+            x = 0.31 - i / 1000
+            ticker.run()
+            assert(plan == prior)
+        end
+        x = 0.21
+        ticker.run()
+        idle()
+        x, fee = 0.31, secret
+        ticker.run()
+        assert(plan.status.skippedQuest == "quest charge" and ticker.cancelled)
+        assert(not WhatNowCharacter.progress[key] and not next(plan.reservations))
+        fee, waypoint = 0, 0.4114
+        refresh()
+        assert(plan.current.bearing and not plan.current.databasePoint)
+        local stale = ticker
+        SlashCmdList.WHATNOW("pause")
+        prior, x = plan, 0.21
+        stale.run()
+        assert(stale.cancelled and plan == prior)
+        SlashCmdList.WHATNOW("pause")
+        idle()
+        runSpeed = 4
+        ticker.run()
+        assert(plan.current and plan.current.key == key)
+        SlashCmdList.WHATNOW("pin")
+        runSpeed = 3
+        ticker.run()
+        assert(plan.current.key == key and WhatNowCharacter.pinned == key)
+        SlashCmdList.WHATNOW("pin")
+        idle()
+        x = 0.31
+        ticker.run()
+        assert(plan.current and plan.current.key == key)
+        clock = clock + 26
+        ticker.run()
+        idle()
+        clock = clock + 34
+        ticker.run()
+        assert(hud() == "Add play time" and ticker.cancelled)
+        assert(not WhatNowCharacter.progress[key] and not WhatNowCharacter.flight.reservation)
+        update("PLAYER_STOPPED_MOVING")
+        local info, point, speed = C_QuestLog.GetInfo, C_QuestLog.GetNextWaypoint, GetUnitSpeed
+        local other = { id = 980001, title = "Second hand-in", ready = true }
+        quests, x = {quest, other}, 0.4
+        C_QuestLog.GetInfo = function(index)
+            local row = oldAPI.GetInfo(index)
+            row.frequency = 0
+            return row
+        end
+        C_QuestLog.GetNextWaypoint = function(id)
+            return map, id == quest.id and 0.61 or 0.21, 0.2556
+        end
+        local samples = 0
+        GetUnitSpeed = function() samples = samples + 1 return speed() end
+        SlashCmdList.WHATNOW("session 1")
+        update("PLAYER_STARTED_MOVING")
+        idle()
+        prior, samples = plan, 0
+        ticker.run()
+        assert(plan == prior and samples == 1)
+        x = 0.37
+        ticker.run()
+        assert(plan.current.quest == other.id)
+        x = 0.47
+        ticker.run()
+        assert(plan.current.quest == quest.id and not plan.next)
+        assert(not next(WhatNowCharacter.progress) and not next(plan.reservations))
+        update("PLAYER_STOPPED_MOVING")
+        C_QuestLog.GetInfo, C_QuestLog.GetNextWaypoint, GetUnitSpeed = info, point, speed
+        quests = {quest}
+        C_Timer, waypoint, x, runSpeed = nil, nil, 0.31, 7
+        SlashCmdList.WHATNOW("session 30")
+        print("PASS continuous movement rechecks timed native and listed runs without refreshing an unchanged plan")
+    end
     runSpeed = 7
     waypoint = 0.36
     refresh()

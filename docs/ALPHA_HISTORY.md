@@ -478,3 +478,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.436](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.436) | Keeps exact farm rates and rechecks the first qualifying window | Auto can spot a better farm or trip without waiting for another game event. |
 | [alpha.437](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.437) | Compares a selected recipe with equipped gear for your role | See the stat gain, materials and cast allowance before deciding to craft. |
 | [alpha.438](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.438) | Compares a single QuestieDB upgrade against a shared game waypoint | Auto can pick a stronger item when the trip is no longer and the full payout is at least as good. |
+
+## In verification
+
+The alpha.439 candidate rechecks whether the direct run to a local quest still fits as the player moves. Release and native verification are pending. [#980](https://github.com/felipebarbosa4/whatnow/issues/980)

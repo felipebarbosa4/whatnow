@@ -485,4 +485,23 @@ payouts, player position and running times are fixture inputs or estimates.
 Confirm the actual NPC, route, rewards and receipts in the client.
 [#977](https://github.com/felipebarbosa4/whatnow/issues/977) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Local quest travel during movement
+
+In the published alpha.438 package, a simulated level-60 Hunter had one
+minute remaining and a listed turn-in inside the local search radius.
+A direct run at three yards per second fell from 68 to 34 seconds during
+movement. The idle cue persisted until a separate quest event. After that
+event the arrow stayed up when the run grew back to 68 seconds.
+
+The isolated alpha.439 package changed the cue in both directions without
+a stop or log event. Twelve samples outside the time limit and ten inside
+kept their respective plans. Two native destinations shared one speed
+read on an unchanged sample. Moving away from one made the other the
+only eligible hand-in. The simulation also covered the exact remaining
+time boundary, expiry, unreadable speed and clock, changed fee, taxi,
+map mismatch, pause, stale callback, pin and independent progress.
+These distances, speed and time are synthetic. Check actual movement,
+navigation and hand-in events on the supported client.
+[#980](https://github.com/felipebarbosa4/whatnow/issues/980) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

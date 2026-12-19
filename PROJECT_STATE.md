@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.439 candidate rechecks whether the direct run to a local quest still fits as the player moves. Release and native verification are pending. [#980](https://github.com/felipebarbosa4/whatnow/issues/980)
+
 - Alpha.438 compares one listed gear hand-in against a separate shared game waypoint. Check the actual NPC, both estimated runs and independent rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#977](https://github.com/felipebarbosa4/whatnow/issues/977)
 - Alpha.437 reviews a selected recipe for a role upgrade using available materials and cast time. Verify the preview and finished item separately in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#974](https://github.com/felipebarbosa4/whatnow/issues/974)
 - Alpha.436 preserves whole-copper farm rates and rechecks local and remote alternatives as the session shrinks. Verify real returns, a live fare and the timer in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#970](https://github.com/felipebarbosa4/whatnow/issues/970) · [#971](https://github.com/felipebarbosa4/whatnow/issues/971)
