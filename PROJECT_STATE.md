@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.459` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.454 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.460` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.454 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076)
 
-[Alpha.459](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.459) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.458. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7874457151) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.460](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.460) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.459. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7874865316) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -14,8 +14,7 @@
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
-The alpha.460 candidate compares cash destinations and rechecks the fare when a different delivery wins. Release and signed-in checks are pending. [#1046](https://github.com/felipebarbosa4/whatnow/issues/1046) [#1045](https://github.com/felipebarbosa4/whatnow/issues/1045)
-
+- Alpha.460 compares cash destinations by net pay per second and reprices unbooked alternatives within the original budget. Verify actual quotes and independent rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1046](https://github.com/felipebarbosa4/whatnow/issues/1046) [#1045](https://github.com/felipebarbosa4/whatnow/issues/1045)
 - Alpha.459 compares net quest payouts per second across measured routes and fixes a tram gear review error. Verify the fare, cooldown, ride and separate reward in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1042](https://github.com/felipebarbosa4/whatnow/issues/1042) [#1041](https://github.com/felipebarbosa4/whatnow/issues/1041)
 - Alpha.458 weighs personal cash trips and free carried upgrades in outdoor groups. Verify the live quote, group changes, gear and rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1038](https://github.com/felipebarbosa4/whatnow/issues/1038)
 - Alpha.457 recognizes personal hand-ins in outdoor groups and recovers after temporarily hidden requirements. Check live dialogue, charges and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1035](https://github.com/felipebarbosa4/whatnow/issues/1035) [#1034](https://github.com/felipebarbosa4/whatnow/issues/1034)
@@ -60,7 +59,7 @@ The alpha.460 candidate compares cash destinations and rechecks the fare when a 
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.459 passed 572 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.458 rollback files were verified. Its ZIP SHA-256 is `2b315feb73cfd10db9e62ba5918836ddbad671098153fc9a955e9e312c02cc76`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7874457151)
+- Alpha.460 passed 574 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.459 rollback files were verified. Its ZIP SHA-256 is `34b29b387a2b7a9ce91c497fd56685a8971ff8fbd9d60aab5091de3078f474af`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7874865316)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
