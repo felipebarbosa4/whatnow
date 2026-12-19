@@ -132,6 +132,7 @@ local function detailText(step, plan, marketNote, compactJourney)
             .. (run.count > 1 and (" This quest pays " .. coinAmount(step.coinReward) .. ".") or "")
             .. "\n" .. comparison .. run.otherTime .. "."
             .. (shared and "\nNo coin required at either stop." or "\nBoth hand-ins are free.")
+            .. (run.listedAlternative and " The other run uses a listed turn-in." or "")
             .. " Estimates exclude terrain and time at the NPC."
         reason = summary .. (reason ~= "" and ("\n" .. reason) or "")
     elseif payout then

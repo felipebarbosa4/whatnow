@@ -651,11 +651,16 @@ function Forever.objectiveProgress(step)
     return step.countedObjective
 end
 
-local function shareableQuestStop(api, quest, captureProgress)
+local function questStopEvidence(api, quest, captureProgress, timedAuto)
     local location = quest.location
     local waypoint = location and location.questWaypoint and location.point
     local pin = location and location.mapPin and location.point
-    if not (waypoint or pin or quest.mapMarker) or quest.failed ~= false
+    -- A unique local listing may support a payout comparison. It cannot
+    -- establish a native waypoint, a shared stop or a timing observation.
+    local listed = timedAuto and not location and quest.databaseStop and quest.databaseStop.point
+        and quest.ready == true and quest.requiredMoney == 0 and E.integer(quest.money) and quest.money > 0
+        and quest.trivial == false and quest.ordinaryFrequency and not quest.dungeonTag
+    if not (waypoint or pin or quest.mapMarker or listed) or quest.failed ~= false
         or quest.task ~= false or quest.elite ~= false or (quest.groupSize ~= 0 and quest.groupSize ~= 1)
         or not (quest.ready == true or (quest.ready == false and quest.complete == false)) then return end
     local rows = readOne(api.GetQuestObjectives, quest.id)
@@ -668,12 +673,13 @@ local function shareableQuestStop(api, quest, captureProgress)
         if field(row, "type", "string") ~= "monster" or not E.integer(required) or required < 1
             or not E.integer(count) or count > required
             or field(row, "finished", "boolean") ~= (count == required) then return end
+        if listed and count ~= required then return end
         finished = finished and count == required
         if #rows == 1 and count > 0 and count < required and quest.requiredMoney == 0 then
             quest.remainingKills = required - count
         end
         -- A map pin can establish progress, never a shared stop or a timing sample.
-        if not waypoint then return end
+        if not (waypoint or listed) then return end
         if captureProgress and #rows == 1 and count < required then
             progress = { done = count, required = required, waypoint = location.point }
         end
@@ -684,6 +690,11 @@ local function shareableQuestStop(api, quest, captureProgress)
                 quest.objectiveText, quest.objectiveDone, quest.objectiveTotal = text, count, required
             end
         end
+    end
+    if listed then
+        quest.listedCoinOnly = finished and readOne(api.ShouldShowQuestRewards, quest.id) == true
+            and readOne(GetNumQuestLogRewards, quest.id) == 0 and readOne(GetNumQuestLogChoices, quest.id) == 0
+        return
     end
     if finished == quest.ready and quest.requiredMoney == 0 then return true, progress end
 end
@@ -1333,7 +1344,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 and ((quest.calendar and quest.calendar.boundary) or (entry and entry.chain.rewardItem))
                 and (context.questTiming and context.questTiming[id] or (context.questTimingHistory and prefs.sessionSeconds))
             if not weekly and (not entry or timedObjective) then
-                local shareable, progress = shareableQuestStop(api, quest, timedObjective)
+                local shareable, progress = questStopEvidence(api, quest, timedObjective,
+                    not prefs.goal and prefs.sessionSeconds)
                 quest.timingObjective = progress
                 quest.shareable = not entry and shareable or nil
             end

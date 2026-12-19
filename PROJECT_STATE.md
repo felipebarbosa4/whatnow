@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.421 candidate compares free local coin rewards at eligible QuestieDB stops. Release and signed-in verification are pending. [#924](https://github.com/felipebarbosa4/whatnow/issues/924)
+
 - Alpha.420 learns dungeon times during ordinary Auto play. [Synthetic entrance checks](https://github.com/felipebarbosa4/whatnow/issues/921#issuecomment-7860755087) matched 31 of 33 Legacy objectives per faction. Verify native events, group return and later fit in game. [#921](https://github.com/felipebarbosa4/whatnow/issues/921)
 - Alpha.419 counts the run to a shared reward stop once. Verify the total, the separate receipts and the reason for a later independent arrival at a [discarded farm](https://github.com/felipebarbosa4/whatnow/issues/918). [#917](https://github.com/felipebarbosa4/whatnow/issues/917)
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
