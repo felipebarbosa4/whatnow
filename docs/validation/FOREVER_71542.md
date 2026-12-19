@@ -569,4 +569,22 @@ allows equal time against an empty walk and then compares a shared
 Verify the actual runs, rewards and receipts on a signed-in character.
 [#995](https://github.com/felipebarbosa4/whatnow/issues/995) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Local battleground comparisons before joining
+
+In a simulated 30-minute session on the published alpha.444 ZIP, PvP
+and mixed Auto led to Arathi Basin first even though all three recent
+totals exceeded the window. Alpha.445 chose Warsong Gulch under both
+list orders. The measured mean in the fixture was 19 min 40 sec.
+The 24-minute maximum, two-minute margin and 43-second estimated approach
+give a 26 min 43 sec allowance. These are synthetic observations.
+
+The replay covers all nine profiles, freshness through arrival, a changed
+offer, rank and mark goals, holiday priority, unavailable speed, paid travel,
+pinning, strict fit and opening the local queue. The timer changes guidance
+without joining a queue. The [Forever PvP overview](https://news.blizzard.com/en-us/article/24303316/how-pvp-progression-in-world-of-warcraft-forever-works)
+distinguishes Honor from rank progress and describes holiday bonuses.
+The time margin and tie order are planner choices. Verify real offers,
+walking time, bonus, waiting and completion on a signed-in character.
+[#998](https://github.com/felipebarbosa4/whatnow/issues/998) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

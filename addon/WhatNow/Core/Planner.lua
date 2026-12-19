@@ -365,6 +365,68 @@ local function directRun(snapshot, point, position, sample, limit)
     end
 end
 
+-- Pick the NPC to consult. Only the open local panel can establish a
+-- match budget. A direct walk here never reserves time or enters a queue.
+function Planner.battlemasterVisit(state, snapshot, target, preferred)
+    local offers, stops = snapshot.battlegroundOffers, snapshot.battlemasters
+    local current, flight = preferred or snapshot.battleground, state.flight
+    if not (offers and stops and current and current.status == "available" and state.prefs.sessionSeconds)
+        or state.prefs.goal or state.finish or not Evidence.finite(snapshot.observedAt)
+        or (flight and (flight.pending or flight.reservation or (flight.spent or 0) > 0)) then return end
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    if not remaining or remaining <= 0 then return end
+    local required = target and app.PvPRewards.queuePriority(target, current)
+    local best, late
+    for _, match in ipairs(app.Pack.pvpJourney.battlegrounds) do
+        local offer, stop = offers[match.id], stops[match.id]
+        local key = stop and ("pvp-battlemaster:" .. stop.id)
+        if offer and stop and (not required or app.PvPRewards.queuePriority(target, offer) == required)
+            and not state.later[key] and (not state.pinned or state.pinned == key) then
+            if state.pinned then return { stop = stop, offer = offer, pinned = true } end
+            local timing = app.Timing.recentBattleground(state, snapshot, match.id)
+            if timing then
+                local expiry = snapshot.observedAt + (timing.expiresAt - snapshot.serverTime)
+                snapshot.queueVisitExpiry = math.min(snapshot.queueVisitExpiry or expiry, expiry)
+            end
+            local walk = timing and directRun(snapshot, stop.point)
+            local allowance = walk and app.Timing.segmentAllowance(timing, snapshot.serverTime + walk, true)
+            if allowance then
+                local total = walk + allowance
+                local priority = required or ((match.rankPoints and 2 or 0) + (offer.holiday and 1 or 0))
+                local visit = { stop = stop, offer = offer, timing = timing, walk = walk,
+                    total = total, priority = priority, allowance = allowance }
+                if total >= remaining then
+                    if offer.id == current.id then late = visit end
+                elseif not best or priority > best.priority
+                    or (priority == best.priority and (total < best.total
+                        or (total == best.total and walk + timing.mean < best.walk + best.timing.mean))) then
+                    best = visit
+                end
+            end
+        end
+    end
+    if not best then
+        if late then late.late = true end
+        return late
+    end
+    return best
+end
+
+function Planner.describeVisit(step, visit)
+    step.holidayHonor = visit.offer.holiday == true
+    if visit.pinned then return end
+    step.matchTiming = visit.timing
+    if visit.late then
+        step.sessionWork, step.matchName, step.missedVisit = "match", visit.offer.name, visit
+        return
+    end
+    step.queueVisit, step.label = visit, "Talk to Battlemaster"
+    local approach = visit.walk > 0 and (" The direct run takes about " .. clockText(visit.walk) .. ".") or ""
+    local bonus = visit.offer.holiday and " The game lists bonus Honor." or ""
+    step.reason = step.reason .. bonus .. "\nAllow " .. clockText(visit.total) .. " including your longest recent queue"
+        .. " and match plus two minutes." .. approach .. " Terrain and the next wait can vary."
+end
+
 -- Gear can beat another hand-in at equal travel time. Keep the two
 -- directions separate so a tie can enable either same-slot upgrade.
 local function watchHandInWalks(plan, eligible, ranks, gear, coin, empty, missedRuns, tier, routine)
@@ -432,8 +494,15 @@ end
 
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
-function Planner.questRunChanged(state, snapshot, plan, position)
+function Planner.localRunChanged(state, snapshot, plan, position)
     local step = plan.current
+    if position and step and step.queueVisit and step.point == step.approachPoint then
+        local now = app.Forever.read(GetServerTime)
+        local left = app.State.sessionRemaining(state, now)
+        local walk = directRun(snapshot, step.point, position, {})
+        local visit = step.queueVisit
+        return walk and left and (walk + visit.allowance >= left or now + walk >= visit.timing.expiresAt)
+    end
     local active = step and step.timedDirectRun and step.point == step.approachPoint
     local watch = plan.farmWalks
     if not position or not (active or plan.missedRuns or (watch and watch.step == step)) then return end
@@ -1174,7 +1243,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         return plan
     end
     if remaining and remaining > 0 and Evidence.finite(snapshot.observedAt) then
-        plan.sessionRecheckAt = snapshot.observedAt + remaining
+        plan.sessionRecheckAt = math.min(snapshot.observedAt + remaining, snapshot.queueVisitExpiry or math.huge)
     end
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
@@ -1778,6 +1847,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     if current then
+        if current.queueVisit and plan.sessionRecheckAt then
+            local visit = current.queueVisit
+            local freshness = visit.timing.expiresAt - snapshot.serverTime - visit.walk
+            plan.sessionRecheckAt = math.min(plan.sessionRecheckAt,
+                snapshot.observedAt + math.min(remaining - visit.total, freshness))
+        end
         if runReturn and current == runReturn.step then
             plan.runReturn = runReturn
             current.travelLabel = runReturn.gear and "Claim gear upgrade" or "Collect quest gold"
@@ -1983,6 +2058,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 reason = deferred.resetIn and deferred.resetIn <= activeQuestBudget(deferred)
                     and "The reset leaves too little time for this allowance."
                     or "This estimate needs a longer play window."
+            elseif deferred.missedVisit then
+                local visit = deferred.missedVisit
+                reason = "Allow " .. clockText(visit.total) .. " for " .. activity .. " including the approach,"
+                    .. " your longest recent queue and match, and two extra minutes. Your remaining window is too short."
             elseif deferred.matchBudget then
                 local budget = "Allow " .. clockText(deferred.matchBudget) .. " based on your longest recent run plus two minutes."
                 if state.finish or committedTravel then

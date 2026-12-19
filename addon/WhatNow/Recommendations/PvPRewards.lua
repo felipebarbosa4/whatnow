@@ -421,7 +421,15 @@ function PvPRewards.observe(state, snapshot, context, home)
     return target
 end
 
-function PvPRewards.preferredQueue(snapshot, target)
+function PvPRewards.queuePriority(target, offer)
+    local match = byQueue[offer.id]
+    if not match then return 0 end
+    return (needsMarksFrom(target, match.id) and 4 or 0)
+        + (target.rankOpen and match.rankPoints and 2 or 0)
+        + (target.needsHonor and offer.holiday == true and 1 or 0)
+end
+
+function PvPRewards.preferredQueue(snapshot, target, panel)
     local observed, offers = snapshot.battleground, snapshot.battlegroundOffers
     if not target or (observed and observed.status ~= "available") then return end
     local localMarkStop = target.needsMarks and (snapshot.battlemasters or {})[target.gear.mark.battleground]
@@ -430,16 +438,20 @@ function PvPRewards.preferredQueue(snapshot, target)
     for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
         local offer = offers[battleground.id]
         if offer then
-            local advancesRank = target.rankOpen and battleground.rankPoints
-            local bonusHonor = target.needsHonor and offer.holiday == true
-            local priority = (needsMarksFrom(target, battleground.id) and 4 or 0)
-                + (advancesRank and 2 or 0) + (bonusHonor and 1 or 0)
+            local priority = PvPRewards.queuePriority(target, offer)
             if priority > score or (priority > 0 and priority == score and offer.id == observed.id) then
                 picked, score = offer, priority
             end
         end
     end
-    if picked then return picked end
+    if picked then
+        local open = panel and offers[panel]
+        local stop = open and (snapshot.battlemasters or {})[panel]
+        if stop and stop.distance <= app.Routes.arrivalRange and PvPRewards.queuePriority(target, open) == score then
+            return open
+        end
+        return picked
+    end
     return nil, localMarkStop or (target.rankOpen and not target.needsHonor and snapshot.nearestBattlemaster)
 end
 

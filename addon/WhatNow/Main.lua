@@ -210,7 +210,7 @@ local function watchMovement()
             end
             if not approachPoint then return end
         end
-        if app.Planner.questRunChanged(state, snapshot, plan, position) then
+        if app.Planner.localRunChanged(state, snapshot, plan, position) then
             schedule()
             return
         end
@@ -524,7 +524,8 @@ local function dispatch(command, arg, extra)
     if not (canGuide() and view and plan) then return end
     local step = plan.current
     local dungeonInside = context.dungeonVisit and context.dungeonVisit.phase == "inside"
-    local movingReturn = playerMoving and (plan.runReturn or plan.handInWalks or (step and step.timedDirectRun))
+    local movingReturn = playerMoving and (plan.runReturn or plan.handInWalks
+        or (step and (step.timedDirectRun or step.queueVisit)))
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
@@ -1207,12 +1208,17 @@ refresh = function()
         local legacyPvP = app.Legacy.pvpOpportunities(state, snapshot)
         local panel = state.prefs.sessionSeconds and context.battlegroundPanel
         local liveBattleground = snapshot.battleground and snapshot.battleground.status ~= "available"
-        local preferred, checkBattlemaster
+        local preferred, checkBattlemaster, visit
         if not liveBattleground then
             if pursuit then
                 preferred, checkBattlemaster = app.PvPArmor.queue(snapshot, pursuit)
             else
-                preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, pvpReward or weaponProgress or epic)
+                local target = pvpReward or weaponProgress or epic
+                preferred, checkBattlemaster = app.PvPRewards.preferredQueue(snapshot, target, panel)
+                if context.battlegroundHistory and not (context.battlefieldVisible or checkBattlemaster or legacyPvP) then
+                    visit = app.Planner.battlemasterVisit(state, snapshot, target, preferred)
+                    if visit then preferred, checkBattlemaster = nil, visit.stop end
+                end
                 if not (preferred or checkBattlemaster) then
                     preferred, checkBattlemaster = app.Legacy.preferredPvPQueue(snapshot, legacyPvP, panel)
                 end
@@ -1235,7 +1241,8 @@ refresh = function()
                 battleground.progressionGoal = "gear"
             end
             app.Legacy.describeBattleground(snapshot, legacyPvP, battleground)
-            app.Timing.describeBattleground(state, snapshot, context, battleground)
+            if visit then app.Planner.describeVisit(battleground, visit)
+            else app.Timing.describeBattleground(state, snapshot, context, battleground) end
             candidates[#candidates + 1] = battleground
         end
         app.Legacy.candidates(state, snapshot, candidates, reviewingLegacy, context)
@@ -1772,9 +1779,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.tramTiming = nil
             app.Timing.interruptQuestReady(context)
         elseif event == "BATTLEFIELDS_SHOW" then
+            context.battlefieldVisible = true
             app.Timing.battlegroundPanel(context, app.Forever.plain(value), app.Forever.plain(...))
         elseif event == "BATTLEFIELDS_CLOSED" then
-            context.battlegroundPanel = nil
+            context.battlefieldVisible, context.battlegroundPanel = nil, nil
         elseif event == "PLAYER_JOINED_PVP_MATCH" or event == "PVP_MATCH_ACTIVE" or event == "PVP_MATCH_STATE_CHANGED" then
             app.Timing.observeBattlegroundEntry(context)
         elseif event == "PVP_MATCH_COMPLETE" then

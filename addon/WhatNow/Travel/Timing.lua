@@ -1146,6 +1146,13 @@ local function activeMatchEstimate(state, snapshot, context, map)
     return result
 end
 
+function Timing.recentBattleground(state, snapshot, id)
+    local map = battlegroundMaps[id]
+    if map then
+        return Timing.estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
+    end
+end
+
 function Timing.describeBattleground(state, snapshot, context, step)
     if not step or not E.integer(snapshot.serverTime) then return end
     if step.inQueue then
@@ -1169,10 +1176,10 @@ function Timing.describeBattleground(state, snapshot, context, step)
         end
         return
     end
-    local timing = Timing.estimate(state.battlegroundSamples, snapshot, function(sample) return sample.map == map end)
+    local id = step.battleground
+    local timing = Timing.recentBattleground(state, snapshot, id)
     if not timing then return end
     step.matchTiming = timing
-    local id = step.battleground
     local stop = (snapshot.battlemasters or {})[id]
     local offer = (snapshot.battlegroundOffers or {})[id]
     if step.sessionWork == "match" and offer and offer.status == "available"
