@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.464**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.465**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **459 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.464 are the published updates after project recovery.
+GitHub lists **460 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.465 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.464
+## Alpha.271–alpha.465
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -504,7 +504,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.462](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.462) | Compares your nearby rewards with travel while grouped | Auto rechecks walks as you move and can save a fare or a Hearthstone use. |
 | [alpha.463](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.463) | Keeps better local rewards ahead in outdoor parties | Auto compares whole stops and checks gear already in your bags. |
 | [alpha.464](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.464) | Drops unconfirmed weeklies from Auto | Follow the world arrow to travel and the small arrow for an action here. |
-
-## In verification
-
-Alpha.465 · Points to the selected landing on the flight map. Distinguishes a missing fare from a flight over budget. [#1065](https://github.com/felipebarbosa4/whatnow/issues/1065)
+| [alpha.465](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.465) | Points to the selected landing on the flight map | Distinguishes a missing fare from a flight over budget. |
