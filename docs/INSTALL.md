@@ -56,6 +56,12 @@ fare. If the flight would cost the entire payout, Auto looks
 for a cheaper route or other work. Each quest stays open until
 its own turn-in.
 
+If a hand-in cost is missing, WhatNow can retry the quest
+already selected by the game. Your selection stays unchanged.
+When you are grouped outdoors and that blocked delivery is all
+Auto has left, **Stay with group** keeps the skipped destination
+off the cue. Auto rechecks when the group or quest log changes.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

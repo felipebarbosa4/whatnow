@@ -971,6 +971,80 @@ do
         advance(1)
         advance(1) -- expiry precedes the last retry
         assert(hud() == "Add play time" and not readDiagnostic():find("auto recheck=", 1, true))
+        do
+            local oldGroup, group, selected, price = GetNumGroupMembers, 4, near.id, 0
+            local reads, mode = 0
+            available, inside, cash, player, speed, quests = true, false, 500, 0.4, 5, {far}
+            GetNumGroupMembers = function() return group end
+            C_QuestLog.GetSelectedQuest = function() return selected end
+            C_QuestLog.GetRequiredMoney = function(id)
+                if id == near.id then return 0 end
+                if id then
+                    if mode == "error" then error("missing read") end
+                    if mode == "protected" then return secret end
+                    if mode == "direct" then return 600 end
+                    return nil
+                end
+                reads = reads + 1
+                if mode == "changed" then selected = near.id end
+                if mode == "conflict" and reads % 2 == 0 then return 10 end
+                return price
+            end
+            for _, token in ipairs(app.Pack.classes) do
+                class, WhatNowCharacter, selected, reads = token, nil, near.id, 0
+                event = boot()
+                decide = app.Planner.plan
+                app.Planner.plan = function(...) plan = decide(...) return plan end
+                SlashCmdList.WHATNOW("session 30")
+                local key = WhatNowCharacter.accepted[far.id].key
+                assert(hud() == "Stay with group" and not plan.current and not plan.next and reads == 0, token)
+                assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not plan.reservations.cash)
+                selected = far.id
+                assert(check() == far.id and hud() == "Collect quest gold" and reads == 2, token)
+                assert(readDiagnostic():find("charge read=selected", 1, true) and not WhatNowCharacter.progress[key])
+            end
+            local key = WhatNowCharacter.accepted[far.id].key
+            for _, fault in ipairs({"error", "protected", "direct", "changed", "conflict"}) do
+                mode, selected, reads = fault, far.id, 0
+                assert(not check() and not plan.reservations.cash and not WhatNowCharacter.progress[key], fault)
+                if fault == "changed" or fault == "conflict" then
+                    assert(plan.status.chargeRead == "unstable")
+                else
+                    assert(reads == 0, fault)
+                end
+            end
+            mode, selected, price = nil, far.id, 625
+            assert(not check() and plan.status.chargeState == "insufficient")
+            price = 25
+            assert(check() == far.id and plan.reservations.cash == 25 and not WhatNowCharacter.progress[key])
+            price = nil
+            combat = true
+            event("PLAYER_REGEN_DISABLED")
+            assert(not plan.current and not readDiagnostic():find("charge read=selected", 1, true))
+            combat = false
+            event("PLAYER_REGEN_ENABLED")
+            assert(hud() == "Stay with group" and not plan.reservations.cash)
+            advance(1)
+            advance(1)
+            advance(3)
+            local report = readDiagnostic()
+            assert(report:find("group guidance=outdoor wait", 1, true) and report:find("auto recheck=events", 1, true)
+                and not report:find(far.title, 1, true) and not report:find(tostring(far.id), 1, true))
+            SlashCmdList.WHATNOW("details")
+            local text = namedFrame("WhatNowDetailsSummary"):GetText()
+            assert(not text:find(far.title, 1, true) and text:find("hand-in cost", 1, true), text)
+            SlashCmdList.WHATNOW("details")
+            quests = {far, near}
+            assert(check() == near.id and not WhatNowCharacter.progress[key])
+            quests, group = {far}, 0
+            event("GROUP_ROSTER_UPDATE")
+            assert(hud() == "No verified task")
+            group, inside = 4, true
+            event("GROUP_ROSTER_UPDATE")
+            assert(hud() ~= "Stay with group")
+            GetNumGroupMembers = oldGroup
+            print("PASS grouped Auto drops skipped quest directions and recovers stable selected charges across nine classes")
+        end
         C_Timer = nil
         print("PASS idle Auto recovers late coordinates and charges independently and bounds retries without spending")
     end
