@@ -8261,7 +8261,10 @@ do
                 assert(plan.current.quest ~= b.id and not plan.gearRun, "Protect a shared coin stop")
                 third.x = b.x
                 compareThree()
-                assert(not plan.gearRun, "Keep uncertain shared stops out of the comparison")
+                assert(plan.gearRun and plan.runReturn.amount == 1600 and plan.next.quest == third.id)
+                third.reward = secret
+                compareThree()
+                assert(not plan.gearRun and not plan.runReturn, "Keep uncertain shared stops out of the comparison")
                 third.x, third.reward = 0.6, 700
                 compareThree()
                 assert(plan.current.quest == b.id and plan.runReturn.alternative == 700)
@@ -8273,6 +8276,107 @@ do
                 assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
                 a.reward, b.reward = 0, 0
                 print("PASS timed Auto compares verified gear plus coin against the best solo coin run across nine classes")
+            end
+            do
+                a.reward, b.reward = 600, 650
+                local side = {id = 973483, title = "Alongside gear", ready = true, reward = 100, x = b.x}
+                local other = {id = 973484, title = "Alongside coin", ready = true, reward = 100, x = a.x}
+                local function compare(rows)
+                    quests = {a}
+                    timed()
+                    quests = rows or {a, b, side, other}
+                    event("QUEST_LOG_UPDATE")
+                end
+                local function winner(amount, count, alternative, otherCount)
+                    local run = plan.runReturn
+                    assert(run and run.gear and plan.gearRun and plan.current.quest == b.id, hud())
+                    assert(run.amount == amount and run.count == count and run.alternative == alternative
+                        and run.otherCount == otherCount and hud() == "Claim gear upgrade")
+                    assert(not next(plan.reservations) and not next(WhatNowCharacter.progress))
+                end
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    compare()
+                    winner(750, 2, 700, 2)
+                    assert(plan.next.quest == side.id and plan.sharedQuestStop and not detailsShown(), class)
+                    quests = {other, side, b, a}
+                    event("QUEST_LOG_UPDATE")
+                    winner(750, 2, 700, 2)
+                end
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                assert(why:find("7s 50c across 2 hand-ins in about 20 sec", 1, true)
+                    and why:find("This quest pays 6s 50c.", 1, true) and why:find("Ranged Attack Power +5", 1, true)
+                    and why:find("7s across 2 hand-ins in about 1 min 20 sec", 1, true), why)
+                SlashCmdList.WHATNOW("details")
+                other.reward = 151
+                event("QUEST_LOG_UPDATE")
+                assert(not plan.runReturn and not plan.gearRun)
+                compare()
+                assert(plan.current.quest == a.id and not plan.gearRun)
+                other.reward = 150
+                compare()
+                winner(750, 2, 750, 2)
+                compare({a, b, side})
+                winner(750, 2, 600, 1)
+                b.reward = 750
+                compare({a, b, other})
+                winner(750, 1, 750, 2)
+                b.reward = 650
+                local extra = {id = 973485, title = "Second coin with gear", ready = true, reward = 125, x = b.x}
+                compare({a, side, extra, b, other})
+                winner(875, 3, 750, 2)
+                assert(plan.next.quest == extra.id)
+                extra.x, extra.reward = 0.55, 800
+                compare({a, side, extra, b, other})
+                assert(not plan.gearRun, "Protect the stronger independent coin alternative")
+                extra.reward = 725
+                compare({a, side, extra, b, other})
+                winner(750, 2, 725, 1)
+                local function protectedStop()
+                    compare()
+                    assert(not plan.gearRun and not (plan.runReturn and plan.runReturn.gear))
+                end
+                side.x = 0.501
+                protectedStop()
+                side.x, side.reward = b.x, secret
+                protectedStop()
+                side.reward, room = 100, 0
+                protectedStop()
+                room, proc = 1, higher
+                protectedStop()
+                proc, extras = nil, true
+                protectedStop()
+                extras, group = false, 2
+                protectedStop()
+                group, fee = 0, secret
+                protectedStop()
+                fee, b.x, side.x = 0, 0.9, 0.9
+                protectedStop()
+                b.x, side.x = 0.5, 0.5
+                quests = {a}
+                timed()
+                SlashCmdList.WHATNOW("pin")
+                quests = {a, b, side, other}
+                event("QUEST_LOG_UPDATE")
+                assert(plan.current.quest == a.id and not plan.gearRun)
+                SlashCmdList.WHATNOW("pin")
+                winner(750, 2, 750, 2)
+                local paid, pending = plan.current.key, plan.next.key
+                local oldPosition = C_Map.GetPlayerMapPosition
+                C_Map.GetPlayerMapPosition = function() return { GetXY = function() return b.x, 0.5 end } end
+                event("PLAYER_STOPPED_MOVING")
+                assert(not WhatNowCharacter.progress[paid] and not WhatNowCharacter.progress[pending])
+                quests = {a, side, other}
+                event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                assert(plan.current.key == pending and WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                quests = {a, other}
+                event("QUEST_TURNED_IN", side.id, 0, side.reward)
+                assert(WhatNowCharacter.progress[pending].client and not WhatNowCharacter.progress[WhatNowCharacter.accepted[a.id].key])
+                C_Map.GetPlayerMapPosition = oldPosition
+                a.reward, b.reward = 0, 0
+                print("PASS shared gear stops compare complete payouts and one walk across nine classes with independent receipts")
             end
             room = 0
             keep()

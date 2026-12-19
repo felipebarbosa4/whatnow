@@ -374,4 +374,10 @@ On December 19, 2026, public alpha.422 kept the idle cue while approaching both 
 
 An offline run used installed Forever QuestieDB 1.1.15 for quest 3371. It returned Dying Archaeologist in Searing Gorge. With a simulated free hand-in and movement from outside the radius to about 99 yards away, alpha.423 displayed **Reach turn-in** with a bearing while moving. No movement or hand-in was performed in the live client. The [outdoor observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861438210) does not establish the cause of that idle cue. Confirm a live approach under [#930](https://github.com/felipebarbosa4/whatnow/issues/930) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Gear and coin at a shared waypoint, alpha.424
+
+On December 19, 2026, a timed solo replay on simulated 71542 gave two native points two ready deliveries each. Public alpha.423 picked 700 copper in 80 seconds and reported only 100 copper at the nearer stop. The second quest there offered 650 more copper and a role upgrade. Alpha.424 counted the walk once, selected the item first and showed 750 copper in 20 seconds against 700 in 80. The nine class fixtures used synthetic equipment, payouts, positions and movement speed. No new game records were added.
+
+The replay also checks equal payments, a one-copper shortfall, nearby but distinct points, unavailable room, an item effect, uncertainty, group play, a pin, reordered quests, more than two deliveries, a competing third point and separate receipts. The independent listed upgrade still qualified offline with QuestieDB 1.1.15 supplying the destination for quest 5211. Verify actual rewards, running estimates, role gain and each receipt under [#933](https://github.com/felipebarbosa4/whatnow/issues/933) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

@@ -82,6 +82,10 @@ local function coinAmount(amount)
     return table.concat(units, " ")
 end
 
+local function stopAmount(amount, count)
+    return coinAmount(amount) .. (count > 1 and (" across " .. count .. " hand-ins") or "")
+end
+
 local function detailText(step, plan, marketNote, compactJourney)
     local payout = plan.payout and plan.payout.step == step and step.phase == "turnIn" and plan.payout
     local rationale = step.reason or ""
@@ -108,25 +112,28 @@ local function detailText(step, plan, marketNote, compactJourney)
         local trip = run.travelTime and (" after " .. run.travelTime .. " of travel"
             .. (run.mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(estimate.fare) .. " fare")) or " here"
         local shared = run.count > 1
-        reason = (run.gear and "Role upgrade and " or "Collect ") .. coinAmount(run.amount)
-            .. (shared and (" across " .. run.count .. " hand-ins") or "")
+        reason = (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
             .. " after about " .. run.time .. " of running. No hand-in fee."
             .. (shared and (" This quest pays " .. coinAmount(run.gear and step.gearRewardMoney or step.coinReward) .. ".") or "")
             .. "\n" .. run.material .. " over " .. run.otherTime .. " could yield up to " .. coinAmount(estimate.high)
             .. trip .. " at the best observed rate. Includes wallet changes and unsold drops at vendor prices."
             .. " Drops vary. Supplies and return costs are unknown. Terrain and the hand-in can add time.\n" .. reason
     elseif run and run.gear then
-        reason = "Role upgrade and " .. coinAmount(run.amount) .. " in about " .. run.time
-            .. " of running. The other hand-in pays " .. coinAmount(run.alternative) .. " in about " .. run.otherTime
-            .. ". Both hand-ins are free." .. (run.listedAlternative and " The other run uses a listed turn-in." or "")
-            .. " Terrain can add time.\n" .. reason
+        local shared = run.count > 1 or run.otherCount > 1
+        reason = "Role upgrade and " .. stopAmount(run.amount, run.count) .. " in about " .. run.time .. " of running."
+            .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney) .. ".") or "")
+            .. (shared and "\nThe other stop pays " or " The other hand-in pays ")
+            .. stopAmount(run.alternative, run.otherCount) .. " in about " .. run.otherTime
+            .. (shared and ". No hand-in fees." or ". Both hand-ins are free.")
+            .. (run.listedAlternative and " The other run uses a listed turn-in." or "")
+            .. (shared and " Terrain and hand-ins can add time.\n" or " Terrain can add time.\n") .. reason
     elseif run then
         local shared = run.count > 1 or run.otherCount > 1
-        local total = coinAmount(run.amount) .. (run.count > 1 and (" across " .. run.count .. " hand-ins") or "")
+        local total = stopAmount(run.amount, run.count)
         local comparison = "The other hand-in lists no coin or items. Estimated run "
         if not run.emptyAlternative then
             comparison = (run.tied and "Same return per second as " or "Better return per second than ")
-                .. coinAmount(run.alternative) .. (run.otherCount > 1 and (" across " .. run.otherCount .. " hand-ins") or "")
+                .. stopAmount(run.alternative, run.otherCount)
                 .. " in about "
         end
         local summary = "Collect " .. total .. " after about " .. run.time .. " of running."

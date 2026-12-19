@@ -463,3 +463,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.421](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.421) | Compares free local payouts even when only QuestieDB lists the stop | Auto can pick the better payout per running second and explain both trips. |
 | [alpha.422](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.422) | Compares verified equipment at nearby QuestieDB turn-ins | Auto can pick an upgrade without losing money or running farther. |
 | [alpha.423](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.423) | Rechecks nearby quest stops while you move | Auto can show a newly eligible direction without waiting for you to stop. |
+
+## In verification
+
+The alpha.424 candidate compares the total payout of a shared gear stop against a separate coin stop. Release and signed-in verification are pending.
