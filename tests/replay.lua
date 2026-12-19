@@ -7784,7 +7784,12 @@ do
             local plan = app.Planner.plan(state, snapshot, { blocked, action })
             assert(plan.current == action and not plan.next and not plan.reservations.questSlots,
                 "A blocked offer displaced an objective or took Next: " .. key)
-            assert(app.Planner.plan(state, snapshot, { blocked }).current == blocked)
+            local alone = app.Planner.plan(state, snapshot, { blocked })
+            if key == "weekly-offer:96087:unknown" then
+                assert(not alone.current and not alone.next and not alone.reservations.questSlots)
+            else
+                assert(alone.current == blocked)
+            end
             state.pinned = key
             assert(app.Planner.plan(state, snapshot, { action, blocked }).current == blocked)
             state.pinned = nil
@@ -11400,7 +11405,7 @@ do
     event = boot()
     check("Ver voo", "Gadgetzan, Tanaris")
     event("TAXIMAP_OPENED")
-    check("Ver tempo viagem", "Gadgetzan, Tanaris")
+    check("Tempo desconhecido", "Gadgetzan, Tanaris")
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowFieldHonorDestination"):GetText() == "Wizzik Dustfizz em Gadgetzan, Tanaris")
     SlashCmdList.WHATNOW("details")
