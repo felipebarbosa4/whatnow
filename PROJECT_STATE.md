@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.444 candidate rechecks ready rewards as they come within reach. Release and native verification are pending. [#995](https://github.com/felipebarbosa4/whatnow/issues/995)
+
 - Alpha.443 rechecks the farm window and competing hand-in rates during movement. Verify actual travel, farm yield, fare and quest receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#992](https://github.com/felipebarbosa4/whatnow/issues/992)
 - Alpha.442 rechecks ready gear when movement changes the competing run times. Verify the equipped item, actual run times, payout and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#989](https://github.com/felipebarbosa4/whatnow/issues/989)
 - Alpha.441 rechecks the best quest gold rate during movement. Verify the change of destination, timed estimates and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#986](https://github.com/felipebarbosa4/whatnow/issues/986)

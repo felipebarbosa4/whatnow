@@ -661,6 +661,79 @@ do
         assert(check() == near.id)
         print("PASS moving Auto rechecks competing coin rates, full stops, fresh fees and displayed travel time")
     end
+    do
+        local ticker, start = nil, clock
+        C_Timer = {NewTicker = function(_, cb)
+            ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+            return ticker
+        end}
+        far.reward = 3600
+        clock = start + 1720
+        event("PLAYER_STARTED_MOVING")
+        assert(check() == near.id and not plan.runReturn and hud() == "Collect quest gold")
+        local nearKey, farKey = plan.current.key, WhatNowCharacter.accepted[far.id].key
+        local stable = plan
+        for i = 1, 10 do
+            player = 0.4 + i / 3000
+            ticker.run()
+            assert(plan == stable, "The 80-second walk still consumes all the time left")
+        end
+        speed, player = secret, 0.416
+        ticker.run()
+        assert(plan == stable)
+        speed = 5
+        ticker.run()
+        assert(plan.current.quest == far.id and plan.runReturn.amount == 3600 and plan.runReturn.time == "1 min 17 sec")
+        player = 0.4
+        ticker.run()
+        assert(plan.current.quest == near.id and not plan.runReturn)
+        far.fee, player = 100, 0.416
+        ticker.run()
+        assert(plan.current.quest == near.id and not plan.runReturn, "Recheck the fee before switching")
+        far.fee, player = nil, 0.4
+        SlashCmdList.WHATNOW("pin")
+        player = 0.416
+        ticker.run()
+        assert(plan.current.quest == near.id and WhatNowCharacter.pinned == nearKey)
+        SlashCmdList.WHATNOW("pin")
+        assert(plan.current.quest == far.id)
+
+        local empty = {id = 973488, title = "Ordinary walk", ready = true, reward = 0, x = 0.25}
+        local extra = {id = 973489, title = "At the same point", ready = true, reward = 1750, x = 0.75}
+        player, quests = 0.45, {empty}
+        SlashCmdList.WHATNOW("session 30")
+        local emptyKey = plan.current.key
+        far.x, far.reward, near.x = 0.75, 1750, 0.6
+        quests = {empty, far}
+        assert(check() == empty.id and not plan.runReturn)
+        player = 0.5
+        ticker.run()
+        assert(plan.current.quest == far.id and plan.runReturn.emptyAlternative, "Equal travel now earns coin")
+        player = 0.45
+        ticker.run()
+        assert(not plan.runReturn, "Do not keep claiming that the reward is as close")
+        quests = {empty}
+        check()
+        quests = {empty, far, extra, near}
+        assert(check() == near.id and plan.runReturn.emptyAlternative)
+        local extraKey = WhatNowCharacter.accepted[extra.id].key
+        player = 0.5
+        ticker.run()
+        assert(plan.sharedQuestStop and plan.runReturn.count == 2 and plan.runReturn.amount == 3500)
+        assert(plan.runReturn.alternative == 600 and hud() == "Collect quest gold" and not detailsShown())
+        SlashCmdList.WHATNOW("details")
+        local summary = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        assert(summary:find("35s across 2 hand-ins", 1, true) and summary:find("50 sec of running", 1, true), summary)
+        SlashCmdList.WHATNOW("details")
+        for _, key in ipairs({nearKey, farKey, emptyKey, extraKey}) do assert(not WhatNowCharacter.progress[key]) end
+        event("PLAYER_STOPPED_MOVING")
+        assert(ticker.cancelled)
+        C_Timer, quests, player, clock = nil, {far, near}, 0.4, start
+        far.reward, far.x, near.x = 300, 0.8, 0.5
+        SlashCmdList.WHATNOW("session 30")
+        assert(check() == near.id and plan.runReturn.amount == 600)
+        print("PASS moving Auto detects newly reachable rewards within session and routine limits without granting receipts")
+    end
     assert(plan.sessionRecheckAt == GetTime() + 1720 and not plan.reservations.cash)
     assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
     assert(readDiagnostic():find("decision evidence=local quest return", 1, true))

@@ -574,6 +574,12 @@ the comparison covers two minutes, a delivery must take less than two
 minutes to reach. Auto rechecks both options as you move closer or farther
 away. The running estimate excludes terrain and time at the quest giver.
 
+While you move, a delivery that was too far away can become the better
+choice. Auto compares it again once the estimated run leaves time to
+turn in the quest. **Collect quest gold** identifies a free coin reward
+even when only one such delivery qualifies. Open Details for the payout
+and the estimated run. Each quest still needs its own turn-in.
+
 Timed solo Auto can also switch from an ordinary walk with no listed
 rewards to a free upgrade for your role or a coin reward. The new run
 must take no longer. A pin, a shared delivery stop or a known follow-up

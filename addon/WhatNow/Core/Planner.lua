@@ -367,17 +367,19 @@ end
 
 -- Gear can beat another hand-in at equal travel time. Keep the two
 -- directions separate so a tie can enable either same-slot upgrade.
-local function watchUpgradeWalks(plan, eligible, ranks, gear, coin, empty, missedRuns, tier)
+local function watchHandInWalks(plan, eligible, ranks, gear, coin, empty, missedRuns, tier, routine)
     local lead = eligible[1]
     local seconds = gear[lead] or coin[lead] or (empty and empty[lead])
     if not seconds then return end
     local rank = ranks[lead] or tier(lead)
     if rank ~= 10 and rank ~= 11 then return end
     local alternatives = {}
+    local bound = routine and empty[routine]
     for i = 2, #eligible do
         local step = eligible[i]
         local travel = gear[step] or coin[step] or (empty and empty[step])
-        local distance = travel and (gear[step] or gear[lead]) and app.Routes.distance(lead.point, step.point)
+        local bounded = bound and (coin[step] or gear[step])
+        local distance = travel and (bounded or gear[step] or gear[lead]) and app.Routes.distance(lead.point, step.point)
         if distance and distance > 0 and (ranks[step] == 10 or ranks[step] == 11)
             and (not gear[step] or not gear[lead]
                 or step.gearComparison.inventorySlot == lead.gearComparison.inventorySlot) then
@@ -385,18 +387,22 @@ local function watchUpgradeWalks(plan, eligible, ranks, gear, coin, empty, misse
                 point = step.point, localRange = step.localRange,
                 currentGear = gear[lead] ~= nil, otherGear = gear[step] ~= nil,
                 currentFits = seconds <= travel, otherFits = travel <= seconds,
+                bounded = bounded and true, fits = bounded and travel <= bound,
             }
         end
     end
     -- A walk excluded on time can enter the comparison during this leg.
     if missedRuns then
         for _, missed in ipairs(missedRuns) do
-            if missed.gear or (gear[lead] and missed.handIn) then
+            if missed.handIn then
                 alternatives[#alternatives + 1] = missed
             end
         end
     end
-    if #alternatives > 0 then plan.upgradeWalks = { step = lead, alternatives = alternatives } end
+    if #alternatives > 0 or bound then
+        plan.handInWalks = { step = lead, alternatives = alternatives, routine = routine,
+            leadFits = bound and seconds <= bound }
+    end
 end
 
 -- The observed farming period can end well before the play window.
@@ -442,14 +448,23 @@ function Planner.questRunChanged(state, snapshot, plan, position)
         local seconds = directRun(snapshot, step.point, position, sample)
         if not seconds or seconds == 0 then return end
         if seconds >= remaining then return true end
-        local walks = plan.upgradeWalks
+        local walks = plan.handInWalks
         if walks and walks.step == step then
+            -- The empty walk can be a third stop. Its current duration
+            -- bounds every reward, including those excluded at plan time.
+            local bound
+            if walks.routine then
+                local stepLimit = walks.routine
+                bound = stepLimit == step and seconds or directRun(snapshot, stepLimit.point, position, sample, stepLimit.localRange)
+                if bound and (bound == 0 or bound >= remaining or (seconds <= bound) ~= walks.leadFits) then return true end
+            end
             for _, other in ipairs(walks.alternatives) do
                 local travel = directRun(snapshot, other.point, position, sample, other.localRange)
                 if travel then
                     if other.handIn then
                         if travel < remaining then return true end
                     elseif travel >= remaining or travel == 0
+                        or (bound and other.bounded and (travel <= bound) ~= other.fits)
                         or (other.currentGear and (seconds <= travel) ~= other.currentFits)
                         or (other.otherGear and (travel <= seconds) ~= other.otherFits) then
                         return true
@@ -463,7 +478,7 @@ function Planner.questRunChanged(state, snapshot, plan, position)
         if run and run.step == step and run.coinAlternatives then
             for _, other in ipairs(run.coinAlternatives) do
                 local travel = directRun(snapshot, other.point, position, sample, other.localRange)
-                if travel and travel < remaining and other.amount * seconds > run.amount * travel then
+                if travel and (travel >= remaining or other.amount * seconds > run.amount * travel) then
                     return true
                 end
             end
@@ -858,9 +873,9 @@ local function preferRewardedRun(state, snapshot, eligible, ranks, empty, gear, 
         end
         if first ~= routine then break end
     end
-    if not choice then return end
+    if not choice then return nil, routine end
     if choice > 1 then table.insert(eligible, 1, table.remove(eligible, choice)) end
-    return limit
+    return limit, routine
 end
 
 function Planner.describeQuest(plan, snapshot)
@@ -1356,7 +1371,6 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     local delivery = handIn and step.oneTimeQuest and step.soloQuest and not step.costs
                     missedRuns[#missedRuns + 1] = {
                         point = step.point, localRange = step.localRange, handIn = delivery,
-                        gear = delivery and (step.listedReward or step.gearComparison) and true or nil,
                     }
                 end
                 if not missedRun or ahead(step, missedRun) then missedRun = step end
@@ -1603,12 +1617,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local runReturn
     local watchFarm = missedRuns and eligible[1] and eligible[1].farmEstimate
-    if (watchFarm or (runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or missedRuns or eligible[1].farmEstimate)))
+    if (watchFarm or (emptyRuns and missedRuns)
+        or (runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or missedRuns or eligible[1].farmEstimate)))
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
         and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
             and not (eligible[1].farmEstimate and app.Economy.farmQuote(state))))) then
-        local limit = emptyRuns and preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs)
+        local limit, routine
+        if emptyRuns then limit, routine = preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs) end
         if eligible[1].farmEstimate then
             runReturn = preferPayoutToFarm(state, snapshot, eligible, ranks, gearRuns, runs, plan, missedRuns, tier)
             if runReturn and runReturn.gear then gearWinner = runReturn.step end
@@ -1634,8 +1650,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 runReturn, gearWinner, gearNote = mixed, mixed.step, note
             end
         end
-        if (gearCount > 0 or missedRuns) and not (runReturn and runReturn.farm) then
-            watchUpgradeWalks(plan, eligible, ranks, gearRuns, runs, emptyRuns, missedRuns, tier)
+        if (gearCount > 0 or missedRuns or routine) and not (runReturn and runReturn.farm) then
+            watchHandInWalks(plan, eligible, ranks, gearRuns, runs, emptyRuns, missedRuns, tier, routine)
         end
         if limit and gearRuns[eligible[1]] and not gearWinner then
             gearWinner = eligible[1]
@@ -1766,6 +1782,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.runReturn = runReturn
             current.travelLabel = runReturn.gear and "Claim gear upgrade" or "Collect quest gold"
             if runReturn.gear then plan.gearRun = true end
+        elseif runs[current] and not current.travelLabel then
+            current.travelLabel = "Collect quest gold"
         end
         local payout = immediateRewards[current] and current.coinReward
         if payout then
