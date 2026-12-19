@@ -31614,6 +31614,110 @@ do
         end
     end
 
+    do
+        local oldClass, oldBuild = class, build
+        local library = "Scarlet Monastery Library"
+        local function offered()
+            local label, place = hud()
+            return label == "Plan dungeon group" and place == library
+        end
+        local function atGate()
+            build, WhatNowCharacter, quests = "71542", nil, {}
+            inside, partyCount, x, gateMap = false, 5, gate, 189
+            experienced[3][3] = false
+            local refreshEvent = boot()
+            local function samples(wing, encounter, duration, count)
+                local rows = WhatNowCharacter.dungeonSamples
+                for i = 1, count or 3 do
+                    rows[#rows+1] = { encounter = encounter, wing = "Scarlet Monastery " .. wing,
+                        gate = {map=map, x=gate, y=y, width=1000, height=1000},
+                        size=5, raid=false, build=71542, faction=faction, mode=mode, difficulty=1, listing=17,
+                        seconds=duration + (i-2)*10, observedAt=GetServerTime()-100*i }
+                end
+            end
+            WhatNowCharacter.dungeonSamples = {}
+            samples("Graveyard",2779,2100)
+            samples("Library",447,500)
+            SlashCmdList.WHATNOW("session 15")
+            return refreshEvent
+        end
+        for _, token in ipairs({"DRUID", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR", "HUNTER"}) do
+            class, faction = token, token == "SHAMAN" and "Horde" or "Alliance"
+            atGate()
+            assert(offered() and not detailsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown(), token)
+        end
+        local update = atGate()
+        local command = SlashCmdList.WHATNOW
+        command("details")
+        local why = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(why:find("Experienced Spelunker") and why:find("Defeat Arcanist Doan") and why:find("3 recent visits")
+            and why:find("Average 8 min 20 sec") and why:find("Allow 10 min 30 sec") and not why:find("loot"))
+        command("details")
+        local function refresh() update("PLAYER_STOPPED_MOVING") end
+        local rows = WhatNowCharacter.dungeonSamples
+        for field, other in pairs({size=4, difficulty=2, role="tank", observedAt=1, build=71346, faction="Horde",
+            listing=99, encounter=2779, wing="Scarlet Monastery Graveyard"}) do
+            local original = rows[6][field]
+            rows[6][field] = other
+            refresh()
+            assert(not offered(), field)
+            rows[6][field] = original
+            refresh()
+            assert(offered(), field)
+        end
+        experienced[3][4] = false
+        update("CRITERIA_UPDATE")
+        assert(not offered())
+        experienced[3][4] = nil
+        update("CRITERIA_UPDATE")
+        assert(offered())
+        update("PLAYER_STARTED_MOVING")
+        assert(not offered())
+        x = gate - 0.2
+        refresh()
+        assert(not offered())
+        x, partyCount = gate, 0
+        refresh()
+        assert(not offered())
+        partyCount = 5
+        command("content pvp")
+        assert(not offered())
+        command("content pve")
+        assert(offered())
+        command("pin")
+        for i = 1, 3 do rows[i].seconds = 300 end
+        refresh()
+        assert(offered() and WhatNowCharacter.pinned)
+        command("pin")
+        assert(select(2, hud()) == "Scarlet Monastery Graveyard")
+        for i = 1, 3 do rows[i].seconds = 2100 end
+        command("goal dungeons")
+        assert(offered())
+        command("goal auto")
+        command("group ready")
+        assert(hud() == "Find dungeon wing" and select(2, hud()) == library)
+        for i = 1, 3 do rows[i].seconds = 300 end
+        refresh()
+        assert(select(2, hud()) == library, "A cheaper alternative cannot change a party agreement")
+        command("group solo")
+        refresh()
+        assert(hud() ~= "Plan dungeon group")
+        roster = "party-c"
+        for i = 1, 3 do rows[i].seconds = 2100 end
+        refresh()
+        assert(offered())
+        clock = clock + 270
+        refresh()
+        assert(not offered(), "The full allowance must fit with time to spare")
+        clock = clock + 630
+        refresh()
+        assert(hud() == "Add play time")
+        class, build, experienced[3][3] = oldClass, oldBuild, true
+        faction, inside, x, gateMap = "Alliance", true, 0.4, 2959
+        partyCount, roster, clock = 0, "party-a", 1000
+        print("PASS Measured Legacy party proposal, class coverage, alternatives, consent and withdrawal")
+    end
+
     WhatNowCharacter, quests = nil, {}
     local event = boot()
     local arrow = assert(namedFrame("WhatNowDirectionArrow"))

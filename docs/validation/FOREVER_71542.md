@@ -408,4 +408,8 @@ Pack `forever-71542.158` matched the directed and ordinary group lookups for all
 
 The compiler reconstructed pack .157 by removing the paired encounter, then .156 by removing the scoped Aku'mai addition. It checks each timing digest and compares the earlier declaration to the previous archive. The .425 and .426 ZIPs both used three .156 samples averaging 50 seconds. The first .427 candidate ignored them. With the reviewed history the same estimate survives on .427 and the original tags remain unchanged. This does not extend sample freshness or transfer observations between builds. [#943](https://github.com/felipebarbosa4/whatnow/issues/943)
 
+### December 19 · Timed party at a shared entrance
+
+In a synthetic 15-minute session on 71542, public alpha.427 had no Auto task and chose a 37 min 10 sec Graveyard visit under the dungeon focus. The alpha.428 candidate chose the Library in both modes. Three simulated gate returns averaged 8 min 20 sec. The longest plus two minutes required 10 min 30 sec. At that exact remaining time the proposal disappeared. Covered the choice on all nine classes, movement, group agreement, changing the roster, incompatible samples and solo dismissal. Verify a real journal gate, observed timings, cue and credit separately under [#946](https://github.com/felipebarbosa4/whatnow/issues/946) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

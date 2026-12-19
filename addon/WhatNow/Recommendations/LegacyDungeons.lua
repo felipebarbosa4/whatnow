@@ -210,10 +210,24 @@ local function accessible(gate, group)
     end
 end
 
+-- A proposal is not an agreed visit. Keep the gate off the route and
+-- leave passive timing free to observe whichever wing the party enters.
+local function proposal(state, snapshot, place, point, remaining)
+    if not fitsParty(place, snapshot.spelunkerParty) or not accessible(app.Quests.weeklyEntrances[place.name]) then return end
+    local visit = { dungeonVisit = app.DungeonTiming.target(place.map, place.name, place.listing, place.boss, point) }
+    app.DungeonTiming.describe(state, snapshot, visit)
+    if visit.dungeonBudget and remaining > visit.dungeonBudget then return visit end
+end
+
 local function better(choice, previous)
     if not previous then return true end
     if choice.priority ~= previous.priority then return choice.priority > previous.priority end
     if choice.remaining ~= previous.remaining then return choice.remaining < previous.remaining end
+    local a, b = choice.proposal, previous.proposal
+    if a and b then
+        if a.dungeonBudget ~= b.dungeonBudget then return a.dungeonBudget < b.dungeonBudget end
+        if a.dungeonTiming.mean ~= b.dungeonTiming.mean then return a.dungeonTiming.mean < b.dungeonTiming.mean end
+    end
     return choice.distance < previous.distance
 end
 
@@ -230,16 +244,23 @@ function Dungeons.candidate(state, snapshot, context)
     local instance = inside and activeInstance(kind)
     snapshot.spelunkerTargetWatch = instance and maps[instance.map].count > 1
     local group = context.spelunkerGroup
-    if group or deliberate then
+    local position = E.value(snapshot, "position")
+    local remaining = inside == false and position and not snapshot.playerMoving
+        and not (state.finish or (state.flight and state.flight.pending) or context.groupQuest or context.setGroup)
+        and state.dungeonSamples and #state.dungeonSamples >= 3 and app.State.sessionRemaining(state, snapshot.serverTime)
+    local compare = remaining and remaining > 0
+    if group or deliberate or compare then
         local roster, size, raid = app.DungeonTiming.party()
         if roster then snapshot.spelunkerParty = { roster = roster, size = size, raid = raid } end
+        if context.spelunkerSolo ~= roster then context.spelunkerSolo = nil end
+        compare = compare and roster and not raid and not context.spelunkerSolo
         if group and (group.roster ~= roster or group.role ~= state.prefs.role) then
             context.spelunkerGroup, group = nil, nil
         end
     end
-    if not (instance or (inside == false and (deliberate or group))) then return end
+    compare = compare and not group
+    if not (instance or (inside == false and (deliberate or group or compare))) then return end
 
-    local position = E.value(snapshot, "position")
     local journal = C_EncounterJournal
     local entries = position and read(journal and journal.GetDungeonEntrancesForMap, position.map) or false
     local best
@@ -251,16 +272,19 @@ function Dungeons.candidate(state, snapshot, context)
                 local matched = matchesInstance(row, instance)
                 local confirmed = group and group.key == row.key and fitsParty(place, snapshot.spelunkerParty)
                 local ambiguousWing = instance and instance.map == place.map and not matched and confirmed
-                if matched or ambiguousWing or (not instance and (deliberate or confirmed)) then
+                if matched or ambiguousWing or (not instance and (deliberate or confirmed or compare)) then
                     local point, name = approach(position, place, entries)
                     local distance = app.Routes.distance(position, point) or math.huge
-                    local priority = matched and 4 or confirmed and 3 or distance < math.huge and 2 or 1
+                    local offer = compare and (not state.pinned or state.pinned == row.key) and distance <= app.Routes.arrivalRange
+                        and proposal(state, snapshot, place, point, remaining)
+                    local priority = matched and 5 or confirmed and 4 or offer and 3 or distance < math.huge and 2 or 1
                     if state.pinned == row.key then priority = priority + 5 end
                     local choice = { row = row, challenge = challenge, point = point, approach = name,
                         matched = matched, ambiguousWing = ambiguousWing, confirmed = confirmed,
                         priority = priority, distance = distance,
                         remaining = not challenge.dungeonPartial and challenge.remaining or math.huge }
-                    if better(choice, best) then best = choice end
+                    choice.proposal = offer
+                    if (matched or confirmed or deliberate or offer) and better(choice, best) then best = choice end
                 end
             end
         end
@@ -293,6 +317,10 @@ function Dungeons.candidate(state, snapshot, context)
         step.label, step.spelunkerAccess = "Check dungeon entry", true
         step.item, step.itemName = gate.item, gate.name
         step.reason = reason .. " Confirm the " .. gate.name .. " with your group."
+    elseif best.proposal then
+        step.plannedDungeon = best.proposal.dungeonVisit
+        step.dungeonTiming, step.dungeonBudget = best.proposal.dungeonTiming, best.proposal.dungeonBudget
+        step.reason = reason .. " Use /whatnow group ready when your party agrees."
     elseif best.confirmed and best.point then
         step.fallback, step.point = false, best.point
         step.sessionWork, step.flightIntent = "dungeon", row.key
@@ -314,6 +342,7 @@ end
 function Dungeons.confirm(context, state, snapshot, step, option)
     if not Dungeons.canConfirm(snapshot, step, option) then return end
     local roster = snapshot.spelunkerParty.roster
+    context.spelunkerSolo = nil
     local previous = context.spelunkerGroup
     context.spelunkerGroup = { key = step.key, role = state.prefs.role, roster = roster, access = option == "access"
         or (previous and previous.key == step.key and previous.roster == roster and previous.access) }

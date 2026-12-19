@@ -815,7 +815,7 @@ local function dungeonTimeNote(step)
     local duration = clockText(timing.minimum)
     if timing.maximum ~= timing.minimum then duration = duration .. " to " .. clockText(timing.maximum) end
     local past = timing.count == 1 and "Your last visit to " or ("Your " .. timing.count .. " recent visits to ")
-    return past .. step.dungeonVisit.boss .. " took " .. duration .. " from this gate and back. Average "
+    return past .. (step.dungeonVisit or step.plannedDungeon).boss .. " took " .. duration .. " from this gate and back. Average "
         .. clockText(timing.mean) .. "."
 end
 
@@ -1009,6 +1009,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or step.argentReward or step.blastedReady
                 or step.fishingTournament or step.darkmoonReady or (limited and step.readyAttunementOffer)
                 or (step.writForDelivery and not step.fallback))) then return 9 end
+        if canImproveRoutine and step.plannedDungeon then return 10 end
         if canImproveRoutine and (timedFit[step] or (limited and remaining and knownGear and step.phase == "objectives"
             and nearbyObjectiveDistance(step, position, snapshot))) then return 9 end
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
@@ -1454,7 +1455,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         local slack = followUpSlack(current, step)
         local positionDependentTime = current and timedFit[step]
             and (step.activeObjectiveTiming or (current.activeObjectiveTiming and timedFit[current]))
-        if sameUnlock and not (current and (step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
+        if sameUnlock and not (current and (current.plannedDungeon or step.plannedDungeon
+            or step.pendingSale or pickupTravel[step] or lateActiveQuests[step]
             or ranks[step] == evidenceCheckTier))
             and not (positionDependentTime or sameQueue or sameMatch or sameVisit or sameGearSlot or pairConflict
             or sharesSetEntrance(current, step)) and not used[step.key]
@@ -1634,7 +1636,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif current.dungeonTiming then
             plan.priorityNote = dungeonTimeNote(current)
             if timedFit[current] and current.dungeonBudget then
-                plan.priorityNote = plan.priorityNote .. " The longest visit plus two minutes fits. Current loot still determines progress."
+                if current.spelunkerDungeon then
+                    plan.priorityNote = plan.priorityNote .. " Allow " .. clockText(current.dungeonBudget)
+                        .. " including a two-minute margin. The game confirms dungeon credit."
+                else
+                    plan.priorityNote = plan.priorityNote .. " The longest visit plus two minutes fits. Current loot still determines progress."
+                end
             end
         elseif current.fishingTournament and current.resetIn then
             plan.priorityNote = "The tournament has at least " .. clockText(current.resetIn)
