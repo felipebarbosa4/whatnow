@@ -532,6 +532,16 @@ local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
     if stop.total > 0 or (stop.gear and not window) then return stop end
 end
 
+local function bestUpgradeStop(state, snapshot, upgrades, gear, stops)
+    local base = upgrades[1]
+    for _, step in ipairs(upgrades) do
+        if step.databasePoint or step.priority ~= base.priority
+            or step.gearComparison.inventorySlot ~= base.gearComparison.inventorySlot then return end
+    end
+    local index, advantage, other = app.GearPlan.bestReadyReward(state, snapshot, upgrades, gear, stops)
+    if index then return stops[upgrades[index]], advantage, stops[other] end
+end
+
 -- Compare complete destinations. Never compare a gear delivery against
 -- its own coin companion or give a stat an invented cash value.
 local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
@@ -560,14 +570,8 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
     end
     local best, alternative, stat
     if shared and #upgrades > 1 then
-        local base = upgrades[1]
-        for _, step in ipairs(upgrades) do
-            if step.databasePoint or step.priority ~= base.priority
-                or step.gearComparison.inventorySlot ~= base.gearComparison.inventorySlot then return end
-        end
-        local index, advantage, other = app.GearPlan.bestReadyReward(state, snapshot, upgrades, gear, stops)
-        if not index then return end
-        best, alternative, stat = stops[upgrades[index]], stops[other], advantage
+        best, stat, alternative = bestUpgradeStop(state, snapshot, upgrades, gear, stops)
+        if not best then return end
         if coin and (best.seconds > coin.seconds or best.total < coin.total) then return end
     elseif coin then
         for _, step in ipairs(upgrades) do
@@ -597,18 +601,30 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
     end
     local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
     if not groups then return end
-    local best
+    local best, tied, stops, stat
     for _, group in ipairs(groups) do
         local stop = rewardStop(state, snapshot, group, ranks, gear, runs, estimate.window)
-        if stop and app.Economy.beatsFarm(snapshot, estimate, stop.total, stop.seconds, stop.gear)
-            and (not best or stop.total * best.seconds > best.total * stop.seconds
-                or (stop.total * best.seconds == best.total * stop.seconds and stop.gear and not best.gear)) then
-            best = stop
+        if stop and app.Economy.beatsFarm(snapshot, estimate, stop.total, stop.seconds, stop.gear) then
+            local equalRate = best and stop.total * best.seconds == best.total * stop.seconds
+            if not best or stop.total * best.seconds > best.total * stop.seconds
+                or (equalRate and stop.gear and not best.gear) then
+                best, tied, stops = stop, nil, nil
+            elseif equalRate and stop.gear then
+                tied = tied or { best.lead }
+                stops = stops or { [best.lead] = best }
+                tied[#tied + 1], stops[stop.lead] = stop.lead, stop
+            end
         end
     end
     if not best then return end
+    -- Resolve only the best rate. Equal rates can still trade more
+    -- travel for more coin, so require dominance on both as well.
+    if tied then
+        local winner, advantage = bestUpgradeStop(state, snapshot, tied, gear, stops)
+        if winner then best, stat = winner, advantage end
+    end
     promoteStop(eligible, best)
-    return { step = best.lead, gear = best.gear, amount = best.total, time = clockText(best.seconds),
+    return { step = best.lead, gear = best.gear, statComparison = stat, amount = best.total, time = clockText(best.seconds),
         count = best.count, follow = best.follow,
         farm = estimate, otherTime = clockText(estimate.window), material = farm.itemName, mode = farm.farmTravelMode,
         travelTime = estimate.travel > 0 and clockText(estimate.travel) or nil }

@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.429 candidate compares tied same-slot upgrades when a measured farm competes. Release and signed-in verification are pending. [#949](https://github.com/felipebarbosa4/whatnow/issues/949)
+
 - Alpha.428 compares measured Legacy runs at the entrance. A simulated party with 15 minutes chose the Library with a 10 minute 30 second allowance. Verify the suggestion and subsequent group agreement in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#946](https://github.com/felipebarbosa4/whatnow/issues/946)
 - Alpha.427 requires the paired Cathedral fight and the final witnessed Mograine death. Synthetic lookups matched 33 of 33 Legacy objectives per faction. Verify the native events and same-party return under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#943](https://github.com/felipebarbosa4/whatnow/issues/943) also preserves eligible timings from packs .156 and .157. [#942](https://github.com/felipebarbosa4/whatnow/issues/942)
 - Alpha.426 distinguishes the five-player Aku'mai encounter by instance, listing and difficulty. [Synthetic matching](https://github.com/felipebarbosa4/whatnow/issues/938#issuecomment-7862369325) reached 32 of 33 objectives per faction. Scarlet Commander Mograine remains unverified. Verify an actual group departure, victory, return and later time estimate under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#938](https://github.com/felipebarbosa4/whatnow/issues/938)

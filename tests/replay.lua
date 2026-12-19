@@ -8001,6 +8001,97 @@ do
                     WhatNowCharacter.runeclothSamples, WhatNowCharacter.felclothSamples = syntheticFarmSources(GetServerTime())
                     event("QUEST_LOG_UPDATE")
                 end
+                do
+                    local oldRewards = GetNumQuestLogRewards
+                    GetNumQuestLogRewards = function(q) return questByID(q).link and 1 or 0 end
+                    local function refresh(rows)
+                        quests = rows
+                        event("QUEST_LOG_UPDATE")
+                        return plan.runReturn
+                    end
+                    local function compare(rows)
+                        quests = {}
+                        timed()
+                        WhatNowCharacter.runeclothSamples, WhatNowCharacter.felclothSamples = syntheticFarmSources(GetServerTime())
+                        return refresh(rows)
+                    end
+                    local function upgrade(run, step)
+                        assert(run and run.farm and run.gear and run.farm.high == 600 and run.statComparison, class)
+                        assert(plan.current.quest == step.id and plan.gearRun and hud() == "Claim gear upgrade")
+                        assert(not detailsShown() and not next(plan.reservations) and not next(WhatNowCharacter.progress))
+                    end
+                    -- The two different native pins each cost 20 seconds of direct running.
+                    a.x, a.reward, b.reward = 0.3001, 600, 600
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        upgrade(compare({a, b}), b)
+                        assert(not plan.next)
+                        upgrade(compare({b, a}), b)
+                        a.link, b.link = higher, lower
+                        upgrade(refresh({b, a}), a)
+                        a.link, b.link = lower, higher
+                    end
+                    local side = {id = 973483, title = "With stronger cape", ready = true, reward = 250, x = b.x}
+                    local second = {id = 973484, title = "With weaker cape", ready = true, reward = 100, x = a.x}
+                    a.reward, b.reward = 500, 350
+                    local both = {a, b, second, side}
+                    upgrade(compare(both), b)
+                    assert(plan.sharedQuestStop and plan.next.quest == side.id)
+                    SlashCmdList.WHATNOW("details")
+                    local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                    assert(why:find("Ranged Attack Power +5 vs +2", 1, true) and why:find("6s across 2 hand-ins", 1, true)
+                        and why:find("This quest pays 3s 50c", 1, true) and why:find("Felcloth over 2 min", 1, true), why)
+                    SlashCmdList.WHATNOW("details")
+                    local function noComparison(rows)
+                        local run = refresh(rows or both)
+                        assert(not (run and run.statComparison))
+                    end
+                    second.reward = 101
+                    noComparison()
+                    assert(plan.current.quest == a.id and plan.next.quest == second.id)
+                    second.reward, other = 100, 5
+                    noComparison()
+                    other, staged = 6, true
+                    noComparison()
+                    staged, fee = false, 1
+                    noComparison()
+                    fee, room = 0, 0
+                    noComparison()
+                    room, proc = 1, higher
+                    noComparison()
+                    proc, side.reward = nil, 249
+                    noComparison()
+                    assert(plan.current.quest == a.id)
+                    second.reward = 99
+                    assert(not refresh(both) and hud() == "Gather Felcloth")
+                    second.reward, side.reward = 100, 250
+                    local third = {id = 973485, title = "Different point", ready = true, reward = 600, x = 0.4999, link = higher}
+                    local three = {a, b, second, side, third}
+                    noComparison(three)
+                    third.link = lower
+                    upgrade(refresh(three), b)
+                    third.x, third.reward = 0.6, 1200
+                    noComparison(three)
+                    third.link, third.reward = nil, 1201
+                    noComparison(three)
+                    assert(plan.current.quest == third.id and not plan.next)
+                    upgrade(refresh(both), b)
+                    local firstKey, sideKey = plan.current.key, plan.next.key
+                    local position = C_Map.GetPlayerMapPosition
+                    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return b.x, 0.5 end } end
+                    refresh(both)
+                    quests = {a, second, side}
+                    event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                    assert(WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[sideKey])
+                    assert(plan.current.quest == side.id)
+                    quests = {a, second}
+                    event("QUEST_TURNED_IN", side.id, 0, side.reward)
+                    assert(WhatNowCharacter.progress[sideKey].client and not WhatNowCharacter.progress[WhatNowCharacter.accepted[a.id].key])
+                    C_Map.GetPlayerMapPosition, a.x, a.reward = position, 0.8, 0
+                    GetNumQuestLogRewards = oldRewards
+                    print("PASS timed Auto compares tied same-slot rewards against a measured farm across nine classes")
+                end
                 b.reward = 600
                 for i = #roleCases, 1, -1 do
                     local row = roleCases[i]
