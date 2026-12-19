@@ -243,6 +243,8 @@ A diagnostic export should be explicit and local. Include application/catalog/po
 
 Store only the minimal evidence needed for planning and bounded debugging; prune superseded volatile observations without deleting stable completion provenance. Do not upload player data automatically. A diagnostic must distinguish observed values, manual values, estimates and unknowns.
 
+For the last processed quest turn-in, keep first observations from a ring of at most 64 tracked occurrences per UI load. Track a quest after an acceptance event or when its exact occurrence becomes current. Read only the existing snapshot. Native map proximity, the completion flag, readiness and a confirmed reward are independent. Use fixed report categories and omit evicted or unobserved stages. The next plan with world reads enabled supplies one frozen comparison independent of the cue at report time. The record lives outside SavedVariables and never controls planning. [#952](https://github.com/felipebarbosa4/whatnow/issues/952)
+
 A replay fixture reconstructs the relevant qualified snapshot and actions, not the user's whole SavedVariables file. Reproductions become linked Issues with exact expected/actual behavior and the reviewed commit. The acceptance matrix defines where automated fixtures end and actual browser/client evidence is still required.
 
 ## 13. Delivery gates for the later Codex build

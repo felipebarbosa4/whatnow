@@ -224,6 +224,117 @@ end
 
 -- Synthetic client setup ends here.
 do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local oldBuild, saved, rows, oldTimer = build, WhatNowCharacter, quests, C_Timer
+    local log, position = C_QuestLog, C_Map.GetPlayerMapPosition
+    local q = { id = 980171, title = "Private stage test", map = 90001, ready = false }
+    local follow = { id = 980172, title = "Private follow-up", map = 90001, ready = false }
+    local complete, x
+    C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
+    C_QuestLog = setmetatable({ IsComplete = function(id)
+        if id == q.id then return complete end
+        return log.IsComplete(id)
+    end }, { __index = log })
+    local function report(stages, after)
+        local result = readDiagnostic()
+        assert(result:match("reward stages=([^\n]+)") == stages, result)
+        assert(result:match("first after reward=([^\n]+)") == after, result)
+        assert(not result:find("Private", 1, true) and not result:find("98017", 1, true)
+            and not result:find("90001", 1, true) and not result:find("987654", 1, true))
+        return result
+    end
+    for _, client in ipairs({"71346", "71427", "71542"}) do
+        build, WhatNowCharacter, quests, C_Timer = client, nil, {}, nil
+        q.ready, complete, x = false, false, 0.25
+        local update = boot()
+        quests = {q}
+        update("QUEST_ACCEPTED", q.id)
+        update("QUEST_ACCEPTED", q.id)
+        assert(hud() == "Do quest objectives" or hud() == "Go to destination")
+        x = 0.4
+        update("PLAYER_STOPPED_MOVING")
+        quests = {q, follow}
+        update("QUEST_ACCEPTED", follow.id)
+        complete = true
+        update("QUEST_LOG_UPDATE")
+        q.ready = true
+        update("QUEST_LOG_UPDATE")
+        update("QUEST_LOG_UPDATE")
+        report(nil, nil)
+        local key = WhatNowCharacter.accepted[q.id].key
+        assert(not WhatNowCharacter.progress[key])
+        quests = {follow}
+        update("QUEST_TURNED_IN", q.id, 0, 987654)
+        update("QUEST_TURNED_IN", q.id, 0, 987654)
+        local path = "accepted > objective cue > near objective > complete flag > ready + near hand-in > reward"
+        report(path, "other task (quest)")
+        assert(WhatNowCharacter.progress[key].client and not detailsShown())
+        SlashCmdList.WHATNOW("pause")
+        assert(report(path, "other task (quest)"):find("current vs reward=no task", 1, true))
+        boot(nil, nil, nil, nil, {false, true})
+        report(nil, nil)
+    end
+
+    WhatNowCharacter, quests, q.ready, complete = nil, {q}, false, false
+    local update = boot()
+    local oldKey = WhatNowCharacter.accepted[q.id].key
+    quests = {}
+    update("QUEST_REMOVED", q.id)
+    update("QUEST_LOG_UPDATE")
+    report(nil, nil)
+    q.ready, complete, quests = true, true, {q}
+    update("QUEST_ACCEPTED", q.id)
+    assert(WhatNowCharacter.accepted[q.id].key ~= oldKey)
+    combat, quests = true, {}
+    update("PLAYER_REGEN_DISABLED")
+    update("QUEST_TURNED_IN", q.id, 0, 987654)
+    local reaccepted = "accepted > complete flag + ready + near hand-in > reward"
+    report(reaccepted, "waiting")
+    combat = false
+    update("PLAYER_REGEN_ENABLED")
+    report(reaccepted, "no task")
+    quests = {follow}
+    update("QUEST_LOG_UPDATE")
+    report(reaccepted, "no task")
+    assert(not WhatNowCharacter.progress[oldKey])
+
+    -- Two rewards before the next refresh must not share observations.
+    local flush
+    C_Timer = { After = function(delay, callback) if delay == 0 and not flush then flush = callback end end }
+    update("QUEST_TURNED_IN", follow.id, 0, 987654)
+    update("QUEST_ACCEPTED", q.id)
+    quests = {}
+    update("QUEST_TURNED_IN", q.id, 0, 987654)
+    report("accepted > reward", "waiting")
+    assert(flush)()
+    report("accepted > reward", "no task")
+    -- A quest already in the log has no observed acceptance. Incomplete
+    -- location evidence and a manual record do not establish arrival or reward.
+    WhatNowCharacter, quests, C_Timer = nil, {q}, nil
+    x, complete, q.ready = nil, secret, true
+    update = boot()
+    app.State.record(WhatNowCharacter, WhatNowCharacter.accepted[q.id].key, "manual")
+    report(nil, nil)
+    quests = {}
+    update("QUEST_TURNED_IN", q.id, 0, 987654)
+    report("ready > reward", "no task")
+    local journal = app.Journal
+    if arg[2] then
+        local key = WhatNowCharacter.accepted[q.id].key
+        boot(arg[2])
+        assert(WhatNowCharacter.progress[key].client and WhatNowCharacter.progress[key].manual)
+        report(nil, nil)
+    end
+    for id = 1, 65 do journal.accepted({key = "synthetic-" .. id}) end
+    assert(journal.rewardStages("synthetic-1") == "reward")
+    assert(journal.rewardStages("synthetic-2") == "accepted > reward")
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    build, WhatNowCharacter, quests, C_Timer = oldBuild, saved, rows, oldTimer
+    C_QuestLog, C_Map.GetPlayerMapPosition = log, position
+    print("PASS redacted quest stages and frozen first plan distinguish acceptance, proximity, readiness and receipts")
+end
+
+do
     local old = {}
     local function mock(key, value) old[#old+1] = {key, _G[key]} _G[key] = value end
     local saved, rows, oldClass, oldBuild = WhatNowCharacter, quests, class, build

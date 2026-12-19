@@ -128,6 +128,20 @@ occurrence when you open the report. It can show `same occurrence`,
 `other task` or `no task`. The comparison alone cannot establish what
 caused the current selection.
 
+From alpha.430, one `/whatnow diagnose` after a hand-in can show the
+earlier steps even if the cue changed. Use it before another hand-in or
+a UI reload. Nothing is uploaded.
+
+- `reward stages` lists first observations for that quest occurrence.
+  A `+` groups facts first seen together. A `>` separates observations.
+  Missing stages may have happened between checks. `near objective` and
+  `near hand-in` mean within 30 yards of a game map point for that stage.
+  The point may be intermediate. Only `reward` confirms the receipt.
+- `first after reward` waits for the first plan with world reads enabled,
+  then keeps the comparison and the new activity category, if any.
+  A later pause can change `current vs reward` without changing that result.
+  Several hand-ins before one refresh leave only the latest receipt.
+
 From alpha.412, an unknown position can include `position reason`.
 An instance suppresses outdoor coordinates. Other reasons identify an
 unavailable map, coordinates, map scale or instance check. With

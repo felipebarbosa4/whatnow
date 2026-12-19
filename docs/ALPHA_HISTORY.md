@@ -469,3 +469,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.427](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.427) | Learns Cathedral times after the full fight and preserves compatible earlier measurements | Auto can plan from three visits without counting the first fall or losing recent timings after a skipped update. |
 | [alpha.428](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.428) | Compares measured Legacy runs at the entrance before group agreement | Auto can suggest a wing that fits the remaining time and explain the boss, credit and allowance. |
 | [alpha.429](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.429) | Compares tied gear rewards even when a measured farm competes | Auto favors the stronger same-slot upgrade without sacrificing coin or time and shows both gains in Details. |
+
+## In verification
+
+The alpha.430 candidate keeps the observed quest stages and first plan after the latest hand-in in the on-demand diagnostic. Release and signed-in verification are pending. [#952](https://github.com/felipebarbosa4/whatnow/issues/952)

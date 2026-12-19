@@ -26,7 +26,7 @@ local cooldownCheck
 local playerMoving, movementTicker = false, nil
 local performanceSample
 -- These summaries last one UI load. Never export the occurrence key or raw ledger fields.
-local lastRewardKey, lastFlightReport
+local lastRewardKey, lastFlightReport, rewardStages, firstAfterReward
 local performanceSeconds, performanceLimit = 30, 24
 
 local function canGuide()
@@ -380,6 +380,7 @@ local function diagnosticOutcomes(step)
     if lastRewardKey then
         local current = not step and "no task" or step.key == lastRewardKey and "same occurrence" or "other task"
         report = " | quest reward=confirmed | current vs reward=" .. current
+            .. " | reward stages=" .. rewardStages .. " | first after reward=" .. (firstAfterReward or "waiting")
     end
     local hearth = context.hearthTiming
     local result = hearth and (hearth.landing and "awaiting cooldown" or hearth.succeededAt and "awaiting arrival" or "casting")
@@ -1306,6 +1307,13 @@ refresh = function()
     end
     local current = plan.current
     observeRecovery(current)
+    if state and snapshot.worldReads == "enabled" then
+        if lastRewardKey and not firstAfterReward then
+            firstAfterReward = not current and "no task"
+                or current.key == lastRewardKey and "same occurrence" or ("other task (" .. activityKind(current) .. ")")
+        end
+        app.Journal.observeQuests(state, snapshot, current)
+    end
     if state then app.Timing.observeQuestApproach(state, context, snapshot, current, departed, transitArrival) end
     if plan.status and (plan.status.label == "Check PvP options" or plan.status.label == "Check match time") then
         plan.status.pvpMilestone = snapshot.pvpMilestone
@@ -1786,6 +1794,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                     app.State.accept(state, id)
                 end
             end
+            app.Journal.accepted(state.accepted[id])
             if context.attunementHandoff then app.Timing.completeAttunementHandoff(state, context, id, ordinary) end
             if not weekly then app.Timing.beginQuest(state, context, snapshot, id, period, ordinary) end
             local entry = app.Quests.chainByID[id]
@@ -1820,6 +1829,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if rewarded then
                 local occurrence = state.accepted[id]
                 lastRewardKey = occurrence.key
+                rewardStages, firstAfterReward = app.Journal.rewardStages(lastRewardKey), nil
                 app.State.record(state, occurrence.key, "client", app.Journal.questReceipt(id, snapshot))
                 app.Writs.record(state, id, occurrence)
             end
