@@ -912,10 +912,10 @@ local function priceDeliveries(state, snapshot, eligible, measured, plan, home, 
         priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining)
     end
 
-    -- A quote for a stop that just split may no longer cover even one
-    -- flight. Only reconsider other trips if that quote is being dropped.
+    -- A personal delivery quote is provisional. Keep other commitments
+    -- unless the original stop just split and no longer covers the flight.
     local ledger = state.flight
-    if ledger and ledger.reservation then
+    if ledger and ledger.reservation and not app.Budget.deliveryOffer(state, snapshot) then
         for _, step in ipairs(eligible) do
             if step.flightIntent == ledger.intent then
                 price(step)
@@ -925,6 +925,60 @@ local function priceDeliveries(state, snapshot, eligible, measured, plan, home, 
         if not plan.skippedFare then return end
     end
     for _, step in ipairs(eligible) do price(step) end
+end
+
+-- Compare complete, equally ranked cash stops before considering gear or
+-- local work. The remaining queue only needs the best remote alternative.
+local function compareDestinations(eligible, ranks, plan, measured, priorityOrder, snapshot, remaining)
+    local quotes, first = plan.deliveryQuotes, eligible[1]
+    if not quotes or not quotes[first] or ranks[first] ~= 7 then return end
+    if #eligible <= quotes[first].count then return end
+    local stops, limit = {}, 0
+    for i, step in ipairs(eligible) do
+        local quote = quotes[step]
+        if not quote or priorityOrder(first, step) ~= nil then break end
+        if not stops[quote] then
+            stops[quote] = { lead = step, count = 0, net = quote.gross - step.handInEdge.fare,
+                time = measured[step].maximum, fare = step.handInEdge.fare }
+        end
+        stops[quote].count = stops[quote].count + 1
+        limit = i
+    end
+    if limit <= quotes[first].count then return end
+    local function better(a, b)
+        if not b then return true end
+        local left, right = a.net * b.time, b.net * a.time
+        if left ~= right then return left > right end
+        return a.fare < b.fare
+    end
+    local best, second
+    for i = 1, limit do
+        local step = eligible[i]
+        local quote = quotes[step]
+        local stop = stops[quote]
+        if stop.count ~= quote.count or stop.net <= 0 then return end
+        if step == stop.lead then
+            if better(stop, best) then
+                second, best = best, stop
+            elseif better(stop, second) then
+                second = stop
+            end
+        end
+    end
+    if not second then return end
+    local winner = quotes[best.lead]
+    winner.comparison = { time = clockText(best.time), otherTime = clockText(second.time),
+        title = second.lead.title, net = second.net, count = second.count,
+        tied = best.net * second.time == second.net * best.time, cheaper = best.fare < second.fare }
+    local keep = 0
+    for i, step in ipairs(eligible) do
+        if i <= limit then watchTrip(plan, snapshot, remaining, measured[step]) end
+        if i > limit or quotes[step] == winner then
+            keep = keep + 1
+            eligible[keep] = step
+        end
+    end
+    for i = #eligible, keep + 1, -1 do eligible[i] = nil end
 end
 
 -- Compare against the first independent alternative only when the entire
@@ -1947,6 +2001,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
         if compareNearby then carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot) end
         table.sort(eligible, ahead)
+        if priceTrips and plan.sessionRecheckAt then
+            compareDestinations(eligible, ranks, plan, measured, priorityOrder, snapshot, remaining)
+        end
         local timing = measured[eligible[1]]
         if timing and priceTrips and plan.sessionRecheckAt then
             if preferGearBeforeCashTrip(state, snapshot, eligible, ranks, plan, timing) then

@@ -1395,7 +1395,7 @@ function Routes.guidance(state, plan, snapshot, home)
         reserveTaxi(budget, taxi)
         -- An unbooked delivery can change value while the flight map is open.
         if step.phase == "turnIn" and step.goal == "quests" and step.ordinaryQuest
-            and step.oneTimeQuest and budget.intent == step.key then
+            and step.oneTimeQuest and (plan.delivery or budget.intent == step.key) then
             budget.reservation.deliveryIntent = step.key
         end
     else

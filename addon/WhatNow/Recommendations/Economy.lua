@@ -228,9 +228,7 @@ end
 
 function Economy.autoFarmWindow(state, snapshot)
     local flight = state.flight
-    local delivery = flight and flight.reservation and flight.reservation.deliveryIntent
-    local quoted = Economy.farmQuote(state) or (delivery and snapshot.taxiOpen
-        and delivery == state.current and delivery == flight.intent)
+    local quoted = Economy.farmQuote(state) or app.Budget.deliveryOffer(state, snapshot)
     if state.prefs.goal or state.prefs.content == "pvp" or state.pinned or state.finish
         or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview
         or (state.flight and (state.flight.pending or (state.flight.reservation and not quoted) or (state.flight.spent or 0) > 0))

@@ -78,6 +78,11 @@ pick a slower trip if it leaves you more money per second. Details
 shows the tradeoff. If you save your Hearthstone for later, Auto
 keeps it out of this comparison.
 
+When two cash deliveries have the same priority, timed Auto compares
+how much you keep per second at each stop. Quests at the same
+destination share a fare. Before you book, a price change can make
+another stop or nearby work a better choice.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

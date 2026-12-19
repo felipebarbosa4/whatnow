@@ -9760,6 +9760,138 @@ do
                     local coin = {id=973489, title="Another delivery", ready=true, reward=500}
                     do
                         local priorClass, priorGroup, priorInstance = class, group, IsInInstance
+                        local nodes, price, waypoint = C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost, C_QuestLog.GetNextWaypoint
+                        local otherFare = 80
+                        IsInInstance = function() return false end
+                        C_QuestLog.GetNextWaypoint = function(id)
+                            local quest = questByID(id)
+                            return quest.map or target, quest.x or 0.4, 0.5
+                        end
+                        C_TaxiMap.GetAllTaxiNodes = function()
+                            local rows = nodes()
+                            rows[3] = {nodeID=940022, name="Far landing", state=1, slotIndex=3, useSpecialIcon=false,
+                                isMapLayerTransition=false, position={GetXY=function() return 0.7, 0.5 end}}
+                            return rows
+                        end
+                        TaxiNodeCost = function(index) return index == 3 and otherFare or fare end
+                        local function secondTrip(seconds)
+                            local t = sample(seconds)
+                            t.landing, t.fare, t.point = 940022, 80, app.Forever.mapPoint(target, 0.7, 0.5)
+                            return t
+                        end
+                        local slow = {id=973481, title="Long trip", ready=true, x=0.7, reward=100}
+                        quests, links, cash, worn = {slow, coin}, {}, 1000, oldWorn
+                        timed()
+                        local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+                        command("bind")
+                        map = origin
+                        event("ZONE_CHANGED_NEW_AREA")
+                        state.flightSamples = {sample(68), sample(75), secondTrip(130), secondTrip(150)}
+                        state.hearthSamples = {returnSample(81), returnSample(90)}
+                        local key, slowKey = state.accepted[coin.id].key, state.accepted[slow.id].key
+                        local window = state.playWindow.start
+                        local ledger, intent = state.flight, state.flight.intent
+                        local function fly(quest, trigger)
+                            event(trigger or "QUEST_LOG_UPDATE")
+                            local quote = ledger.reservation
+                            assert(plan.current and plan.current.quest == quest.id and hud() == "Take flight", class .. " " .. hud())
+                            assert(quote and quote.id == (quest == coin and 940021 or 940022))
+                            assert(quote.fare == (quest == coin and fare or otherFare) and quote.deliveryIntent == plan.current.key)
+                            assert(state.flight == ledger and ledger.intent == intent and ledger.allowance == 100)
+                            assert(ledger.spent == 0 and ledger.totalSpent == 0 and not ledger.pending and not plan.next)
+                            assert(not state.progress[key] and not state.progress[slowKey] and not detailsShown())
+                        end
+                        fly(coin, "TAXIMAP_OPENED")
+                        command("details")
+                        local text = namedFrame("WhatNowDetailsSummary"):GetText()
+                        assert(text:find("Long trip", 1, true) and text:find("20c", 1, true) and text:find("52c", 1, true)
+                            and text:find("1 min 15 sec", 1, true) and text:find("2 min 30 sec", 1, true), text)
+                        command("details")
+                        for i, token in ipairs(app.Pack.classes) do
+                            class = token
+                            quests = i % 2 == 0 and {coin, slow} or {slow, coin}
+                            slow.reward = 984
+                            fly(coin)
+                            assert(plan.delivery.comparison.tied)
+                            slow.reward = 985
+                            fly(slow)
+                            assert(not plan.delivery.comparison.tied)
+                            slow.reward = 20
+                            fly(coin)
+                            assert(plan.skippedFare.gross == 20 and not plan.delivery.comparison)
+                        end
+                        class, group, slow.reward = priorClass, 3, 985
+                        fly(slow, "GROUP_ROSTER_UPDATE")
+                        otherFare = 81
+                        fly(coin, "TAXI_NODE_STATUS_CHANGED")
+                        otherFare, group = 80, priorGroup
+                        fly(slow, "GROUP_ROSTER_UPDATE")
+                        state.playWindow.start = window - 1649
+                        fly(slow)
+                        assert(plan.sessionRecheckAt == GetTime() + 1)
+                        state.playWindow.start = window - 1650
+                        fly(coin)
+                        state.playWindow.start, links = window, {lower, higher}
+                        event("BAG_UPDATE_DELAYED")
+                        assert(selected() == higher and not ledger.reservation and plan.gearBeforeTrip.net == 905)
+                        links = {}
+                        fly(slow, "BAG_UPDATE_DELAYED")
+                        state.pinned = key
+                        event("QUEST_LOG_UPDATE")
+                        assert(plan.current.quest == coin.id and not plan.delivery and not state.progress[key])
+                        state.pinned = nil
+                        fly(slow)
+                        local partner = {id=973493, title="Shared trip", ready=true, reward=885, x=0.7}
+                        quests, slow.reward = {slow, coin, partner}, 100
+                        fly(slow)
+                        assert(plan.delivery.gross == 985 and plan.delivery.count == 2)
+                        local partnerKey = state.accepted[partner.id].key
+                        partner.reward = 884
+                        fly(coin)
+                        assert(plan.delivery.comparison.net == 904 and plan.delivery.comparison.count == 2)
+                        partner.reward = 885
+                        fly(slow)
+                        quests = {coin, slow}
+                        event("QUEST_TURNED_IN", partner.id, 0, 0)
+                        assert(state.progress[partnerKey].client and not state.progress[key] and not state.progress[slowKey])
+                        fly(coin)
+                        local near = {id=973495, title="Local payout", ready=true, x=0.6, map=origin, reward=455}
+                        quests = {coin, near, slow}
+                        event("QUEST_LOG_UPDATE")
+                        assert(plan.current.quest == near.id and not ledger.reservation and plan.runReturn.trip.net == 452)
+                        quests, slow.reward = {slow, coin}, 1300
+                        fly(slow)
+                        print("PASS timed Auto compares complete measured destinations across classes and keeps the original allowance")
+                        local oldBags, oldSlots, oldItem = Enum.BagIndex, C_Container, C_Item
+                        Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+                        C_Container = {
+                            GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end,
+                            GetContainerNumFreeSlots = function(bag) return bag == 0 and 8 or 0, 0 end,
+                        }
+                        C_Item = setmetatable({
+                            GetItemFamily = function() return 0 end,
+                            GetItemMaxStackSizeByID = function() return 20 end,
+                        }, {__index=oldItem})
+                        state.runeclothSamples, state.felclothSamples = syntheticFarmSources(GetServerTime(), origin)
+                        coin.reward, slow.reward = 100, 400
+                        event("QUEST_LOG_UPDATE")
+                        assert(hud() == "Gather Felcloth" and plan.localFarmReturn.trip.net == 320 and not ledger.reservation, hud())
+                        assert(not ledger.pending and ledger.intent == intent and ledger.spent == 0 and not state.progress[slowKey])
+                        state.runeclothSamples, state.felclothSamples = nil, nil
+                        Enum.BagIndex, C_Container, C_Item = oldBags, oldSlots, oldItem
+                        coin.reward, slow.reward = 500, 985
+                        fly(slow)
+                        slow.reward = 20
+                        fly(coin)
+                        event("TAXIMAP_CLOSED")
+                        assert(not ledger.reservation and ledger.intent == intent and ledger.totalSpent == 0)
+                        assert(not state.progress[key] and not state.progress[slowKey])
+                        C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost, C_QuestLog.GetNextWaypoint = nodes, price, waypoint
+                        map, IsInInstance = target, priorInstance
+                        print("PASS substituted delivery reprices against the local farm before booking without refreshing the budget")
+                    end
+                    do
+                        local priorClass, priorGroup, priorInstance = class, group, IsInInstance
                         IsInInstance = function() return false end
                         local nodes, price, cooldown = C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost, C_Item.GetItemCooldown
                         quests, links, cash, worn = {coin}, {}, 1000, oldWorn

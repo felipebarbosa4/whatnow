@@ -14,6 +14,8 @@
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+The alpha.460 candidate compares cash destinations and rechecks the fare when a different delivery wins. Release and signed-in checks are pending. [#1046](https://github.com/felipebarbosa4/whatnow/issues/1046) [#1045](https://github.com/felipebarbosa4/whatnow/issues/1045)
+
 - Alpha.459 compares net quest payouts per second across measured routes and fixes a tram gear review error. Verify the fare, cooldown, ride and separate reward in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1042](https://github.com/felipebarbosa4/whatnow/issues/1042) [#1041](https://github.com/felipebarbosa4/whatnow/issues/1041)
 - Alpha.458 weighs personal cash trips and free carried upgrades in outdoor groups. Verify the live quote, group changes, gear and rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1038](https://github.com/felipebarbosa4/whatnow/issues/1038)
 - Alpha.457 recognizes personal hand-ins in outdoor groups and recovers after temporarily hidden requirements. Check live dialogue, charges and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1035](https://github.com/felipebarbosa4/whatnow/issues/1035) [#1034](https://github.com/felipebarbosa4/whatnow/issues/1034)
