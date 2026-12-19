@@ -3067,6 +3067,65 @@ do
                 assert(hud() == "Collect quest gold" and not plan.next and plan.current.bearing and not next(plan.reservations), hud())
             end
             collect()
+            do
+                local oldPosition, oldTimer, originalSpeed = C_Map.GetPlayerMapPosition, C_Timer, GetUnitSpeed
+                local player, ticker, speed = 0.4, nil, 5
+                C_Map.GetPlayerMapPosition = function() return {GetXY = function() return player, 0.5 end} end
+                C_Timer = {NewTicker = function(_, cb)
+                    ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+                    return ticker
+                end}
+                GetUnitSpeed = function() return 0, speed end
+                target = 0.99
+                update("QUEST_LOG_UPDATE")
+                update("PLAYER_STARTED_MOVING")
+                local function move(x)
+                    player = x
+                    ticker.run()
+                end
+                local ledger, stable, reads = state.flight, plan, 0
+                assert(plan.runReturn.farm.window == 120 and plan.runReturn.time == "1 min 58 sec")
+                GetUnitSpeed = function() reads = reads + 1 return 0, speed end
+                for i = 1, 10 do
+                    move(0.4 + i / 1000)
+                    assert(plan == stable and reads == i, "The current walk still fits")
+                end
+                speed = secret
+                move(0.39)
+                assert(plan == stable)
+                speed = 5
+                move(0.39)
+                assert(hud() == "Gather Felcloth" and not plan.runReturn and not ticker.cancelled)
+                reads, stable = 0, plan
+                for i = 1, 10 do
+                    move(0.39 - i / 1000)
+                    assert(plan == stable and reads == i, "The farm still wins")
+                end
+                move(0.4)
+                collect()
+                assert(state.flight == ledger and not next(state.progress))
+                move(0.39)
+                reward = 600
+                move(0.4)
+                assert(hud() == "Gather Felcloth" and not plan.runReturn, "Fresh equal coin cannot beat the farm")
+                reward = 10000
+                update("QUEST_LOG_UPDATE")
+                collect()
+                SlashCmdList.WHATNOW("pin")
+                move(0.39)
+                assert(plan.current.quest == quest.id and not plan.runReturn)
+                SlashCmdList.WHATNOW("pin")
+                assert(hud() == "Gather Felcloth")
+                update("PLAYER_STOPPED_MOVING")
+                stable = plan
+                move(0.4)
+                assert(ticker.cancelled and plan == stable)
+                C_Map.GetPlayerMapPosition, C_Timer, GetUnitSpeed = oldPosition, oldTimer, originalSpeed
+                target = 0.5
+                update("QUEST_LOG_UPDATE")
+                collect()
+                print("PASS moving Auto rechecks the measured farm window in both directions with fresh rewards and stable samples")
+            end
             SlashCmdList.WHATNOW("details")
             local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
             assert(why:find("1g after about 20 sec", 1, true) and why:find("Felcloth over 2 min", 1, true)
@@ -8602,6 +8661,36 @@ do
                     end
                     -- The two different native pins each cost 20 seconds of direct running.
                     a.x, a.reward, b.reward = 0.3001, 600, 600
+                    do
+                        local originalPosition, originalTimer = C_Map.GetPlayerMapPosition, C_Timer
+                        local player, ticker = 0.4
+                        C_Map.GetPlayerMapPosition = function() return {GetXY = function() return player, 0.5 end} end
+                        C_Timer = {NewTicker = function(_, callback)
+                            ticker = {run = callback, Cancel = function(self) self.cancelled = true end}
+                            return ticker
+                        end}
+                        local side = {id = 973483, title = "With stronger cape", ready = true, reward = 250, x = b.x}
+                        b.reward = 350
+                        for i = #roleCases, 1, -1 do
+                            local row = roleCases[i]
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            player = 0.4
+                            upgrade(compare({a, b, side}), b)
+                            event("PLAYER_STARTED_MOVING")
+                            player = 0.38
+                            ticker.run()
+                            assert(plan.current.quest == a.id and not plan.next and not plan.runReturn.statComparison, class)
+                            player = 0.42
+                            ticker.run()
+                            assert(plan.current.quest == b.id and plan.next.quest == side.id and not plan.runReturn.statComparison)
+                            player = 0.4
+                            ticker.run()
+                            upgrade(plan.runReturn, b)
+                            assert(plan.next.quest == side.id and plan.sharedQuestStop)
+                            event("PLAYER_STOPPED_MOVING")
+                        end
+                        C_Map.GetPlayerMapPosition, C_Timer, b.reward = originalPosition, originalTimer, 600
+                    end
                     for i = #roleCases, 1, -1 do
                         local row = roleCases[i]
                         class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
@@ -25900,6 +25989,25 @@ do
                 SlashCmdList.WHATNOW("details")
             end
             verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
+            do
+                local ticker
+                local previousSpeed, ledger = GetUnitSpeed, auto.flight
+                C_Timer.NewTicker = function(_, callback)
+                    ticker = {run = callback, Cancel = function(self) self.cancelled = true end}
+                    return ticker
+                end
+                event("PLAYER_STARTED_MOVING")
+                GetUnitSpeed = function() return 0, 0.14 end
+                ticker.run()
+                assert(hud() == "Take flight" and ledger.reservation.fare == 10 and not ticker.cancelled)
+                GetUnitSpeed = previousSpeed
+                ticker.run()
+                assert(hud() == "Collect quest gold" and not ledger.reservation and not ledger.pending)
+                assert(ledger == auto.flight and ledger.spent == 0 and not next(auto.progress))
+                event("PLAYER_STOPPED_MOVING")
+                C_Timer.NewTicker = nil
+                verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
+            end
             do
                 quests[2] = { id = 973484, title = "Another delivery", ready = true, map = map }
                 reward = 20

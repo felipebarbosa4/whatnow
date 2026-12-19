@@ -482,3 +482,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.440](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.440) | Explains why a known flight stop was skipped | See whether the map omitted the stop, marked it unreachable or showed a fare outside your budget. |
 | [alpha.441](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.441) | Rechecks gold per running second as you move | Auto can switch to a better hand-in before you stop. Opening Details refreshes the estimates. |
 | [alpha.442](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.442) | Rechecks gear upgrades while you run | Auto can pick an upgrade when its stop pays at least as much and takes no longer to reach. |
+
+## In verification
+
+The alpha.443 candidate rechecks quest payouts against measured farms during movement. Release and native verification are pending. [#992](https://github.com/felipebarbosa4/whatnow/issues/992)

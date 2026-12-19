@@ -569,6 +569,11 @@ Details shows the combined payout and the current quest's share.
 Each hand-in still needs its own receipt. If the stop wins, visiting
 the old farm later does not count as following that route.
 
+A farm estimate can cover less time than your session. For example, if
+the comparison covers two minutes, a delivery must take less than two
+minutes to reach. Auto rechecks both options as you move closer or farther
+away. The running estimate excludes terrain and time at the quest giver.
+
 Timed solo Auto can also switch from an ordinary walk with no listed
 rewards to a free upgrade for your role or a coin reward. The new run
 must take no longer. A pin, a shared delivery stop or a known follow-up

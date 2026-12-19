@@ -161,7 +161,7 @@ local function watchMovement()
     local step = plan and plan.current
     local search = context.farm and context.farm.searchPoint
     local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search
-        or (plan and (plan.questRanges or plan.missedRuns))
+        or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks))
     if not (canGuide() and playerMoving and tracking) then
         if movementTicker then
             movementTicker:Cancel()
@@ -184,7 +184,7 @@ local function watchMovement()
         local idleWatch = ranges or plan.missedRuns
         if F.travelState() == false then
             guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
-            if boundary or objective or guideBearing or idleWatch then
+            if boundary or objective or guideBearing or idleWatch or plan.farmWalks then
                 local indoor = current and current.indoor
                 if indoor then
                     position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
@@ -214,6 +214,7 @@ local function watchMovement()
             schedule()
             return
         end
+        if plan.farmWalks and not approachPoint then return end
         if idleWatch then
             -- A radius crossing also needs fresh costs and quest evidence.
             if ranges and position then

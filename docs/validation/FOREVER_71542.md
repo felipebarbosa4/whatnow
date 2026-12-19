@@ -543,4 +543,17 @@ lower pay, bag space, stable samples and a cancelled callback. Native
 travel, item eligibility and rewards remain unverified.
 [#989](https://github.com/felipebarbosa4/whatnow/issues/989) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Measured farm period during movement
+
+In the public alpha.442 package a synthetic 118-second run grew to
+120 seconds in a 30-minute session. The measured farm comparison covered
+120 seconds. The cue stayed on the delivery until a log event, then stayed
+on the farm when the player moved back. Alpha.443 reconsidered both changes
+during movement. The replay covers a new payout, unavailable speed, pin,
+cancellation and stable samples. Nine class profiles compared tied upgrades
+and a shared reward. A separate flight case reserved and released a
+10 copper quote without booking or spending. Verify actual earnings,
+travel, fare and receipts in the client.
+[#992](https://github.com/felipebarbosa4/whatnow/issues/992) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

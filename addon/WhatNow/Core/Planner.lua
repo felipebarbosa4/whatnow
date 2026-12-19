@@ -399,16 +399,45 @@ local function watchUpgradeWalks(plan, eligible, ranks, gear, coin, empty, misse
     if #alternatives > 0 then plan.upgradeWalks = { step = lead, alternatives = alternatives } end
 end
 
+-- The observed farming period can end well before the play window.
+-- A change here requests a fresh decision, never a booking or receipt.
+local function farmWalkChanged(snapshot, watch, position, sample, remaining)
+    local window = math.min(remaining, watch.window)
+    local lead = watch.lead
+    local seconds
+    if lead then
+        seconds = directRun(snapshot, lead.point, position, sample)
+        if not seconds then return end
+        if seconds == 0 or seconds >= window then return true end
+    end
+    for _, other in ipairs(watch.stops) do
+        if other ~= lead then
+            local travel = directRun(snapshot, other.point, position, sample, other.localRange)
+            if travel then
+                if travel == 0 or (travel < window) ~= other.fits then return true end
+                if lead and other.fits then
+                    local earned, current = other.amount * seconds, lead.amount * travel
+                    if earned > current or (other.gear and (earned == current) ~= other.tied) then return true end
+                end
+            end
+        end
+    end
+end
+
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.questRunChanged(state, snapshot, plan, position)
     local step = plan.current
     local active = step and step.timedDirectRun and step.point == step.approachPoint
-    if not position or not (active or plan.missedRuns) then return end
+    local watch = plan.farmWalks
+    if not position or not (active or plan.missedRuns or (watch and watch.step == step)) then return end
     local remaining = app.State.sessionRemaining(state, app.Forever.read(GetServerTime))
     if not remaining then return end
     if remaining == 0 then return true end
     local sample = {}
+    if watch and watch.step == step then
+        return farmWalkChanged(snapshot, watch, position, sample, remaining)
+    end
     if active then
         local seconds = directRun(snapshot, step.point, position, sample)
         if not seconds or seconds == 0 then return end
@@ -640,7 +669,7 @@ local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
         -- Never pool its rewards or use it to displace a measured farm.
         if step.databasePoint and (window or #group ~= 1) then return end
         local seconds = gear[step] or runs[step]
-        if not seconds or (window and seconds >= window) or (stop.seconds and seconds ~= stop.seconds)
+        if not seconds or (stop.seconds and seconds ~= stop.seconds)
             or (ranks[step] ~= 10 and ranks[step] ~= 11) or step.chainNext or step.tradeFollowUp
             or step.readyHandIn or step.trivialQuest or not app.Character.emptyQuestExtras(step.quest) then return end
         if not window and runs[step] and questBenefit(step, snapshot, true) then return end
@@ -741,19 +770,30 @@ end
 
 -- Compare one walk against the high observed rate and fastest measured
 -- trip. Reconsider the farm only after fresh quest and fare observations.
-local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, plan)
+local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, plan, missedRuns, tier)
     local farm = eligible[1]
     local estimate = farm.farmEstimate
-    if not estimate or ranks[farm] ~= 8 or not plan.sessionRecheckAt then return end
+    if not estimate or (ranks[farm] or tier(farm)) ~= 8 or not plan.sessionRecheckAt then return end
     if farm.travelRecheckAt then
         plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, farm.travelRecheckAt)
     end
     local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
     if not groups then return end
     local best, tied, stops, stat
+    local watch = { window = estimate.window, stops = {} }
+    for _, missed in ipairs(missedRuns or {}) do
+        if missed.handIn then
+            watch.stops[#watch.stops + 1] = { point = missed.point, localRange = missed.localRange, fits = false }
+        end
+    end
     for _, group in ipairs(groups) do
         local stop = rewardStop(state, snapshot, group, ranks, gear, runs, estimate.window)
-        if stop and app.Economy.beatsFarm(snapshot, estimate, stop.total, stop.seconds, stop.gear) then
+        if stop and app.Economy.beatsFarm(snapshot, estimate, stop.total, stop.gear) then
+            stop.walk = { point = stop.lead.point, localRange = stop.lead.localRange,
+                amount = stop.total, gear = stop.gear, fits = stop.seconds < estimate.window, seconds = stop.seconds }
+            watch.stops[#watch.stops + 1] = stop.walk
+        end
+        if stop and stop.walk and stop.walk.fits then
             local equalRate = best and stop.total * best.seconds == best.total * stop.seconds
             if not best or stop.total * best.seconds > best.total * stop.seconds
                 or (equalRate and stop.gear and not best.gear) then
@@ -765,12 +805,19 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
             end
         end
     end
+    if #watch.stops > 0 then
+        watch.step, plan.farmWalks = farm, watch
+    end
     if not best then return end
     -- Resolve only the best rate. Equal rates can still trade more
     -- travel for more coin, so require dominance on both as well.
     if tied then
         local winner, advantage = bestUpgradeStop(state, snapshot, tied, gear, stops)
         if winner then best, stat = winner, advantage end
+    end
+    watch.step, watch.lead = best.lead, best.walk
+    for _, other in ipairs(watch.stops) do
+        if other.gear then other.tied = other.amount * best.seconds == best.total * other.seconds end
     end
     promoteStop(eligible, best)
     return { step = best.lead, gear = best.gear, statComparison = stat, amount = best.total, time = clockText(best.seconds),
@@ -1555,14 +1602,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or missedRuns or eligible[1].farmEstimate)
+    local watchFarm = missedRuns and eligible[1] and eligible[1].farmEstimate
+    if (watchFarm or (runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or missedRuns or eligible[1].farmEstimate)))
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
         and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
             and not (eligible[1].farmEstimate and app.Economy.farmQuote(state))))) then
         local limit = emptyRuns and preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs)
         if eligible[1].farmEstimate then
-            runReturn = preferPayoutToFarm(state, snapshot, eligible, ranks, gearRuns, runs, plan)
+            runReturn = preferPayoutToFarm(state, snapshot, eligible, ranks, gearRuns, runs, plan, missedRuns, tier)
             if runReturn and runReturn.gear then gearWinner = runReturn.step end
         elseif gearRuns[eligible[1]] then
             if gearCount > 1 then
