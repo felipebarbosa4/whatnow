@@ -1276,6 +1276,7 @@ local function skippedQuest(step, snapshot, cost)
     if step.databaseStop then reason = reason .. "\nListed stop  " .. step.databaseStop.text .. "." end
     local result = status("No verified task", reason)
     result.chargeState = cost and step.chargeState or nil
+    result.chargeRead = cost and step.chargeRead or nil
     result.skippedQuest = cost and "quest charge" or (step.runTooLong and "quest time" or "quest route")
     return result
 end
@@ -2559,6 +2560,16 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
         and snapshot.questCoverage == "visible log" and snapshot.worldReads == "enabled" then
         plan.questRanges, plan.missedRuns = questRanges, missedRuns
+    end
+    -- This is an idle cue only. Keep movement watches, accepted quests and
+    -- flight intent intact so a real alternative can take over immediately.
+    local idle = plan.status
+    if not plan.current and idle and idle.chargeState == "unknown" and snapshot.outdoorGroup
+        and position and not (preference or state.pinned or state.finish or committedTravel or itemGoal or selectedKey
+            or snapshot.questDialogue or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))) then
+        idle.label, idle.groupIdle = "Stay with group", true
+        idle.reason = "Auto found no clear upgrade or worthwhile detour. "
+            .. "A quest has an unknown hand-in cost. Auto will check again when your group or quest log changes."
     end
     plan.dungeonObservation = dungeonObservation or nil
     return plan

@@ -739,4 +739,26 @@ the other quest open. Confirm live quotes, rewards and both
 receipts on a signed-in character.
 [#1028](https://github.com/felipebarbosa4/whatnow/issues/1028) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Grouped idle state and quest charges
+
+The [signed-in alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076)
+showed party frames and **No verified task** after combat. The
+position was readable, but the hand-in cost and route were unknown.
+The report did not establish which quest was selected or whether
+a different task qualified.
+
+The [generated quest log reference](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L563-L584)
+documents the selected-quest form of GetRequiredMoney and the
+quest ID returned by GetSelectedQuest. The adapter checks that ID
+before, between and after two price reads only when the explicit
+query returned no value. Support on a given client remains conditional.
+
+With simulated 71542 inputs public alpha.455 stayed idle when
+only the selected quest exposed the price. Alpha.456 accepted
+the verified free hand-in. Tests cover nine classes, a conflicting
+price, protected results, a selection change, a paid delivery,
+insufficient funds, combat, group changes, an instance, alternate
+work and bounded retries. Confirm actual readings and turn-ins
+in the signed-in client. [#1030](https://github.com/felipebarbosa4/whatnow/issues/1030) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

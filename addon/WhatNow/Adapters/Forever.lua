@@ -1183,6 +1183,25 @@ local function currentJourneyRewards(id)
     if next(rewards) then return rewards end
 end
 
+-- GetRequiredMoney() uses the selected quest. Never change selection,
+-- fall through a protected read, or apply another quest's price.
+local function questCharge(api, id, ready)
+    if type(api.GetRequiredMoney) ~= "function" then return nil, "unavailable" end
+    local ok, amount = pcall(api.GetRequiredMoney, id)
+    if not ok then return nil, "failed" end
+    if issecretvalue and issecretvalue(amount) then return nil, "unreadable" end
+    if type(amount) ~= "nil" then
+        if E.integer(amount) then return amount end
+        return nil, "unreadable"
+    end
+    if ready ~= true or readOne(api.GetSelectedQuest) ~= id then return nil, "missing" end
+    local first = readOne(api.GetRequiredMoney)
+    if not E.integer(first) or readOne(api.GetSelectedQuest) ~= id then return nil, "unstable" end
+    local second = readOne(api.GetRequiredMoney)
+    if first ~= second or readOne(api.GetSelectedQuest) ~= id then return nil, "unstable" end
+    return first, "selected"
+end
+
 local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
     local api = C_QuestLog
     local result = {}
@@ -1274,7 +1293,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
             end
             local ready = readOne(api.ReadyForTurnIn, id)
             local complete = readOne(api.IsComplete, id)
-            local requiredMoney = readOne(api.GetRequiredMoney, id)
+            local requiredMoney, chargeRead = questCharge(api, id, ready)
             local currentObjectives = window and ready == false and countedQuestItems(api, id, weekly.targets) or nil
             local party = snapshot.weeklyParty
             local wings = party and app.Quests.weeklyMaps[party.map]
@@ -1344,7 +1363,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                     and currentPvpObjective(api, id, ready == true or complete == true) or nil,
                 journeyRewards = journey and prefs.content ~= "pve" and currentJourneyRewards(id) or nil,
                 location = location,
-                requiredMoney = E.integer(requiredMoney) and requiredMoney or nil,
+                requiredMoney = requiredMoney, chargeRead = chargeRead,
                 money = (prefs.goal == "gold" or (not prefs.goal and ready == true and requiredMoney == 0))
                     and readOne(GetQuestLogRewardMoney, id) or nil,
                 rewardItems = app.Gear.questReward[id] and guaranteedRewards(id) or nil,
@@ -2773,6 +2792,7 @@ function Forever.capture(revision, prefs, context, home)
     if snapshot.taxiOpen or context.flightChecks then rememberFlightCheck(snapshot, context) end
     local groups = read(GetNumGroupMembers)
     observe("groupSize", E.integer(groups) and groups or nil, "GetNumGroupMembers")
+    snapshot.outdoorGroup = E.integer(groups) and groups > 1 and readOne(IsInInstance) == false
     if app.DungeonWrist.selected(prefs) or prefs.goal == "tier" then
         Forever.captureSetParty(snapshot, prefs.goal == "tier")
     end

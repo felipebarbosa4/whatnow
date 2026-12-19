@@ -121,7 +121,7 @@ local function idleRecheck()
     local status, now = plan.status, snapshot.observedAt
     local missing = snapshot.positionIssue
     local charge = status and status.chargeState
-    local idle = status and not plan.current and status.label == "No verified task"
+    local idle = status and not plan.current and (status.label == "No verified task" or status.groupIdle)
     local step = plan.current
     local waiting = step and step.quest and step.questWaypoint and step.point and step.label == "Check route"
     if not (state and (idle or waiting)
@@ -618,6 +618,9 @@ local function dispatch(command, arg, extra)
             .. " | position=" .. (app.Evidence.value(snapshot, "position") and "readable" or "unknown")
             .. (snapshot.positionIssue and " | position reason=" .. snapshot.positionIssue or "")
             .. (plan.status and plan.status.chargeState and " | hand-in charge=" .. plan.status.chargeState or "")
+            .. (plan.status and plan.status.groupIdle and " | group guidance=outdoor wait" or "")
+            .. (plan.status and plan.status.chargeRead and " | charge read=" .. plan.status.chargeRead or "")
+            .. (plan.current and plan.current.chargeRead == "selected" and " | charge read=selected" or "")
             .. (snapshot.autoRetry and " | auto recheck=" .. snapshot.autoRetry or "")
             .. " | cash=" .. (app.Evidence.value(snapshot, "cash") and "readable" or "unknown")
             .. " | bind name=" .. (app.Evidence.value(snapshot, "bind") and "readable" or "unknown")

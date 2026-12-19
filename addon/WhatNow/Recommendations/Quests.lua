@@ -726,7 +726,7 @@ local function candidate(quest, occurrence, snapshot, state)
         databaseStop = stop and (questAction or costCheck) and stop or nil,
         rangePoint = rangePoint, localRange = localRange,
         ordinaryQuest = ordinary and not (quest.tradeFollowUp or quest.dungeonTag) and (quest.ordinaryFrequency or stop ~= nil),
-        chargeReason = costCheck, chargeState = chargeState,
+        chargeReason = costCheck, chargeState = chargeState, chargeRead = quest.chargeRead,
         missingOrdinaryDestination = missingDestination and ordinary,
         incompleteHandIn = incompleteWaypoint and phase == "turnIn",
         missingAttunementDestination = missingAttunementDestination,
