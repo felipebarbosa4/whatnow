@@ -92,6 +92,10 @@ While grouped outdoors, timed Auto compares your own ready rewards
 with a measured trip. A short walk can save the fare or leave your
 Hearthstone ready. Details shows the estimated time and what you keep.
 
+For personal quests outdoors in a party, Auto also compares nearby
+stops. It checks your bags and equipment before sending you after
+a weaker item for the same slot.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

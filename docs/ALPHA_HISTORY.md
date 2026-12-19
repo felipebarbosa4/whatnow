@@ -502,3 +502,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.460](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.460) | Compares net quest pay across destinations | Auto rechecks unbooked fares and can choose a nearby reward, free gear or a measured farm. |
 | [alpha.461](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.461) | Keeps outdoor parties together when a route is missing | Auto notices when a nearby quest fits during a walk, even before you stop. |
 | [alpha.462](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.462) | Compares your nearby rewards with travel while grouped | Auto rechecks walks as you move and can save a fare or a Hearthstone use. |
+
+## In verification
+
+Alpha.463 · Keeps better local rewards ahead in outdoor parties. Auto compares whole stops and checks gear already in your bags. [#1057](https://github.com/felipebarbosa4/whatnow/issues/1057)
