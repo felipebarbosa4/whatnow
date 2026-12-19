@@ -227,7 +227,10 @@ function Economy.farmQuote(state)
 end
 
 function Economy.autoFarmWindow(state, snapshot)
-    local quoted = Economy.farmQuote(state)
+    local flight = state.flight
+    local delivery = flight and flight.reservation and flight.reservation.deliveryIntent
+    local quoted = Economy.farmQuote(state) or (delivery and snapshot.taxiOpen
+        and delivery == state.current and delivery == flight.intent)
     if state.prefs.goal or state.prefs.content == "pvp" or state.pinned or state.finish
         or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview
         or (state.flight and (state.flight.pending or (state.flight.reservation and not quoted) or (state.flight.spent or 0) > 0))
@@ -808,6 +811,14 @@ function Economy.farmEstimate(range, window, travel, fare)
         high = math.ceil(range.vendorHigh * (window - travel) / comparisonPeriod) - fare }
 end
 
+-- Limit the comparison to time the player would spend travelling anyway.
+function Economy.localFarmPremium(estimate, travel, payout)
+    local seconds = math.floor(math.min(travel, estimate.window))
+    if seconds < app.FarmTravel.minimumWorkTime or not estimate.lowRate then return end
+    local low = math.floor(estimate.lowRate * seconds / comparisonPeriod)
+    if low > 0 and low >= payout * 1.5 then return low, seconds end
+end
+
 function Economy.beatsFarm(snapshot, estimate, money, upgrade)
     if money > estimate.high or (upgrade and money == estimate.high) then return true end
     -- Revisit the first shorter whole-second window where a fixed reward
@@ -1245,6 +1256,7 @@ function Economy.candidate(state, snapshot)
             step.exceptionalLocalFarm = not step.point or (distance and distance <= app.Routes.arrivalRange)
             if step.exceptionalLocalFarm then
                 step.farmEstimate = Economy.farmEstimate(betterRange, autoValue.seconds, 0, 0)
+                step.farmEstimate.lowRate = betterRange.vendorLow
             end
         end
     end

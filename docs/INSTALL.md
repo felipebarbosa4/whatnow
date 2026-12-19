@@ -23,6 +23,13 @@ skip a trip just for a weaker item. The quest stays in your log.
 A second reward, another delivery at the same point or a paid route
 can still make the trip worthwhile.
 
+In timed solo Auto, a long trip for a small payout can wait. If
+you already have a strong farm here, Details compares its low
+estimate during the trip with the quest payout after the current
+fare. Auto stays when the estimate is positive and at least 50%
+above the net payout. Unsold drops count at vendor value in the
+estimate only. You still decide when to sell or take a flight.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
