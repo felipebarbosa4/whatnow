@@ -83,6 +83,11 @@ how much you keep per second at each stop. Quests at the same
 destination share a fare. Before you book, a price change can make
 another stop or nearby work a better choice.
 
+If an ordinary hand-in has no known route and you're in a party
+outdoors, timed Auto can show **Stay with group**. As you move,
+it can pick up a nearby task that now fits your remaining time.
+The distant quest stays in your log.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
