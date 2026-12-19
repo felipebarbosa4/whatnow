@@ -15,6 +15,12 @@ When the log lacks a price, Auto can read it from the open hand-in window.
 You still review the requirements and choose the reward.
 Without the provider, built-in and game-supplied guidance still work.
 
+In a timed solo session, Auto can compare free coin rewards when only
+QuestieDB lists a nearby turn-in. The game must confirm the completed
+kill objectives, payment and absence of a fee or other reward types.
+Details shows the listed stop and both running estimates. A listed
+location alone cannot combine multiple deliveries into one payout.
+
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.

@@ -381,7 +381,7 @@ local function coinStops(eligible, ranks, runs, limit, first)
     local stops, ordered, seen = {}, {}, {}
     for _, step in ipairs(eligible) do
         local point = step.point
-        if step.shareable and step.phase == "turnIn" and step.goal == "quests"
+        if (step.shareable or runs[step]) and step.phase == "turnIn" and step.goal == "quests"
             and app.Routes.distance(first.point, point) and not (step.costs and step.costs.cash) then
             local column = stops[point.x] or {}
             stops[point.x] = column
@@ -441,6 +441,7 @@ local function compareRuns(eligible, ranks, runs, limit)
     promoteStop(eligible, best)
     return { step = best.lead, amount = best.total, count = best.count, time = clockText(best.seconds),
         alternative = second.total, otherCount = second.count, otherTime = clockText(second.seconds),
+        listedAlternative = second.lead.databasePoint,
         tied = best.total * second.seconds == second.total * best.seconds }
 end
 
@@ -932,7 +933,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     local eligible, nearby, deadlines = {}, {}, {}
     local handInLimits, measured, immediateRewards, timedFit, pickupTravel = {}, {}, {}, {}, {}
-    local lateActiveQuests, runs, runCount = {}, {}, 0
+    local lateActiveQuests, runs, runCount, listedRuns = {}, {}, 0
     local gearRuns, gearCount, emptyRuns = {}, 0
     local preference = state.prefs.goal
     local selectedKey = app.Shadowforge.selected(state.prefs) and app.Pack.shadowforge.id
@@ -1200,11 +1201,18 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                         if plan.sessionRecheckAt then
                             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - run)
                         end
-                        if handIn and step.oneTimeQuest and step.soloQuest and step.shareable and step.questWaypoint
+                        local native = step.shareable and step.questWaypoint and not step.travelLabel
+                        if handIn and step.oneTimeQuest and step.soloQuest and (native or step.listedCoinOnly)
                             and not (step.costs or step.progressionGoal or step.resetKind or step.attunement
                                 or step.legacyPoint or step.conversationHandIn or step.road
-                                or step.travelLabel or step.sessionWork or step.npcApproach) then
-                            if step.goal == "gear" and step.gearComparison and step.gearRewardSlots == 1
+                                or step.sessionWork or step.npcApproach) then
+                            if step.listedCoinOnly then
+                                if step.goal == "quests" and step.coinReward and not (step.item or step.gearComparison
+                                    or step.chainNext or step.tradeFollowUp or step.readyHandIn or step.trivialQuest) then
+                                    listedRuns = listedRuns or {}
+                                    listedRuns[step] = run
+                                end
+                            elseif step.goal == "gear" and step.gearComparison and step.gearRewardSlots == 1
                                 and step.gearRewardMoney ~= nil then
                                 gearRuns[step], gearCount = run, gearCount + 1
                             elseif step.goal == "quests" and step.coinReward and step.noRewardItems
@@ -1313,6 +1321,19 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             for index, slot in ipairs(slots) do eligible[slot] = rewards[index] end
             if rewards[1].coinReward > rewards[2].coinReward then
                 payoutLeader, runnerUp = rewards[1], rewards[2]
+            end
+        end
+    end
+    -- Count a listed point only as a single independent walk. Never add
+    -- it to a bundle, or replace a measured farm on a listed location.
+    if listedRuns and #eligible > 1 and not eligible[1].farmEstimate then
+        local stops = groupHandIns(eligible, position)
+        if stops then
+            for step, seconds in pairs(listedRuns) do
+                local group = stops[step.point.x] and stops[step.point.x][step.point.y]
+                if group and #group == 1 and group[1] == step and app.Character.emptyQuestExtras(step.quest) then
+                    runs[step], runCount = seconds, runCount + 1
+                end
             end
         end
     end

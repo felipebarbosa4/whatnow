@@ -277,6 +277,106 @@ do
         event("QUEST_LOG_UPDATE")
         return plan.current and plan.current.quest
     end
+    do
+        local before, priorClass, initialClock = WhatNowCharacter, class, clock
+        local originalApp, originalFrames, originalSlash = app, frames, SlashCmdList.WHATNOW
+        local original, originalMap = C_QuestLog.GetNextWaypoint, C_Map.GetMapInfo
+        local points = {[near.id] = 50, [far.id] = 60}
+        local native, ambiguous = {[far.id] = true}, false
+        C_QuestLog.GetNextWaypoint = function(id) if native[id] then return original(id) end end
+        local oldArea, oldTypes, oldProvider = C_Map.GetAreaInfo, Enum.UIMapType, GetLibQuestieDB
+        Enum.UIMapType = {Zone = 3}
+        C_Map.GetAreaInfo = function() return "Local zone" end
+        C_Map.GetMapInfo = function() return {name = "Local zone", mapType = 3} end
+        local provider = {
+            flavor = {name = "Forever"},
+            Quest = {finishedBy = function(id) if points[id] and not native[id] then return {{id + 1}} end end},
+            Npc = {
+                name = function(id) return "Delivery " .. id end,
+                spawns = function(id)
+                    return {[51] = ambiguous and {{50, 50}, {51, 50}} or {{points[id - 1], 50}}}
+                end,
+                waypoints = function() end,
+            },
+            Support = {Get = function() return {private = {areaIdToUiMapId = "return {\n    [51] = 90001,\n}"}} end},
+        }
+        GetLibQuestieDB = function() return provider end
+        local update, selected
+        local function refresh()
+            update("QUEST_LOG_UPDATE")
+            return selected.current and selected.current.quest
+        end
+        for _, token in ipairs({"DRUID", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR", "HUNTER"}) do
+            class, WhatNowCharacter = token, nil
+            update = boot()
+            local choose = app.Planner.plan
+            app.Planner.plan = function(...) selected = choose(...) return selected end
+            SlashCmdList.WHATNOW("session 30")
+            assert(refresh() == near.id and selected.runReturn.amount == 600 and selected.runReturn.time == "20 sec", token)
+            assert(selected.current.databasePoint and not selected.current.questWaypoint and not selected.current.shareable)
+            assert(not selected.sharedQuestStop and not selected.reservations.cash and hud() == "Collect quest gold")
+            assert(namedFrame("WhatNowDirectionArrow"):IsShown() and not detailsShown())
+        end
+        SlashCmdList.WHATNOW("details")
+        local info = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        assert(info:find("Listed turn-in  Delivery", 1, true) and info:find("Collect 6s after about 20 sec", 1, true)
+            and info:find("Better return per second than 3s in about 1 min 20 sec", 1, true), info)
+        SlashCmdList.WHATNOW("details")
+        local nearKey, farKey = selected.current.key, WhatNowCharacter.accepted[far.id].key
+        far.reward = 3000
+        assert(refresh() == far.id and selected.runReturn.listedAlternative)
+        WhatNowCharacter.pinned, far.reward = farKey, 300
+        assert(refresh() == far.id and not selected.runReturn)
+        WhatNowCharacter.pinned = nil
+        local objectives, party = C_QuestLog.GetQuestObjectives, GetNumGroupMembers
+        C_QuestLog.GetQuestObjectives = function(id)
+            if id == near.id then return {{type = "monster", finished = false, numFulfilled = 1, numRequired = 2}} end
+            return objectives(id)
+        end
+        refresh()
+        assert(not selected.runReturn)
+        C_QuestLog.GetQuestObjectives = objectives
+        GetNumGroupMembers = function() return 2 end
+        refresh()
+        assert(not selected.runReturn)
+        GetNumGroupMembers = party
+        near.fixed = 1
+        refresh()
+        assert(not selected.runReturn)
+        near.fixed, extras = nil, true
+        refresh()
+        assert(not selected.runReturn)
+        extras, near.fee = false, secret
+        assert(refresh() == far.id and not selected.runReturn)
+        near.fee = 2
+        assert(refresh() == far.id and not selected.runReturn)
+        near.fee, speed = nil, secret
+        refresh()
+        assert(not selected.runReturn)
+        speed, points[near.id], clock = 5, 85, clock + 31
+        assert(refresh() == far.id and not selected.runReturn)
+        points[near.id], ambiguous, clock = 50, true, clock + 31
+        assert(refresh() == far.id and not selected.runReturn)
+        ambiguous, native[far.id], points[far.id], clock = false, nil, 50, clock + 31
+        refresh()
+        assert(not selected.runReturn and not selected.sharedQuestStop)
+        points[far.id], clock = 60, clock + 31
+        assert(refresh() == near.id and selected.runReturn.amount == 600 and selected.runReturn.otherTime == "40 sec")
+        native[near.id], near.x = true, 0.89
+        far.reward = 600
+        assert(refresh() == far.id and selected.runReturn.otherTime == "1 min 38 sec")
+        native[near.id], near.x, far.reward = nil, 0.5, 300
+        assert(refresh() == near.id and selected.runReturn and selected.current.databasePoint)
+        quests = {far}
+        update("QUEST_TURNED_IN", near.id, 0, 600)
+        assert(WhatNowCharacter.progress[nearKey].client and not WhatNowCharacter.progress[farKey])
+        assert(refresh() == far.id and not selected.runReturn)
+        quests, class, clock, WhatNowCharacter = {far, near}, priorClass, initialClock, before
+        app, frames, SlashCmdList.WHATNOW = originalApp, originalFrames, originalSlash
+        C_QuestLog.GetNextWaypoint, C_Map.GetMapInfo = original, originalMap
+        C_Map.GetAreaInfo, Enum.UIMapType, GetLibQuestieDB = oldArea, oldTypes, oldProvider
+        print("PASS timed Auto compares local listed coin stops across nine classes without sharing or assuming rewards")
+    end
     assert(check() == far.id and not plan.runReturn)
     SlashCmdList.WHATNOW("session 30")
     assert(check() == near.id and plan.runReturn and hud() == "Collect quest gold", hud())

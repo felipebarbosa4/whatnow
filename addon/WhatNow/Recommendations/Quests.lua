@@ -763,6 +763,7 @@ local function candidate(quest, occurrence, snapshot, state)
             if stop.itemTarget then step.label = "Collect quest items" end
         elseif step.point and step.point == stop.point then
             step.databasePoint = true
+            step.listedCoinOnly = ready and quest.listedCoinOnly
             step.travelLabel = ready and "Reach turn-in" or (stop.itemTarget and "Reach item source" or "Reach objective")
             if stop.itemTarget and step.label == "Do quest objectives" then step.label = "Collect quest items" end
         end
