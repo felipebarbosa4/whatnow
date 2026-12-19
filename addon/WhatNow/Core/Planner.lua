@@ -529,7 +529,7 @@ local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
             addCoin(stop, step)
         end
     end
-    if stop.total > 0 then return stop end
+    if stop.total > 0 or (stop.gear and not window) then return stop end
 end
 
 -- Compare complete destinations. Never compare a gear delivery against
@@ -539,7 +539,7 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
     if not (runs[first] or gear[first]) or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
     local _, groups = groupHandIns(eligible, first.point)
     if not groups then return end
-    local coin, upgrades = nil, {}
+    local coin, shared, upgrades, stops = nil, false, {}, {}
     for _, group in ipairs(groups) do
         local relevant
         for _, step in ipairs(group) do
@@ -549,22 +549,41 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
             local stop = rewardStop(state, snapshot, group, ranks, gear, runs)
             if not stop then return end
             if stop.gear then
-                upgrades[#upgrades + 1] = stop
+                upgrades[#upgrades + 1] = stop.lead
+                stops[stop.lead] = stop
+                shared = shared or stop.count > 1
             else
                 if coin and coin.priority ~= stop.priority then return end
                 if not coin or stop.total * coin.seconds > coin.total * stop.seconds then coin = stop end
             end
         end
     end
-    if not coin then return end
-    for _, stop in ipairs(upgrades) do
-        if (not gear[first] or first == stop.lead) and stop.seconds <= coin.seconds and stop.total >= coin.total then
-            promoteStop(eligible, stop)
-            return { step = stop.lead, gear = true, amount = stop.total, count = stop.count, follow = stop.follow,
-                time = clockText(stop.seconds), alternative = coin.total, otherCount = coin.count,
-                otherTime = clockText(coin.seconds), listedAlternative = coin.lead.databasePoint }
+    local best, alternative, stat
+    if shared and #upgrades > 1 then
+        local base = upgrades[1]
+        for _, step in ipairs(upgrades) do
+            if step.databasePoint or step.priority ~= base.priority
+                or step.gearComparison.inventorySlot ~= base.gearComparison.inventorySlot then return end
+        end
+        local index, advantage, other = app.GearPlan.bestReadyReward(state, snapshot, upgrades, gear, stops)
+        if not index then return end
+        best, alternative, stat = stops[upgrades[index]], stops[other], advantage
+        if coin and (best.seconds > coin.seconds or best.total < coin.total) then return end
+    elseif coin then
+        for _, step in ipairs(upgrades) do
+            local stop = stops[step]
+            if (not gear[first] or first == step) and stop.seconds <= coin.seconds and stop.total >= coin.total then
+                best, alternative = stop, coin
+                break
+            end
         end
     end
+    if not best then return end
+    promoteStop(eligible, best)
+    return { step = best.lead, gear = true, amount = best.total, count = best.count, follow = best.follow,
+        time = clockText(best.seconds), alternative = alternative.total, otherCount = alternative.count,
+        otherTime = clockText(alternative.seconds), listedAlternative = alternative.lead.databasePoint,
+        statComparison = stat }
 end
 
 -- Compare one walk against the high observed rate and fastest measured

@@ -8277,10 +8277,15 @@ do
                 a.reward, b.reward = 0, 0
                 print("PASS timed Auto compares verified gear plus coin against the best solo coin run across nine classes")
             end
-            do
-                a.reward, b.reward = 600, 650
-                local side = {id = 973483, title = "Alongside gear", ready = true, reward = 100, x = b.x}
-                local other = {id = 973484, title = "Alongside coin", ready = true, reward = 100, x = a.x}
+            for _, competing in ipairs({false, true}) do
+                local previousCount = GetNumQuestLogRewards
+                if competing then
+                    GetNumQuestLogRewards = function(q) return questByID(q).link and 1 or 0 end
+                end
+                local payout, companion = competing and 550 or 650, competing and 200 or 100
+                a.reward, b.reward = 600, payout
+                local side = {id = 973483, title = "Alongside gear", ready = true, reward = companion, x = b.x}
+                local other = {id = 973484, title = "Other delivery", ready = true, reward = 100, x = a.x}
                 local function compare(rows)
                     quests = {a}
                     timed()
@@ -8306,8 +8311,10 @@ do
                 end
                 SlashCmdList.WHATNOW("details")
                 local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                local share = competing and "5s 50c" or "6s 50c"
+                local gain = competing and "Ranged Attack Power +5 vs +2" or "Ranged Attack Power +5"
                 assert(why:find("7s 50c across 2 hand-ins in about 20 sec", 1, true)
-                    and why:find("This quest pays 6s 50c.", 1, true) and why:find("Ranged Attack Power +5", 1, true)
+                    and why:find("This quest pays " .. share .. ".", 1, true) and why:find(gain, 1, true)
                     and why:find("7s across 2 hand-ins in about 1 min 20 sec", 1, true), why)
                 SlashCmdList.WHATNOW("details")
                 other.reward = 151
@@ -8323,17 +8330,33 @@ do
                 b.reward = 750
                 compare({a, b, other})
                 winner(750, 1, 750, 2)
-                b.reward = 650
+                b.reward = payout
                 local extra = {id = 973485, title = "Second coin with gear", ready = true, reward = 125, x = b.x}
                 compare({a, side, extra, b, other})
                 winner(875, 3, 750, 2)
-                assert(plan.next.quest == extra.id)
+                assert(plan.next.quest == (competing and side.id or extra.id))
                 extra.x, extra.reward = 0.55, 800
                 compare({a, side, extra, b, other})
                 assert(not plan.gearRun, "Protect the stronger independent coin alternative")
                 extra.reward = 725
                 compare({a, side, extra, b, other})
-                winner(750, 2, 725, 1)
+                if competing then
+                    winner(750, 2, 750, 2)
+                    extra.link, extra.reward = lower, 751
+                    compare({a, b, side, other, extra})
+                    assert(not plan.gearRun, "Do not beat just one of two alternative upgrades")
+                    extra.reward = 700
+                    compare({a, b, side, other, extra})
+                    winner(750, 2, 750, 2)
+                    extra.link = higher
+                    compare({a, b, side, other, extra})
+                    assert(not plan.gearRun, "Do not claim a stat advantage over an identical item")
+                    extra.x = b.x
+                    compare({a, b, side, other, extra})
+                    assert(not plan.gearRun, "Two items cannot both use the same free slot")
+                else
+                    winner(750, 2, 725, 1)
+                end
                 local function protectedStop()
                     compare()
                     assert(not plan.gearRun and not (plan.runReturn and plan.runReturn.gear))
@@ -8342,7 +8365,7 @@ do
                 protectedStop()
                 side.x, side.reward = b.x, secret
                 protectedStop()
-                side.reward, room = 100, 0
+                side.reward, room = companion, 0
                 protectedStop()
                 room, proc = 1, higher
                 protectedStop()
@@ -8376,7 +8399,12 @@ do
                 assert(WhatNowCharacter.progress[pending].client and not WhatNowCharacter.progress[WhatNowCharacter.accepted[a.id].key])
                 C_Map.GetPlayerMapPosition = oldPosition
                 a.reward, b.reward = 0, 0
-                print("PASS shared gear stops compare complete payouts and one walk across nine classes with independent receipts")
+                GetNumQuestLogRewards = previousCount
+                if competing then
+                    print("PASS competing same-slot gear stops compare full coin totals, role stats and runs across nine classes")
+                else
+                    print("PASS shared gear stops compare complete payouts and one walk across nine classes with independent receipts")
+                end
             end
             room = 0
             keep()

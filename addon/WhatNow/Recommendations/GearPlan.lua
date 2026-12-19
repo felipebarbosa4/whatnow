@@ -547,7 +547,7 @@ end
 
 -- Resolve the role only for competing ready rewards. For distinct local
 -- stops a gain must also cost no extra time or other listed benefits.
-function GearPlan.bestReadyReward(state, snapshot, rewards, times)
+function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops)
     if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
     local selected = GearPlan.currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return end
@@ -559,7 +559,9 @@ function GearPlan.bestReadyReward(state, snapshot, rewards, times)
         return stats
     end
     local function noWorse(a, b)
-        return a.gearRewardMoney >= b.gearRewardMoney and (not times or times[a] <= times[b])
+        local moneyA = stops and stops[a].total or a.gearRewardMoney
+        local moneyB = stops and stops[b].total or b.gearRewardMoney
+        return moneyA >= moneyB and (not times or times[a] <= times[b])
     end
     local alternative, compared
     local best, stats, index, gain = rewards[1], evidence(rewards[1]), 1
@@ -577,6 +579,14 @@ function GearPlan.bestReadyReward(state, snapshot, rewards, times)
         if not gain and noWorse(best, candidate) then
             gain = strongerRoleItem(best, candidate, snapshot, stats, other)
             if gain then alternative, compared = candidate, other end
+        end
+    end
+    -- A shared stop displaces several deliveries. Be sure the winner
+    -- beats every alternative, including any skipped in the first pass.
+    if gain and stops and #rewards > 2 then
+        for _, other in ipairs(rewards) do
+            if other ~= best and (not noWorse(best, other)
+                or not strongerRoleItem(best, other, snapshot, stats, evidence(other))) then return end
         end
     end
     if gain then

@@ -120,7 +120,8 @@ local function detailText(step, plan, marketNote, compactJourney)
             .. " Drops vary. Supplies and return costs are unknown. Terrain and the hand-in can add time.\n" .. reason
     elseif run and run.gear then
         local shared = run.count > 1 or run.otherCount > 1
-        reason = "Role upgrade and " .. stopAmount(run.amount, run.count) .. " in about " .. run.time .. " of running."
+        reason = (run.statComparison and (run.statComparison .. " for the same slot.\n") or "")
+            .. "Role upgrade and " .. stopAmount(run.amount, run.count) .. " in about " .. run.time .. " of running."
             .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney) .. ".") or "")
             .. (shared and "\nThe other stop pays " or " The other hand-in pays ")
             .. stopAmount(run.alternative, run.otherCount) .. " in about " .. run.otherTime

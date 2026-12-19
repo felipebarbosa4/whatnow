@@ -27,7 +27,10 @@ high. Details shows the stat gain. You choose and equip the item.
 When the game places several ready deliveries at the exact same point,
 Auto can count their coin together with one confirmed gear upgrade.
 Details shows the combined payout, your current quest's share and the
-two estimated runs. Each hand-in still needs its own confirmation.
+two estimated runs. Each hand-in still needs its own confirmation. When two
+stops offer upgrades for the same slot, Details can show the difference in
+role stats alongside both totals. Auto favors the stronger piece when you
+give up no other stats or money and the run takes no longer.
 
 If Auto has no verified task, it can recheck nearby work while you move.
 Entering the 250-yard range of a supported quest pin or listed stop

@@ -464,3 +464,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.422](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.422) | Compares verified equipment at nearby QuestieDB turn-ins | Auto can pick an upgrade without losing money or running farther. |
 | [alpha.423](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.423) | Rechecks nearby quest stops while you move | Auto can show a newly eligible direction without waiting for you to stop. |
 | [alpha.424](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.424) | Counts gear and coin deliveries together at a shared waypoint | Auto can pick an upgrade without missing part of the payout or counting the walk twice. |
+
+## In verification
+
+The alpha.425 candidate compares competing same-slot upgrades with nearby coin deliveries at each waypoint. Release and signed-in verification are pending. [#936](https://github.com/felipebarbosa4/whatnow/issues/936)
