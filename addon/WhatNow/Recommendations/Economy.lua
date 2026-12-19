@@ -553,8 +553,8 @@ local function farmRange(history, snapshot, area, profile)
     for _, sample in ipairs(history) do
         if comparableSample(sample, snapshot, profile, area) then
             if sample.passive then passive = true end
-            local clothRate = sample[deltaKey] / sample.seconds * comparisonPeriod
-            local cashRate = sample.purseDelta / sample.seconds * comparisonPeriod
+            local clothRate = sample[deltaKey] * comparisonPeriod / sample.seconds
+            local cashRate = sample.purseDelta * comparisonPeriod / sample.seconds
             count = count + 1
             oldest = math.min(oldest or sample.observedAt, sample.observedAt)
             shortest = math.min(shortest or sample.seconds, sample.seconds)
@@ -564,7 +564,7 @@ local function farmRange(history, snapshot, area, profile)
                 local proceeds = vendorOutcome(sample)
                 if sample[deltaKey] == 0 then proceeds = sample.purseDelta end
                 if proceeds then
-                    local rate = proceeds / sample.seconds * comparisonPeriod
+                    local rate = proceeds * comparisonPeriod / sample.seconds
                     quoted = quoted + 1
                     if rate < vendorLow then lowestRun = sample end
                     vendorLow, vendorHigh = math.min(vendorLow, rate), math.max(vendorHigh, rate)
@@ -778,6 +778,28 @@ function Economy.autoTripValue(here, remote, travel, fare, seconds)
     -- the selected trip on either side of the crossover.
     local net = remote.vendorLow * (seconds - travel) - fare * comparisonPeriod
     return math.floor(net / comparisonPeriod), math.ceil(here.high * seconds / comparisonPeriod), net
+end
+
+-- Called only for a missed premium. A shorter window can round the
+-- local ceiling down before it reduces the other farm's whole copper.
+-- Skip directly to the largest local ceiling the current proceeds can
+-- support. Every retry strictly shortens the window (at most ten minutes).
+function Economy.watchFarmPremium(snapshot, highRate, lowRate, travel, fare, window)
+    if highRate <= 0 then return end
+    local cutoff = travel + app.FarmTravel.minimumWorkTime
+    while window > cutoff do
+        local net = lowRate * (window - travel) - fare * comparisonPeriod
+        -- Fixed travel and fare only get worse per second. If the raw
+        -- return falls short, conservative rounding cannot rescue it.
+        if net * 2 < 3 * highRate * window then return end
+        local ceiling = math.floor(math.floor(net / comparisonPeriod) * 2 / 3)
+        local latest = math.floor(ceiling * comparisonPeriod / highRate)
+        if latest >= window then
+            sampleRecheck(snapshot, snapshot.serverTime + snapshot.autoFarmWindow - window)
+            return
+        end
+        window = latest
+    end
 end
 
 -- Estimates stay on the candidate. Unsold gains never enter the wallet.
@@ -1051,6 +1073,7 @@ function Economy.candidate(state, snapshot)
             end
             autoValue = { seconds = seconds, low = low, high = high, cutoff = cutoff }
         else
+            Economy.watchFarmPremium(snapshot, baseline.vendorHigh, betterRange.vendorLow, 0, 0, seconds)
             betterArea, betterProfile, betterRange = nil, nil, nil
         end
     end

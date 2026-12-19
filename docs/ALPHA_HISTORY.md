@@ -475,3 +475,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.433](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.433) | Checks gear in your bags against a competing quest reward | Auto can suggest reviewing the stronger item you already have and avoid lining up two replacements for one slot. |
 | [alpha.434](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.434) | Records the last completed planner release locally | A read-only check can confirm a saved refresh without asking for another report or sharing character data. |
 | [alpha.435](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.435) | Compares full reward stops within the original walk time | An unrewarded quest can no longer hide a faster stop with a stronger upgrade and more coin. |
+
+## In verification
+
+The alpha.436 candidate preserves exact farm rates and rechecks when a shorter session can first make a trip worthwhile. Release and native verification are pending. [#970](https://github.com/felipebarbosa4/whatnow/issues/970) · [#971](https://github.com/felipebarbosa4/whatnow/issues/971)

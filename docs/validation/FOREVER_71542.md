@@ -440,4 +440,8 @@ Alpha.433 and the candidate used the same pack in simulated 71542. With no reada
 
 With a free 100-second walk in the simulated log, public alpha.434 kept a Hunter cape with +2 ranged attack power and 6 silver in 40 seconds. Removing that walk restored the better choice. The candidate selected +5 and a combined 7 silver 50 copper in 20 seconds immediately. This uses synthetic items, distances and rewards. Isolated tests covered nine class profiles, a coin lead, reordered observations, an out-of-range payout, cost, uncertainty, effects, capacity, pinning and separate progress. Confirm the actual items, runs and receipts in game. [#967](https://github.com/felipebarbosa4/whatnow/issues/967) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Farm rates and eligibility over time
+
+In a synthetic five-minute session public alpha.435 rounded 10,384 copper over ten minutes up by one during normalization. The candidate preserves 5,192 over five minutes. An 80-second return leaving 7,788 copper in estimated value now meets the exact 50% threshold. With different observations, the previous timer waited 300 seconds even though a refresh after 12 seconds favored the return. The candidate rechecked at 12 seconds. Covered a local alternative, a capped sample, taxi closure, fare reservation and release. These examples use synthetic vendor estimates. Check the actual fare, timer, trip and outcome separately in game. [#970](https://github.com/felipebarbosa4/whatnow/issues/970) · [#971](https://github.com/felipebarbosa4/whatnow/issues/971) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).
