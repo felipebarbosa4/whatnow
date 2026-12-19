@@ -399,6 +399,9 @@ local function diagnosticOutcomes(step)
     if ledger and ledger.reservation and context.taxi and snapshot.taxi
         and snapshot.taxiSession == context.taxiSession then
         report = report .. " | flight quote=reserved"
+    elseif step and step.flightObstacle and context.taxi and snapshot.taxi
+        and snapshot.taxiSession == context.taxiSession then
+        report = report .. " | flight route=" .. step.flightObstacle
     end
     if ledger and ledger.pending then return report .. flightReport(ledger, ledger.pending) end
     return report .. (lastFlightReport or "")

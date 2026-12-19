@@ -167,10 +167,39 @@ local function crossingDetails(route, goal, faction, connections)
     return details .. " Boarding availability, wait and travel time are unknown."
 end
 
-local function flightVerification(state, step, position, snapshot)
+local flightReasons = {
+    ["not listed"] = " is a known stop. This map does not confirm a connection from here.",
+    unreachable = " is a known stop, but this map marks it unreachable from here.",
+    ["unknown fare"] = " is listed, but the fare is unknown.",
+    ["unknown cash"] = " is listed, but your available money is unknown.",
+    ["insufficient cash"] = " costs more than you have.",
+    ["protected funds"] = " would use money set aside for other needs.",
+    ["over allowance"] = " exceeds the remaining flight allowance for this plan.",
+}
+
+local function flightExplanation(state, step, snapshot, protected)
+    local stop, offer = app.Forever.flightStopEvidence(snapshot, step.point)
+    if not stop then return end
+    local obstacle
+    if not offer then
+        obstacle = "not listed"
+    elseif offer.state == "unreachable" then
+        obstacle = "unreachable"
+    else
+        obstacle = app.Budget.reserveObstacle(state.flight, state.prefs, offer.fare, E.value(snapshot, "cash"), protected)
+    end
+    if flightReasons[obstacle] then
+        step.flightObstacle = obstacle
+        return stop.name .. flightReasons[obstacle]
+    end
+end
+
+local function flightVerification(state, step, position, snapshot, protected)
     if snapshot.taxiOpen then
         step.label = "Check route"
-        step.reason = "The open flight map could not confirm a suitable flight within the current limits."
+        local reason = flightExplanation(state, step, snapshot, protected)
+            or "The open flight map could not confirm a suitable flight within the current limits."
+        step.reason = reason .. "\n\n" .. (step.reason or "")
         return
     end
     local departure, arrival = recordedDeparture(state, snapshot, position, step.point)
@@ -618,14 +647,17 @@ local function checkDirectFlight(state, snapshot, step, position, faction, prote
                 if app.Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) ~= offer
                     or offer.point.map ~= step.point.map then
                     step.label, step.destination, step.worldPin = "Check flight", offer.name, nil
-                    step.reason = "The open flight map could not confirm a suitable flight within the current limits.\n\n" .. step.reason
+                    local reason = flightExplanation(state, step, snapshot, protected)
+                        or "The open flight map could not confirm a suitable flight within the current limits."
+                    step.reason = reason .. "\n\n" .. step.reason
                     return true
                 end
                 local fits = app.Budget.canReserve(state.flight, state.prefs, offer.fare, E.value(snapshot, "cash"), protected)
                 step.label, step.destination = fits and "Check travel time" or "Check flight fare", offer.name
                 step.worldPin = nil
                 local reason = fits and "The flight is offered here. Check whether the ride and final walk fit your remaining time."
-                    or "The flight is offered here. Check the fare against your remaining travel budget."
+                    or flightExplanation(state, step, snapshot, protected)
+                    or "The fare could not be cleared within your travel budget."
                 step.reason = reason .. "\n\n" .. step.reason
                 return true
             end
@@ -708,7 +740,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             and not app.FlightNetwork.unavailable(snapshot, corridor.origin.id, corridor.landingID)
         local network = snapshot.networkFlight
         if direct or (network and (not network.crossing or canShorten(network.crossing))) then
-            return flightVerification(state, step, position, snapshot)
+            return flightVerification(state, step, position, snapshot, protected)
         end
     end
     if localCrossing then
@@ -738,7 +770,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         local hearth = boundCrossing and E.value(snapshot, "hearth")
         if hearth and hearth.recheckAt then
             plan.hearthRecheckAt = hearth.recheckAt
-            flightVerification(state, step, position, snapshot)
+            flightVerification(state, step, position, snapshot, protected)
             step.reason = step.reason .. "\nYour bind is in the departure zone. The game must confirm when Hearthstone is ready."
             return true
         end
@@ -755,7 +787,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
             return true
         end
     end
-    return flightVerification(state, step, position, snapshot)
+    return flightVerification(state, step, position, snapshot, protected)
 end
 
 local function travelSeconds(estimate, distance)
@@ -1154,7 +1186,7 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     step.approachPoint, step.approachLimit, step.direction, step.bearing = nil, nil, nil, nil
-    step.approachAction, step.routeYards = nil, nil
+    step.approachAction, step.routeYards, step.flightObstacle = nil, nil, nil
     step.handInRide, step.pickupRide, step.attunementApproach = nil, nil, nil
     if step.mapMarker then
         Routes.localGuidance(step, E.value(snapshot, "position"), step.mapMarker)
@@ -1348,7 +1380,7 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         if returnReason and step.label == "Check route" then
             step.label = step.travelLabel
-            step.reason = returnReason .. "\n\n" .. step.reason
+            if not step.reason:find(returnReason, 1, true) then step.reason = returnReason .. "\n\n" .. step.reason end
             step.worldPin = step.point
         end
         unconfirmed = timedHandIn or not checkAvailable

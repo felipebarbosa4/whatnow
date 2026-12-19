@@ -185,6 +185,14 @@ that those reads were safe. `enabled` means the checks ran. Individual
 fields can still be unknown. The separate `taxi` field describes the
 flight map. It can be unknown throughout a ride.
 
+With the map open, Details can explain why a known stop was skipped.
+For a single confirmed stop, `flight route=not listed` leaves the connection
+unknown. Only an explicit map result gives `unreachable`. The other values
+are `unknown fare`, `unknown cash`, `insufficient cash`, `protected funds`
+and `over allowance`. The last two distinguish money set aside from the
+remaining flight budget. This line omits names and amounts and clears when
+the map closes or an eligible flight replaces the check.
+
 During a taxi ride the cue says **In transit** (**Em voo** in ptBR).
 An expected destination appears only for a tracked departure that has
 yet to arrive. A previous unpaid or unconfirmed fare can remain on the

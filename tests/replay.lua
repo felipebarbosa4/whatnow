@@ -16792,6 +16792,59 @@ do
         "The current faction or neutral zone node must recover the exact missing landing")
     assert(not detailsShown() and WhatNowCharacter.flight.totalSpent == 0)
 
+    do
+        local function explain(category, phrase)
+            event("TAXI_NODE_STATUS_CHANGED")
+            assert(hud() == "Check route" and not detailsShown() and not WhatNowCharacter.flight.reservation)
+            local report = readDiagnostic()
+            assert(report:match("flight route=([^\n]+)") == category and not report:find("Synthetic", 1, true)
+                and not report:find("901201", 1, true), "Only current, unambiguous flight evidence may be reported")
+            SlashCmdList.WHATNOW("details")
+            local text = namedFrame("WhatNowDetailsSummary"):GetText()
+            SlashCmdList.WHATNOW("details")
+            assert(text:find("ready to turn in", 1, true), "The reason for travelling must survive the route check")
+            if phrase then
+                assert(text:find(landing.name, 1, true) and text:find(phrase, 1, true))
+            else
+                assert(not text:find(landing.name, 1, true))
+            end
+        end
+        offerVisible = false
+        explain("not listed", "does not confirm a connection")
+        duplicate = true
+        explain(nil)
+        duplicate, offerVisible, offer.state = false, true, 2
+        explain("unreachable", "marks it unreachable")
+        current.nodeID = 901299
+        explain(nil)
+        current.nodeID, offer.state, fare = origin.nodeID, 1, nil
+        explain("unknown fare", "fare is unknown")
+        fare, cash = 40, nil
+        explain("unknown cash", "available money is unknown")
+        cash = 30
+        explain("insufficient cash", "more than you have")
+        local reserve = WhatNowCharacter.prefs.cashReserve
+        cash, WhatNowCharacter.prefs.cashReserve = 1000, 990
+        explain("protected funds", "set aside")
+        WhatNowCharacter.prefs.cashReserve, fare = reserve, 101
+        explain("over allowance", "remaining flight allowance")
+        offer.useSpecialIcon = true
+        explain(nil)
+        offer.useSpecialIcon, listedMap = false, otherZone
+        explain(nil)
+        listedMap = nil
+        explain("over allowance", "remaining flight allowance")
+        event("TAXIMAP_CLOSED")
+        assert(not readDiagnostic():find("flight route=", 1, true))
+        event("TAXIMAP_OPENED")
+        explain("over allowance", "remaining flight allowance")
+        fare = 40
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 40
+            and WhatNowCharacter.flight.totalSpent == 0 and not readDiagnostic():find("flight route=", 1, true))
+        print("PASS learned stop evidence separates partial lists, unreachable routes and spending limits")
+    end
+
     local function withhold(reason)
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation, reason)
