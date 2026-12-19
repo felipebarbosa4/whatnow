@@ -159,7 +159,8 @@ end
 local function watchMovement()
     local step = plan and plan.current
     local search = context.farm and context.farm.searchPoint
-    if not (canGuide() and playerMoving and ((step and (step.approachPoint or step.activeObjectiveTiming)) or search)) then
+    local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search or (plan and plan.questRanges)
+    if not (canGuide() and playerMoving and tracking) then
         if movementTicker then
             movementTicker:Cancel()
             movementTicker = nil
@@ -177,9 +178,10 @@ local function watchMovement()
         local boundary = farm and farm.searchPoint
         local objective = current and current.activeObjectiveTiming
         local approachPoint = current and current.approachPoint
+        local ranges = plan.questRanges
         if F.travelState() == false then
             guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
-            if boundary or objective or guideBearing then
+            if boundary or objective or guideBearing or ranges then
                 local indoor = current and current.indoor
                 if indoor then
                     position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
@@ -195,7 +197,7 @@ local function watchMovement()
                 schedule()
                 return
             end
-            if not (approachPoint or objective) then return end
+            if not (approachPoint or objective or ranges) then return end
         end
         if objective then
             local distance = app.Routes.distance(position, objective.origin)
@@ -204,6 +206,20 @@ local function watchMovement()
                 return
             end
             if not approachPoint then return end
+        end
+        if ranges then
+            -- Only entering range wakes the full planner. The new snapshot
+            -- must still confirm the log, costs, route and competing work.
+            if position then
+                for _, point in ipairs(ranges) do
+                    local yards = app.Routes.distance(position, point)
+                    if yards and yards <= app.Routes.serviceRange then
+                        schedule()
+                        return
+                    end
+                end
+            end
+            return
         end
         if position and guideBearing then
             local approach = context.questApproach

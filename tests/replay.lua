@@ -828,6 +828,63 @@ do
 
     local key = WhatNowCharacter.accepted[quest.id].key
     assert(calls == 1 and not WhatNowCharacter.progress[key])
+    do
+        local ticker, created = nil, 0
+        C_Timer = { NewTicker = function(seconds, cb)
+            created = created + 1
+            ticker = { run = cb, Cancel = function(self) self.cancelled = true end }
+            return ticker
+        end }
+        map, x, fee = 1427, 0.8, 0
+        assert(refresh() == "No verified task")
+        local idle = plan
+        update("PLAYER_STARTED_MOVING")
+        update("PLAYER_STARTED_MOVING")
+        assert(created == 1)
+        for i = 1, 12 do
+            x = 0.8 - i / 100
+            ticker.run()
+            assert(plan == idle and not plan.current and not plan.reservations.cash)
+        end
+        map, x = 1455, 0.51
+        ticker.run()
+        map, x = 1427, secret
+        ticker.run()
+        assert(plan == idle)
+        x = 0.51
+        ticker.run()
+        assert(hud() == "Reach turn-in" and plan.current.bearing and plan.current.databasePoint)
+        local ledger = WhatNowCharacter.flight
+        assert(ledger and not ledger.reservation and ledger.spent == 0 and not next(WhatNowCharacter.progress))
+        x = 0.8
+        ticker.run()
+        assert(hud() == "No verified task" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+        x, fee = 0.51, secret
+        ticker.run()
+        assert(not plan.current and plan.status.skippedQuest == "quest charge" and ticker.cancelled)
+        local stopped = plan
+        ticker.run()
+        assert(plan == stopped and not plan.reservations.cash)
+        x, fee = 0.8, 0
+        refresh()
+        assert(created == 2)
+        update("PLAYER_STOPPED_MOVING")
+        assert(ticker.cancelled)
+        stopped = plan
+        x = 0.51
+        ticker.run()
+        assert(plan == stopped)
+        x = 0.8
+        update("PLAYER_STARTED_MOVING")
+        assert(created == 3)
+        update("PLAYER_LEAVING_WORLD")
+        assert(ticker.cancelled)
+        ticker.run()
+        assert(plan == stopped)
+        C_Timer = nil
+        update("PLAYER_ENTERING_WORLD", false, false)
+        print("PASS idle Auto notices a listed turn-in during movement and rechecks charges before guiding")
+    end
     fee, map, x = 0, 1427, 0.31
     assert(refresh() == "Reach turn-in" and plan.current.databasePoint and calls == 1, hud())
     assert(math.abs(plan.current.point.x - 0.4114) < 0.00001 and plan.current.key == key)
@@ -1779,6 +1836,48 @@ do
         "A distant untimed ordinary objective cannot be the only timed Auto recommendation")
     assert(details():find("a nearby objective or a time estimate", 1, true) and selected(far)
         and WhatNowCharacter.flight == ledger and not ledger.reservation and not next(WhatNowCharacter.progress))
+    do
+        local oldTicker, oldTaxi = C_Timer, UnitOnTaxi
+        local ticker, created = nil, 0
+        C_Timer = { NewTicker = function(seconds, cb)
+            created = created + 1
+            ticker = { run = cb, Cancel = function(self) self.cancelled = true end }
+            return ticker
+        end }
+        event("PLAYER_STARTED_MOVING")
+        assert(created == 1)
+        x, UnitOnTaxi = 0.718, function() return true end
+        ticker.run()
+        assert(hud() == "No verified task")
+        UnitOnTaxi = oldTaxi
+        x = 0.717
+        ticker.run()
+        assert(hud() == "No verified task")
+        x = 0.718
+        ticker.run()
+        assert(hud() == "Go to destination" and selected(far), hud())
+        x = 0.717
+        ticker.run()
+        assert(hud() == "No verified task")
+        SlashCmdList.WHATNOW("pause")
+        assert(ticker.cancelled)
+        x = 0.8
+        ticker.run()
+        assert(hud() ~= "Go to destination")
+        x = 0.4
+        SlashCmdList.WHATNOW("pause")
+        assert(created == 2)
+        far.pin = nil
+        far.x = 0.5
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Go to destination")
+        event("PLAYER_STOPPED_MOVING")
+        assert(ticker.cancelled)
+        far.pin, far.x, C_Timer = true, 0.968, oldTicker
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "No verified task")
+        print("PASS a native objective pin wakes timed Auto at 250 yards while moving and respects travel and pause")
+    end
     x = 0.8
     event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Go to destination" and details():find("within 250 yards", 1, true),

@@ -24,6 +24,10 @@ If the only item is a verified upgrade for your role, Auto can prefer
 it when the walk takes no longer and the coin reward is at least as
 high. Details shows the stat gain. You choose and equip the item.
 
+If Auto has no verified task, it can recheck nearby work while you move.
+Entering the 250-yard range of a supported quest pin or listed stop
+triggers a fresh decision. A direction appears only if the task qualifies.
+
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.

@@ -577,15 +577,22 @@ local function candidate(quest, occurrence, snapshot, state)
         location = { name = quest.title }
         detail = "Select this quest in the open conversation to review its reward."
     end
+    local rangePoint, localRange
     local stop = ordinary and not conflict and not conversation and quest.databaseStop
     if stop and not location and solo and not (quest.mapMarker or incompleteWaypoint or snapshot.questDialogue)
         and (phase == "turnIn" or phase == "objectives") and quest.requiredMoney == 0
         and snapshot.questCoverage == "visible log" and app.Forever.read(IsInInstance) == false then
         local position = E.value(snapshot, "position")
         local distance = stop.point and app.Routes.distance(position, stop.point)
-        if distance and (distance <= app.Routes.serviceRange or state.prefs.goal == "quests" or state.pinned == occurrence.key)
-            and not app.Routes.requiresApproach(position, stop.point, snapshot) then
-            location = { name = stop.itemTarget or stop.name, point = stop.point }
+        if distance and not app.Routes.requiresApproach(position, stop.point, snapshot) then
+            local explicit = state.prefs.goal == "quests" or state.pinned == occurrence.key
+            if explicit or distance <= app.Routes.serviceRange then
+                location = { name = stop.itemTarget or stop.name, point = stop.point }
+                if not explicit then localRange = app.Routes.serviceRange end
+            elseif ready or progressReason or stop.lastObjective or stop.itemTarget then
+                -- A distant listing can trigger a fresh evaluation, never a route.
+                rangePoint = stop.point
+            end
         end
     end
     if stop and stop.lastObjective and stop.point and location and location.point == stop.point
@@ -717,6 +724,7 @@ local function candidate(quest, occurrence, snapshot, state)
         unconfirmedQuestItems = unconfirmedQuestItems and not conflict,
         pendingQuestCost = costCheck ~= nil and not journeyReturn,
         databaseStop = stop and (questAction or costCheck) and stop or nil,
+        rangePoint = rangePoint, localRange = localRange,
         ordinaryQuest = ordinary and not (quest.tradeFollowUp or quest.dungeonTag) and (quest.ordinaryFrequency or stop ~= nil),
         chargeReason = costCheck, chargeState = chargeState,
         missingOrdinaryDestination = missingDestination and ordinary,
