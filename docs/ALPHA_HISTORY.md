@@ -476,3 +476,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.434](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.434) | Records the last completed planner release locally | A read-only check can confirm a saved refresh without asking for another report or sharing character data. |
 | [alpha.435](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.435) | Compares full reward stops within the original walk time | An unrewarded quest can no longer hide a faster stop with a stronger upgrade and more coin. |
 | [alpha.436](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.436) | Keeps exact farm rates and rechecks the first qualifying window | Auto can spot a better farm or trip without waiting for another game event. |
+
+## In verification
+
+The alpha.437 candidate checks the selected learned recipe for a role upgrade and explains its inputs and cast time. Release and native verification are pending. [#974](https://github.com/felipebarbosa4/whatnow/issues/974)

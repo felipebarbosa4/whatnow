@@ -444,4 +444,22 @@ With a free 100-second walk in the simulated log, public alpha.434 kept a Hunter
 
 In a synthetic five-minute session public alpha.435 rounded 10,384 copper over ten minutes up by one during normalization. The candidate preserves 5,192 over five minutes. An 80-second return leaving 7,788 copper in estimated value now meets the exact 50% threshold. With different observations, the previous timer waited 300 seconds even though a refresh after 12 seconds favored the return. The candidate rechecked at 12 seconds. Covered a local alternative, a capped sample, taxi closure, fare reservation and release. These examples use synthetic vendor estimates. Check the actual fare, timer, trip and outcome separately in game. [#970](https://github.com/felipebarbosa4/whatnow/issues/970) · [#971](https://github.com/felipebarbosa4/whatnow/issues/971) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Selected recipe equipment preview
+
+The exported [recipe output function](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L646-L660)
+and [optional item ID and link](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua#L260-L267)
+inform the guarded read. Confirm both against the current schematic.
+This reference alone cannot verify availability or the finished item on Forever.
+
+Public alpha.436 returned **No verified task** for a synthetic Hunter
+with a ready, learned cape. The isolated alpha.437 package showed the cape,
+five additional ranged attack power, two additional stamina, two units of
+test silk worth 14 copper to a vendor and eight seconds including the
+buffer. All nine simulated profiles passed. The preview expired with
+seven seconds remaining. Inconsistent outputs, insufficient materials,
+protected items and weaker stats withheld it. The normal Stock request
+remained separate. Check real window changes, output links, material
+counts, stat differences and post-craft ownership in game.
+[#974](https://github.com/felipebarbosa4/whatnow/issues/974) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

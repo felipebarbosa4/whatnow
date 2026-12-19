@@ -189,6 +189,15 @@ Secondary professions, class-specific tradeskills and progression systems are in
 
 ## 7. Gear advisor and acquisition planner
 
+Auto can review the current learned recipe when it previews a single
+usable item for one slot and shows a clear gain for the active role.
+Require a matching output link, usable bag space, enough unreserved
+ingredients after quest protection and time for the cast plus two seconds
+in a timed session. Prefer a ready free upgrade for that slot. Keep the
+preview temporary. It cannot be pinned and creates no stock goal,
+reservation or ownership record. Recheck the actual result independently.
+[#974](https://github.com/felipebarbosa4/whatnow/issues/974)
+
 Keep two separate questions: **Would this help my chosen loadout?** and **Is pursuing it worthwhile now?**
 
 The gear module first checks use restrictions and slot combinations. It compares the resulting set, not just one item against the currently equipped icon. Two-hand/off-hand choices, unique restrictions, set bonuses, resistance sets, profession equipment, conditional effects and protected off-spec gear need explicit handling.

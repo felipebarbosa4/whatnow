@@ -1481,13 +1481,17 @@ local function ordinaryEquipment(link, snapshot, slots, observed)
     return item, unique
 end
 
-function Character.compareBankEquipment(id, link, snapshot, slots)
+local function singleEquipment(id, link, snapshot, slots)
     local api = C_Item
     local itemID, _, _, kind = read(api and api.GetItemInfoInstant, link)
     if itemID ~= id or not singleSlots[kind] then return end
     local item, unique = ordinaryEquipment(link, snapshot, slots)
     if item and item.slot == kind and item.inventorySlot and item.setID ~= nil
-        and (not unique or bagCount(id) == 0) then return item end
+        and (not unique or bagCount(id) == 0) then return item, unique end
+end
+
+function Character.compareBankEquipment(id, link, snapshot, slots)
+    return (singleEquipment(id, link, snapshot, slots))
 end
 
 function Character.isPvPArmorSlot(kind)
@@ -1753,6 +1757,21 @@ local function captureHerbGathering(snapshot, state, context)
             snapshot.herbGathering[id] = option
         end
     end
+end
+
+-- Only the open, selected schematic can support this preview. Do not
+-- attach it to craftEquipment, which changes explicit Stock requests.
+local function selectedCraftGear(snapshot)
+    local recipe = snapshot.selectedRecipe
+    local observed = recipe and snapshot.recipes[recipe.id]
+    if not observed or not observed.ready or recipe.outputPerCraft ~= 1 then return end
+    local output = read(C_TradeSkillUI.GetRecipeOutputItemData, recipe.id)
+    local link = field(output, "hyperlink", "string")
+    local _, id = app.Gear.itemReference(link)
+    if id ~= recipe.output or field(output, "itemID", "number") ~= id then return end
+    local item, unique = singleEquipment(id, link, snapshot)
+    if item and not unique and item.setID == false and bagCount(id) == 0
+        and Character.hasGeneralBagSpace() then return item end
 end
 
 local function captureCraftEquipment(snapshot, wanted)
@@ -2415,6 +2434,11 @@ function Character.capture(snapshot, state, context)
     captureSalt(snapshot, state, context, activeCraft)
     if (craft and craft.gear) or (snapshot.recipes and not prefs.compareItem and (not prefs.goal or prefs.goal == "gear")) then
         captureCraftEquipment(snapshot, craft)
+        if not activeCraft and not (state.finish or state.pinned or context.craftRequest)
+            and prefs.content ~= "pvp" and not (state.flight and (state.flight.pending or state.flight.reservation
+                or (state.flight.spent or 0) > 0)) then
+            snapshot.selectedCraftGear = selectedCraftGear(snapshot)
+        end
     end
     if snapshot.commodityMarket then snapshot.materialRecipes = context.materialRecipes end
     if prefs.goal == "gear" and not prefs.compareItem and E.integer(state.vendorGearItem) then
@@ -2468,7 +2492,7 @@ function Character.capture(snapshot, state, context)
     local coin = app.Gear.pinnedCoin(state, snapshot)
     if coin then snapshot.pinnedCoin = observeGearPossession(coin, true) end
     if craft or prefs.goal == "professions" or prefs.goal == "tierpattern" or context.craftRequest or snapshot.reviewTransmute or snapshot.reviewSalt
-        or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
+        or snapshot.selectedCraftGear or (snapshot.craftEquipment and not snapshot.craftEquipment.owned) then
         snapshot.carried = {}
         snapshot.itemNames = {}
         snapshot.materialVendor = {}
@@ -2518,7 +2542,8 @@ function Character.capture(snapshot, state, context)
         end
     end
     local comparison = snapshot.gearComparison
-    if snapshot.questGear or snapshot.carriedEquipment or snapshot.carriedWeapons or snapshot.carriedHandLayout or snapshot.carriedAccessories
+    if snapshot.selectedCraftGear or snapshot.questGear or snapshot.carriedEquipment or snapshot.carriedWeapons
+        or snapshot.carriedHandLayout or snapshot.carriedAccessories
         or snapshot.undermineOwned or (prefs.goal == "gear" and snapshot.vendorEquipment and #snapshot.vendorEquipment > 0)
         or (snapshot.undermineGear and next(snapshot.undermineGear.offers or {}))
         or (comparison and comparison.worn and not comparison.check) then
