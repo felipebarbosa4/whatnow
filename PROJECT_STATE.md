@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.426 candidate measures verified five-player Blackfathom Deeps returns. Release and signed-in verification are pending. [#938](https://github.com/felipebarbosa4/whatnow/issues/938)
+
 - Alpha.425 compares same-slot upgrades across shared delivery stops. Verify the stat gain, both payouts, running times and separate receipts in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#936](https://github.com/felipebarbosa4/whatnow/issues/936)
 - Alpha.424 compares complete free stops with at most one verified role upgrade per point. Check the gain, total, running estimates and separate receipts in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#933](https://github.com/felipebarbosa4/whatnow/issues/933)
 - Alpha.423 rechecks eligible quest pins and listed stops as the character enters the local range while moving. Check a real approach, withdrawal and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). The [outdoor idle observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861438210) alone cannot establish which filter applied. [#930](https://github.com/felipebarbosa4/whatnow/issues/930)
