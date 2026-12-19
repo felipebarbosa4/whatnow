@@ -2626,10 +2626,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     -- priceDeliveries only drops an existing quote after repricing its own
     -- stop. Routes.guidance releases it later in this same refresh.
     local heldFare = state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation and not plan.skippedFare))
-    if (questRanges or missedRuns) and not plan.current and plan.status and plan.status.label == "No verified task"
-        and canImproveRoutine and not (state.pinned or state.finish or itemGoal or selectedKey or snapshot.questDialogue)
-        and not heldFare and snapshot.questCoverage == "visible log" and snapshot.worldReads == "enabled" then
-        plan.questRanges, plan.missedRuns = questRanges, missedRuns
+    if (questRanges or missedRuns) and canImproveRoutine
+        and not (state.pinned or state.finish or itemGoal or selectedKey or snapshot.questDialogue)
+        and snapshot.questCoverage == "visible log" and snapshot.worldReads == "enabled" then
+        if not heldFare and not plan.current and plan.status and plan.status.label == "No verified task" then
+            plan.questRanges, plan.missedRuns = questRanges, missedRuns
+        elseif plan.handInTravelLimit then
+            -- Only arm these if routing later yields an idle plan and releases the quote.
+            plan.routeWatch = { ranges = questRanges, runs = missedRuns }
+        end
     end
     -- This is an idle cue only. Keep movement watches, accepted quests and
     -- flight intent intact so a real alternative can take over immediately.
@@ -2681,7 +2686,13 @@ local function missingTransport(state, snapshot, waiting)
     local note = questBenefit(step, snapshot)
     local idle = status("No confirmed route", note and (reason .. "\n" .. note) or reason)
     idle.skippedQuest = "quest route"
+    if snapshot.outdoorGroup then
+        idle.label, idle.groupIdle = "Stay with group", true
+        idle.reason = "There is no confirmed route to a ready hand-in. Auto will check again when a route or nearby task becomes available."
+    end
+    local watch = waiting.routeWatch
     return { revision = waiting.revision, status = idle, queue = {}, reservations = {},
+        questRanges = watch and watch.ranges, missedRuns = watch and watch.runs,
         sessionNote = waiting.sessionNote, sessionRecheckAt = waiting.sessionRecheckAt,
         travelEvidenceExpiresAt = waiting.travelEvidenceExpiresAt }
 end
@@ -2690,14 +2701,21 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
     local current, prefs = waiting.current, state.prefs
     if not (current.soloQuest or current.questCheck or waiting.handInTravelLimit)
         or (current.costs and current.costs.cash) or prefs.goal or state.pinned
-        or state.finish or waiting.hearthRecheckAt or (state.flight and state.flight.pending)
-        or Evidence.value(snapshot, "groupSize") ~= 0 then return end
+        or state.finish or waiting.hearthRecheckAt or (state.flight and state.flight.pending) then return end
     local timed = prefs.sessionSeconds ~= nil
     local remaining = timed and app.State.sessionRemaining(state, snapshot.serverTime)
     if timed and (not remaining or remaining <= 0) then return end
     local position = Evidence.value(snapshot, "position")
     local ferryOrigin = waiting.ferryOrigin
     if not position or (not current.questCheck and (not current.point or (position.map == current.point.map and not ferryOrigin))) then return end
+    -- The main ranking already considered personal rewards in reach.
+    -- Never substitute a solo detour or pickup for a party's activity.
+    if Evidence.value(snapshot, "groupSize") ~= 0 then
+        if snapshot.outdoorGroup and not snapshot.questDialogue then
+            return missingTransport(state, snapshot, waiting)
+        end
+        return
+    end
     local nearby, offers, objectives = {}, {}, {}
     for _, step in ipairs(candidates) do
         if step.key ~= current.key and (not ferryOrigin or app.Routes.ferryShore(step.point) == ferryOrigin) then

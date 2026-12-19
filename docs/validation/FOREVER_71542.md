@@ -844,4 +844,25 @@ changed fares, a pin, carried gear, nearby pay and a measured farm.
 Verify actual quotes and receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
 [#1045](https://github.com/felipebarbosa4/whatnow/issues/1045) · [#1046](https://github.com/felipebarbosa4/whatnow/issues/1046)
 
+### December 19 · Recovery while waiting for a route
+
+The pinned [unit speed reference](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L314-L328)
+lists run speed separately from current speed. The existing direct
+walk estimate uses run speed. It cannot establish terrain or arrival.
+
+In a simulated 71542 session, public alpha.460 changed from
+**No confirmed route** to **Check route** when a group formed outside.
+Both a free bag upgrade and a personal hand-in within reach already
+worked. Separately, while waiting for transport the player had to
+stop before Auto noticed a newly reachable local reward.
+
+Alpha.461 checks the outdoor cue across nine classes. In a synthetic
+one-minute window at five yards per second, movement samples with
+300 yards left triggered no log scans. At 280 yards Auto reconsidered
+the walk and selected the reward before stopping, solo and grouped.
+Checks include a closed flight map, a restored fare, a pin, a chosen
+focus, Pause and an individual receipt. Verify live approaches under
+[QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+[#1049](https://github.com/felipebarbosa4/whatnow/issues/1049) · [#1050](https://github.com/felipebarbosa4/whatnow/issues/1050)
+
 [Installation and rollback](../INSTALL.md).

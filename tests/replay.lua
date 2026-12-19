@@ -9760,6 +9760,112 @@ do
                     local coin = {id=973489, title="Another delivery", ready=true, reward=500}
                     do
                         local priorClass, priorGroup, priorInstance = class, group, IsInInstance
+                        local waypoint = C_QuestLog.GetNextWaypoint
+                        IsInInstance = function() return false end
+                        C_QuestLog.GetNextWaypoint = function(id)
+                            local quest = questByID(id)
+                            return quest.map or target, quest.x or 0.4, 0.5
+                        end
+                        local near = {id=973497, title="Local reward", ready=true, x=0.4, map=origin, reward=65}
+                        quests, links, cash, worn = {coin}, {}, 1000, oldWorn
+                        timed()
+                        local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+                        command("bind")
+                        map = origin
+                        event("ZONE_CHANGED_NEW_AREA")
+                        state.flightSamples = {sample(68), sample(75)}
+                        local key = state.accepted[coin.id].key
+                        local function expect(label, trigger)
+                            event(trigger or "QUEST_LOG_UPDATE")
+                            assert(hud() == label, label .. " expected, got " .. hud())
+                            assert(not state.progress[key] and not state.flight.pending and state.flight.totalSpent == 0)
+                        end
+                        for _, token in ipairs(app.Pack.classes) do
+                            class, group = token, 3
+                            expect("Take flight", "TAXIMAP_OPENED")
+                            assert(state.flight.reservation.fare == fare)
+                            expect("Stay with group", "TAXIMAP_CLOSED")
+                            assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not state.flight.reservation)
+                            assert(state.current == key and state.flight.intent == key and state.flight.allowance == 100)
+                            group = 0
+                            expect("No confirmed route", "GROUP_ROSTER_UPDATE")
+                            group = 3
+                            expect("Stay with group", "GROUP_ROSTER_UPDATE")
+                            quests[2] = near
+                            expect("Turn in quest")
+                            assert(plan.current.quest == near.id)
+                            quests[2] = nil
+                            expect("Stay with group")
+                        end
+                        class = priorClass
+                        local report = readDiagnostic()
+                        assert(report:find("decision evidence=quest route", 1, true)
+                            and report:find("group guidance=outdoor wait", 1, true) and not report:find(coin.title, 1, true))
+                        command("details")
+                        local why = namedFrame("WhatNowDetailsSummary"):GetText()
+                        assert(why:find("no confirmed route", 1, true) and not why:find(coin.title, 1, true), why)
+                        command("details")
+                        state.pinned = key
+                        expect("Check route")
+                        state.pinned, state.prefs.goal = nil, "quests"
+                        expect("Check route")
+                        state.prefs.goal, links = nil, {lower, higher}
+                        expect("Review stat gain", "BAG_UPDATE_DELAYED")
+                        assert(selected() == higher)
+                        group = 0
+                        expect("Review stat gain", "GROUP_ROSTER_UPDATE")
+                        links = {}
+                        expect("No confirmed route", "BAG_UPDATE_DELAYED")
+                        print("PASS outdoor groups keep personal rewards and gear ahead of unreachable trips across nine classes")
+                        local oldTimer, oldPos = C_Timer, C_Map.GetPlayerMapPosition
+                        local ticker, px, calls = nil, 0.4, 0
+                        local oldInfo = C_QuestLog.GetInfo
+                        C_QuestLog.GetInfo = function(...) calls = calls + 1 return oldInfo(...) end
+                        C_Map.GetPlayerMapPosition = function() return {GetXY=function() return px, 0.5 end} end
+                        C_Timer = {NewTicker = function(_, fire)
+                            ticker = {fire=fire, Cancel=function(self) self.cancelled=true end}
+                            return ticker
+                        end}
+                        near.x, quests = 0.85, {coin, near}
+                        command("session 1")
+                        for _, size in ipairs({0, 3}) do
+                            group, px, ticker = size, 0.4, nil
+                            local idle = size == 0 and "No confirmed route" or "Stay with group"
+                            expect(idle, "GROUP_ROSTER_UPDATE")
+                            event("PLAYER_STARTED_MOVING")
+                            local first = calls
+                            assert(ticker and not ticker.cancelled)
+                            px = 0.55
+                            ticker.fire()
+                            ticker.fire()
+                            assert(calls == first and hud() == idle)
+                            px = 0.57
+                            ticker.fire()
+                            assert(calls > first and hud() == "Collect quest gold" and plan.current.quest == near.id, hud())
+                            event("PLAYER_STOPPED_MOVING")
+                            assert(ticker.cancelled and not state.progress[key])
+                        end
+                        local localKey = state.accepted[near.id].key
+                        px = 0.4
+                        expect("Stay with group")
+                        event("PLAYER_STARTED_MOVING")
+                        local stale = ticker
+                        command("pause")
+                        px = 0.57
+                        stale.fire()
+                        assert(stale.cancelled and hud() == "Paused" and not state.progress[localKey])
+                        command("pause")
+                        assert(plan.current.quest == near.id and not state.progress[key])
+                        event("PLAYER_STOPPED_MOVING")
+                        quests[2] = nil
+                        event("QUEST_TURNED_IN", near.id, 0, 0)
+                        assert(state.progress[localKey].client and not state.progress[key] and not state.flight.reservation)
+                        C_Timer, C_Map.GetPlayerMapPosition, C_QuestLog.GetInfo = oldTimer, oldPos, oldInfo
+                        C_QuestLog.GetNextWaypoint, IsInInstance, group, map = waypoint, priorInstance, priorGroup, target
+                        print("PASS a missed hand-in becomes reachable during motion from a route wait without polling the quest log")
+                    end
+                    do
+                        local priorClass, priorGroup, priorInstance = class, group, IsInInstance
                         local nodes, price, waypoint = C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost, C_QuestLog.GetNextWaypoint
                         local otherFare = 80
                         IsInInstance = function() return false end
