@@ -1054,7 +1054,7 @@ function Routes.measuredApproach(state, snapshot, step, position, home, limit)
     })
     if route then
         local mode = route.edges[1].mode
-        return mode == "tram" and tram or (mode == "hearth" and hearthEstimate or flightEstimate)
+        return mode == "tram" and tram or (mode == "hearth" and hearthEstimate or flightEstimate), route.edges[1]
     end
 end
 

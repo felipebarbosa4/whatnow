@@ -108,7 +108,20 @@ local function detailText(step, plan, marketNote, compactJourney)
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
     local gain = run and run.statComparison and (run.statComparison .. " for the same slot.\n") or ""
-    if run and run.farm then
+    if run and run.trip then
+        local trip = run.trip
+        local mode = trip.mode == "taxi" and "flight" or (trip.mode == "hearth" and "Hearthstone" or "tram")
+        local payout = coinAmount(trip.gross)
+        if trip.fare > 0 then
+            payout = payout .. ". After the " .. coinAmount(trip.fare) .. " fare, you "
+                .. (trip.net < 0 and ("lose " .. coinAmount(-trip.net)) or ("keep " .. coinAmount(trip.net)))
+        end
+        reason = (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
+            .. " after about " .. run.time .. " of running."
+            .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney or step.coinReward) .. ".") or "")
+            .. "\nOther hand-in by " .. mode .. " pays " .. payout .. ". Fastest measured travel " .. run.otherTime
+            .. ". No hand-in fees. Terrain and hand-ins can add time.\n" .. reason
+    elseif run and run.farm then
         local estimate = run.farm
         local trip = run.travelTime and (" after " .. run.travelTime .. " of travel"
             .. (run.mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(estimate.fare) .. " fare")) or " here"

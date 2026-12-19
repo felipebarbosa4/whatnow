@@ -15,6 +15,13 @@ When the log lacks a price, Auto can read it from the open hand-in window.
 You still review the requirements and choose the reward.
 Without the provider, built-in and game-supplied guidance still work.
 
+When a ready quest requires a measured trip, Auto checks what you
+would keep after the current fare. A nearby stop can win if its
+estimated run takes no longer, pays at least as much and improves
+time, coin or gear. Details shows both travel times and the payout.
+For example, a 1s reward with a 48c flight leaves 52c. A shorter run
+for 60c wins. Terrain and time with the NPC can change the result.
+
 In a timed solo session, Auto can compare free coin rewards when only
 QuestieDB lists a nearby turn-in. The game must confirm the completed
 kill objectives, payment and absence of a fee or other reward types.

@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.449 candidate compares direct hand-ins with measured trips after the current fare. Release and native verification are pending. [#1010](https://github.com/felipebarbosa4/whatnow/issues/1010)
+
 - Alpha.448 matches the open trainer to either learned primary profession. Verify quoted price, skill cap and separate Legacy credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
 - Alpha.447 includes the run to an agreed dungeon in timed guidance. Verify terrain, the selected gate, reset and party changes, return time and separate reward credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1004](https://github.com/felipebarbosa4/whatnow/issues/1004)
 - Alpha.446 rechecks Battlemaster visits while moving and explains a measured shortfall. Verify actual approaches, queue changes, waits and timing in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1001](https://github.com/felipebarbosa4/whatnow/issues/1001)

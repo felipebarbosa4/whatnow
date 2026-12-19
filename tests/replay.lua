@@ -18561,6 +18561,109 @@ do
                 observedAt = epoch - ago, build = 71346, mode = mode, faction = "Alliance",
                 point = app.Forever.mapPoint(handInMap, landingX, 0.5) }
         end
+        do
+            local oldLog, oldInfo, oldTips, oldSpeed = C_QuestLog, C_QuestInfoSystem, C_TooltipInfo, GetUnitSpeed
+            local oldMoney, oldFixed, oldChoices = GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices
+            local oldState, oldQuests, oldBuild, oldCash = WhatNowCharacter, quests, build, cash
+            local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+            local oldMap, oldX, oldWake, oldPrices = map, x, wake, fareReads
+            fareReads = {}
+            local remote, nearby = {id=900571,title="Remote coins",frequency=0,x=town.x,ready=true,
+                account=false,repeatable=false,complete=false,money=100}, {id=900572,title="Local coins",
+                frequency=0,x=0.55,ready=true,account=false,repeatable=false,complete=false,money=60}
+            known[remote.id], known[nearby.id] = remote, nearby
+            local speed, extras = 5, {}
+            C_QuestLog = setmetatable({
+                GetNextWaypoint = function(id) return id == remote.id and handInMap or originMap, known[id].x, 0.5 end,
+                IsQuestTrivial = function() return false end,
+                ShouldShowQuestRewards = function() return true end,
+                GetQuestRewardCurrencies = function(id) if id == remote.id then return extras end return {} end,
+            }, {__index=oldLog})
+            C_QuestInfoSystem = { GetQuestRewardSpells = function() return {} end }
+            C_TooltipInfo = { GetQuestLogItem = function() end }
+            GetQuestLogRewardMoney = function(id) return known[id].money end
+            GetNumQuestLogRewards = function() return 0 end
+            GetNumQuestLogChoices = function() return 0 end
+            GetUnitSpeed = function() return 0, speed end
+            build, WhatNowCharacter, cash, hearthReady = "71346", nil, 1000, false
+            map, x, quests = handInMap, town.x, {remote}
+            local update = boot()
+            local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+            command("bind")
+            map, x, quests = originMap, 0.352, {remote, nearby}
+            update("ZONE_CHANGED_NEW_AREA")
+            command("session 4")
+            state.flightSamples = { flightSample(68, 110), flightSample(75, 55) }
+            local original, current, snap = app.Planner.plan
+            app.Planner.plan = function(s, world, ...)
+                current, snap = original(s, world, ...), world
+                return current
+            end
+            update("TAXIMAP_OPENED")
+            local function expect(label, event)
+                if event then update(event) end
+                assert(hud() == label, label .. " expected, got " .. tostring(hud()))
+            end
+            expect("Collect quest gold")
+            assert(not current.next and not state.flight.reservation and not state.flight.pending)
+            command("details")
+            assert(noteContains("60c") and noteContains("40 sec of running") and noteContains("48c")
+                and noteContains("keep ") and noteContains("52c") and noteContains("1 min 8 sec"))
+            command("details")
+            local function changed(at)
+                return app.Planner.localRunChanged(state, snap, current, app.Forever.mapPoint(originMap, at, 0.5))
+            end
+            assert(not changed(0.35) and changed(0.17), "A slower walk stops beating the same flight")
+            fare = 30
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            assert(state.flight.reservation.fare == 30)
+            fare = 48
+            expect("Collect quest gold", "TAXI_NODE_STATUS_CHANGED")
+            assert(not state.flight.reservation and (state.flight.spent or 0) == 0)
+            nearby.money, x = 52, 0.211
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            assert(changed(0.27), "A tie needs a faster walk")
+            nearby.money = 53
+            expect("Collect quest gold", "QUEST_LOG_UPDATE")
+            speed = 4
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            x, speed, extras = 0.352, 5, nil
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            extras, remote.money = {}, 35
+            expect("Collect quest gold", "QUEST_LOG_UPDATE")
+            command("details")
+            assert(noteContains("lose ") and noteContains("13c"))
+            command("details")
+            remote.money, nearby.money = 100, 35
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            local other = {id=900573,title="Same point",frequency=0,x=nearby.x,ready=true,
+                account=false,repeatable=false,complete=false,money=30}
+            known[other.id], quests[3] = other, other
+            expect("Collect quest gold", "QUEST_LOG_UPDATE")
+            assert(current.next.quest == other.id and current.current.quest == nearby.id)
+            command("details")
+            assert(noteContains("65c") and noteContains("across 2 hand-ins"))
+            command("details")
+            update("TAXIMAP_CLOSED")
+            quests[3], hearthReady = nil, true
+            state.hearthSamples = { hearthSample(81, 100), hearthSample(90, 55) }
+            expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+            nearby.money = 100
+            expect("Collect quest gold", "QUEST_LOG_UPDATE")
+            command("details")
+            assert(noteContains("by Hearthstone") and noteContains("1 min 21 sec"))
+            command("details")
+            state.pinned = state.accepted[remote.id].key
+            expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+            assert(not current.runReturn and not state.flight.pending and not state.flight.reservation)
+            C_QuestLog, C_QuestInfoSystem, C_TooltipInfo, GetUnitSpeed = oldLog, oldInfo, oldTips, oldSpeed
+            GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices
+            WhatNowCharacter, quests, build, cash = oldState, oldQuests, oldBuild, oldCash
+            app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+            known[remote.id], known[nearby.id], known[other.id] = nil, nil, nil
+            map, x, wake, fareReads, hearthReady = oldMap, oldX, oldWake, oldPrices, false
+            print("PASS local payout versus current flight fare and free Hearthstone, movement, ties, extras and bundles")
+        end
         saved.flightSamples = { flightSample(68, 110), flightSample(75, 55) }
         event("QUEST_LOG_UPDATE")
         local weeklyKey = saved.accepted[weekly.id].key
