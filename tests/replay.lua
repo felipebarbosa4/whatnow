@@ -516,7 +516,7 @@ do
         advance(1)
         advance(1)
         advance(1) -- expiry precedes the last retry
-        assert(hud() == "Session time elapsed" and not readDiagnostic():find("auto recheck=", 1, true))
+        assert(hud() == "Add play time" and not readDiagnostic():find("auto recheck=", 1, true))
         C_Timer = nil
         print("PASS idle Auto recovers late coordinates and charges independently and bounds retries without spending")
     end
@@ -2106,7 +2106,7 @@ do
     recheck("Concluir objetivo")
     now = now + 1800
     update("QUEST_LOG_UPDATE")
-    assert(hud() == "Sessão encerrada" and not WhatNowCharacter.progress[localKey], hud())
+    assert(hud() == "Adicionar tempo de jogo" and not WhatNowCharacter.progress[localKey], hud())
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     WhatNowCharacter, quests, C_QuestLog, C_Map = saved, prior, log, maps
     GetNumGroupMembers, GetServerTime, GetLocale, Enum, C_Timer = group, time, locale, enums, timer
@@ -5321,7 +5321,7 @@ do
     assert(hud() == "No verified task", "A quest with no destination cannot replace a departed local offer")
     x, epoch = 0.55, epoch + 60
     event("PLAYER_STOPPED_MOVING")
-    assert(hud() == "Session time elapsed" and held.current == timedIntent)
+    assert(hud() == "Add play time" and held.current == timedIntent)
     local timePrompt = assert(namedFrame("WhatNowPlayTime"))
     assert(timePrompt:IsShown())
     quests[1].map = 90001
@@ -15839,7 +15839,7 @@ do
             "Refreshing on the day boundary must retain the original play window")
         epoch, uptime = epoch + 12, wake.at
         wake.callback()
-        assert(hud() == "Session time elapsed" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[second.id].key])
+        assert(hud() == "Add play time" and not WhatNowCharacter.progress[WhatNowCharacter.accepted[second.id].key])
         SlashCmdList.WHATNOW("details")
         SlashCmdList.WHATNOW("session 1")
         assert(hud() == "Turn in quest" and wake.at == uptime + 60 and WhatNowCharacter.later[dailyKey])
@@ -17957,7 +17957,7 @@ do
     SlashCmdList.WHATNOW("group ready")
     epoch = epoch + 1800
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Session time elapsed" and not WhatNowCharacter.progress[routedKey])
+    assert(hud() == "Add play time" and not WhatNowCharacter.progress[routedKey])
     week = oldWindow
     print("PASS exact weekly entrances and in-progress objectives fit the current party and play window")
 
@@ -22734,7 +22734,7 @@ do
     SlashCmdList.WHATNOW("session 1")
     now = now + 60
     update("PLAYER_MONEY")
-    assert(hud() == "Session time elapsed" and not arrow:IsShown())
+    assert(hud() == "Add play time" and not arrow:IsShown())
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.dreamfoilSamples == history and #history == 2 and WhatNowCharacter.merchantReceipt == receipt)
@@ -24542,7 +24542,7 @@ do
     assert(wake.at == clock + 60)
     clock = wake.at
     wake.callback()
-    assert(hud() == "Session time elapsed" and #WhatNowCharacter.felclothSamples == 5)
+    assert(hud() == "Add play time" and #WhatNowCharacter.felclothSamples == 5)
     SlashCmdList.WHATNOW("session auto")
     SlashCmdList.WHATNOW("farm start 5 1")
     groups = 2
@@ -24671,7 +24671,7 @@ do
     closes.callback()
     local missingPurse = WhatNowCharacter.felclothSamples[6]
     assert(missingPurse.felclothDelta == 2 and missingPurse.seconds == 25 and missingPurse.purseDelta == 8)
-    assert(hud() == "Session time elapsed")
+    assert(hud() == "Add play time")
     expectDetail("The final target result is unconfirmed.")
 
     cash = 1076
@@ -26130,7 +26130,7 @@ do
     assert(hud() == "Find dungeon boss")
     now = now + 1800
     event("PLAYER_TARGET_CHANGED")
-    assert(hud() == "Session time elapsed" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Add play time" and not WhatNowCharacter.progress[key])
     SlashCmdList.WHATNOW("session 30")
     event("ENCOUNTER_END", encounter + 1, "Synthetic wrong encounter", difficulty, 5, 1)
     event("ENCOUNTER_END", encounter, "Synthetic wrong difficulty", difficulty + 1, 5, 1)
@@ -31654,7 +31654,7 @@ do
     assert(expiry and expiry.delay == 60 and not expiry.cancelled)
     expiry.fire()
     C_Timer = nil
-    assert(hud() == "Session time elapsed" and namedFrame("WhatNowPlayTime") and namedFrame("WhatNowPlayTime"):IsShown(),
+    assert(hud() == "Add play time" and namedFrame("WhatNowPlayTime") and namedFrame("WhatNowPlayTime"):IsShown(),
         "Expiry did not offer more time")
     assert(not option("Keep window") and option("No time limit") and option("Add time"))
     option("Close").scripts.OnClick()
@@ -31662,7 +31662,7 @@ do
     assert(not namedFrame("WhatNowPlayTime"):IsShown() and app.State.sessionRemaining(saved, now) == 0)
     event = boot(nil, nil, nil, nil, {false, true})
     saved = WhatNowCharacter
-    assert(hud() == "Session time elapsed" and not namedFrame("WhatNowPlayTime"))
+    assert(hud() == "Add play time" and not namedFrame("WhatNowPlayTime"))
     click("RightButton")
     assert(detailsShown())
     click("RightButton")
@@ -31673,7 +31673,7 @@ do
     assert(not namedFrame("WhatNowPlayTime"):IsShown() and app.State.sessionRemaining(saved, now) == 0)
     click()
     option("30 min").scripts.OnClick()
-    assert(app.State.sessionRemaining(saved, now) == 1800 and hud() ~= "Session time elapsed")
+    assert(app.State.sessionRemaining(saved, now) == 1800 and hud() ~= "Add play time")
     click()
     assert(detailsShown() and not namedFrame("WhatNowPlayTime"):IsShown())
     click()
@@ -31693,7 +31693,7 @@ do
     assert(hud() == "In combat" and not namedFrame("WhatNowPlayTime"):IsShown())
     combat = false
     event("PLAYER_REGEN_ENABLED")
-    assert(hud() == "Session time elapsed" and option("Add time"))
+    assert(hud() == "Add play time" and option("Add time"))
     namedFrame("WhatNowPlayTimeMinutes"):SetText("30")
     option("Add time").scripts.OnClick()
     assert(app.State.sessionRemaining(saved, now) == 1800)
@@ -31717,7 +31717,7 @@ do
     minutes:SetText("45")
     now = now + 1200
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Sessão encerrada" and prompt:IsShown() and minutes:GetText() == "45", hud())
+    assert(hud() == "Adicionar tempo de jogo" and prompt:IsShown() and minutes:GetText() == "45", hud())
     assert(option("Fechar") and not option("Manter tempo"), "The open prompt kept an expired window")
     assert(option("Adicionar"))
     option("Fechar").scripts.OnClick()
@@ -33518,7 +33518,7 @@ do
     stock[leather], now = 21, now + 60
     update("BAG_UPDATE_DELAYED")
     sample = WhatNowCharacter.ruggedLeatherSamples[3]
-    assert(hud() == "Sessão encerrada" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
+    assert(hud() == "Adicionar tempo de jogo" and sample.seconds == 60 and sample.ruggedLeatherDelta == 1
         and sample.subzone == "Eastwall Tower", "The shorter play window ends the current target")
     SlashCmdList.WHATNOW("session auto")
 
@@ -39980,13 +39980,57 @@ do
     SlashCmdList.WHATNOW("session 1")
     clock = clock + 60
     update("QUEST_LOG_UPDATE")
-    assert(hud() == "Session time elapsed")
+    assert(hud() == "Add play time")
     SlashCmdList.WHATNOW("session auto")
     assert(hud() == "Review encounters")
     SlashCmdList.WHATNOW("content both")
     inside = nil
     update("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Turn in quest" and state.current == ordinary and not state.progress[ordinary])
+
+    inside = 2981
+    update("ZONE_CHANGED_NEW_AREA")
+    rows = { {map = inside, reset = 120, total = 2, completed = 1,
+        encounters = { boss(gate, true), boss(prisoner, false) }} }
+    update("UPDATE_INSTANCE_INFO")
+    SlashCmdList.WHATNOW("session 1")
+    clock = clock + 60
+    update("QUEST_LOG_UPDATE")
+    local popup, cue = namedFrame("WhatNowPlayTime"), namedFrame("WhatNowGuidance")
+    assert(hud() == "Add play time" and select(2, hud()) == "Hyjal Summit" and popup:IsShown())
+    assert(wake.at == clock + 60)
+    popup:Hide()
+    update("QUEST_LOG_UPDATE")
+    local report = readDiagnostic()
+    assert(not popup:IsShown() and report:find("decision evidence=session expired", 1, true)
+        and report:find("direction=none", 1, true) and not report:find(gate, 1, true))
+    cue.scripts.OnClick(cue, "RightButton")
+    local summary, list = namedFrame("WhatNowDetailsSummary"), namedFrame("WhatNowDetailsExtra")
+    assert(summary.text:find("1 of 2 encounters completed", 1, true))
+    SlashCmdList.WHATNOW("detailmore")
+    assert(list.text:find("Defeated  " .. gate, 1, true) and list.text:find("Remaining  " .. prisoner, 1, true))
+    clock = clock + 60
+    rows = {}
+    wake.callback()
+    assert(not summary.text:find("1 of 2", 1, true) and not list.text:find(prisoner, 1, true)
+        and not popup:IsShown(), "An expired save must clear even when the session has also expired")
+    update("UPDATE_INSTANCE_INFO")
+    cue.scripts.OnClick(cue,"RightButton")
+    cue.scripts.OnClick(cue,"LeftButton")
+    assert(popup:IsShown())
+    for _, control in ipairs(frames) do
+        if control.parent == popup and control.kind == "Button" and control.text == "30 min" then
+            control.scripts.OnClick()
+            break
+        end
+    end
+    assert(app.State.sessionRemaining(state, GetServerTime()) == 1800 and hud() == "Review encounters"
+        and select(2, hud()) == "Hyjal Summit" and state.current == ordinary and not state.progress[ordinary])
+    SlashCmdList.WHATNOW("session auto")
+    inside = nil
+    update("ZONE_CHANGED_NEW_AREA")
+    assert(hud() == "Turn in quest" and state.current == ordinary and not state.progress[ordinary])
+    print("PASS expired session retains only current raid context, clears stale encounters and resumes on click")
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.current == ordinary and not WhatNowCharacter.prefs.goal and not WhatNowCharacter.progress["raid:barrow"])
@@ -41592,7 +41636,7 @@ do
     local secondKey = WhatNowCharacter.accepted[second].key
     clock = clock + 1200
     update("QUEST_LOG_UPDATE")
-    expect("Session time elapsed")
+    expect("Add play time")
     SlashCmdList.WHATNOW("session auto")
     expect("Explore Rootspire")
     quests, completed[second] = { quest(last) }, true

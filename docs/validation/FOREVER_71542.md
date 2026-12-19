@@ -322,4 +322,10 @@ third payout within the running time limit. Estimates use direct
 distance and run speed. A real trip, receipt and actual elapsed time
 remain open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Session expiry in a raid
+
+The [alpha.415 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180) confirms an expired window in Auto on a level-60 Hunter. The instance explained the unavailable outdoor position. The client reported a personal raid save and readable encounters. A separate read-only observation showed a single Session time elapsed cue in Hyjal Summit with the prompt closed. Its earlier opening and dismissal are unknown.
+
+In a simulated raid the public alpha.415 package showed the generic expiry explanation. The alpha.416 regression checks the actionable cue, optional personal progress, stale encounter removal, dismissal, a 30-minute extension and return to the prior outdoor task. Actual extension and encounter display still need signed-in coverage under [#907](https://github.com/felipebarbosa4/whatnow/issues/907).
+
 [Installation and rollback](../INSTALL.md).

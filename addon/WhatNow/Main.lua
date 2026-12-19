@@ -421,7 +421,7 @@ local waitReasons = {
     ["Waiting"] = "readiness unknown", ["In transit"] = "taxi flight",
     ["Map marker active"] = "map marker", ["TomTom route active"] = "TomTom",
     ["Other guide selected"] = "other guide", ["Choose play time"] = "session choice",
-    ["Session time elapsed"] = "session expired", ["Session complete"] = "session complete",
+    ["Add play time"] = "session expired", ["Session complete"] = "session complete",
     ["No verified task"] = "no verified task", ["No suitable task"] = "no suitable task",
     ["Hand-in pending"] = "hand-in pending",
 }
@@ -1300,6 +1300,7 @@ refresh = function()
     app.Planner.describeQuest(plan, snapshot)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt
         or current.fishingSkillRecheckAt or current.enchantRecheckAt)
+        or (plan.status and plan.status.raidRecheckAt)
     local recheck = plan.hearthRecheckAt
     if retry and (not recheck or retry < recheck) then recheck = retry end
     if snapshot.hearthArrivalRecheck then

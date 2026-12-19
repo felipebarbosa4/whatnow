@@ -59,6 +59,17 @@ local function personalSave(step, snapshot, explain)
     end
 end
 
+-- The clock may expire inside the raid. Keep only read-only context
+-- from the current instance. A time choice never becomes a raid task.
+function Raids.sessionContext(status, snapshot)
+    local raid = release.raids[snapshot.raidKey]
+    if not raid or snapshot.raidInstance ~= raid.map then return end
+    status.destination = raid.name
+    personalSave(status, snapshot, function(line)
+        status.reason = status.reason .. "\n" .. line
+    end)
+end
+
 local function questProgress(stage)
     local F = app.Forever
     local rows = F.read(C_QuestLog and C_QuestLog.GetQuestObjectives, stage.id)

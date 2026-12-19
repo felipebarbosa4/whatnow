@@ -129,7 +129,7 @@ return function(boot, hud, detailsShown, namedFrame)
         expect("TomTom route active", first, false)
         now = start + 1800
         TomTom:ClearCrazyArrowPoint(false)
-        expect("Session time elapsed", nil, false)
+        expect("Add play time", nil, false)
         assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[key])
         print("PASS timed Auto respects both marker release orders, handoff, Pause, the original quest and expiry")
         return
