@@ -217,9 +217,17 @@ local function comparisonHistory(state, profile, auto)
     return both
 end
 
+-- A previous quest can remain the saved checkpoint while a different
+-- action owns the current quote. Do not change the active fare ledger.
+function Economy.farmQuote(state)
+    local travel, flight = state.farmTravel, state.flight
+    local quote = flight and not flight.pending and flight.reservation
+    return quote and type(travel) == "table" and travel.autoDeadline and travel.intent
+        and quote.farmIntent == travel.intent and quote.farmSite == travel.site
+end
+
 function Economy.autoFarmWindow(state, snapshot)
-    local travel = state.farmTravel
-    local quoted = type(travel) == "table" and travel.autoDeadline and state.current == "farm-route:" .. tostring(travel.site)
+    local quoted = Economy.farmQuote(state)
     if state.prefs.goal or state.prefs.content == "pvp" or state.pinned or state.finish
         or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview
         or (state.flight and (state.flight.pending or (state.flight.reservation and not quoted) or (state.flight.spent or 0) > 0))

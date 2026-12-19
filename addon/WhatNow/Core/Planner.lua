@@ -1288,7 +1288,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or eligible[1].farmEstimate)
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
-        and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
+        and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
+            and not (eligible[1].farmEstimate and app.Economy.farmQuote(state))))) then
         local limit = emptyRuns and preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs)
         if eligible[1].farmEstimate then
             runReturn = preferPayoutToFarm(state, snapshot, eligible, ranks, gearRuns, runs, plan)

@@ -23787,6 +23787,8 @@ do
             sample.seconds = 300
             sample.unsoldVendorValue = sample.unsoldVendorValue * 2.5
         end
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() ~= "Check flight" and not auto.farmTravel)
         do
             local oldSpeed, oldLog, oldTips, oldInfo = GetUnitSpeed, C_QuestLog, C_TooltipInfo, C_QuestInfoSystem
             local oldMoney, oldFixed, oldChoices = GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices
@@ -23832,14 +23834,29 @@ do
             verifyTravel("38c", "2 min 20 sec of travel by Hearthstone")
             hearth, auto.hearthSamples, price = false, nil, 10
             quests[1].ready = false
+            local checkpoint, ledger = auto.current, auto.flight
+            local intent, allowance = ledger.intent, ledger.allowance
+            local point = C_QuestLog.GetNextWaypoint
+            C_QuestLog.GetNextWaypoint = function() end
+            event("QUEST_LOG_UPDATE")
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and auto.current == checkpoint and ledger.reservation.fare == price, hud())
+            event("PLAYER_MONEY")
+            assert(hud() == "Take flight" and auto.current == checkpoint and ledger.reservation.fare == price,
+                "An unbooked farm quote must survive a money refresh with a retained quest")
+            quests[1].ready, C_QuestLog.GetNextWaypoint = true, point
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Collect quest gold" and not ledger.reservation and not ledger.pending, hud())
+            assert(auto.flight == ledger and ledger.intent == intent and ledger.allowance == allowance and ledger.spent == 0)
+            event("TAXIMAP_CLOSED")
+            quests[1].ready = false
+            print("PASS an unbooked farm flight survives a retained quest and releases its quote for a better payout")
             Enum.QuestFrequency = frequency
             GetUnitSpeed, C_QuestLog, C_TooltipInfo, C_QuestInfoSystem = oldSpeed, oldLog, oldTips, oldInfo
             GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices
             event("QUEST_LOG_UPDATE")
             print("PASS timed Auto compares a ready payout to the fastest observed farm trip using the actual flight fare or Hearthstone")
         end
-        SlashCmdList.WHATNOW("session 5")
-        assert(hud() ~= "Check flight" and not auto.farmTravel)
         event("TAXIMAP_OPENED")
         assert(hud() == "Take flight" and auto.flight.reservation.fare == 10,
             "Timed Auto should choose 28 copper after travel over up to 15 here, ahead of an ordinary quest")

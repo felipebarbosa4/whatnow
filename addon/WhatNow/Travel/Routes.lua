@@ -939,7 +939,13 @@ local function guideGiverTravel(state, plan, snapshot, home, budget, protected)
         return true
     end
     step.label, step.destination = label, taxi and taxi.name or home.bind
-    if taxi then reserveTaxi(budget, taxi) end
+    if taxi then
+        reserveTaxi(budget, taxi)
+        if step.farmTravel and step.farmTravel.autoDeadline then
+            budget.reservation.farmIntent = step.farmTravel.intent
+            budget.reservation.farmSite = step.farmTravel.site
+        end
+    end
     if step.farmTravel then
         step.reason = (taxi and ("The offered fare is " .. taxi.fare .. " copper and fits the current allowance. ")
             or "Your ready Hearthstone returns to a confirmed nearby bind. ") .. step.reason
