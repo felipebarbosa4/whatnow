@@ -362,4 +362,10 @@ In a simulated 71542 session, alpha.420 chose 300 copper at 80 seconds over 600 
 
 A second offline replay used installed Forever QuestieDB 1.1.15 for quest 5211. It returned Carlin Redpath in Eastern Plaguelands. With synthetic game inputs the listed stop paid 600 copper at 21 seconds. Alpha.420 kept it when a competing native stop paid 4,000 copper. Alpha.421 picked the listed stop against 300 copper and the native stop against 4,000. These are test inputs. Confirm the route, reward and receipt in game under [#924](https://github.com/felipebarbosa4/whatnow/issues/924) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11). The [outdoor idle observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7860732927) lacks enough detail to attribute its cause.
 
+## Verified gear at listed turn-ins, alpha.422
+
+On December 19, 2026, an offline replay used the same [QuestieDB finisher field](https://github.com/Questie/QuestieDB/blob/8495a119bb78f3eddcffe5d4557794247396566b/src/meta/questMeta.lua) and [client quest log contract](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua) as the coin comparison. The installed Forever QuestieDB 1.1.15 supplied Carlin Redpath for quest 5211. The position, completion, money and cape were simulated. Public alpha.421 kept the native 600 copper walk. Alpha.422 selected the listed 700 copper delivery with a verified gain of five ranged attack power over the equipped cape.
+
+In the nine-class replay, a 20-second walk for an upgrade and 700 copper displaced an 80-second walk for 600. Checks cover fixed items, single choices, free bag space, saved gear, effects, charges, ambiguous locations, other currencies, same-slot comparisons, a confirmed zero payment and separate receipts. Running times exclude terrain and interaction. Confirm the real reward, destination and receipt under [#927](https://github.com/felipebarbosa4/whatnow/issues/927) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

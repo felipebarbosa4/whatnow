@@ -534,6 +534,17 @@ function GearPlan.readyRoleGain(state, snapshot, step)
     return weight == 3 and stats ~= nil
 end
 
+function GearPlan.applyListedReward(state, snapshot, step)
+    local quest = app.Character.listedQuestReward(step.listedReward, snapshot)
+    if not quest then return end
+    local trial = { priority = step.priority, title = step.title, reason = step.reason }
+    Gear.decorateQuest(trial, quest, snapshot, state.prefs)
+    if not trial.gearComparison or not GearPlan.readyRoleGain(state, snapshot, trial) then return end
+    for key, value in pairs(trial) do step[key] = value end
+    step.travelLabel = "Claim gear upgrade"
+    return true
+end
+
 -- Resolve the role only for competing ready rewards. For distinct local
 -- stops a gain must also cost no extra time or other listed benefits.
 function GearPlan.bestReadyReward(state, snapshot, rewards, times)

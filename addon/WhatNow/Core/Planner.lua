@@ -487,7 +487,8 @@ local function compareGearRuns(state, snapshot, eligible, ranks, times)
     local winner = rewards[index]
     if index ~= 1 then table.insert(eligible, 1, table.remove(eligible, indices[index])) end
     return winner, stat .. " for the same slot. No hand-in fee. Estimated direct run "
-        .. clockText(times[winner]) .. " vs " .. clockText(times[alternative]) .. ". Terrain can add time."
+        .. clockText(times[winner]) .. " vs " .. clockText(times[alternative]) .. "."
+        .. (alternative.databasePoint and " The other run uses a listed turn-in." or "") .. " Terrain can add time."
 end
 
 local function questTrip(snapshot, point)
@@ -542,7 +543,7 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
     if choice > 1 then table.insert(eligible, 1, table.remove(eligible, choice)) end
     local winner = eligible[1]
     return { step = winner, gear = true, amount = winner.gearRewardMoney, time = clockText(gear[winner]),
-        alternative = coin.coinReward, otherTime = clockText(runs[coin]) }
+        alternative = coin.coinReward, otherTime = clockText(runs[coin]), listedAlternative = coin.databasePoint }
 end
 
 -- Every eligible delivery at the exact point must qualify. At most one
@@ -1197,17 +1198,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 elseif remaining ~= 0 or step.finish or step.matchInvite then
                     timedFit[step] = workFits and true or nil
                     eligible[#eligible + 1] = step
-                    if run and run > 0 and run < remaining then
-                        if plan.sessionRecheckAt then
+                    if run and (run > 0 or step.listedReward) and run < remaining then
+                        if run > 0 and plan.sessionRecheckAt then
                             plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, snapshot.observedAt + remaining - run)
                         end
                         local native = step.shareable and step.questWaypoint and not step.travelLabel
-                        if handIn and step.oneTimeQuest and step.soloQuest and (native or step.listedCoinOnly)
+                        if handIn and step.oneTimeQuest and step.soloQuest and (native or step.listedCoinOnly or step.listedReward)
                             and not (step.costs or step.progressionGoal or step.resetKind or step.attunement
                                 or step.legacyPoint or step.conversationHandIn or step.road
                                 or step.sessionWork or step.npcApproach) then
-                            if step.listedCoinOnly then
-                                if step.goal == "quests" and step.coinReward and not (step.item or step.gearComparison
+                            if step.listedCoinOnly or step.listedReward then
+                                if step.goal == "quests" and not step.questRewards and not (step.item or step.gearComparison
                                     or step.chainNext or step.tradeFollowUp or step.readyHandIn or step.trivialQuest) then
                                     listedRuns = listedRuns or {}
                                     listedRuns[step] = run
@@ -1326,13 +1327,21 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     end
     -- Count a listed point only as a single independent walk. Never add
     -- it to a bundle, or replace a measured farm on a listed location.
-    if listedRuns and #eligible > 1 and not eligible[1].farmEstimate then
+    if listedRuns and eligible[1] and not (eligible[1].farmEstimate or itemGoal or selectedKey
+        or snapshot.questDialogue or continuingQuestStop) and Evidence.value(snapshot, "groupSize") == 0
+        and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
         local stops = groupHandIns(eligible, position)
         if stops then
             for step, seconds in pairs(listedRuns) do
                 local group = stops[step.point.x] and stops[step.point.x][step.point.y]
                 if group and #group == 1 and group[1] == step and app.Character.emptyQuestExtras(step.quest) then
-                    runs[step], runCount = seconds, runCount + 1
+                    if step.listedReward then
+                        if app.GearPlan.applyListedReward(state, snapshot, step) and seconds > 0 then
+                            gearRuns[step], gearCount = seconds, gearCount + 1
+                        end
+                    elseif step.coinReward then
+                        runs[step], runCount = seconds, runCount + 1
+                    end
                 end
             end
         end
