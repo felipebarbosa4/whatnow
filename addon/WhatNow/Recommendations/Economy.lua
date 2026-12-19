@@ -217,9 +217,17 @@ local function comparisonHistory(state, profile, auto)
     return both
 end
 
+-- A previous quest can remain the saved checkpoint while a different
+-- action owns the current quote. Do not change the active fare ledger.
+function Economy.farmQuote(state)
+    local travel, flight = state.farmTravel, state.flight
+    local quote = flight and not flight.pending and flight.reservation
+    return quote and type(travel) == "table" and travel.autoDeadline and travel.intent
+        and quote.farmIntent == travel.intent and quote.farmSite == travel.site
+end
+
 function Economy.autoFarmWindow(state, snapshot)
-    local travel = state.farmTravel
-    local quoted = type(travel) == "table" and travel.autoDeadline and state.current == "farm-route:" .. tostring(travel.site)
+    local quoted = Economy.farmQuote(state)
     if state.prefs.goal or state.prefs.content == "pvp" or state.pinned or state.finish
         or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview
         or (state.flight and (state.flight.pending or (state.flight.reservation and not quoted) or (state.flight.spent or 0) > 0))
@@ -759,6 +767,24 @@ function Economy.autoTripValue(here, remote, travel, fare, seconds)
     return math.floor(net / comparisonPeriod), math.ceil(here.high * seconds / comparisonPeriod), net
 end
 
+-- Estimates stay on the candidate. Unsold gains never enter the wallet.
+function Economy.farmEstimate(range, window, travel, fare)
+    return { window = window, travel = travel, fare = fare, rate = range.vendorHigh,
+        high = math.ceil(range.vendorHigh * (window - travel) / comparisonPeriod) - fare }
+end
+
+function Economy.beatsFarm(snapshot, estimate, money, run, upgrade)
+    if money > estimate.high or (upgrade and money == estimate.high) then return true end
+    -- Revisit the first shorter whole-second window where a fixed reward
+    -- beats the high estimate. A verified role upgrade may break a tie.
+    local target = money + estimate.fare - (upgrade and 0 or 1)
+    local crossover = math.floor(target * comparisonPeriod / estimate.rate + estimate.travel)
+    if crossover > run and crossover > app.FarmTravel.minimumWorkTime and crossover < estimate.window then
+        sampleRecheck(snapshot, snapshot.serverTime + snapshot.autoFarmWindow - crossover)
+    end
+    return false
+end
+
 function Economy.farmTravelComparison(alternative, fare, remaining, seconds)
     if not (remaining and seconds) then
         return false, "A net comparison after the " .. fare .. " copper fare needs a measured trip and a set play window."
@@ -1180,6 +1206,9 @@ function Economy.candidate(state, snapshot)
         if autoValue and step.localFarm then
             local distance = step.point and app.Routes.distance(position, step.point)
             step.exceptionalLocalFarm = not step.point or (distance and distance <= app.Routes.arrivalRange)
+            if step.exceptionalLocalFarm then
+                step.farmEstimate = Economy.farmEstimate(betterRange, autoValue.seconds, 0, 0)
+            end
         end
     end
     if recentRun then

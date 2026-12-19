@@ -458,6 +458,11 @@ If another free hand-in offers only coin, Auto can favor an upgrade that
 also pays at least as much and takes no longer to reach. Details shows
 both payouts and run estimates. Shared stops keep their own comparison.
 
+Timed solo Auto can favor a free local delivery that pays more than
+the selected farm's high estimate for the same window. A confirmed
+gear gain can break a tie. Details shows the run estimate and the
+farm estimate after travel and fare. Unsold drops use vendor prices.
+
 Timed solo Auto can also switch from an ordinary walk with no listed
 rewards to a free upgrade for your role or a coin reward. The new run
 must take no longer. A pin, a shared delivery stop or a known follow-up

@@ -334,4 +334,12 @@ In a synthetic 30-minute Hunter session, public alpha.416 kept a free 80-second 
 
 The replay checks all nine class profiles and distinguishes a higher-paying third stop, shared stops, incomplete evidence and separate quest receipts. The live comparison, actual run and reward are still open under [#910](https://github.com/felipebarbosa4/whatnow/issues/910).
 
+## Comparing a ready payout with a measured farm
+
+In the synthetic local case, public alpha.417 recommended Felcloth with a 120-second vendor range of five to six silver even though a free one-gold delivery was an estimated 20 seconds away. Alpha.418 preferred the delivery. Equal money alone left the farm first. A verified role gain broke the tie in the nine class fixtures.
+
+A five-minute synthetic farm trip used the 100-second flight minimum and the high sample rate of 70 copper per 300 seconds. Rounding the upper estimate up gave 47 copper before the flight. Quotes of 10, zero and 12 copper left 37, 47 and 35 copper. A separate 140-second Hearthstone trip left 38 copper. The tests check that choosing a walk reserves no fare. No client observation or auction sale is implied. Check the actual reward, travel and result under [#913](https://github.com/felipebarbosa4/whatnow/issues/913).
+
+The first full run exposed [#915](https://github.com/felipebarbosa4/whatnow/issues/915). A retained quest with no destination could make an unbooked farm flight disappear on a money refresh. The regression keeps the checkpoint, checks the offer after refresh, then restores a better ready hand-in. Releasing the proposal leaves the ledger identity, allowance and recorded spending intact.
+
 [Installation and rollback](../INSTALL.md).

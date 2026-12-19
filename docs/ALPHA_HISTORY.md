@@ -457,3 +457,9 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.415](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.415) | Rechecks ordinary walks when another hand-in becomes ready | Auto can switch to a verified upgrade or coin without adding running time. |
 | [alpha.416](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.416) | Shows Add play time when the timer ends | You can reopen the timer and see your current raid progress in Details. |
 | [alpha.417](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.417) | Compares gear plus coin against a coin-only walk | Auto can pick an upgrade without sacrificing payout or adding running time. |
+
+## In verification
+
+| Candidate | Change | Improvement |
+| --- | --- | --- |
+| alpha.418 | Compares a ready payout with a measured farm after travel and fees | Auto can skip a weaker farm and use a verified gear upgrade to break a tie. |

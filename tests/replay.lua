@@ -2364,6 +2364,29 @@ do
     print("PASS Auto and Gold replace a blocked local farm until a usable slot or partial stack is available")
 end
 
+local function syntheticFarmSources(now)
+    for _, name in ipairs({ "Felcloth", "Runecloth" }) do
+        for _, profile in ipairs(app.Economy.materials) do
+            if profile.name == name then
+                profile.areas = {{
+                    id = "fixture:" .. profile.key, map = 90001, zone = "Synthetic zone 90001",
+                    destination = "Synthetic local source", targets = "Synthetic enemies",
+                    searchArea = true, point = { x = 0.4, y = 0.5 }, faction = "Neutral", minimumLevel = 60,
+                }}
+            end
+        end
+    end
+    local function farmRun(key, proceeds, age)
+        return { build = tonumber(build), mode = 123, faction = "Alliance", level = 60, map = 90001,
+            subzone = "Synthetic local source", site = "fixture:" .. key, seconds = 120,
+            observedAt = now - age, cashIn = 30, cashOut = 20, purseDelta = 10, unsoldVendorValue = proceeds - 10,
+            [key .. "Delta"] = 2 }
+    end
+    local weaker = { farmRun("runecloth", 80, 90), farmRun("runecloth", 100, 30) }
+    local stronger = { farmRun("felcloth", 500, 90), farmRun("felcloth", 600, 30) }
+    return weaker, stronger
+end
+
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local saved, oldQuests, enums, bags, items, timer = WhatNowCharacter, quests, Enum, C_Container, C_Item, C_Timer
@@ -2385,30 +2408,9 @@ do
         GetItemMaxStackSizeByID = function() return 20 end,
     }
     WhatNowCharacter, quests, C_Timer = nil, { quest }, nil
-    local function syntheticSources()
-        for _, name in ipairs({ "Felcloth", "Runecloth" }) do
-            for _, profile in ipairs(app.Economy.materials) do
-                if profile.name == name then
-                    profile.areas = {{
-                        id = "fixture:" .. profile.key, map = 90001, zone = "Synthetic zone 90001",
-                        destination = "Synthetic local source", targets = "Synthetic enemies",
-                        searchArea = true, point = { x = 0.4, y = 0.5 }, faction = "Neutral", minimumLevel = 60,
-                    }}
-                end
-            end
-        end
-    end
     local update = boot()
-    syntheticSources()
     local state = WhatNowCharacter
-    local function farmRun(key, proceeds, age)
-        return { build = tonumber(build), mode = 123, faction = "Alliance", level = 60, map = 90001,
-            subzone = "Synthetic local source", site = "fixture:" .. key, seconds = 120,
-            observedAt = now - age, cashIn = 30, cashOut = 20, purseDelta = 10, unsoldVendorValue = proceeds - 10,
-            [key .. "Delta"] = 2 }
-    end
-    local weaker = { farmRun("runecloth", 80, 90), farmRun("runecloth", 100, 30) }
-    local stronger = { farmRun("felcloth", 500, 90), farmRun("felcloth", 600, 30) }
+    local weaker, stronger = syntheticFarmSources(now)
     state.runeclothSamples, state.felclothSamples = weaker, stronger
     SlashCmdList.WHATNOW("session 1")
     assert(hud() == "Do quest objectives")
@@ -2462,6 +2464,53 @@ do
             update("QUEST_LOG_UPDATE")
             assert(hud() == "Gather Felcloth" and plan.next.quest == quest.id, hud())
             assert(not next(plan.reservations) and not next(state.progress))
+        end
+        do
+            local oldSpeed, oldScale = GetUnitSpeed, C_Map.GetMapWorldSize
+            local target, charge = 0.5, 0
+            C_Map.GetMapWorldSize = function() return 1000, 1000 end
+            GetUnitSpeed = function() return 0, 5 end
+            C_QuestLog.GetNextWaypoint = function() return 90001, target, 0.5 end
+            C_QuestLog.GetRequiredMoney = function() return charge end
+            reward = 10000
+            update("QUEST_LOG_UPDATE")
+            local function collect()
+                assert(hud() == "Collect quest gold" and not plan.next and plan.current.bearing and not next(plan.reservations), hud())
+            end
+            collect()
+            SlashCmdList.WHATNOW("details")
+            local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            assert(why:find("1g after about 20 sec", 1, true) and why:find("Felcloth over 2 min", 1, true)
+                and why:find("up to 6s", 1, true) and why:find("Drops vary", 1, true), why)
+            SlashCmdList.WHATNOW("details")
+            reward = 600
+            localFarm()
+            SlashCmdList.WHATNOW("session 2")
+            assert(observed.farmComparisonRecheck == observed.observedAt + 1)
+            now = now + 1
+            update("QUEST_LOG_UPDATE")
+            collect()
+            SlashCmdList.WHATNOW("session 30")
+            reward, target = 10000, 1
+            localFarm()
+            target, currency = 0.5, {1}
+            localFarm()
+            currency, charge = {}, 1
+            update("QUEST_LOG_UPDATE")
+            assert(not plan.runReturn)
+            charge = 0
+            update("QUEST_LOG_UPDATE")
+            collect()
+            SlashCmdList.WHATNOW("pin")
+            assert(not plan.runReturn and plan.current.quest == quest.id)
+            SlashCmdList.WHATNOW("pin")
+            collect()
+            reward = 0
+            C_QuestLog.GetNextWaypoint, C_QuestLog.GetRequiredMoney = nil, nil
+            GetUnitSpeed, C_Map.GetMapWorldSize = oldSpeed, oldScale
+            SlashCmdList.WHATNOW("session 30")
+            localFarm()
+            print("PASS timed Auto compares a free delivery with the high local farm estimate and rechecks the crossover")
         end
         localFarm()
         assert(readDiagnostic():find("decision evidence=measured local farm", 1, true))
@@ -2556,7 +2605,7 @@ do
             return "Synthetic material", nil, nil, nil, nil, nil, nil, nil, nil, nil, 10
         end
         update = boot()
-        syntheticSources()
+        syntheticFarmSources(now)
         local fresh = WhatNowCharacter
         SlashCmdList.WHATNOW("session 30")
         local high, low
@@ -7723,6 +7772,39 @@ do
             end
             GetNumQuestLogRewards = function(q) return gear and q == b.id and 1 or 0 end
             C_QuestLog.GetRequiredMoney = function(q) if q == b.id then return fee end return 0 end
+            do
+                local oldBags, oldSlots, oldItems = Enum.BagIndex, C_Container.GetContainerNumSlots, C_Item
+                Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+                C_Container.GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end
+                C_Item = setmetatable({
+                    GetItemCount = function() return 0 end,
+                    GetItemFamily = function() return 0 end,
+                    GetItemMaxStackSizeByID = function() return 20 end,
+                }, { __index = oldItems })
+                local function farmOrGear()
+                    quests = { b }
+                    timed()
+                    WhatNowCharacter.runeclothSamples, WhatNowCharacter.felclothSamples = syntheticFarmSources(GetServerTime())
+                    event("QUEST_LOG_UPDATE")
+                end
+                b.reward = 600
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    farmOrGear()
+                    assert(hud() == "Claim gear upgrade" and plan.runReturn.farm.high == b.reward
+                        and plan.current.quest == b.id and not plan.next, class)
+                end
+                proc = higher
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Gather Felcloth", hud())
+                proc, b.reward = nil, 599
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Gather Felcloth", hud())
+                b.reward = 0
+                Enum.BagIndex, C_Container.GetContainerNumSlots, C_Item = oldBags, oldSlots, oldItems
+                print("PASS timed Auto breaks an equal farm return tie only for a verified role gain across all nine classes")
+            end
             for i = #roleCases, 1, -1 do
                 local row = roleCases[i]
                 class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
@@ -23707,6 +23789,74 @@ do
         end
         SlashCmdList.WHATNOW("session 5")
         assert(hud() ~= "Check flight" and not auto.farmTravel)
+        do
+            local oldSpeed, oldLog, oldTips, oldInfo = GetUnitSpeed, C_QuestLog, C_TooltipInfo, C_QuestInfoSystem
+            local oldMoney, oldFixed, oldChoices = GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices
+            local frequency, reward = Enum.QuestFrequency, 10000
+            Enum.QuestFrequency = { Default = 0 }
+            GetUnitSpeed = function() return 0, 5 end
+            C_QuestLog = setmetatable({
+                GetInfo = function(i) local row = oldLog.GetInfo(i) row.frequency = 0 return row end,
+                GetNextWaypoint = function() return map, x + 0.045, y end,
+                GetRequiredMoney = function() return 0 end,
+                GetQuestObjectives = function() return {{ type = "monster", numFulfilled = 1, numRequired = 1, finished = true }} end,
+                ShouldShowQuestRewards = function() return true end,
+                GetQuestRewardCurrencies = function() return {} end,
+            }, { __index = oldLog })
+            C_TooltipInfo = { GetQuestLogItem = function() end }
+            C_QuestInfoSystem = { GetQuestRewardSpells = function() return {} end }
+            GetQuestLogRewardMoney = function() return reward end
+            GetNumQuestLogRewards = function() return 0 end
+            GetNumQuestLogChoices = function() return 0 end
+            quests[1].ready = true
+            SlashCmdList.WHATNOW("session 5")
+            event("TAXIMAP_OPENED")
+            local function verifyTravel(high, trip)
+                assert(hud() == "Collect quest gold" and not (auto.flight and auto.flight.reservation) and not auto.farmTravel, hud())
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                assert(why:find("over 5 min", 1, true) and why:find(high, 1, true) and why:find(trip, 1, true), why)
+                SlashCmdList.WHATNOW("details")
+            end
+            verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
+            price = 0
+            event("TAXI_NODE_STATUS_CHANGED")
+            verifyTravel("47c", "1 min 40 sec of travel and a 0c fare")
+            price = 12
+            event("TAXI_NODE_STATUS_CHANGED")
+            verifyTravel("35c", "1 min 40 sec of travel and a 12c fare")
+            event("TAXIMAP_CLOSED")
+            hearth, auto.hearthSamples = true, hearths
+            event("BAG_UPDATE_DELAYED")
+            verifyTravel("38c", "2 min 20 sec of travel by Hearthstone")
+            reward = 39
+            event("QUEST_LOG_UPDATE")
+            verifyTravel("38c", "2 min 20 sec of travel by Hearthstone")
+            hearth, auto.hearthSamples, price = false, nil, 10
+            quests[1].ready = false
+            local checkpoint, ledger = auto.current, auto.flight
+            local intent, allowance = ledger.intent, ledger.allowance
+            local point = C_QuestLog.GetNextWaypoint
+            C_QuestLog.GetNextWaypoint = function() end
+            event("QUEST_LOG_UPDATE")
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and auto.current == checkpoint and ledger.reservation.fare == price, hud())
+            event("PLAYER_MONEY")
+            assert(hud() == "Take flight" and auto.current == checkpoint and ledger.reservation.fare == price,
+                "An unbooked farm quote must survive a money refresh with a retained quest")
+            quests[1].ready, C_QuestLog.GetNextWaypoint = true, point
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Collect quest gold" and not ledger.reservation and not ledger.pending, hud())
+            assert(auto.flight == ledger and ledger.intent == intent and ledger.allowance == allowance and ledger.spent == 0)
+            event("TAXIMAP_CLOSED")
+            quests[1].ready = false
+            print("PASS an unbooked farm flight survives a retained quest and releases its quote for a better payout")
+            Enum.QuestFrequency = frequency
+            GetUnitSpeed, C_QuestLog, C_TooltipInfo, C_QuestInfoSystem = oldSpeed, oldLog, oldTips, oldInfo
+            GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices
+            event("QUEST_LOG_UPDATE")
+            print("PASS timed Auto compares a ready payout to the fastest observed farm trip using the actual flight fare or Hearthstone")
+        end
         event("TAXIMAP_OPENED")
         assert(hud() == "Take flight" and auto.flight.reservation.fare == 10,
             "Timed Auto should choose 28 copper after travel over up to 15 here, ahead of an ordinary quest")

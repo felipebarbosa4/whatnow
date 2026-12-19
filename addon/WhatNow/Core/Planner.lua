@@ -528,6 +528,41 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
         alternative = coin.coinReward, otherTime = clockText(runs[coin]) }
 end
 
+-- Compare a single ready payout against the chosen farm. Use the high
+-- observed rate and the fastest measured trip so a slow journey cannot
+-- artificially make the quest look better. Drop any trip from the queue
+-- until the log and fare are observed again after the hand-in.
+local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, plan)
+    local farm = eligible[1]
+    local estimate = farm.farmEstimate
+    if not estimate or ranks[farm] ~= 8 or not plan.sessionRecheckAt then return end
+    if farm.travelRecheckAt then
+        plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, farm.travelRecheckAt)
+    end
+    local counts, choice, amount, seconds
+    for i, step in ipairs(eligible) do
+        local time = gear[step] or runs[step]
+        local money = gear[step] and step.gearRewardMoney or step.coinReward
+        if time and time < estimate.window and (ranks[step] == 10 or ranks[step] == 11)
+            and money > 0 and not (step.chainNext or step.tradeFollowUp or step.readyHandIn or step.trivialQuest) then
+            counts = counts or countHandIns(eligible, step.point)
+            if not counts then return end
+            if counts[step.point.x][step.point.y] == 1 and app.Character.emptyQuestExtras(step.quest)
+                and (not gear[step] or app.GearPlan.readyRoleGain(state, snapshot, step))
+                and app.Economy.beatsFarm(snapshot, estimate, money, time, gear[step] ~= nil)
+                and (not choice or money * seconds > amount * time
+                    or (money * seconds == amount * time and gear[step] and not gear[eligible[choice]])) then
+                choice, amount, seconds = i, money, time
+            end
+        end
+    end
+    if not choice then return end
+    table.insert(eligible, 1, table.remove(eligible, choice))
+    return { step = eligible[1], gear = gear[eligible[1]] ~= nil, amount = amount, time = clockText(seconds),
+        farm = estimate, otherTime = clockText(estimate.window), material = farm.itemName, mode = farm.farmTravelMode,
+        travelTime = estimate.travel > 0 and clockText(estimate.travel) or nil }
+end
+
 -- A saved Auto choice is not a commitment. Reconsider an ordinary walk
 -- only when the log positively reports empty reward lists. Never take
 -- away a shared stop or a known unlock, reputation gain or paid trip.
@@ -1250,12 +1285,16 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if (runCount + gearCount > 1 or (emptyRuns and runCount + gearCount > 0))
+    if runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or eligible[1].farmEstimate)
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
-        and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
+        and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
+            and not (eligible[1].farmEstimate and app.Economy.farmQuote(state))))) then
         local limit = emptyRuns and preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs)
-        if gearRuns[eligible[1]] then
+        if eligible[1].farmEstimate then
+            runReturn = preferPayoutToFarm(state, snapshot, eligible, ranks, gearRuns, runs, plan)
+            if runReturn and runReturn.gear then gearWinner = runReturn.step end
+        elseif gearRuns[eligible[1]] then
             if gearCount > 1 then
                 gearWinner, gearNote = compareGearRuns(state, snapshot, eligible, ranks, gearRuns)
             end
@@ -1274,7 +1313,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
         -- An inconclusive multi-stop comparison cannot certify a coin winner.
-        if not limit and runCount > 0 and gearCount > 0 and (gearRuns[eligible[1]] or runCount == 1 or runReturn) then
+        if not limit and not (runReturn and runReturn.farm) and runCount > 0 and gearCount > 0
+            and (gearRuns[eligible[1]] or runCount == 1 or runReturn) then
             local mixed = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs)
             if mixed then runReturn, gearWinner = mixed, mixed.step end
         end
@@ -1335,6 +1375,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
+            if runReturn and runReturn.farm and step == runReturn.step then break end
             if step.finish or lateActiveQuests[step] or (pendingFinish and step.flightIntent == pendingFinish)
                 or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip or pickupTravel[step])) then break end
             if #plan.queue == 2 then
