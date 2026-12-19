@@ -69,6 +69,11 @@ while you run. It counts each shared stop once and rechecks the rewards
 and fees when another stop offers more gold per second of running.
 A tie keeps the current route. Open Details for a fresh estimate.
 
+When a ready upgrade competes with a gold hand-in, Auto can switch to
+the item as soon as the run takes no longer and the stop pays at least
+as much. It checks the item against your role and worn gear again.
+Details explains a longer run. You still collect each reward yourself.
+
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.

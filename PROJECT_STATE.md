@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.442 candidate rechecks ready gear upgrades when the competing run times change during movement. Release and native verification are pending. [#989](https://github.com/felipebarbosa4/whatnow/issues/989)
+
 - Alpha.441 rechecks the best quest gold rate during movement. Verify the change of destination, timed estimates and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#986](https://github.com/felipebarbosa4/whatnow/issues/986)
 - Alpha.440 explains open flight map limits in Details. Verify a partial list, a known unreachable stop and a changed fare in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#983](https://github.com/felipebarbosa4/whatnow/issues/983)
 - Alpha.439 rechecks the direct run against time left during movement. Verify the cue when moving closer and farther away without stopping in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#980](https://github.com/felipebarbosa4/whatnow/issues/980)

@@ -529,4 +529,18 @@ ticker and twelve stable samples with one speed read each. Verify
 real travel, quest payouts and separate receipts in the client.
 [#986](https://github.com/felipebarbosa4/whatnow/issues/986) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Moving gear comparison
+
+Public alpha.441 retained the original coin hand-in after movement made
+the upgrade run shorter. A simulated log event changed the result.
+Alpha.442 selected the upgrade from movement alone. All nine simulated
+classes accepted equal 25-second runs and a 700 copper upgrade stop
+against a 600 copper hand-in. Returning to the previous position removed
+the earlier comparison. A separate one-minute scenario reconsidered
+a previously overlong run. Tested a listed destination, a shared stop,
+independent receipts, the same worn slot, a fee, a pin, missing speed,
+lower pay, bag space, stable samples and a cancelled callback. Native
+travel, item eligibility and rewards remain unverified.
+[#989](https://github.com/felipebarbosa4/whatnow/issues/989) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

@@ -8782,6 +8782,112 @@ do
                 event("QUEST_LOG_UPDATE")
                 assert(plan.gearRun and plan.priorityNote:find("20 sec vs 1 min 20 sec", 1, true), class)
             end
+            do
+                local originalPosition, originalTimer, originalRewards = C_Map.GetPlayerMapPosition, C_Timer, GetNumQuestLogRewards
+                local oldA, oldB, oldX = a.reward, b.reward, a.x
+                local player, ticker = 0.7
+                C_Map.GetPlayerMapPosition = function() return {GetXY = function() return player, 0.5 end} end
+                C_Timer = { NewTicker = function(_, cb)
+                    ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+                    return ticker
+                end }
+                a.reward, b.reward = 600, 700
+                a.x = 0.75
+                local function reset()
+                    player = 0.7
+                    addReward()
+                    event("PLAYER_STARTED_MOVING")
+                end
+                local function move(x)
+                    player = x
+                    ticker.run()
+                end
+                for i = #roleCases, 1, -1 do
+                    local row = roleCases[i]
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    reset()
+                    assert(plan.current.quest == a.id and hud() == "Collect quest gold", class)
+                    assert(plan.current.reason:find("longer run", 1, true))
+                    local stable = plan
+                    for j = 1, 6 do
+                        move(0.7 - j / 100)
+                        assert(plan == stable)
+                    end
+                    move(0.625)
+                    assert(plan.current.quest == b.id and plan.gearRun and plan.runReturn.gear, class)
+                    assert(plan.runReturn.time == "25 sec" and plan.runReturn.otherTime == "25 sec")
+                    assert(plan.runReturn.amount == 700 and plan.runReturn.alternative == 600)
+                    assert(hud() == "Claim gear upgrade" and plan.current.bearing and not detailsShown())
+                    assert(not next(plan.reservations) and not next(WhatNowCharacter.progress))
+                    move(0.7)
+                    assert(plan.current.quest == b.id and not plan.runReturn and plan.current.reason:find("closer", 1, true))
+                    event("PLAYER_STOPPED_MOVING")
+                    assert(ticker.cancelled)
+                end
+                speed = 3
+                reset()
+                SlashCmdList.WHATNOW("session 1")
+                local stable = plan
+                move(0.69)
+                assert(plan == stable and plan.current.quest == a.id)
+                move(0.66)
+                assert(plan ~= stable and plan.current.quest == a.id)
+                move(0.625)
+                assert(plan.current.quest == b.id and plan.runReturn.time == "42 sec")
+                speed = 5
+                local function withhold()
+                    move(0.625)
+                    assert(plan.current.quest == a.id and not plan.gearRun and not plan.runReturn)
+                end
+                reset()
+                room = 0
+                withhold()
+                room = 1
+                reset()
+                fee = 100
+                withhold()
+                fee = 0
+                reset()
+                b.reward = 599
+                withhold()
+                b.reward = 700
+                reset()
+                WhatNowCharacter.pinned = plan.current.key
+                withhold()
+                reset()
+                speed = secret
+                stable = plan
+                withhold()
+                assert(plan == stable)
+                speed = 5
+                GetNumQuestLogRewards = function() return 1 end
+                reset()
+                move(0.625)
+                assert(plan.current.quest == b.id and plan.gearRun and plan.priorityNote:find("+5 vs +2", 1, true))
+                move(0.7)
+                assert(not plan.gearRun and not plan.priorityNote)
+                GetNumQuestLogRewards, b.reward = originalRewards, 500
+                local side = {id = 977003, title = "Companion", ready = true, reward = 200, x = b.x}
+                reset()
+                quests = {a, b, side}
+                event("QUEST_LOG_UPDATE")
+                assert(plan.current.quest == a.id)
+                move(0.625)
+                assert(plan.current.quest == b.id and plan.sharedQuestStop and plan.next.quest == side.id)
+                assert(plan.runReturn.amount == 700 and plan.runReturn.count == 2)
+                local paid, pending = plan.current.key, plan.next.key
+                quests = {a, side}
+                event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                event("PLAYER_STOPPED_MOVING")
+                stable = plan
+                move(0.7)
+                assert(ticker.cancelled and plan == stable)
+                C_Map.GetPlayerMapPosition, C_Timer = originalPosition, originalTimer
+                a.reward, b.reward, a.x = oldA, oldB, oldX
+                addReward()
+                print("PASS moving Auto rechecks equal travel for role upgrades across nine classes and preserves separate receipts")
+            end
             local function keep()
                 addReward()
                 assert(plan.current.quest == a.id and not plan.gearRun and not plan.runReturn, hud())
@@ -8810,6 +8916,26 @@ do
                     Support = {Get = function() return {private = {areaIdToUiMapId = "return {\n    [51] = 90001,\n}"}} end},
                 }
                 GetLibQuestieDB = function() return provider end
+                do
+                    local originalPosition, originalTimer, player, ticker = C_Map.GetPlayerMapPosition, C_Timer, 0.7
+                    local oldA, oldB, oldX = a.reward, b.reward, a.x
+                    C_Map.GetPlayerMapPosition = function() return {GetXY = function() return player, 0.5 end} end
+                    C_Timer = {NewTicker = function(_, cb)
+                        ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+                        return ticker
+                    end}
+                    a.reward, b.reward, a.x = 600, 700, 0.75
+                    addReward()
+                    event("PLAYER_STARTED_MOVING")
+                    assert(plan.current.quest == a.id and not plan.runReturn)
+                    player = 0.625
+                    ticker.run()
+                    assert(plan.current.quest == b.id and plan.current.databasePoint and plan.gearRun)
+                    assert(plan.runReturn.time == "25 sec" and not plan.sharedQuestStop)
+                    event("PLAYER_STOPPED_MOVING")
+                    C_Map.GetPlayerMapPosition, C_Timer = originalPosition, originalTimer
+                    a.reward, b.reward, a.x = oldA, oldB, oldX
+                end
                 do
                     local previousCount = GetNumQuestLogRewards
                     local side = { id = 977003, title = "Companion", ready = true, reward = 200, x = a.x }

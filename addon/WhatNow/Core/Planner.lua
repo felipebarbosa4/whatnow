@@ -365,6 +365,40 @@ local function directRun(snapshot, point, position, sample, limit)
     end
 end
 
+-- Gear can beat another hand-in at equal travel time. Keep the two
+-- directions separate so a tie can enable either same-slot upgrade.
+local function watchUpgradeWalks(plan, eligible, ranks, gear, coin, empty, missedRuns, tier)
+    local lead = eligible[1]
+    local seconds = gear[lead] or coin[lead] or (empty and empty[lead])
+    if not seconds then return end
+    local rank = ranks[lead] or tier(lead)
+    if rank ~= 10 and rank ~= 11 then return end
+    local alternatives = {}
+    for i = 2, #eligible do
+        local step = eligible[i]
+        local travel = gear[step] or coin[step] or (empty and empty[step])
+        local distance = travel and (gear[step] or gear[lead]) and app.Routes.distance(lead.point, step.point)
+        if distance and distance > 0 and (ranks[step] == 10 or ranks[step] == 11)
+            and (not gear[step] or not gear[lead]
+                or step.gearComparison.inventorySlot == lead.gearComparison.inventorySlot) then
+            alternatives[#alternatives + 1] = {
+                point = step.point, localRange = step.localRange,
+                currentGear = gear[lead] ~= nil, otherGear = gear[step] ~= nil,
+                currentFits = seconds <= travel, otherFits = travel <= seconds,
+            }
+        end
+    end
+    -- A walk excluded on time can enter the comparison during this leg.
+    if missedRuns then
+        for _, missed in ipairs(missedRuns) do
+            if missed.gear or (gear[lead] and missed.handIn) then
+                alternatives[#alternatives + 1] = missed
+            end
+        end
+    end
+    if #alternatives > 0 then plan.upgradeWalks = { step = lead, alternatives = alternatives } end
+end
+
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.questRunChanged(state, snapshot, plan, position)
@@ -379,6 +413,21 @@ function Planner.questRunChanged(state, snapshot, plan, position)
         local seconds = directRun(snapshot, step.point, position, sample)
         if not seconds or seconds == 0 then return end
         if seconds >= remaining then return true end
+        local walks = plan.upgradeWalks
+        if walks and walks.step == step then
+            for _, other in ipairs(walks.alternatives) do
+                local travel = directRun(snapshot, other.point, position, sample, other.localRange)
+                if travel then
+                    if other.handIn then
+                        if travel < remaining then return true end
+                    elseif travel >= remaining or travel == 0
+                        or (other.currentGear and (seconds <= travel) ~= other.currentFits)
+                        or (other.otherGear and (travel <= seconds) ~= other.otherFits) then
+                        return true
+                    end
+                end
+            end
+        end
         -- A third stop can overtake both leaders. Reuse only the points and
         -- totals that qualified together. A crossing requests a fresh plan.
         local run = plan.runReturn
@@ -660,7 +709,23 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit)
             end
         end
     end
-    if not best then return end
+    if not best then
+        -- A longer upgrade run cannot displace the current coin stop. Keep
+        -- either incumbent's concrete benefit visible during the trade-off.
+        local upgrade = #upgrades == 1 and stops[upgrades[1]]
+        if upgrade and coin and upgrade.total >= coin.total and upgrade.seconds > coin.seconds then
+            if first == coin.lead then
+                first.travelLabel = "Collect quest gold"
+                first.reason = "The gear upgrade takes a longer run of about " .. clockText(upgrade.seconds)
+                    .. ".\n" .. (first.reason or "")
+            elseif first == upgrade.lead then
+                first.travelLabel = "Claim gear upgrade"
+                first.reason = "The coin-only stop is closer at about " .. clockText(coin.seconds)
+                    .. ", but this stop also improves your gear.\n" .. (first.reason or "")
+            end
+        end
+        return
+    end
     -- When coin leads, the first upgrade that beats it is only a baseline.
     -- Apply the same comparison as on the next refresh with gear leading.
     if not shared and coin and not gear[first] and #upgrades > 1 then
@@ -1241,7 +1306,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 if not (step.pendingQuestCost or step.unconfirmedQuestItems
                     or (untimedWalk and untimedWalk > app.Routes.serviceRange)) then
                     missedRuns = missedRuns or {}
-                    missedRuns[#missedRuns + 1] = { point = step.point, localRange = step.localRange }
+                    local delivery = handIn and step.oneTimeQuest and step.soloQuest and not step.costs
+                    missedRuns[#missedRuns + 1] = {
+                        point = step.point, localRange = step.localRange, handIn = delivery,
+                        gear = delivery and (step.listedReward or step.gearComparison) and true or nil,
+                    }
                 end
                 if not missedRun or ahead(step, missedRun) then missedRun = step end
             elseif skipQuest then
@@ -1486,7 +1555,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or eligible[1].farmEstimate)
+    if runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or missedRuns or eligible[1].farmEstimate)
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
         and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
@@ -1516,6 +1585,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 if not note and gearWinner == mixed.step then note = gearNote end
                 runReturn, gearWinner, gearNote = mixed, mixed.step, note
             end
+        end
+        if (gearCount > 0 or missedRuns) and not (runReturn and runReturn.farm) then
+            watchUpgradeWalks(plan, eligible, ranks, gearRuns, runs, emptyRuns, missedRuns, tier)
         end
         if limit and gearRuns[eligible[1]] and not gearWinner then
             gearWinner = eligible[1]
