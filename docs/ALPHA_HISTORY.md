@@ -459,3 +459,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.417](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.417) | Compares gear plus coin against a coin-only walk | Auto can pick an upgrade without sacrificing payout or adding running time. |
 | [alpha.418](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.418) | Compares a ready payout with a measured farm after travel and fees | Auto can skip a weaker farm and use a verified gear upgrade to break a tie. |
 | [alpha.419](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.419) | Counts the walk to shared rewards once and drops superseded farm destinations | Auto can choose several payouts over a weaker farm and keep each quest separate. |
+
+## In verification
+
+The alpha.420 candidate measures comparable group dungeon visits in Auto without a selected route. Release and signed-in verification are pending. [#921](https://github.com/felipebarbosa4/whatnow/issues/921)

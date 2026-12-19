@@ -1617,7 +1617,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         refresh()
     elseif event == "PLAYER_LEAVING_WORLD" then
         context.activeQuestPage = nil
-        local dungeonVisit = app.DungeonTiming.leave(context)
+        local dungeonVisit = app.DungeonTiming.leave(context, canGuide() and state, snapshot)
         if state and state.prefs.sessionSeconds then worldExitClock = app.Forever.read(GetServerTime) end
         inWorld = false
         suspendWelcome()

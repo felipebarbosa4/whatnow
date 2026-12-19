@@ -126,6 +126,74 @@ local function approach(position, place, entries)
     return F.instanceEntrance(position, place.map, entries)
 end
 
+-- Only inspect entrances at a group departure. A nearby gate supplies
+-- possible encounters, never readiness, access, or a recommendation.
+function Dungeons.observationGate(position, faction, size, raid, class)
+    local journal = C_EncounterJournal
+    local entries = read(journal and journal.GetDungeonEntrancesForMap, position.map) or false
+    local checked, wings, gate = {}, {}
+    local function include(place, boss)
+        if not place or size > (place.partyLimit or 5) or (raid and (place.partyLimit or 5) <= 5) then return end
+        local map = place.map
+        if checked[map] == nil then
+            local point = approach(position, place, entries)
+            local yards = app.Routes.distance(position, point)
+            checked[map] = yards and yards <= app.Routes.arrivalRange and point or false
+        end
+        if not checked[map] or gate == false then return end
+        if gate and gate.map ~= map then gate = false return end
+        gate = gate or { map = map, gate = checked[map], watches = {}, shared = maps[map].count > 1 }
+        wings[place.name] = place
+        local id = app.DungeonTiming.encounterID(map, boss or place.boss)
+        if not id then return end
+        local prior = gate.watches[id]
+        if prior == nil then
+            gate.watches[id] = { encounter = id, wing = place.name, listing = place.listing }
+        elseif prior and (prior.wing ~= place.name or prior.listing ~= place.listing) then
+            gate.watches[id] = false
+        end
+    end
+    for _, band in ipairs(bands) do
+        for _, objective in ipairs(band.objectives) do
+            local place = objective.factions and objective.factions[faction] or objective
+            if place.map then include(place) end
+        end
+    end
+    if not gate then return end
+    -- Use the same wing and listing as the covered objective. An encounter
+    -- mentioned by more than one source still has one timing slot.
+    if not gate.shared then
+        local _, place = next(wings)
+        for _, encounter in ipairs(app.Pack.dungeonTiming.encounters) do
+            if encounter.map == gate.map then include(place, encounter.name) end
+        end
+        return gate
+    end
+    for _, quest in ipairs(app.Pack.weeklyDungeons.quests) do
+        for _, target in ipairs(quest.targets) do
+            local place = wings[target.dungeon]
+            if place and target.map == gate.map and target.dungeonID == place.listing then
+                include(place, target.boss)
+            end
+        end
+    end
+    local sets = app.Pack.dungeonSets.acquisition
+    local profile = sets.classes[class]
+    if profile then
+        for _, piece in ipairs(profile.pieces) do
+            if piece.boss then
+                for _, key in ipairs(piece.locations) do
+                    local place = sets.locations[key]
+                    if place.map == gate.map then
+                        include(wings[place.name], piece.boss)
+                    end
+                end
+            end
+        end
+    end
+    return gate
+end
+
 local function fitsParty(place, party)
     local limit = place.partyLimit or 5
     return party and party.size <= limit and (limit > 5 or party.raid == false)
