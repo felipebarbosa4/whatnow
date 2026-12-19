@@ -381,7 +381,7 @@ local function coinStops(eligible, ranks, runs, limit, first)
     local stops, ordered, seen = {}, {}, {}
     for _, step in ipairs(eligible) do
         local point = step.point
-        if (step.shareable or runs[step]) and step.phase == "turnIn" and step.goal == "quests"
+        if (step.shareable or runs[step]) and step.phase == "turnIn" and (step.goal == "quests" or step.goal == "gear")
             and app.Routes.distance(first.point, point) and not (step.costs and step.costs.cash) then
             local column = stops[point.x] or {}
             stops[point.x] = column
@@ -508,53 +508,16 @@ local function questBenefit(step, snapshot, payout)
     return note
 end
 
--- After coin-only stops have been ranked, a role upgrade can beat the
--- selected walk without trading away either money or time. Reconstruct
--- the same comparison when the gear reward is already current.
-local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
-    local first = eligible[1]
-    if not (runs[first] or gear[first]) or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
-    local coin = runs[first] and first
-    if not coin then
-        for _, step in ipairs(eligible) do
-            if runs[step] and (ranks[step] == 10 or ranks[step] == 11) then
-                local best = coinStops(eligible, ranks, runs, nil, step)
-                coin = best and best.lead
-                break
-            end
-        end
-    end
-    if not coin or coin.chainNext or coin.tradeFollowUp or coin.readyHandIn or coin.trivialQuest
-        or not app.Character.emptyQuestExtras(coin.quest) or questBenefit(coin, snapshot, true) then return end
-    local counts = groupHandIns(eligible, coin.point)
-    if not counts or #counts[coin.point.x][coin.point.y] ~= 1 then return end
-    local choice
-    for i, step in ipairs(eligible) do
-        if gear[step] and (ranks[step] == 10 or ranks[step] == 11)
-            and gear[step] <= runs[coin] and step.gearRewardMoney >= coin.coinReward
-            and app.Routes.distance(coin.point, step.point) and #counts[step.point.x][step.point.y] == 1
-            and app.Character.emptyQuestExtras(step.quest) and app.GearPlan.readyRoleGain(state, snapshot, step) then
-            choice = i
-            break
-        end
-        if first ~= coin then break end
-    end
-    if not choice then return end
-    if choice > 1 then table.insert(eligible, 1, table.remove(eligible, choice)) end
-    local winner = eligible[1]
-    return { step = winner, gear = true, amount = winner.gearRewardMoney, time = clockText(gear[winner]),
-        alternative = coin.coinReward, otherTime = clockText(runs[coin]), listedAlternative = coin.databasePoint }
-end
-
 -- Every eligible delivery at the exact point must qualify. At most one
 -- gear reward may use the verified free slot or replace the worn item.
-local function farmAlternative(state, snapshot, group, ranks, gear, runs, window)
+local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
     local stop = { total = 0, count = #group }
     for _, step in ipairs(group) do
         local seconds = gear[step] or runs[step]
-        if not seconds or seconds >= window or (stop.seconds and seconds ~= stop.seconds)
+        if not seconds or (window and seconds >= window) or (stop.seconds and seconds ~= stop.seconds)
             or (ranks[step] ~= 10 and ranks[step] ~= 11) or step.chainNext or step.tradeFollowUp
             or step.readyHandIn or step.trivialQuest or not app.Character.emptyQuestExtras(step.quest) then return end
+        if not window and runs[step] and questBenefit(step, snapshot, true) then return end
         stop.seconds = seconds
         if gear[step] then
             if stop.gear or not app.GearPlan.readyRoleGain(state, snapshot, step) then return end
@@ -567,6 +530,41 @@ local function farmAlternative(state, snapshot, group, ranks, gear, runs, window
         end
     end
     if stop.total > 0 then return stop end
+end
+
+-- Compare complete destinations. Never compare a gear delivery against
+-- its own coin companion or give a stat an invented cash value.
+local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
+    local first = eligible[1]
+    if not (runs[first] or gear[first]) or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
+    local _, groups = groupHandIns(eligible, first.point)
+    if not groups then return end
+    local coin, upgrades = nil, {}
+    for _, group in ipairs(groups) do
+        local relevant
+        for _, step in ipairs(group) do
+            if runs[step] or gear[step] then relevant = true break end
+        end
+        if relevant then
+            local stop = rewardStop(state, snapshot, group, ranks, gear, runs)
+            if not stop then return end
+            if stop.gear then
+                upgrades[#upgrades + 1] = stop
+            else
+                if coin and coin.priority ~= stop.priority then return end
+                if not coin or stop.total * coin.seconds > coin.total * stop.seconds then coin = stop end
+            end
+        end
+    end
+    if not coin then return end
+    for _, stop in ipairs(upgrades) do
+        if (not gear[first] or first == stop.lead) and stop.seconds <= coin.seconds and stop.total >= coin.total then
+            promoteStop(eligible, stop)
+            return { step = stop.lead, gear = true, amount = stop.total, count = stop.count, follow = stop.follow,
+                time = clockText(stop.seconds), alternative = coin.total, otherCount = coin.count,
+                otherTime = clockText(coin.seconds), listedAlternative = coin.lead.databasePoint }
+        end
+    end
 end
 
 -- Compare one walk against the high observed rate and fastest measured
@@ -582,7 +580,7 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
     if not groups then return end
     local best
     for _, group in ipairs(groups) do
-        local stop = farmAlternative(state, snapshot, group, ranks, gear, runs, estimate.window)
+        local stop = rewardStop(state, snapshot, group, ranks, gear, runs, estimate.window)
         if stop and app.Economy.beatsFarm(snapshot, estimate, stop.total, stop.seconds, stop.gear)
             and (not best or stop.total * best.seconds > best.total * stop.seconds
                 or (stop.total * best.seconds == best.total * stop.seconds and stop.gear and not best.gear)) then
@@ -1389,9 +1387,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     emptyAlternative = true, otherCount = 1, otherTime = clockText(limit) }
             end
         end
-        -- An inconclusive multi-stop comparison cannot certify a coin winner.
-        if not limit and not (runReturn and runReturn.farm) and runCount > 0 and gearCount > 0
-            and (gearRuns[eligible[1]] or runCount == 1 or runReturn) then
+        if not limit and not (runReturn and runReturn.farm) and runCount > 0 and gearCount > 0 then
             local mixed = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs)
             if mixed then runReturn, gearWinner = mixed, mixed.step end
         end

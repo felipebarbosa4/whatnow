@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.424 candidate compares the total payout of a shared gear stop against a separate coin stop. Release and signed-in verification are pending. [#933](https://github.com/felipebarbosa4/whatnow/issues/933)
+
 - Alpha.423 rechecks eligible quest pins and listed stops as the character enters the local range while moving. Check a real approach, withdrawal and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). The [outdoor idle observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861438210) alone cannot establish which filter applied. [#930](https://github.com/felipebarbosa4/whatnow/issues/930)
 - Alpha.422 compares a verified role upgrade at a nearby listed turn-in against a direct walk for coin, no reward or another upgrade. Check the item, listed stop, running estimate and individual receipt in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#927](https://github.com/felipebarbosa4/whatnow/issues/927)
 - Alpha.421 includes nearby listed turn-ins when comparing coin per second of running. Check the actual NPC, route, fee, payout and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#924](https://github.com/felipebarbosa4/whatnow/issues/924)

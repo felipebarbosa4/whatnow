@@ -24,6 +24,11 @@ If the only item is a verified upgrade for your role, Auto can prefer
 it when the walk takes no longer and the coin reward is at least as
 high. Details shows the stat gain. You choose and equip the item.
 
+When the game places several ready deliveries at the exact same point,
+Auto can count their coin together with one confirmed gear upgrade.
+Details shows the combined payout, your current quest's share and the
+two estimated runs. Each hand-in still needs its own confirmation.
+
 If Auto has no verified task, it can recheck nearby work while you move.
 Entering the 250-yard range of a supported quest pin or listed stop
 triggers a fresh decision. A direction appears only if the task qualifies.
