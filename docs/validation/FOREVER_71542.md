@@ -784,4 +784,23 @@ combat, closing with a paid route active and separate quest credit.
 Check real NPC rows, price, item counts and turn-in events in
 [#11](https://github.com/felipebarbosa4/whatnow/issues/11). [#1034](https://github.com/felipebarbosa4/whatnow/issues/1034) · [#1035](https://github.com/felipebarbosa4/whatnow/issues/1035)
 
+### December 19 · Personal fares in outdoor groups
+
+In public alpha.457 with simulated 71542 data, joining a party
+changed a skipped 48 copper flight for a 37 copper quest into
+**Take flight**. A 500 copper delivery also displaced a free
+role upgrade until the player left the party.
+
+The pinned [taxi API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua#L10-L21)
+describes nodes at the current flight master. The [flight map](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua#L228)
+reads the fare from the node slot. The planner uses the existing
+observations and makes no assumptions about party members.
+
+Alpha.458 replays cover the 11 copper loss, two personal rewards
+worth 37 copper sharing one fare, break-even at 37, a gain at 36,
+a measured Hearthstone return, a missing charge, combat, protected
+equipment, gear across nine classes and a separate receipt.
+Actual fares, roster changes, equipped items and turn-ins still
+need [signed-in verification](https://github.com/felipebarbosa4/whatnow/issues/11). [#1038](https://github.com/felipebarbosa4/whatnow/issues/1038)
+
 [Installation and rollback](../INSTALL.md).

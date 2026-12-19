@@ -9759,6 +9759,109 @@ do
                     end
                     local coin = {id=973489, title="Another delivery", ready=true, reward=500}
                     do
+                        local oldInside, oldFee = IsInInstance, C_QuestLog.GetRequiredMoney
+                        local oldClass, oldTalent, oldStat = class, talent, stat
+                        local inside = false
+                        IsInInstance = function() return inside end
+                        quests, links, cash, worn = {coin}, {}, 1000, oldWorn
+                        timed()
+                        local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+                        command("bind")
+                        map = origin
+                        event("ZONE_CHANGED_NEW_AREA")
+                        state.flightSamples = {sample(68), sample(75)}
+                        state.hearthSamples = {returnSample(81), returnSample(90)}
+                        local key = state.accepted[coin.id].key
+                        event("TAXIMAP_OPENED")
+                        assert(hud() == "Take flight")
+                        local function waitWithGroup(name, gross)
+                            event(name)
+                            assert(hud() == "Stay with group" and not plan.current and not plan.next, hud())
+                            assert(plan.skippedFare.gross == gross and not state.flight.reservation)
+                            assert(not state.flight.pending and not state.progress[key] and not detailsShown())
+                        end
+                        local function fly(name)
+                            event(name)
+                            assert(hud() == "Take flight" and state.flight.reservation.fare == fare, hud())
+                            assert(not state.flight.pending and not state.progress[key])
+                        end
+                        coin.reward = 37
+                        event("QUEST_LOG_UPDATE")
+                        assert(hud() == "No verified task" and not state.flight.reservation)
+                        group = 3
+                        waitWithGroup("GROUP_ROSTER_UPDATE", 37)
+                        command("details")
+                        local body = namedFrame("WhatNowDetailsSummary"):GetText()
+                        assert(body:find("37c", 1, true) and body:find("48c", 1, true)
+                            and body:find("11c", 1, true) and not body:find("unknown hand-in cost", 1, true), body)
+                        command("details")
+                        group = secret
+                        event("GROUP_ROSTER_UPDATE")
+                        assert(not plan.skippedFare and not plan.delivery and not state.progress[key])
+                        group, inside = 3, true
+                        event("GROUP_ROSTER_UPDATE")
+                        assert(not plan.skippedFare and not plan.delivery and not state.progress[key])
+                        inside, state.pinned = false, key
+                        event("GROUP_ROSTER_UPDATE")
+                        assert(not plan.skippedFare and not plan.delivery and not state.progress[key])
+                        state.pinned = nil
+                        waitWithGroup("QUEST_LOG_UPDATE", 37)
+                        hearth = true
+                        event("BAG_UPDATE_DELAYED")
+                        assert(hud() == "Use Hearthstone" and not state.flight.reservation)
+                        hearth = false
+                        waitWithGroup("BAG_UPDATE_DELAYED", 37)
+                        coin.reward, a.reward, a.link, quests = 25, 12, nil, {a, coin}
+                        waitWithGroup("QUEST_LOG_UPDATE", 37)
+                        local otherKey = state.accepted[a.id].key
+                        assert(plan.skippedFare.count == 2)
+                        fare = 37
+                        waitWithGroup("TAXI_NODE_STATUS_CHANGED", 37)
+                        fare = 36
+                        fly("TAXI_NODE_STATUS_CHANGED")
+                        assert(plan.delivery.count == 2 and plan.delivery.gross == 37)
+                        C_QuestLog.GetRequiredMoney = function(id) if id == coin.id then return 0 end end
+                        waitWithGroup("QUEST_LOG_UPDATE", 25)
+                        C_QuestLog.GetRequiredMoney = oldFee
+                        fly("QUEST_LOG_UPDATE")
+                        combat = true
+                        event("PLAYER_REGEN_DISABLED")
+                        assert(hud() == "In combat" and not plan.current)
+                        combat = false
+                        fly("PLAYER_REGEN_ENABLED")
+                        links = {lower, higher}
+                        event("BAG_UPDATE_DELAYED")
+                        for _, row in ipairs(roleCases) do
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            event("TRAIT_CONFIG_UPDATED", 98001)
+                            assert(selected() == higher and hud() == "Review stat gain" and not plan.next, class .. " " .. hud())
+                            assert(plan.gearBeforeTrip.count == 2 and plan.gearBeforeTrip.net == 1)
+                            assert(not state.flight.reservation and not state.progress[key] and not state.progress[otherKey])
+                        end
+                        class, talent, stat = oldClass, oldTalent, oldStat
+                        protected = true
+                        fly("EQUIPMENT_SETS_CHANGED")
+                        protected, state.flight.spent, state.flight.totalSpent = false, 5, 15
+                        fly("EQUIPMENT_SETS_CHANGED")
+                        assert(state.flight.spent == 5 and state.flight.totalSpent == 15)
+                        state.flight.spent, state.flight.totalSpent = 0, 0
+                        event("BAG_UPDATE_DELAYED")
+                        assert(selected() == higher)
+                        worn, links = higher, {}
+                        event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                        assert(hud() == "Take flight" and not state.progress[key] and not state.progress[otherKey])
+                        quests = {coin}
+                        event("QUEST_TURNED_IN", a.id, 0, 0)
+                        assert(state.progress[otherKey].client and not state.progress[key])
+                        waitWithGroup("QUEST_LOG_UPDATE", 25)
+                        group = 0
+                        event("GROUP_ROSTER_UPDATE")
+                        assert(hud() == "No verified task" and not state.flight.reservation)
+                        coin.reward, a.link, a.reward, fare, map = 500, lower, 0, 48, target
+                        IsInInstance = oldInside
+                        print("PASS outdoor groups weigh one fare against personal payouts and free role gains across nine classes")
+                    end
+                    do
                         quests, links, cash, worn = {coin}, {}, 1000, oldWorn
                         timed()
                         local command, state = SlashCmdList.WHATNOW, WhatNowCharacter

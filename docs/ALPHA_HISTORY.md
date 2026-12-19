@@ -497,3 +497,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.455](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.455) | Counts one fare for cash quests at the same stop | Auto compares the combined payout with gear, a local farm and nearby rewards. |
 | [alpha.456](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.456) | Retries a missing cost for the selected quest | Grouped Auto can keep you with the party while a blocked delivery waits. |
 | [alpha.457](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.457) | Recognizes personal hand-ins in outdoor groups | Auto recovers when the NPC confirms a temporarily hidden item list is empty. |
+
+## In verification
+
+Alpha.458 · Checks personal flight costs in outdoor groups. Auto skips losing fares and reviews a free role upgrade before a cash trip. [#1038](https://github.com/felipebarbosa4/whatnow/issues/1038)

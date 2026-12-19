@@ -1886,17 +1886,21 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
     end
-    local compareTrips = timedTravel and canImproveRoutine and next(handInLimits)
+    -- The player's fare and carried gear still matter in an outdoor party.
+    -- Keep comparisons with solo farm and running times limited to solo play.
+    local solo = Evidence.value(snapshot, "groupSize") == 0
+    local priceTrips = timedTravel and canImproveRoutine and next(handInLimits)
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
-        and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
-    if compareTrips then
+        and snapshot.questCoverage == "visible log" and (solo or snapshot.outdoorGroup)
+    local compareTrips = priceTrips and solo
+    if priceTrips then
         priceDeliveries(state, snapshot, eligible, measured, plan, home, handInLimits, remaining)
         for i = #eligible, 1, -1 do
             local step = eligible[i]
             local quote = plan.deliveryQuotes and plan.deliveryQuotes[step]
             if quote and quote.skipped then
                 table.remove(eligible, i)
-            elseif handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
+            elseif compareTrips and handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
                 and singleDeliveryTrip(state, snapshot, eligible, step)
                 and app.GearPlan.wornBeatsReward(state, snapshot, step.fixedReplacement) then
                 table.remove(eligible, i)
@@ -1937,10 +1941,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if compareNearby then carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot) end
         table.sort(eligible, ahead)
         local timing = measured[eligible[1]]
-        if timing and compareTrips and plan.sessionRecheckAt then
+        if timing and priceTrips and plan.sessionRecheckAt then
             if preferGearBeforeCashTrip(state, snapshot, eligible, ranks, plan, timing) then
                 table.sort(eligible, ahead)
-            else
+            elseif compareTrips then
                 ownedNote = preferOwnedReward(state, snapshot, eligible, ranks, timing)
             end
             if ownedNote or plan.gearBeforeTrip then watchTrip(plan, snapshot, remaining, timing) end
@@ -2555,21 +2559,26 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("No verified task", "No covered step currently matches your progress and content choices.")
         end
     end
+    -- priceDeliveries only drops an existing quote after repricing its own
+    -- stop. Routes.guidance releases it later in this same refresh.
+    local heldFare = state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation and not plan.skippedFare))
     if (questRanges or missedRuns) and not plan.current and plan.status and plan.status.label == "No verified task"
         and canImproveRoutine and not (state.pinned or state.finish or itemGoal or selectedKey or snapshot.questDialogue)
-        and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
-        and snapshot.questCoverage == "visible log" and snapshot.worldReads == "enabled" then
+        and not heldFare and snapshot.questCoverage == "visible log" and snapshot.worldReads == "enabled" then
         plan.questRanges, plan.missedRuns = questRanges, missedRuns
     end
     -- This is an idle cue only. Keep movement watches, accepted quests and
     -- flight intent intact so a real alternative can take over immediately.
     local idle = plan.status
-    if not plan.current and idle and idle.chargeState == "unknown" and snapshot.outdoorGroup
+    if not plan.current and idle and snapshot.outdoorGroup
+        and (idle.chargeState == "unknown" or idle.skippedQuest == "flight cost")
         and position and not (preference or state.pinned or state.finish or committedTravel or itemGoal or selectedKey
-            or snapshot.questDialogue or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))) then
+            or snapshot.questDialogue or heldFare) then
         idle.label, idle.groupIdle = "Stay with group", true
-        idle.reason = "Auto found no clear upgrade or worthwhile detour. "
-            .. "A quest has an unknown hand-in cost. Auto will check again when your group or quest log changes."
+        if idle.chargeState == "unknown" then
+            idle.reason = "Auto found no clear upgrade or worthwhile detour. "
+                .. "A quest has an unknown hand-in cost. Auto will check again when your group or quest log changes."
+        end
     end
     plan.dungeonObservation = dungeonObservation or nil
     return plan
