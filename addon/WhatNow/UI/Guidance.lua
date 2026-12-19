@@ -102,7 +102,11 @@ local function detailText(step, plan, marketNote, compactJourney)
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
-    if run then
+    if run and run.gear then
+        reason = "Role upgrade and " .. coinAmount(run.amount) .. " in about " .. run.time
+            .. " of running. The other hand-in pays " .. coinAmount(run.alternative) .. " in about " .. run.otherTime
+            .. ". Both hand-ins are free. Terrain can add time.\n" .. reason
+    elseif run then
         local shared = run.count > 1 or run.otherCount > 1
         local total = coinAmount(run.amount) .. (run.count > 1 and (" across " .. run.count .. " hand-ins") or "")
         local comparison = "The other hand-in lists no coin or items. Estimated run "

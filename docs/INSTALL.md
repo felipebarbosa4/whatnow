@@ -454,6 +454,10 @@ must have a direct run estimate that fits. The stronger reward must cost
 no extra time, stats or coin. Open Details to see both gains and times.
 The estimates cover running only. Terrain and the hand-in can add time.
 
+If another free hand-in offers only coin, Auto can favor an upgrade that
+also pays at least as much and takes no longer to reach. Details shows
+both payouts and run estimates. Shared stops keep their own comparison.
+
 Timed solo Auto can also switch from an ordinary walk with no listed
 rewards to a free upgrade for your role or a coin reward. The new run
 must take no longer. A pin, a shared delivery stop or a known follow-up

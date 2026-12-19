@@ -328,4 +328,10 @@ The [alpha.415 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 In a simulated raid the public alpha.415 package showed the generic expiry explanation. The alpha.416 regression checks the actionable cue, optional personal progress, stale encounter removal, dismissal, a 30-minute extension and return to the prior outdoor task. Actual extension and encounter display still need signed-in coverage under [#907](https://github.com/felipebarbosa4/whatnow/issues/907).
 
+## Comparing equipment plus coin with coin alone
+
+In a synthetic 30-minute Hunter session, public alpha.416 kept a free 80-second walk for six silver after a second quest offered seven silver and a cape with five more ranged attack power only 20 seconds away. The alpha.417 replay selects the cape, shows both payouts and estimates in Details and removes the comparison when the payout falls below six silver. Estimates cover running only. No market price is assumed for the cape.
+
+The replay checks all nine class profiles and distinguishes a higher-paying third stop, shared stops, incomplete evidence and separate quest receipts. The live comparison, actual run and reward are still open under [#910](https://github.com/felipebarbosa4/whatnow/issues/910).
+
 [Installation and rollback](../INSTALL.md).
