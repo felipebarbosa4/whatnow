@@ -661,4 +661,19 @@ mixed stats. Verify the native tooltip, flight quote, Hearthstone,
 equipment change and independent quest receipt in the client.
 [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#1013](https://github.com/felipebarbosa4/whatnow/issues/1013) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Farming during travel time
+
+Public alpha.450 offered a simulated 68-second flight to collect
+100 copper at a fare of 48. Staying at the local farm for that
+time gave a low estimate of 283 copper, including the vendor value
+of unsold drops. Alpha.451 chose **Gather Felcloth** and showed
+the estimate and 52 copper net in Details. No fare was reserved.
+
+The packaged fixture covers all nine class profiles, a one-copper
+change across the decision threshold, a newly readable reward,
+a shared stop, full bags, pinning, prior spending, a better nearby
+payout and the observation cap for Hearthstone travel. Verify
+actual drops, fare changes, travel and independent quest progress
+in the signed-in client. [#1016](https://github.com/felipebarbosa4/whatnow/issues/1016) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

@@ -90,6 +90,7 @@ local function detailText(step, plan, marketNote, compactJourney)
     local payout = plan.payout and plan.payout.step == step and step.phase == "turnIn" and plan.payout
     local rationale = step.reason or ""
     local run = plan.runReturn and plan.runReturn.step == step and plan.runReturn
+        or plan.localFarmReturn and plan.localFarmReturn.step == step and plan.localFarmReturn
     if (payout or run) and rationale == app.Quests.readyReason then rationale = "" end
     local reason, rest
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
@@ -116,10 +117,16 @@ local function detailText(step, plan, marketNote, compactJourney)
             payout = payout .. ". After the " .. coinAmount(trip.fare) .. " fare, you "
                 .. (trip.net < 0 and ("lose " .. coinAmount(-trip.net)) or ("keep " .. coinAmount(trip.net)))
         end
-        reason = (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
-            .. " after about " .. run.time .. " of running."
-            .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney or step.coinReward) .. ".") or "")
-            .. "\nOther hand-in by " .. mode .. " pays " .. payout .. ". Fastest measured travel " .. run.otherTime
+        local choice
+        if run.low then
+            choice = "Stay here. Low estimate for " .. run.time .. " is " .. coinAmount(run.low)
+                .. ", including unsold drops at vendor value. Actual drops vary."
+        else
+            choice = (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
+                .. " after about " .. run.time .. " of running."
+                .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney or step.coinReward) .. ".") or "")
+        end
+        reason = choice .. "\nOther hand-in by " .. mode .. " pays " .. payout .. ". Fastest measured travel " .. run.otherTime
             .. ". No hand-in fees. Terrain and hand-ins can add time.\n" .. reason
     elseif run and run.farm then
         local estimate = run.farm

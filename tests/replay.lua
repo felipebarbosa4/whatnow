@@ -3026,12 +3026,12 @@ do
     print("PASS Auto and Gold replace a blocked local farm until a usable slot or partial stack is available")
 end
 
-local function syntheticFarmSources(now)
+local function syntheticFarmSources(now, mapID)
     for _, name in ipairs({ "Felcloth", "Runecloth" }) do
         for _, profile in ipairs(app.Economy.materials) do
             if profile.name == name then
                 profile.areas = {{
-                    id = "fixture:" .. profile.key, map = 90001, zone = "Synthetic zone 90001",
+                    id = "fixture:" .. profile.key, map = mapID or 90001, zone = "Synthetic zone " .. (mapID or 90001),
                     destination = "Synthetic local source", targets = "Synthetic enemies",
                     searchArea = true, point = { x = 0.4, y = 0.5 }, faction = "Neutral", minimumLevel = 60,
                 }}
@@ -3039,7 +3039,7 @@ local function syntheticFarmSources(now)
         end
     end
     local function farmRun(key, proceeds, age)
-        return { build = tonumber(build), mode = 123, faction = "Alliance", level = 60, map = 90001,
+        return { build = tonumber(build), mode = 123, faction = "Alliance", level = 60, map = mapID or 90001,
             subzone = "Synthetic local source", site = "fixture:" .. key, seconds = 120,
             observedAt = now - age, cashIn = 30, cashOut = 20, purseDelta = 10, unsoldVendorValue = proceeds - 10,
             [key .. "Delta"] = 2 }
@@ -18805,6 +18805,78 @@ do
             state.pinned = state.accepted[remote.id].key
             expect("Use Hearthstone", "QUEST_LOG_UPDATE")
             assert(not current.runReturn and not state.flight.pending and not state.flight.reservation)
+            local oldClass = class
+            state.pinned, hearthReady = nil, false
+            local oldBags, oldSlots, oldItem = Enum.BagIndex, C_Container, C_Item
+            local free = 8
+            Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+            C_Container = {
+                GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end,
+                GetContainerNumFreeSlots = function(bag) return bag == 0 and free or 0, 0 end,
+            }
+            C_Item = setmetatable({
+                GetItemFamily = function() return 0 end,
+                GetItemMaxStackSizeByID = function() return 20 end,
+            }, {__index=oldItem})
+            state.runeclothSamples, state.felclothSamples = syntheticFarmSources(epoch, originMap)
+            x, quests = 0.4, {remote}
+            expect("Gather Felcloth", "TAXIMAP_OPENED")
+            assert(current.localFarmReturn.low == 283 and not current.next and not state.flight.reservation)
+            command("details")
+            assert(noteContains("unsold drops") and noteContains("1 min 8 sec") and noteContains("48c")
+                and noteContains("keep ") and noteContains("52c"))
+            command("details")
+            for _, token in ipairs(app.Pack.classes) do
+                class = token
+                expect("Gather Felcloth", "QUEST_LOG_UPDATE")
+                assert(current.localFarmReturn and not state.flight.reservation, token)
+            end
+            class = oldClass
+            remote.money = 237
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            assert(state.flight.reservation.fare == 48)
+            remote.money = 236
+            expect("Gather Felcloth", "QUEST_LOG_UPDATE")
+            assert(not state.flight.reservation and not state.flight.pending)
+            fare = 47
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            fare = 48
+            expect("Gather Felcloth", "TAXI_NODE_STATUS_CHANGED")
+            local waypoint = C_QuestLog.GetNextWaypoint
+            quests[2], other.x = other, remote.x
+            C_QuestLog.GetNextWaypoint = function(id) return handInMap, known[id].x, 0.5 end
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            assert(not current.localFarmReturn)
+            quests[2], C_QuestLog.GetNextWaypoint = nil, waypoint
+            extras = nil
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            extras = {}
+            expect("Gather Felcloth", "QUEST_LOG_UPDATE")
+            extras, free = {}, 0
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            free, state.pinned = 8, state.accepted[remote.id].key
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            state.pinned = nil
+            expect("Gather Felcloth", "QUEST_LOG_UPDATE")
+            state.flight.spent = 1
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            state.flight.spent = 0
+            nearby.money, quests[2] = 700, nearby
+            expect("Collect quest gold", "TAXI_NODE_STATUS_CHANGED")
+            assert(current.runReturn.farm and not current.next)
+            quests[2], hearthReady, remote.money = nil, true, 224
+            expect("Gather Felcloth", "TAXIMAP_CLOSED")
+            assert(current.localFarmReturn.low == 337 and current.localFarmReturn.trip.fare == 0)
+            remote.money = 225
+            expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+            remote.money, state.hearthSamples = 100, { hearthSample(59, 100), hearthSample(61, 55) }
+            expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+            state.hearthSamples = { hearthSample(150, 100), hearthSample(160, 55) }
+            expect("Gather Felcloth", "QUEST_LOG_UPDATE")
+            assert(current.localFarmReturn.low == 500 and not current.next)
+            assert((state.flight.spent or 0) == 0 and not state.flight.pending and not state.flight.reservation)
+            Enum.BagIndex, C_Container, C_Item = oldBags, oldSlots, oldItem
+            print("PASS exceptional local farm versus paid flight and Hearthstone, quote changes, caps and competing rewards")
             C_QuestLog, C_QuestInfoSystem, C_TooltipInfo, GetUnitSpeed = oldLog, oldInfo, oldTips, oldSpeed
             GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices
             WhatNowCharacter, quests, build, cash = oldState, oldQuests, oldBuild, oldCash

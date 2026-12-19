@@ -978,6 +978,27 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit)
         statComparison = stat }, note
 end
 
+local function compareFarmTrip(state, snapshot, eligible, ranks, plan, timing, remaining)
+    local remote, farm = eligible[1], eligible[2]
+    local edge = remote.handInEdge
+    if not (edge and plan.sessionRecheckAt and ranks[remote] == 7
+        and remote.goal == "quests" and remote.coinReward and remote.coinReward > 0 and remote.noRewardItems)
+        or remote.gearComparison or remote.item then return end
+    if not (farm and ranks[farm] == 8 and farm.measuredAutoFarm and farm.exceptionalLocalFarm
+        and farm.farmEstimate) or farm.costs or farm.farmTravel
+        or not singleDeliveryTrip(state, snapshot, eligible, remote) then return end
+    for i = 3, #eligible do
+        if ranks[eligible[i]] < 10 then return end
+    end
+    local net = remote.coinReward - edge.fare
+    local low, seconds = app.Economy.localFarmPremium(farm.farmEstimate, timing.minimum, net)
+    if not low then return end
+    watchTrip(plan, snapshot, remaining, timing)
+    eligible[1], eligible[2] = farm, remote
+    plan.localFarmReturn = { step = farm, low = low, time = clockText(seconds), otherTime = clockText(timing.minimum),
+        trip = { mode = edge.mode, fare = edge.fare, gross = remote.coinReward, net = net } }
+end
+
 -- A measured journey proves the trip fits, not that its reward pays
 -- better. Use the chosen edge's current price, never a sample's fare.
 local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, plan, timing, remaining)
@@ -1879,6 +1900,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
+    if compareTrips and measured[eligible[1]] then
+        compareFarmTrip(state, snapshot, eligible, ranks, plan, measured[eligible[1]], remaining)
+    end
     if compareTrips and runCount + gearCount > 0 and measured[eligible[1]] then
         runReturn = compareHandInTrip(state, snapshot, eligible, ranks, gearRuns, runs, plan, measured[eligible[1]], remaining)
         if runReturn and runReturn.gear then gearWinner = runReturn.step end
@@ -1889,7 +1913,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
         and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
-            and not (eligible[1].farmEstimate and app.Economy.farmQuote(state))))) then
+            and not (eligible[1].farmEstimate and (plan.localFarmReturn or app.Economy.farmQuote(state)))))) then
         local limit, routine
         if emptyRuns then limit, routine = preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs) end
         if eligible[1].farmEstimate then
@@ -1988,6 +2012,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
+            if plan.localFarmReturn and step == plan.localFarmReturn.step then break end
             if runReturn and (runReturn.farm or runReturn.trip) and step == runReturn.step and not runReturn.follow then break end
             if step.finish or lateActiveQuests[step] or (pendingFinish and step.flightIntent == pendingFinish)
                 or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip or pickupTravel[step])) then break end
