@@ -676,4 +676,20 @@ payout and the observation cap for Hearthstone travel. Verify
 actual drops, fare changes, travel and independent quest progress
 in the signed-in client. [#1016](https://github.com/felipebarbosa4/whatnow/issues/1016) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Quest payout after the flight
+
+In the simulated 71542 client, public alpha.451 chose a 48-copper
+flight to claim 35 copper even with a measured Hearthstone return.
+Alpha.452 chose the free return. With Hearthstone unavailable and
+a second landing offered, it chose the slower 30-copper flight
+and showed 5 copper left. Without either route it skipped the trip,
+showed the 13-copper loss and kept the quest open.
+
+The packaged replay checks nine class profiles, cooldown expiry,
+a saved return, a short window, zero and unknown rewards, a shared
+stop, extra benefits, a pin, an explicit goal, spending, reserves
+and both sides of the break-even fare. Verify actual fare changes,
+the chosen landing and the independent quest receipt in the client.
+[#1019](https://github.com/felipebarbosa4/whatnow/issues/1019) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

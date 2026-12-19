@@ -30,6 +30,13 @@ fare. Auto stays when the estimate is positive and at least 50%
 above the net payout. Unsold drops count at vendor value in the
 estimate only. You still decide when to sell or take a flight.
 
+If a flight would use up a quest's entire payout, timed solo Auto
+looks for a cheaper measured flight or a free route that fits.
+If neither works, the quest can wait. Details shows the fare
+and how much you would keep or lose. This applies to a single
+ordinary hand-in with no other confirmed or unresolved rewards.
+A pin, a paid journey or a reserved Hearthstone stays protected.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

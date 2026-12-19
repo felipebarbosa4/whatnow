@@ -18877,6 +18877,98 @@ do
             assert((state.flight.spent or 0) == 0 and not state.flight.pending and not state.flight.reservation)
             Enum.BagIndex, C_Container, C_Item = oldBags, oldSlots, oldItem
             print("PASS exceptional local farm versus paid flight and Hearthstone, quote changes, caps and competing rewards")
+            state.runeclothSamples, state.felclothSamples, hearthReady = nil, nil, false
+            state.hearthSamples = { hearthSample(81, 100), hearthSample(90, 55) }
+            remote.money = 35
+            local intent = state.accepted[remote.id].key
+            expect("No verified task", "TAXIMAP_OPENED")
+            command("details")
+            assert(noteContains("Remote coins") and noteContains("35c") and noteContains("48c")
+                and noteContains("lose ") and noteContains("13c"))
+            command("details")
+            for _, token in ipairs(app.Pack.classes) do
+                class = token
+                expect("No verified task", "QUEST_LOG_UPDATE")
+                assert(not current.next and not state.flight.reservation and not state.flight.pending, token)
+                hearthReady = true
+                expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+                assert(current.current.quest == remote.id and not state.flight.reservation, token)
+                hearthReady = false
+            end
+            class = oldClass
+            command("details")
+            assert(noteContains("Skip the ") and noteContains("No fare on this route") and noteContains("81"))
+            command("details")
+            local cooldown = C_Item.GetItemCooldown
+            C_Item.GetItemCooldown = function() return uptime - 2, 12, true end
+            hearthReady = true
+            expect("No verified task", "QUEST_LOG_UPDATE")
+            assert(wake and wake.at == uptime + 10, "Check again when the free route may be ready")
+            C_Item.GetItemCooldown = cooldown
+            wake.run()
+            expect("Use Hearthstone")
+            state.prefs.saveHearth = true
+            expect("No verified task", "QUEST_LOG_UPDATE")
+            state.prefs.saveHearth, hearthReady = nil, false
+            fare = 35
+            expect("No verified task", "TAXI_NODE_STATUS_CHANGED")
+            command("details")
+            assert(noteContains("break even"))
+            command("details")
+            fare = 34
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            assert(state.flight.reservation.fare == 34)
+            command("details")
+            assert(noteContains("you keep ") and noteContains("1c"))
+            command("details")
+            remote.money = 33
+            expect("No verified task", "QUEST_LOG_UPDATE")
+            assert(not state.flight.reservation and not state.flight.pending)
+            remote.money = 0
+            expect("No verified task", "QUEST_LOG_UPDATE")
+            remote.money = nil
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            remote.money, fare, extras = 35, 48, nil
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            extras = { { currencyID = 900601 } }
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            extras, state.pinned = {}, intent
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            state.pinned, state.flight.spent = nil, 1
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            assert(state.flight.spent == 1)
+            state.flight.spent, state.prefs.goal = 0, "quests"
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            state.prefs.goal = nil
+            expect("No verified task", "QUEST_LOG_UPDATE")
+            local waypoint = C_QuestLog.GetNextWaypoint
+            C_QuestLog.GetNextWaypoint = function(id) return handInMap, known[id].x, 0.5 end
+            quests[2] = other
+            expect("Take flight", "QUEST_LOG_UPDATE")
+            assert(not current.skippedFare)
+            quests[2], C_QuestLog.GetNextWaypoint = nil, waypoint
+            local cheapA, cheapB = flightSample(95, 100), flightSample(99, 60)
+            cheapA.landing, cheapB.landing = landing + 1, landing + 1
+            state.flightSamples[3], state.flightSamples[4], extraOffer = cheapA, cheapB, true
+            expect("Take flight", "TAXI_NODE_STATUS_CHANGED")
+            assert(state.flight.reservation.fare == 30 and state.flight.reservation.id == landing + 1)
+            command("details")
+            assert(noteContains("30c") and noteContains("you keep ") and noteContains("5c"))
+            command("details")
+            state.prefs.cashReserve = 975
+            update("TAXI_NODE_STATUS_CHANGED")
+            assert(hud() ~= "Take flight" and not state.flight.reservation)
+            state.prefs.cashReserve = nil
+            command("session 1")
+            assert(not state.flight.reservation)
+            command("session 4")
+            expect("Take flight")
+            extraOffer = false
+            expect("No verified task", "TAXI_NODE_STATUS_CHANGED")
+            assert(not state.flight.reservation and (state.flight.spent or 0) == 0)
+            assert(state.accepted[remote.id].key == intent and not state.progress[intent])
+            update("TAXIMAP_CLOSED")
+            print("PASS Auto protects net quest payouts across fares, alternative flights, return limits and nine classes")
             C_QuestLog, C_QuestInfoSystem, C_TooltipInfo, GetUnitSpeed = oldLog, oldInfo, oldTips, oldSpeed
             GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices
             WhatNowCharacter, quests, build, cash = oldState, oldQuests, oldBuild, oldCash

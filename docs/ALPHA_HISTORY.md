@@ -491,3 +491,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.449](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.449) | Compares nearby hand-ins with measured travel after fares | Auto can skip a slower trip that pays less and show the time and net reward in Details. |
 | [alpha.450](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.450) | Checks the gear you have before a quest trip | Auto can save a fare or Hearthstone use when the only reward is weaker for your role. |
 | [alpha.451](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.451) | Compares a cash delivery with farming during travel time | Auto can keep you farming nearby when even the low estimate beats the payout after fares by at least 50%. |
+
+## In verification
+
+Alpha.452 · Skips flights that eat up the whole quest payout. Auto looks for a cheaper flight or free return and shows how much you keep. [#1019](https://github.com/felipebarbosa4/whatnow/issues/1019)
