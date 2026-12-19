@@ -470,3 +470,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.428](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.428) | Compares measured Legacy runs at the entrance before group agreement | Auto can suggest a wing that fits the remaining time and explain the boss, credit and allowance. |
 | [alpha.429](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.429) | Compares tied gear rewards even when a measured farm competes | Auto favors the stronger same-slot upgrade without sacrificing coin or time and shows both gains in Details. |
 | [alpha.430](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.430) | Keeps observed quest stages and the first plan after a hand-in in memory | One optional diagnostic can show what happened even after the cue changes. |
+
+## In verification
+
+The alpha.431 candidate rechecks previously excluded farms and travel times when a weak observation expires. Release and signed-in verification are pending. [#955](https://github.com/felipebarbosa4/whatnow/issues/955)

@@ -35,6 +35,10 @@ This also applies when two upgrade stops tie for the best coin rate
 against a measured farm. Details shows the stat difference alongside
 the farm estimate.
 
+If a slow trip or poor yield ruled out a farm, Auto can reconsider it as
+soon as that measurement expires. You can stay still. Auto checks the
+time left, current fare and remaining samples before changing direction.
+
 If Auto has no verified task, it can recheck nearby work while you move.
 Entering the 250-yard range of a supported quest pin or listed stop
 triggers a fresh decision. A direction appears only if the task qualifies.
