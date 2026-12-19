@@ -702,6 +702,11 @@ recent, comparable observations per option and a clear advantage before it
 promotes a farm. Details explains when automatic observations contributed.
 Other activity can affect the recorded changes in bags and money.
 
+Auto compares whole copper after allowing for travel and any flight fare.
+As your remaining time shrinks, rounding can change which farms qualify.
+Auto checks again when that can happen. A suggested flight still needs a
+current offer, and you decide whether to take it.
+
 `/whatnow farm start` measures Felcloth inside the matching named area.
 Details keep the change in your purse separate from cloth you still hold.
 Leaving the area, changing game mode or opening a character or account

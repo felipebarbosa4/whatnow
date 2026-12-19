@@ -236,6 +236,8 @@ local function collectDepartures(options, state, snapshot, step, home, remote)
                     fastest = estimate.minimum + (approach and approach.minimum or 0),
                     distance = Routes.distance(quote and quote.point or home.point, step.point),
                 }
+            elseif low then
+                Economy.watchFarmPremium(snapshot, here.high, remote.vendorLow, seconds, fare, window)
             end
         end
     end

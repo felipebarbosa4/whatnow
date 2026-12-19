@@ -2980,6 +2980,29 @@ do
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Do quest objectives", "One fresh run does not qualify a superior farm")
     do
+        local ticks, wake = GetTime
+        GetTime = function() return now - 1799999000 end
+        C_Timer = { NewTimer = function(delay, callback)
+            wake = { at = now + delay, callback = callback, Cancel = function(self) self.cancelled = true end }
+            return wake
+        end }
+        for i = 1, 2 do
+            weaker[i].seconds, weaker[i].unsoldVendorValue = 600, 15
+            stronger[i].seconds, stronger[i].unsoldVendorValue = 600, 28
+            stronger[i].observedAt = now - 60 * i
+        end
+        SlashCmdList.WHATNOW("session 5")
+        assert(hud() == "Do quest objectives" and not wake.cancelled and wake.at == now + 12)
+        now = wake.at
+        wake.callback()
+        assert(hud() == "Gather Felcloth" and not next(state.progress) and not detailsShown())
+        now = wake.at
+        wake.callback()
+        assert(hud() == "Do quest objectives")
+        C_Timer, GetTime = nil, ticks
+        print("PASS timed Auto revisits a local farm when rounded returns first meet the premium")
+    end
+    do
         local ticks, away, money = GetTime, UnitIsAFK, GetMoney
         local activeBuild, stock, afk, purse = build, {}, false, 10000
         build, WhatNowCharacter = "71427", nil
@@ -25522,6 +25545,74 @@ do
         assert(details():find("Equal returns favor the lower fare", 1, true))
         assert(not trips.progress[trips.farmTravel.intent] and not detailsShown())
         print("PASS timed Auto compares farm destinations over one window and releases the fare at the net crossover")
+        do
+            event("TAXIMAP_CLOSED")
+            local function rates(here, there)
+                for i = 1, 2 do
+                    runs[i].seconds, runs[i].unsoldVendorValue = 600, here
+                    local ore = trips.thoriumOreSamples[i]
+                    ore.seconds, ore.unsoldVendorValue = 600, there
+                end
+                SlashCmdList.WHATNOW("session 5")
+            end
+            local function stay()
+                assert(hud() ~= "Use Hearthstone" and hud() ~= "Take flight" and not trips.flight.reservation, hud())
+            end
+            local function advance(seconds)
+                assert(not wake.cancelled and wake.at == clock + seconds, tostring(wake.at - clock))
+                clock = wake.at
+                wake.callback()
+            end
+            rates(10385, 21240)
+            stay()
+            rates(10384, 21240)
+            freeTrip()
+            assert(details():find("at least 7788 copper versus up to 5192 here", 1, true))
+            rates(10383, 21240)
+            freeTrip()
+            rates(10384, 21239)
+            stay()
+            print("PASS exactly 50 percent after a measured return preserves the original whole-copper rates")
+            rates(25, 54)
+            stay()
+            advance(12)
+            freeTrip()
+            assert(details():find("Over 288 seconds", 1, true) and details():find("18 copper versus up to 12 here", 1, true))
+            advance(9)
+            stay()
+            rates(25, 20)
+            stay()
+            assert(wake.at == clock + 300, "No extra wake for a route below the unrounded threshold")
+            rates(25, 54)
+            for _, ore in ipairs(trips.thoriumOreSamples) do
+                ore.seconds, ore.unsoldVendorValue = 300, 27
+            end
+            SlashCmdList.WHATNOW("session 10")
+            stay()
+            advance(312)
+            freeTrip()
+            hearth = false
+            rates(45, 10)
+            for i = 3, 4 do runs[i].seconds, runs[i].unsoldVendorValue = 600, 142 end
+            event("TAXIMAP_OPENED")
+            stay()
+            local stale = wake
+            assert(stale.at == clock + 7)
+            event("TAXIMAP_CLOSED")
+            clock = clock + 7
+            stale.callback()
+            stay()
+            SlashCmdList.WHATNOW("session 5")
+            event("TAXIMAP_OPENED")
+            stay()
+            advance(7)
+            flightTrip()
+            assert(details():find("33 copper versus up to 22 here", 1, true))
+            advance(2)
+            stay()
+            assert(not trips.flight.pending and trips.flight.spent == 0 and not trips.progress[trips.farmTravel.intent])
+            print("PASS Auto rechecks a rejected flight and Hearthstone at the first eligible window and releases the quote")
+        end
         build = priorBuild
         print("PASS timed Auto compares measured farm journeys after time and fare and continues on arrival")
         C_TaxiMap.GetTaxiNodesForMap = readNodes

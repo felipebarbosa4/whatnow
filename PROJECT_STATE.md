@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.436 candidate preserves exact farm rates and rechecks when a shorter session can first make a trip worthwhile. Release and native verification are pending. [#970](https://github.com/felipebarbosa4/whatnow/issues/970) · [#971](https://github.com/felipebarbosa4/whatnow/issues/971)
+
 - Alpha.435 keeps the complete gear and coin comparison when a delivery with no listed rewards sets the running limit. Verify the two totals, estimated runs and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#967](https://github.com/felipebarbosa4/whatnow/issues/967)
 - Alpha.434 records one completed planner release locally. After a normal client save, use the [read-only check](docs/INSTALL.md#last-recorded-planner-release) against the exact archive. A match confirms historical execution only. Keep current-session evidence separate in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#964](https://github.com/felipebarbosa4/whatnow/issues/964)
 - Alpha.433 avoids suggesting a second replacement for the same slot. A stronger item confirmed in the bags can take precedence over a weaker nearby quest reward. Verify both event orders and independent receipts under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#961](https://github.com/felipebarbosa4/whatnow/issues/961)
