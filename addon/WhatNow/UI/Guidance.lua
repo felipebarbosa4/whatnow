@@ -190,8 +190,15 @@ local function detailText(step, plan, marketNote, compactJourney)
         if delivery.offered ~= delivery.fare then
             summary = summary .. "Skip the " .. coinAmount(delivery.offered) .. " flight. "
         end
-        summary = summary .. (delivery.fare == 0 and "No fare on this route."
-            or ("After the " .. coinAmount(delivery.fare) .. " fare, you keep " .. coinAmount(net) .. "."))
+        if delivery.otherSeconds and delivery.fare < delivery.offered then
+            local price = delivery.fare == 0 and "No fare." or ("Fare " .. coinAmount(delivery.fare) .. ".")
+            summary = summary .. price .. "\nAllow " .. delivery.seconds .. " to keep " .. coinAmount(net)
+                .. " instead of " .. coinAmount(delivery.gross - delivery.offered)
+                .. " in " .. delivery.otherSeconds .. " on the faster flight."
+        else
+            summary = summary .. (delivery.fare == 0 and "No fare on this route."
+                or ("After the " .. coinAmount(delivery.fare) .. " fare, you keep " .. coinAmount(net) .. "."))
+        end
         reason = summary .. "\n" .. reason
     end
     local skipped = plan.skippedFare

@@ -73,6 +73,11 @@ gear upgrade in your bags before you leave. If the flight would
 use up the reward, Details shows how much you would lose or
 whether you would break even.
 
+For a cash delivery with multiple measured routes, timed Auto can
+pick a slower trip if it leaves you more money per second. Details
+shows the tradeoff. If you save your Hearthstone for later, Auto
+keeps it out of this comparison.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
