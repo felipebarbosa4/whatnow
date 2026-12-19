@@ -415,7 +415,14 @@ function Gear.decorateQuest(step, quest, snapshot, prefs)
     if decorateQuestBag(step, quest, snapshot) then return end
     local fixed, fixedReward = rewardGains(quest.fixedGear, snapshot, prefs)
     local choice, choiceReward, multipleChoices = rewardGains(quest.choiceGear, snapshot, prefs)
-    if not (fixed or choice) then return end
+    if not (fixed or choice) then
+        if not goal and step.phase == "turnIn" and quest.requiredMoney == 0 and quest.money == 0
+            and quest.gearRewardSlots == 1 and quest.gearRewardChoices == 0
+            and quest.fixedGear and #quest.fixedGear == 1 then
+            step.fixedReplacement = quest.fixedGear[1]
+        end
+        return
+    end
     step.goal, step.priority = "gear", step.priority + 1
     if step.label == "Do quest objectives" then step.label = fixed and "Earn quest gear" or "Seek quest gear" end
     local reward = fixedReward or (not multipleChoices and choiceReward)

@@ -813,11 +813,32 @@ local function sameQuestSlot(carried, reward)
         and carried.gearSlot == reward.gearComparison.inventorySlot
 end
 
+-- A trip can be reconsidered only before commitment and for a single
+-- ordinary stop. Keep any other benefit or incomplete reward evidence.
+local function singleDeliveryTrip(state, snapshot, eligible, remote)
+    local ledger = state.flight
+    if not (remote.phase == "turnIn" and remote.ordinaryQuest and remote.soloQuest
+        and remote.oneTimeQuest and remote.shareable and remote.questWaypoint and remote.point)
+        or remote.costs or remote.progressionGoal or remote.resetKind or remote.attunement
+        or remote.legacyPoint or remote.conversationHandIn or remote.road or remote.sessionWork
+        or remote.npcApproach or remote.conflict or remote.questTiming or remote.chainNext
+        or remote.tradeFollowUp or remote.readyHandIn or remote.trivialQuest
+        or remote.handInContinuation or remote.databasePoint or remote.travelLabel
+        or (ledger and ((ledger.spent or 0) > 0 or (ledger.reservation and ledger.intent ~= remote.flightIntent))) then return end
+    local destinations = groupHandIns(eligible, remote.point)
+    return destinations and #destinations[remote.point.x][remote.point.y] == 1
+        and app.Character.emptyQuestExtras(remote.quest) and not questBenefit(remote, snapshot, true)
+end
+
+local function watchTrip(plan, snapshot, remaining, timing)
+    plan.sessionRecheckAt = math.min(plan.sessionRecheckAt,
+        snapshot.observedAt + math.min(remaining - timing.maximum, timing.expiresAt - snapshot.serverTime))
+end
+
 -- An item just received may already beat the reward at the next stop.
--- Only defer a single nearby delivery with no other known benefit.
-local function preferOwnedReward(state, snapshot, eligible, ranks)
+local function preferOwnedReward(state, snapshot, eligible, ranks, timing)
     local reward = eligible[1]
-    if not reward or ranks[reward] ~= 5 or not reward.gearComparison or reward.gearRewardMoney ~= 0
+    if not reward or ranks[reward] ~= (timing and 7 or 5) or not reward.gearComparison or reward.gearRewardMoney ~= 0
         or not (reward.soloQuest and reward.oneTimeQuest and reward.shareable and reward.questWaypoint)
         or reward.costs or reward.progressionGoal or reward.attunement or reward.resetKind
         or reward.legacyPoint or reward.tradeFollowUp or reward.chainNext or reward.trivialQuest
@@ -830,10 +851,20 @@ local function preferOwnedReward(state, snapshot, eligible, ranks)
             options[#options + 1] = step
         end
     end
-    if #options == 0 or not app.Character.emptyQuestExtras(reward.quest) or questBenefit(reward, snapshot) then return end
+    if #options == 0 then return end
+    if timing then
+        if not singleDeliveryTrip(state, snapshot, eligible, reward) then return end
+    elseif not app.Character.emptyQuestExtras(reward.quest) or questBenefit(reward, snapshot) then return end
     local carried = app.GearPlan.bestCarried(options, 1, nil, snapshot)
-    local note = app.GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward)
+    local note = app.GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward, timing)
     if note then
+        if timing then
+            local edge = reward.handInEdge
+            local travel = edge.mode == "taxi" and ("flight for " .. edge.fare .. " copper")
+                or (edge.mode == "hearth" and "Hearthstone trip" or "tram ride")
+            note = note .. "\nNo trip needed. The " .. travel .. " took " .. clockText(timing.minimum)
+                .. " at best before the hand-in."
+        end
         promoteStop(eligible, { lead = carried })
         return note
     end
@@ -951,23 +982,14 @@ end
 -- better. Use the chosen edge's current price, never a sample's fare.
 local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, plan, timing, remaining)
     local remote = eligible[1]
-    local edge, ledger = remote.handInEdge, state.flight
+    local edge = remote.handInEdge
     if not (edge and timing and plan.sessionRecheckAt and ranks[remote] == 7
-        and remote.phase == "turnIn" and remote.goal == "quests" and remote.ordinaryQuest
-        and remote.soloQuest and remote.oneTimeQuest and remote.shareable and remote.questWaypoint
-        and remote.coinReward and remote.coinReward > 0 and remote.noRewardItems)
-        or remote.costs or remote.progressionGoal or remote.resetKind or remote.attunement
-        or remote.legacyPoint or remote.conversationHandIn or remote.road or remote.sessionWork
-        or remote.npcApproach or remote.conflict or remote.questTiming or remote.chainNext
-        or remote.tradeFollowUp or remote.readyHandIn or remote.trivialQuest or remote.gearComparison
-        or remote.item or remote.databasePoint or remote.travelLabel
-        or (ledger and ((ledger.spent or 0) > 0 or (ledger.reservation and ledger.intent ~= remote.flightIntent))) then return end
+        and remote.goal == "quests" and remote.coinReward and remote.coinReward > 0 and remote.noRewardItems)
+        or remote.gearComparison or remote.item then return end
     for i = 2, #eligible do
         if ranks[eligible[i]] < 10 then return end
     end
-    local destinations = groupHandIns(eligible, remote.point)
-    if not destinations or #destinations[remote.point.x][remote.point.y] ~= 1
-        or not app.Character.emptyQuestExtras(remote.quest) or questBenefit(remote, snapshot, true) then return end
+    if not singleDeliveryTrip(state, snapshot, eligible, remote) then return end
     local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
     if not groups then return end
     local watch = { minimum = timing.minimum, net = remote.coinReward - edge.fare }
@@ -982,8 +1004,7 @@ local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, p
     watch.step, watch.winner = best and best.lead or remote, best
     plan.tripWalks = watch
     if not best then return end
-    plan.sessionRecheckAt = math.min(plan.sessionRecheckAt,
-        snapshot.observedAt + math.min(remaining - timing.maximum, timing.expiresAt - snapshot.serverTime))
+    watchTrip(plan, snapshot, remaining, timing)
     promoteStop(eligible, best)
     return { step = best.lead, gear = best.gear, count = best.count, follow = best.follow,
         time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
@@ -1728,6 +1749,20 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
     end
+    local compareTrips = timedTravel and canImproveRoutine and next(handInLimits)
+        and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
+        and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
+    if compareTrips then
+        for i = #eligible, 1, -1 do
+            local step = eligible[i]
+            if handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
+                and singleDeliveryTrip(state, snapshot, eligible, step)
+                and app.GearPlan.wornBeatsReward(state, snapshot, step.fixedReplacement) then
+                table.remove(eligible, i)
+                plan.skippedGearTrip = true
+            end
+        end
+    end
     local pinnedMarker = questMarker and questMarker.key == state.pinned
     local localLead = questMarker or localStart
     local preferLead = localLead ~= nil
@@ -1760,7 +1795,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
         if compareNearby then carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot) end
         table.sort(eligible, ahead)
-        if compareNearby then ownedNote = preferOwnedReward(state, snapshot, eligible, ranks) end
+        local timing = measured[eligible[1]]
+        if timing and compareTrips and plan.sessionRecheckAt then
+            ownedNote = preferOwnedReward(state, snapshot, eligible, ranks, timing)
+            if ownedNote then watchTrip(plan, snapshot, remaining, timing) end
+        elseif compareNearby then
+            ownedNote = preferOwnedReward(state, snapshot, eligible, ranks)
+        end
     end
     local localDeadline = timedTravel and canImproveRoutine and not (itemGoal or selectedKey)
         and preferLocalDeadline(eligible, deadlines, nearby, measured, priorityOrder, state)
@@ -1838,9 +1879,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if timedTravel and canImproveRoutine and runCount + gearCount > 0 and measured[eligible[1]]
-        and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
-        and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0 then
+    if compareTrips and runCount + gearCount > 0 and measured[eligible[1]] then
         runReturn = compareHandInTrip(state, snapshot, eligible, ranks, gearRuns, runs, plan, measured[eligible[1]], remaining)
         if runReturn and runReturn.gear then gearWinner = runReturn.step end
     end
@@ -2354,6 +2393,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif state.prefs.content == "pvp" then
             plan.status = status("Check PvP options", "Visit a Battlemaster in a capital city to check available queues. "
                 .. "Battlegrounds award Honor and Rank Points.")
+        elseif plan.skippedGearTrip then
+            plan.status = status("No verified task", "Auto skipped a trip because the quest gear is weaker for your role than what you wear. The quest stays in your log.")
+            plan.status.skippedQuest = "weaker quest gear"
         elseif snapshot.deferredFarmTrip then
             plan.status = status("No verified task", "Auto skipped a farming detour because it cannot confirm the earnings justify the trip. It will check again as you play.")
         else

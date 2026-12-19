@@ -9551,6 +9551,155 @@ do
                 quests = {}
                 event("QUEST_TURNED_IN", a.id, 0, 0)
                 assert(WhatNowCharacter.progress[pending].client)
+                do
+                    local oldTaxi, oldMapID, oldPrice = C_TaxiMap, GetTaxiMapID, TaxiNodeCost
+                    local oldTypes, oldStates = Enum.UIMapType, Enum.FlightPathState
+                    local oldMaps, oldItems, oldCash, oldLog = C_Map, C_Item, cash, C_QuestLog
+                    local origin, target, map, fare, hearth = 90001, 94002, 94002, 48, false
+                    Enum.UIMapType = { Zone = 3, Micro = 5 }
+                    Enum.FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 }
+                    C_Map = setmetatable({
+                        GetBestMapForUnit = function() return map end,
+                        GetMapInfoAtPosition = function() return {mapID=target, mapType=3} end,
+                    }, {__index=oldMaps})
+                    C_QuestLog = setmetatable({
+                        GetNextWaypoint = function(id) return questByID(id).map or target, 0.4, 0.5 end,
+                        GetQuestTagInfo = function() end,
+                    }, {__index=oldLog})
+                    C_Item = setmetatable({
+                        GetItemCount = function(id) return id == 6948 and 1 or 0 end,
+                        GetItemCooldown = function() return 0, 0, true end,
+                        IsUsableItem = function(id) return id ~= 6948 or hearth end,
+                        GetItemSpell = function(id) if id == 6948 then return "Hearthstone", 8690 end end,
+                    }, {__index=oldItems})
+                    C_TaxiMap = { GetAllTaxiNodes = function() return {
+                        { nodeID=940020, name="Origin", state=0 },
+                        { nodeID=940021, name="Landing", state=1, slotIndex=2, useSpecialIcon=false,
+                            isMapLayerTransition=false, position={GetXY=function() return 0.4, 0.5 end} },
+                    } end }
+                    GetTaxiMapID, TaxiNodeCost = function() return target end, function() return fare end
+                    local function sample(seconds)
+                        return { origin=940020, landing=940021, point=app.Forever.mapPoint(target, 0.4, 0.5),
+                            fare=48, seconds=seconds, build=71542, mode=123, faction="Alliance",
+                            observedAt=GetServerTime()-seconds-10 }
+                    end
+                    local function returnSample(seconds)
+                        return { origin=origin, spell=8690, bind=GetBindLocation(), point=app.Forever.mapPoint(target, 0.4, 0.5),
+                            seconds=seconds, build=71542, mode=123, faction="Alliance", observedAt=GetServerTime()-seconds-10 }
+                    end
+                    local coin = {id=973489, title="Another delivery", ready=true, reward=500}
+                    quests, links, cash, a.reward, a.link, worn = {a}, {higher}, 1000, 0, lower, oldWorn
+                    timed()
+                    local command, state = SlashCmdList.WHATNOW, WhatNowCharacter
+                    command("bind")
+                    map = origin
+                    event("ZONE_CHANGED_NEW_AREA")
+                    state.flightSamples = {sample(68), sample(75)}
+                    state.hearthSamples = {returnSample(81), returnSample(90)}
+                    local key = state.accepted[a.id].key
+                    event("TAXIMAP_OPENED")
+                    local function bag()
+                        nearbyReview()
+                        assert(not state.flight.reservation and not state.flight.pending and not state.progress[key])
+                    end
+                    local function skip()
+                        assert(hud() == "No verified task" and plan.skippedGearTrip, class .. " got " .. hud())
+                        assert(not state.flight.reservation and not state.progress[key])
+                    end
+                    local function flight()
+                        event("QUEST_LOG_UPDATE")
+                        assert(hud() == "Take flight" and state.flight.reservation.fare == fare, class .. " got " .. hud())
+                        assert(not state.progress[key])
+                    end
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        event("TRAIT_CONFIG_UPDATED", 98001)
+                        bag()
+                        worn, links = higher, {}
+                        event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                        skip()
+                        worn = oldWorn
+                        event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                        flight()
+                        links = {higher}
+                        event("BAG_UPDATE_DELAYED")
+                        bag()
+                    end
+                    command("details")
+                    local body = namedFrame("WhatNowDetailsSummary"):GetText()
+                    assert(body:find("48 copper", 1, true) and body:find("1 min 8 sec", 1, true), body)
+                    command("details")
+                    fare = 42
+                    event("TAXI_NODE_STATUS_CHANGED")
+                    assert(plan.priorityNote:find("42 copper", 1, true))
+                    a.reward = 1
+                    flight()
+                    a.reward, extras = 0, true
+                    flight()
+                    extras, quests = false, {a, coin}
+                    flight()
+                    quests, group = {a}, 2
+                    flight()
+                    group, protected = 0, true
+                    flight()
+                    protected = false
+                    command("pin")
+                    flight()
+                    command("pin")
+                    bag()
+                    worn, links = higher, {}
+                    event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                    skip()
+                    quests, coin.map = {a, coin}, origin
+                    event("QUEST_LOG_UPDATE")
+                    assert(plan.current.quest == coin.id and not plan.next and not state.progress[key])
+                    coin.map = nil
+                    flight()
+                    quests, proc = {a}, lower
+                    flight()
+                    proc, a.reward = nil, 10
+                    flight()
+                    a.reward, extras = 0, true
+                    flight()
+                    extras, other = false, 5
+                    flight()
+                    other = 6
+                    event("QUEST_LOG_UPDATE")
+                    skip()
+                    a.reward = nil
+                    flight()
+                    a.reward = 0
+                    command("goal quests")
+                    flight()
+                    command("goal auto")
+                    skip()
+                    local ledger = state.flight
+                    ledger.intent, ledger.spent, ledger.totalSpent = key, 5, 15
+                    flight()
+                    assert(ledger.spent == 5 and ledger.totalSpent == 15)
+                    ledger.spent = 0
+                    event("QUEST_LOG_UPDATE")
+                    skip()
+                    event("TAXIMAP_CLOSED")
+                    hearth, worn, links = true, oldWorn, {higher}
+                    event("BAG_UPDATE_DELAYED")
+                    bag()
+                    assert(plan.priorityNote:find("Hearthstone", 1, true))
+                    links = {}
+                    event("BAG_UPDATE_DELAYED")
+                    assert(hud() == "Use Hearthstone", hud())
+                    worn = higher
+                    event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                    skip()
+                    map = target
+                    event("ZONE_CHANGED_NEW_AREA")
+                    assert(plan.current.quest == a.id and not state.progress[key])
+                    C_TaxiMap, GetTaxiMapID, TaxiNodeCost = oldTaxi, oldMapID, oldPrice
+                    Enum.UIMapType, Enum.FlightPathState = oldTypes, oldStates
+                    C_Map, C_Item, cash, C_QuestLog = oldMaps, oldItems, oldCash, oldLog
+                    print("PASS Auto skips remote weaker gear for carried and equipped upgrades across nine classes")
+                end
                 worn, a.x, quests = oldWorn, 0.8, {a, b}
                 GetNumQuestLogRewards, C_Item.GetItemStats = oldRewards, oldStats
                 print("PASS Auto reconciles a confirmed carried role gain with same-slot quest rewards in both event orders across nine classes")

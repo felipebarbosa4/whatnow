@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.450 candidate compares carried upgrades and worn gear before remote quest trips. Release and native verification are pending. [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#1013](https://github.com/felipebarbosa4/whatnow/issues/1013)
+
 - Alpha.449 compares a nearby hand-in with the fastest measured trip and the current fare. Verify wallet changes and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1010](https://github.com/felipebarbosa4/whatnow/issues/1010)
 - Alpha.448 matches the open trainer to either learned primary profession. Verify quoted price, skill cap and separate Legacy credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1007](https://github.com/felipebarbosa4/whatnow/issues/1007)
 - Alpha.447 includes the run to an agreed dungeon in timed guidance. Verify terrain, the selected gate, reset and party changes, return time and separate reward credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1004](https://github.com/felipebarbosa4/whatnow/issues/1004)

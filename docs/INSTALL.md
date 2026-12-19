@@ -15,6 +15,14 @@ When the log lacks a price, Auto can read it from the open hand-in window.
 You still review the requirements and choose the reward.
 Without the provider, built-in and game-supplied guidance still work.
 
+Before a measured trip for a single quest reward, Auto can spot a
+stronger replacement in your bags. **Review stat gain** compares the
+two improvements in Details and shows the travel you could save.
+You choose what to equip. Once you wear the better piece, Auto can
+skip a trip just for a weaker item. The quest stays in your log.
+A second reward, another delivery at the same point or a paid route
+can still make the trip worthwhile.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
