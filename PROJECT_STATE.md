@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.434 candidate records the last completed planner release locally after an eligible refresh. Release and native save verification are pending. [#964](https://github.com/felipebarbosa4/whatnow/issues/964)
+
 - Alpha.433 avoids suggesting a second replacement for the same slot. A stronger item confirmed in the bags can take precedence over a weaker nearby quest reward. Verify both event orders and independent receipts under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#961](https://github.com/felipebarbosa4/whatnow/issues/961)
 - Alpha.432 compares independent upgrades before replacing a coin run. The first simulated Hunter choice improved from +2 in 40 seconds to +5 in 20 seconds with one more silver. Check native items, run times and receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#958](https://github.com/felipebarbosa4/whatnow/issues/958)
 - Alpha.431 reconsiders farms and trips when a weak sample expires. Verify a switch between flight and Hearthstone and check the fare reservation in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#955](https://github.com/felipebarbosa4/whatnow/issues/955)

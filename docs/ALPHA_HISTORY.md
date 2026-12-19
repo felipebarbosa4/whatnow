@@ -473,3 +473,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.431](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.431) | Rechecks farms and travel when a poor sample expires | Auto can switch between a flight and Hearthstone without waiting for movement. |
 | [alpha.432](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.432) | Compares same-slot upgrades before switching from a coin delivery | Auto picks the stronger reward on the first update when it pays at least as much and takes no longer. |
 | [alpha.433](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.433) | Checks gear in your bags against a competing quest reward | Auto can suggest reviewing the stronger item you already have and avoid lining up two replacements for one slot. |
+
+## In verification
+
+The alpha.434 candidate records the last completed planner release locally after an eligible refresh. Release and native save verification are pending. [#964](https://github.com/felipebarbosa4/whatnow/issues/964)

@@ -784,6 +784,30 @@ closes when the invoice changes.
 | `/whatnow farm start\|stop` | Measure net stock and purse change. Details show observed wallet movements and a separate vendor estimate when available. Death, leaving the area or taking a flight interrupts the sample. |
 | `/whatnow farm start quantity minutes [item ID]`, `/whatnow farm clear` | Measure an optional target for a covered solo farm. Enter an item ID to choose the material when a site supports multiple items. Clear dismisses the current review and preserves recorded samples. |
 
+## Last recorded planner release
+
+Starting with alpha.434, a completed refresh with normal world reads after
+setup records one release, client build and pack revision in the existing
+per-character save. This replaces the previous value. Nothing is uploaded.
+A version on disk can differ from the code in memory. When the client's
+version is unavailable or different, `/whatnow diagnose` also shows the
+`planner release` built into the running Lua.
+
+For an optional local check after the client saves, use the matching
+WhatNow release ZIP and one character's `SavedVariables/WhatNow.lua`.
+From the repository root run
+
+```sh
+python3 tools/check_planner_release.py "path/to/release.zip" "path/to/SavedVariables/WhatNow.lua"
+```
+
+The check reads one file without executing Lua or printing personal data.
+A match (exit 0) means the file records that release on a covered build
+with that pack. An older release, a restricted session or a rollback may
+leave a previous record intact. Missing or unrecognized data gives no
+confirmation (exit 1). The record cannot establish the currently active
+version, screen layout, or individual class behavior. Keep the save local.
+
 ## Build and verify
 
 From the repository root:
