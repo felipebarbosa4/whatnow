@@ -31,6 +31,9 @@ two estimated runs. Each hand-in still needs its own confirmation. When two
 stops offer upgrades for the same slot, Details can show the difference in
 role stats alongside both totals. Auto favors the stronger piece when you
 give up no other stats or money and the run takes no longer.
+If you were already heading for a coin reward, Auto compares the eligible
+upgrades for that slot before changing direction. Details shows the stat
+difference and how long each run should take.
 This also applies when two upgrade stops tie for the best coin rate
 against a measured farm. Details shows the stat difference alongside
 the farm estimate.

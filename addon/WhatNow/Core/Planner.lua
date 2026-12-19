@@ -468,24 +468,22 @@ end
 
 -- A different destination adds a time trade-off. Compare only unbundled
 -- deliveries with a direct run and the same priority and equipment slot.
-local function compareGearRuns(state, snapshot, eligible, ranks, times)
-    local first = eligible[1]
+local function compareGearRuns(state, snapshot, eligible, ranks, times, first)
     if not times[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
     local stops = groupHandIns(eligible, first.point)
     if not stops then return end
-    local rewards, indices = {}, {}
-    for i, step in ipairs(eligible) do
+    local rewards = {}
+    for _, step in ipairs(eligible) do
         if times[step] and step.quest and (ranks[step] == 10 or ranks[step] == 11)
             and step.priority == first.priority and app.Routes.distance(first.point, step.point)
             and step.gearComparison.inventorySlot == first.gearComparison.inventorySlot then
             if #stops[step.point.x][step.point.y] ~= 1 then return end
-            rewards[#rewards + 1], indices[#indices + 1] = step, i
+            rewards[#rewards + 1] = step
         end
     end
     local index, stat, alternative = app.GearPlan.bestReadyReward(state, snapshot, rewards, times)
     if not index then return end
     local winner = rewards[index]
-    if index ~= 1 then table.insert(eligible, 1, table.remove(eligible, indices[index])) end
     return winner, stat .. " for the same slot. No hand-in fee. Estimated direct run "
         .. clockText(times[winner]) .. " vs " .. clockText(times[alternative]) .. "."
         .. (alternative.databasePoint and " The other run uses a listed turn-in." or "") .. " Terrain can add time."
@@ -568,7 +566,7 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
             end
         end
     end
-    local best, alternative, stat
+    local best, alternative, stat, note
     if shared and #upgrades > 1 then
         best, stat, alternative = bestUpgradeStop(state, snapshot, upgrades, gear, stops)
         if not best then return end
@@ -583,11 +581,17 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
         end
     end
     if not best then return end
+    -- When coin leads, the first upgrade that beats it is only a baseline.
+    -- Apply the same comparison as on the next refresh with gear leading.
+    if not shared and coin and not gear[first] and #upgrades > 1 then
+        local winner, reason = compareGearRuns(state, snapshot, eligible, ranks, gear, best.lead)
+        if winner then best, note = stops[winner], reason end
+    end
     promoteStop(eligible, best)
     return { step = best.lead, gear = true, amount = best.total, count = best.count, follow = best.follow,
         time = clockText(best.seconds), alternative = alternative.total, otherCount = alternative.count,
         otherTime = clockText(alternative.seconds), listedAlternative = alternative.lead.databasePoint,
-        statComparison = stat }
+        statComparison = stat }, note
 end
 
 -- Compare one walk against the high observed rate and fastest measured
@@ -1407,7 +1411,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if runReturn and runReturn.gear then gearWinner = runReturn.step end
         elseif gearRuns[eligible[1]] then
             if gearCount > 1 then
-                gearWinner, gearNote = compareGearRuns(state, snapshot, eligible, ranks, gearRuns)
+                gearWinner, gearNote = compareGearRuns(state, snapshot, eligible, ranks, gearRuns, eligible[1])
+                if gearWinner then promoteStop(eligible, { lead = gearWinner }) end
             end
             if limit and not gearWinner then
                 gearWinner = eligible[1]
@@ -1424,8 +1429,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
         end
         if not limit and not (runReturn and runReturn.farm) and runCount > 0 and gearCount > 0 then
-            local mixed = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs)
-            if mixed then runReturn, gearWinner = mixed, mixed.step end
+            local mixed, note = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs)
+            if mixed then runReturn, gearWinner, gearNote = mixed, mixed.step, note or gearNote end
         end
     end
     local function followUpSlack(first, second)

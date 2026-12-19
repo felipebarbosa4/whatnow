@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.432 candidate compares independent same-slot upgrades before replacing a coin-only run. Release and signed-in verification are pending. [#958](https://github.com/felipebarbosa4/whatnow/issues/958)
+
 - Alpha.431 reconsiders farms and trips when a weak sample expires. Verify a switch between flight and Hearthstone and check the fare reservation in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#955](https://github.com/felipebarbosa4/whatnow/issues/955)
 - Alpha.430 keeps observed stages and the first plan after the latest hand-in until another receipt or UI reload. Verify one real sequence with a single optional diagnostic under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#952](https://github.com/felipebarbosa4/whatnow/issues/952)
 - Alpha.429 resolves equal farm alternatives by verified gear gains for the same slot. In a simulated tie the Hunter chose +5 ranged attack power over +2 at the same 6 silver and 20 seconds. Verify the native rewards and actual travel under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#949](https://github.com/felipebarbosa4/whatnow/issues/949)

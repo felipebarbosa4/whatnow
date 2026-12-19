@@ -581,9 +581,9 @@ function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops)
             if gain then alternative, compared = candidate, other end
         end
     end
-    -- A shared stop displaces several deliveries. Be sure the winner
-    -- beats every alternative, including any skipped in the first pass.
-    if gain and stops and #rewards > 2 then
+    -- Across destinations the winner must beat every alternative,
+    -- including any skipped in the first pass.
+    if gain and times and #rewards > 2 then
         for _, other in ipairs(rewards) do
             if other ~= best and (not noWorse(best, other)
                 or not strongerRoleItem(best, other, snapshot, stats, evidence(other))) then return end

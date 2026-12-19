@@ -424,4 +424,8 @@ Public alpha.429 could report the current pause after a reward but could not ide
 
 With five minutes left in simulated 71427, public alpha.430 scheduled the next comparison in 36 seconds for a low yield and 35 seconds for a slow Hearthstone trip. In both cases, an unrelated event after one second already made the free return preferable. On the candidate the timer alone switched at one second. The isolated test also passed on simulated 71346 and 71542. Covered weak, zero and missing proceeds, a slow flight, a slow ground approach, release of the fare reservation and a stale timer after the map closed. Signed-in validation still needs real timings and offers. [#955](https://github.com/felipebarbosa4/whatnow/issues/955) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Competing upgrades during a coin run
+
+Public alpha.431 initially replaced a 5 silver, 80 second delivery with a Hunter cape granting +2 ranged attack power and 6 silver in 40 seconds. Another log event with unchanged rewards switched to +5 and 7 silver in 20 seconds. The candidate chose the latter immediately on simulated 71542. Exercised all nine class profiles, swapped items, a third gear alternative, competing coin totals, cost uncertainty, protected choices, bag space, effects and separate receipts. Confirm native reward stats, both routes and the actual receipt in game. [#958](https://github.com/felipebarbosa4/whatnow/issues/958) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).
