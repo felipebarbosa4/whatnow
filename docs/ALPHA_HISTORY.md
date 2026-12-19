@@ -499,3 +499,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.457](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.457) | Recognizes personal hand-ins in outdoor groups | Auto recovers when the NPC confirms a temporarily hidden item list is empty. |
 | [alpha.458](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.458) | Checks personal flight costs in outdoor groups | Auto skips losing fares and reviews a free role upgrade before a cash trip. |
 | [alpha.459](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.459) | Compares net quest pay per second across routes | Auto can save the fare and safely review gear before a tram ride. |
+
+## In verification
+
+Alpha.460 · Compares net quest pay across destinations. Auto rechecks unbooked fares and can choose a nearby reward, free gear or a measured farm. [#1045](https://github.com/felipebarbosa4/whatnow/issues/1045)

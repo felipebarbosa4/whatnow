@@ -71,6 +71,15 @@ function Budget.canReserve(budget, prefs, fare, cash, protected)
     return Budget.reserveObstacle(budget, prefs, fare, cash, protected) == nil
 end
 
+-- The selected delivery may change while the original allowance lives on.
+-- Only an outstanding quote for the current open map is reversible.
+function Budget.deliveryOffer(state, snapshot)
+    local ledger = state.flight
+    local quote = ledger and ledger.reservation
+    return quote and quote.deliveryIntent and quote.deliveryIntent == state.current
+        and snapshot.taxiOpen and not ledger.pending and (ledger.spent or 0) == 0
+end
+
 function Budget.outstandingFare(ledger)
     local trip = ledger and (ledger.pending or ledger.reservation)
     return trip and not trip.paid and trip.fare or 0

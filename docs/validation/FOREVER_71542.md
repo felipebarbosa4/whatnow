@@ -825,4 +825,23 @@ local work, a bag upgrade and separate credit. A measured 60 to
 100 second tram ride retains its 220 second upper allowance.
 Confirm real quotes, timing and rewards in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1041](https://github.com/felipebarbosa4/whatnow/issues/1041) · [#1042](https://github.com/felipebarbosa4/whatnow/issues/1042)
 
+### December 19 · Choosing between cash destinations
+
+The pinned [taxi nodes](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua#L10-L21)
+and [slot fare](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_FlightMap/FM_FlightPathDataProvider.lua#L228)
+remain inputs. Ranking is planner policy. All amounts and times below
+come from synthetic build 71542 observations.
+
+Published alpha.459 picked a stop leaving 20 copper in 150 seconds
+over one leaving 452 in 75 seconds. After a reward change, it kept an
+unbooked fare of 80 for a payout of 20 on a substituted delivery.
+
+Alpha.460 compares both stops across nine classes. At 984 less 80
+in 150 seconds the rate equals 500 less 48 in 75 seconds. The
+cheaper fare wins. One more copper switches the choice. Tests cover
+group changes, shared stops, a separate receipt, a shorter window,
+changed fares, a pin, carried gear, nearby pay and a measured farm.
+Verify actual quotes and receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+[#1045](https://github.com/felipebarbosa4/whatnow/issues/1045) · [#1046](https://github.com/felipebarbosa4/whatnow/issues/1046)
+
 [Installation and rollback](../INSTALL.md).
