@@ -2491,6 +2491,27 @@ function Planner.commit(state, plan, currentRevision)
     return true
 end
 
+-- Once nearby alternatives have been tried, a destination alone still
+-- does not tell the player how to reach it. Keep the saved quest intact.
+local function missingTransport(state, snapshot, waiting)
+    local step, ledger = waiting.current, state.flight
+    if not (waiting.handInTravelLimit and step.noTransport and step.ordinaryQuest and step.soloQuest
+        and step.oneTimeQuest and step.questWaypoint and step.phase == "turnIn" and step.goal == "quests")
+        or snapshot.positionIssue or snapshot.taxiOpen or snapshot.questCoverage ~= "visible log"
+        or step.costs or step.conflict or step.progressionGoal or step.resetKind or step.attunement
+        or step.handInContinuation or step.journeyReturn or step.legacyPoint or step.tradeFollowUp
+        or step.chainNext or step.questTiming or waiting.ferryOrigin or waiting.itinerary
+        or (ledger and (ledger.reservation or (ledger.spent or 0) > 0)) then return end
+    local reason = "Auto will reconsider " .. (step.title or "this hand-in")
+        .. " when a route from here is available. Travel time is unknown."
+    local note = questBenefit(step, snapshot)
+    local idle = status("No confirmed route", note and (reason .. "\n" .. note) or reason)
+    idle.skippedQuest = "quest route"
+    return { revision = waiting.revision, status = idle, queue = {}, reservations = {},
+        sessionNote = waiting.sessionNote, sessionRecheckAt = waiting.sessionRecheckAt,
+        travelEvidenceExpiresAt = waiting.travelEvidenceExpiresAt }
+end
+
 function Planner.localQuest(state, snapshot, candidates, waiting)
     local current, prefs = waiting.current, state.prefs
     if not (current.soloQuest or current.questCheck or waiting.handInTravelLimit)
@@ -2526,7 +2547,7 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
     if not (plan and plan.current) and #objectives > 0 then
         plan = Planner.plan(state, snapshot, objectives)
         local objective = plan.current
-        if not objective then return end
+        if not objective then return missingTransport(state, snapshot, waiting) end
         if not plan.sharedQuestStop then
             plan.selectionNote = "This quest waypoint is within " .. app.Routes.arrivalRange
                 .. " yards on your map. Completion time is unknown."
@@ -2538,7 +2559,7 @@ function Planner.localQuest(state, snapshot, candidates, waiting)
         return plan
     end
     local step = plan and plan.current
-    if not step then return end
+    if not step then return missingTransport(state, snapshot, waiting) end
     local reason = current.questCheck and (current.title .. " needs a check.\n" .. current.reason)
         or ("the route to " .. current.title .. " is unconfirmed.")
     local alternative = "This quest is available here while "

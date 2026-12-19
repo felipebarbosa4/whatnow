@@ -492,3 +492,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.450](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.450) | Checks the gear you have before a quest trip | Auto can save a fare or Hearthstone use when the only reward is weaker for your role. |
 | [alpha.451](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.451) | Compares a cash delivery with farming during travel time | Auto can keep you farming nearby when even the low estimate beats the payout after fares by at least 50%. |
 | [alpha.452](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.452) | Skips flights that eat up the whole quest payout | Auto looks for a cheaper flight or free return and shows how much you keep. |
+
+## In verification
+
+Alpha.453 · Replaces vague route checks with a clear waiting state. Auto can show local work or resume the delivery when a real route appears. [#1021](https://github.com/felipebarbosa4/whatnow/issues/1021)

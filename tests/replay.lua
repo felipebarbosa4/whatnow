@@ -18969,6 +18969,67 @@ do
             assert(state.accepted[remote.id].key == intent and not state.progress[intent])
             update("TAXIMAP_CLOSED")
             print("PASS Auto protects net quest payouts across fares, alternative flights, return limits and nine classes")
+            local key = state.accepted[remote.id].key
+            local function waitingForRoute(event)
+                expect("No confirmed route", event)
+                assert(not state.flight.reservation and not state.flight.pending and not state.progress[key])
+                assert(state.current == key and state.accepted[remote.id].key == key)
+            end
+            quests, remote.money, hearthReady = {remote}, 100, false
+            state.hearthSamples = { hearthSample(81, 100), hearthSample(90, 55) }
+            expect("Take flight", "TAXIMAP_OPENED")
+            waitingForRoute("TAXIMAP_CLOSED")
+            command("details")
+            assert(noteContains("reconsider Remote coins") and noteContains("100 copper before travel"))
+            command("details")
+            local report = readDiagnostic()
+            assert(report:find("decision evidence=quest route", 1, true) and report:find("activity=status", 1, true)
+                and not report:find(remote.title, 1, true) and not namedFrame("WhatNowDirectionArrow"):IsShown())
+            local capture = app.Forever.captureFlightApproach
+            app.Forever.captureFlightApproach = function(world)
+                world.flightMaster = { id = source, name = "Synthetic departure",
+                    point = app.Forever.mapPoint(originMap, 0.5, 0.5) }
+            end
+            expect("Check flight", "QUEST_LOG_UPDATE")
+            assert(current.current.destination == "Synthetic departure")
+            app.Forever.captureFlightApproach = capture
+            for _, token in ipairs(app.Pack.classes) do
+                class = token
+                waitingForRoute("QUEST_LOG_UPDATE")
+                quests[2] = nearby
+                expect("Collect quest gold", "QUEST_LOG_UPDATE")
+                assert(current.current.quest == nearby.id)
+                quests[2] = nil
+                waitingForRoute("QUEST_LOG_UPDATE")
+            end
+            class = oldClass
+            state.pinned = key
+            expect("Check route", "QUEST_LOG_UPDATE")
+            state.pinned, state.prefs.goal = nil, "quests"
+            expect("Check route", "QUEST_LOG_UPDATE")
+            state.prefs.goal, state.flight.spent = nil, 1
+            expect("Check route", "QUEST_LOG_UPDATE")
+            state.flight.spent = 0
+            waitingForRoute("QUEST_LOG_UPDATE")
+            local waypoint = C_QuestLog.GetNextWaypoint
+            C_QuestLog.GetNextWaypoint = function(id) return handInMap, known[id].x, 0.5 end
+            quests = {other}
+            expect("No confirmed route", "QUEST_LOG_UPDATE")
+            assert(state.current == state.accepted[other.id].key)
+            C_QuestLog.GetNextWaypoint, quests = waypoint, {remote}
+            key = state.accepted[remote.id].key
+            waitingForRoute("QUEST_LOG_UPDATE")
+            state.flightSamples = {}
+            expect("Check route", "TAXIMAP_OPENED")
+            waitingForRoute("TAXIMAP_CLOSED")
+            hearthReady = true
+            expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+            map, x = handInMap, town.x
+            expect("Turn in quest", "ZONE_CHANGED_NEW_AREA")
+            assert(not state.progress[key])
+            update("QUEST_TURNED_IN", remote.id, 0, 100)
+            assert(state.progress[key].client)
+            print("PASS timed Auto sets aside unreachable hand-ins until a local action, route or direct arrival")
             C_QuestLog, C_QuestInfoSystem, C_TooltipInfo, GetUnitSpeed = oldLog, oldInfo, oldTips, oldSpeed
             GetQuestLogRewardMoney, GetNumQuestLogRewards, GetNumQuestLogChoices = oldMoney, oldFixed, oldChoices
             WhatNowCharacter, quests, build, cash = oldState, oldQuests, oldBuild, oldCash
