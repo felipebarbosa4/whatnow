@@ -690,6 +690,16 @@ function Guidance.create(dispatch, prefs)
     local pointer = arrow:CreateTexture(nil, "ARTWORK")
     pointer:SetAllPoints()
     local pointerLoaded = pointer:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga")
+    -- A local action has no world heading. Point at its text, inside
+    -- the cue, with no compass rotation, yardage or map waypoint.
+    local actionArrow = CreateFrame("Frame", "WhatNowActionArrow", hud)
+    actionArrow:SetSize(22, 22)
+    actionArrow:EnableMouse(false)
+    local actionTip = actionArrow:CreateTexture(nil, "ARTWORK")
+    actionTip:SetAllPoints()
+    actionTip:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga")
+    actionTip:SetRotation(-math.pi / 2)
+    actionArrow:Hide()
     local distanceText = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     distanceText:SetPoint("TOP", arrow, "BOTTOM", 0, 2)
     local updatePins = app.MapPins.create()
@@ -982,7 +992,13 @@ function Guidance.create(dispatch, prefs)
         if enabled then control:Enable() else control:Disable() end
     end
 
+    local actionStep
     function view.updateDirection(step, position)
+        if step and step == actionStep and not app.Evidence.finite(step.bearing) then
+            actionArrow:Show()
+        else
+            actionArrow:Hide()
+        end
         local distance = step and app.Evidence.finite(step.bearing)
             and (step.routeYards or app.Routes.distance(position, step.approachPoint))
         if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
@@ -1006,9 +1022,16 @@ function Guidance.create(dispatch, prefs)
         local size = state and state.prefs.scale
         preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
         minimumCueHeight = model.icon and 52 or 38
-        hud:SetWidth(model.icon and 276 or 250)
-        if model.icon then compass:Hide() else compass:Show() end
-        textInset = model.icon and 56 or 42
+        local current = plan.current
+        local localAction = current and not app.Evidence.finite(current.bearing)
+            and not (current.label == "No confirmed route" or current.label == "Travel time unknown"
+                or current.label == "Fare unknown" or current.label == "Entrance unknown")
+        actionStep = localAction and current or nil
+        if localAction then actionArrow:SetPoint("RIGHT", label, "LEFT", -2, 0) end
+        local arrowInset = localAction and model.icon and 22 or 0
+        hud:SetWidth(model.icon and 276 + arrowInset or 250)
+        if model.icon or localAction then compass:Hide() else compass:Show() end
+        textInset = model.icon and 56 + arrowInset or 42
         -- Establish both wrapping widths before measuring either line.
         label:SetPoint("BOTTOMLEFT", textInset, 0)
         label:SetPoint("BOTTOMRIGHT", -26, 0)

@@ -96,6 +96,11 @@ For personal quests outdoors in a party, Auto also compares nearby
 stops. It checks your bags and equipment before sending you after
 a weaker item for the same slot.
 
+Follow the floating arrow to a mapped stop. A small arrow inside
+the cue points at an action you can take here. It has no compass
+direction. A missing route or unresolved travel time appears as a
+status. Auto skips weekly eligibility checks and looks for other work.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

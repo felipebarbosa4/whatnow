@@ -123,7 +123,7 @@ local function idleRecheck()
     local charge = status and status.chargeState
     local idle = status and not plan.current and (status.label == "No verified task" or status.groupIdle)
     local step = plan.current
-    local waiting = step and step.quest and step.questWaypoint and step.point and step.label == "Check route"
+    local waiting = step and step.quest and step.questWaypoint and step.point and step.label == "No confirmed route"
     if not (state and (idle or waiting)
         and not (state.prefs.goal or state.prefs.paused or state.pinned or state.finish)
         and snapshot.worldReads == "enabled" and app.Evidence.finite(now)

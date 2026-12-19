@@ -196,7 +196,7 @@ end
 
 local function flightVerification(state, step, position, snapshot, protected)
     if snapshot.taxiOpen then
-        step.label = "Check route"
+        step.label = "No confirmed route"
         local reason = flightExplanation(state, step, snapshot, protected)
             or "The open flight map could not confirm a suitable flight within the current limits."
         step.reason = reason .. "\n\n" .. (step.reason or "")
@@ -252,7 +252,7 @@ local function flightVerification(state, step, position, snapshot, protected)
         flightMasterCue(step, position, network.origin, label, reason .. "\n\n" .. step.reason, network.limit, true)
         return false
     elseif landing and landing.undiscovered == true then
-        step.label = "Check route"
+        step.label = "No confirmed route"
         step.reason = corridor.destination .. " is undiscovered. Check another way to continue."
     elseif not step.moteGiver and snapshot.flightMaster and (not unavailable or snapshot.flightMaster.id ~= origin.id) then
         local limit = not step.journeyReturn and Routes.flightMasterRange or nil
@@ -261,9 +261,9 @@ local function flightVerification(state, step, position, snapshot, protected)
         flightMasterCue(step, position, snapshot.flightMaster, "Check flight", detail, limit)
         return true
     else
-        step.label = "Check route"
+        step.label = "No confirmed route"
         step.noTransport = true
-        step.reason = "Confirm a local direction or an available transport for this destination."
+        step.reason = "No route from here is confirmed. Auto will retry as your position or travel options change."
     end
 end
 
@@ -414,7 +414,7 @@ end
 local function guideMoteApproach(step, snapshot, position, access, stage, limited)
     step.worldPin = nil
     if limited then
-        step.label, step.destination = "Check travel time", access.destination
+        step.label, step.destination = "Travel time unknown", access.destination
         step.reason = "The approach to " .. access.destination .. " has no confirmed travel time for this window.\n\n" .. step.reason
         return false
     end
@@ -549,7 +549,7 @@ local function guideFerry(step, position, target, origin, limited, now)
     local dock = (origin or target).point
     local anchor = app.Forever.mapPoint(ferry.map, dock.x, dock.y)
     if limited and origin then
-        step.label, step.destination = "Check travel time", target.name
+        step.label, step.destination = "Travel time unknown", target.name
         step.reason = "The crossing to " .. target.name .. " has no confirmed travel time for this deadline.\n\n" .. step.reason
         step.worldPin = nil
         return false
@@ -654,7 +654,7 @@ local function checkDirectFlight(state, snapshot, step, position, faction, prote
                     return true
                 end
                 local fits = app.Budget.canReserve(state.flight, state.prefs, offer.fare, E.value(snapshot, "cash"), protected)
-                step.label, step.destination = fits and "Check travel time" or "Check flight fare", offer.name
+                step.label, step.destination = fits and "Travel time unknown" or "Fare unknown", offer.name
                 step.worldPin = nil
                 local reason = fits and "The flight is offered here. Check whether the ride and final walk fit your remaining time."
                     or flightExplanation(state, step, snapshot, protected)
@@ -701,7 +701,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         return false
     end
     if localCrossing and not canUseUnmeasuredTravel then
-        step.label, step.destination, step.worldPin = "Check travel time", localCrossing.fromStop, nil
+        step.label, step.destination, step.worldPin = "Travel time unknown", localCrossing.fromStop, nil
         step.reason = "This route has no confirmed duration for the current deadline.\n"
             .. crossingDetails(localCrossing, step.point.map, faction, connections) .. "\n\n" .. step.reason
         return false
@@ -1411,8 +1411,9 @@ function Routes.guidance(state, plan, snapshot, home)
         if checkAvailable == nil then
             checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
         end
-        if returnReason and step.label == "Check route" then
-            step.label = step.travelLabel
+        if returnReason and step.label == "No confirmed route" then
+            -- Keep the destination in Details, but do not issue a travel
+            -- instruction before a usable leg to the quest giver exists.
             if not step.reason:find(returnReason, 1, true) then step.reason = returnReason .. "\n\n" .. step.reason end
             step.worldPin = step.point
         end

@@ -1765,7 +1765,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange
         -- Check the action independently of frequency, solo flags and saved Auto selection.
         local skipQuest = not preference and step.key ~= state.pinned and not (finishing or currentFlight)
-            and ((step.unresolvedQuest and (step.label == "Check quest log" or step.label == "Check turn-in"))
+            and (step.weeklyPending
+                or (step.unresolvedQuest and (step.label == "Check quest log" or step.label == "Check turn-in"))
                 or (step.needsQuestBenefit and step.goal == "quests" and not (step.progressionGoal
                     or step.legacyPoint or step.gearComparison or step.resetKind or step.questTiming
                     or step.tradeFollowUp or step.attunement or hasPaidRoute or step.key == companion)))

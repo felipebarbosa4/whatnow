@@ -121,7 +121,7 @@ function Anthion.findGhost(state, snapshot, step, place, name, site)
     end
     step.reason = step.reason .. " Use the Ghost Revealer near " .. name .. " at " .. site .. "."
     step.label = "Find " .. name
-    Wrist.approach(state, snapshot, step, place, step.label, "Check travel time")
+    Wrist.approach(state, snapshot, step, place, step.label, "Travel time unknown")
     if (app.Routes.distance(E.value(snapshot, "position"), step.point) or math.huge) <= app.Routes.arrivalRange then
         step.label, step.item, step.itemName = "Reveal " .. name, revealer.id, revealer.name
     end
