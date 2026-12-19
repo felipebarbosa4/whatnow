@@ -2032,6 +2032,8 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
             if event == "PLAYER_TARGET_CHANGED" or event == "UNIT_FLAGS" and app.Forever.plain(value) == "target" then
                 app.DungeonTiming.observeCreature(context, "target")
+            elseif context.dungeonVisit and context.dungeonVisit.fight then
+                app.DungeonTiming.observeCreature(context, app.Forever.plain(value))
             end
             local dungeonTargetChanged = event == "PLAYER_TARGET_CHANGED"
                 and (snapshot.weeklyTargetWatch or snapshot.spelunkerTargetWatch or (snapshot.tierPursuit and snapshot.setParty))

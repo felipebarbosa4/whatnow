@@ -9,7 +9,8 @@ local transitionLimit, visitLimit = 120, 6 * 60 * 60
 for _, encounter in ipairs(app.Pack.dungeonTiming.encounters) do
     local map = encounters[encounter.map] or {}
     encounters[encounter.map] = map
-    map[encounter.name] = encounter
+    local pair = encounter.pairedObjective
+    map[pair and pair.name or encounter.name] = encounter
     for _, alias in ipairs(encounter.aliases or {}) do map[alias.name] = encounter end
 end
 
@@ -21,7 +22,9 @@ end
 function DungeonTiming.target(map, wing, listing, boss, gate, strictListing)
     local encounter = encounters[map] and encounters[map][boss]
     if gate and encounter and (not encounter.listing or encounter.listing == listing) then
-        return { map = map, wing = wing, listing = listing, encounter = encounter.id, boss = encounter.name, gate = gate,
+        local pair = encounter.pairedObjective
+        return { map = map, wing = wing, listing = listing, encounter = encounter.id, gate = gate,
+            boss = pair and pair.name or encounter.name, pair = pair, creature = pair and pair.creature,
             difficulty = encounter.difficulty, strictListing = encounter.listing ~= nil or strictListing }
     end
 end
@@ -38,7 +41,7 @@ end
 
 function DungeonTiming.encounterID(map, boss)
     local match = encounters[map] and encounters[map][boss]
-    return match and match.id, match and match.difficulty, match and match.listing
+    return match and match.id, match and match.difficulty, match and match.listing, match and match.pairedObjective
 end
 
 local function atGate(gate, position)
@@ -265,9 +268,23 @@ local function observeDefeat(attempt, now, record)
     if attempt.observed then attempt.observed[#attempt.observed + 1] = record end
 end
 
+-- A paired objective needs both the named encounter and a separate
+-- witnessed death. Either receipt can arrive last. Keep GUIDs in memory.
+local function finishPair(attempt, now)
+    local fight = attempt.fight
+    if fight.succeeded and fight.slain then
+        observeDefeat(attempt, now, fight.record)
+        attempt.fight = nil
+        return true
+    end
+end
+
 function DungeonTiming.encounter(context, event, id, difficulty, success)
     local attempt = context.dungeonVisit
     if not attempt or attempt.phase ~= "inside" then return end
+    if attempt.fight and attempt.engagedID ~= id then
+        attempt.fight, attempt.engagedAt = nil, nil
+    end
     local record = attempt
     if attempt.observed then
         if attempt.engagedID ~= id then attempt.engagedAt = nil end
@@ -284,12 +301,25 @@ function DungeonTiming.encounter(context, event, id, difficulty, success)
         context.dungeonVisit = nil
         return
     end
+    local pair = attempt.observed and record.pair or attempt.target.pair
     if event == "ENCOUNTER_START" then
+        if pair then attempt.fight = { pair = pair, record = record } end
         attempt.engagedAt, attempt.engagedID = now, id
         attempt.returnScoped = attempt.returnScoped and sameReturnInstance(attempt)
     elseif event == "ENCOUNTER_END" then
         if success == 1 and attempt.engagedAt and now > attempt.engagedAt then
-            observeDefeat(attempt, now, record)
+            if pair then
+                if attempt.fight and attempt.fight.partnerAt then
+                    attempt.fight.succeeded = true
+                    finishPair(attempt, now)
+                else
+                    attempt.fight = nil
+                end
+            else
+                observeDefeat(attempt, now, record)
+            end
+        elseif success ~= 1 then
+            attempt.fight = nil
         end
         attempt.engagedAt = nil
     end
@@ -297,9 +327,30 @@ function DungeonTiming.encounter(context, event, id, difficulty, success)
     return true
 end
 
+-- Ignore the first fall. Wait for the partner to enter combat, then
+-- witness the objective alive and attackable again before accepting a GUID.
+local function observePair(context, attempt, unit)
+    local fight, F = attempt.fight, app.Forever
+    if fight.guid or type(unit) ~= "string" then return end
+    local guid = F.read(UnitGUID, unit)
+    local expected = fight.partnerAt and fight.pair.creature or fight.pair.partner
+    if F.creatureFromGUID(guid) ~= expected or F.read(UnitIsDeadOrGhost, unit) ~= false
+        or F.read(UnitAffectingCombat, unit) ~= true or F.read(UnitCanAttack, "player", unit) ~= true then return end
+    local now = liveScope(attempt)
+    if not now or not sameReturnInstance(attempt) then
+        context.dungeonVisit = nil
+    elseif not fight.partnerAt then
+        fight.partnerAt, attempt.lastAt = now, now
+    elseif now > fight.partnerAt then
+        fight.guid, fight.seenAt, attempt.lastAt = guid, now, now
+    end
+end
+
 function DungeonTiming.observeCreature(context, unit)
     local attempt = context.dungeonVisit
-    if not attempt or attempt.phase ~= "inside" or not attempt.target.creature or attempt.defeatedAt or type(unit) ~= "string" then return end
+    if not attempt or attempt.phase ~= "inside" then return end
+    if attempt.fight then return observePair(context, attempt, unit) end
+    if attempt.target.pair or not attempt.target.creature or attempt.defeatedAt or type(unit) ~= "string" then return end
     local F = app.Forever
     local guid = F.read(UnitGUID, unit)
     if F.creatureFromGUID(guid) ~= attempt.target.creature or F.read(UnitIsDeadOrGhost, unit) ~= false then return end
@@ -313,8 +364,20 @@ end
 
 function DungeonTiming.creatureDied(context, guid)
     local attempt = context.dungeonVisit
-    if not attempt or attempt.phase ~= "inside" or attempt.defeatedAt or not attempt.creatureGUID
-        or guid ~= attempt.creatureGUID then return end
+    if not attempt or attempt.phase ~= "inside" then return end
+    local fight = attempt.fight
+    if fight then
+        if not fight.guid or guid ~= fight.guid or fight.slain then return end
+        local now = liveScope(attempt)
+        if not now or not sameReturnInstance(attempt) then
+            context.dungeonVisit = nil
+        elseif now > fight.seenAt then
+            fight.slain, attempt.lastAt = true, now
+            return finishPair(attempt, now)
+        end
+        return
+    end
+    if attempt.defeatedAt or not attempt.creatureGUID or guid ~= attempt.creatureGUID then return end
     local now = liveScope(attempt)
     if not now or now - attempt.startedAt > visitLimit or not sameReturnInstance(attempt) then
         context.dungeonVisit = nil

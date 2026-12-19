@@ -1,12 +1,16 @@
 {
   "contract": 1,
-  "revision": "forever-71542.157",
-  "predecessor": "forever-71542.156",
+  "revision": "forever-71542.158",
+  "predecessor": "forever-71542.157",
   "timingPredecessor": {
-    "revision": "forever-71542.156",
-    "digest": "19f122d39500bc59c73744245a2ecf9a3e9ceba99e3693debdcfb44331aaa2c3",
+    "revision": "forever-71542.157",
+    "digest": "87b275b65a595dba6a2d9ee47cbcc9f76289c396b19de5ff748dc9e94b64ad19",
     "addedCreatures": [],
-    "addedEncounters": [2910]
+    "addedEncounters": [450],
+    "earlier": [
+      {"revision": "forever-71542.156", "digest": "19f122d39500bc59c73744245a2ecf9a3e9ceba99e3693debdcfb44331aaa2c3",
+        "addedCreatures": [], "addedEncounters": [2910]}
+    ]
   },
   "edition": "Forever",
   "interface": 16001,
@@ -2177,6 +2181,12 @@
       {"id": 2779, "map": 189, "name": "Bloodmage Thalnos"},
       {"id": 447, "map": 189, "name": "Arcanist Doan"},
       {"id": 448, "map": 189, "name": "Herod"},
+      {"id": 450, "map": 189, "name": "High Inquisitor Whitemane", "listing": 17, "difficulty": 1,
+        "source": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71542",
+        "difficultySource": "https://wago.tools/db2/MapDifficulty/csv?build=1.60.1.71542",
+        "pairedObjective": {"name": "Scarlet Commander Mograine", "creature": 3976, "partner": 3977,
+          "source": "https://www.icy-veins.com/wow-forever/scarlet-monastery-cathedral-guide", "unitSource": "https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L614",
+          "creatureSource": "https://db.icy-veins.com/wow-forever/npcs/3976", "partnerSource": "https://db.icy-veins.com/wow-forever/npcs/3977"}},
       {"id": 2778, "map": 47, "name": "Charlga Razorflank"},
       {"id": 3451, "map": 3039, "name": "Overseer Mugg"},
       {"id": 2785, "map": 129, "name": "Amnennar the Coldbringer"},
@@ -5992,15 +6002,39 @@
       "reuse": "Individual creature and item association only. No drop estimates."
     },
     {
+      "url": "https://www.icy-veins.com/wow-forever/scarlet-monastery-cathedral-guide",
+      "reviewed": "2026-12-19",
+      "scope": "Forever Cathedral fight sequence. Whitemane enters after the first fall and revives Mograine.",
+      "reuse": "Identity and verification facts only. No combat automation."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/3976",
+      "reviewed": "2026-12-19",
+      "scope": "Scarlet Commander Mograine creature identity in Forever.",
+      "reuse": "Identity and verification facts only. No combat automation."
+    },
+    {
+      "url": "https://db.icy-veins.com/wow-forever/npcs/3977",
+      "reviewed": "2026-12-19",
+      "scope": "High Inquisitor Whitemane creature identity in Forever.",
+      "reuse": "Identity and verification facts only. No combat automation."
+    },
+    {
+      "url": "https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L614",
+      "reviewed": "2026-12-19",
+      "scope": "Generated unit combat, hostility, dead state and restricted identity reads and synchronous UNIT_DIED payload.",
+      "reuse": "Identity and verification facts only. No combat automation."
+    },
+    {
       "url": "https://wago.tools/db2/MapDifficulty/csv?build=1.60.1.71542",
       "reviewed": "2026-12-19",
-      "scope": "Map 48 row 16, difficulty 1, five players and content tuning 5237 shared by listing 9 on Forever builds 71346, 71427 and 71542. Exclude difficulties 198 and 201.",
+      "scope": "Map 189 difficulty 1 allows five players with content tuning 5247 for listing 17. Map 48 row 16, difficulty 1, five players and content tuning 5237 shared by listing 9 on Forever builds 71346, 71427 and 71542. Exclude difficulties 198 and 201.",
       "reuse": "Instance identity facts only. Require native listing and difficulty."
     },
     {
       "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71542",
       "reviewed": "2026-12-19",
-      "scope": "On all three supported builds Aku'mai is 2910 only for map 48 difficulty 1. Exclude encounters 2767 and 2891.",
+      "scope": "On all three supported builds High Inquisitor Whitemane is 450 on map 189. Aku'mai is 2910 only for map 48 difficulty 1. Exclude encounters 2767 and 2891.",
       "reuse": "Encounter identity facts only. A victory does not establish achievement credit."
     },
     {

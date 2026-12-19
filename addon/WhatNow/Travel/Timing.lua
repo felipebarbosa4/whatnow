@@ -3,6 +3,11 @@ local Timing = {}
 app.Timing = Timing
 local E = app.Evidence
 local timingPredecessor = app.Pack.timingPredecessor
+local compatible = { [app.Pack.revision] = true }
+if timingPredecessor then
+    compatible[timingPredecessor.revision] = true
+    for _, link in ipairs(timingPredecessor.earlier or {}) do compatible[link.revision] = true end
+end
 
 local historyLimit = 24
 local questHistoryLimit, questVisitLimit = 96, 6 * 60 * 60
@@ -18,7 +23,7 @@ for _, battleground in ipairs(app.Pack.pvpJourney.battlegrounds) do
 end
 
 function Timing.matchesPack(revision)
-    return revision == app.Pack.revision or (timingPredecessor ~= nil and revision == timingPredecessor.revision)
+    return type(revision) == "string" and compatible[revision] == true
 end
 
 function Timing.append(prior, sample, limit)

@@ -72,7 +72,7 @@ def validate_timing_predecessor(pack):
     claim = pack.get("timingPredecessor")
     if claim is None:
         return
-    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds", "addedEncounters"} != {"revision", "digest", "addedCreatures"}
+    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds", "addedEncounters", "earlier"} != {"revision", "digest", "addedCreatures"}
             or not isinstance(claim["revision"], str) or claim["revision"] != pack.get("predecessor")
             or claim["revision"] == pack["revision"] or not isinstance(claim["digest"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", claim["digest"])):
@@ -92,6 +92,25 @@ def validate_timing_predecessor(pack):
         raise ValueError("Timing compatibility may exclude only added dungeon encounters.")
     if timing_digest(pack, added, builds, encounters) != claim["digest"]:
         raise ValueError("Timing predecessor is incompatible because existing timing inputs changed.")
+
+    # Keep a short, contiguous history only for additive encounter releases
+    # on the same builds. Reconstruct and verify every intermediate digest.
+    earlier = claim.get("earlier", [])
+    if not isinstance(earlier, list) or len(earlier) > 4 or (earlier and (added or builds or not encounters)):
+        raise ValueError("Timing compatibility history requires consecutive encounter additions.")
+    removed = set(encounters)
+    revision = claim["revision"]
+    for link in earlier:
+        prefix, _, version = revision.rpartition(".")
+        if (not isinstance(link, dict) or set(link) != {"revision", "digest", "addedCreatures", "addedEncounters"}
+                or link["addedCreatures"] != [] or not valid_item_ids(link["addedEncounters"])
+                or not set(link["addedEncounters"]) <= ids - removed or not version.isdigit()
+                or link["revision"] != f"{prefix}.{int(version) - 1}" or link["revision"] == pack["revision"]):
+            raise ValueError("Timing compatibility history needs distinct, consecutive reviewed additions.")
+        removed.update(link["addedEncounters"])
+        if timing_digest(pack, added_encounters=removed) != link["digest"]:
+            raise ValueError("Timing compatibility history changed existing timing inputs.")
+        revision = link["revision"]
 
 
 def generate_pack(pack):
@@ -591,13 +610,24 @@ def validate_dungeon_timing(timing, sets, weekly, spelunker, key_targets, urls):
     names = set()
     for encounter in encounters:
         game_map = encounter["map"]
-        if {"difficulty", "listing", "difficultySource"}.intersection(encounter):
+        pair = encounter.get("pairedObjective")
+        objective = encounter["name"]
+        if "pairedObjective" in encounter:
+            if (not isinstance(pair, dict) or not valid_item_ids([pair.get("creature"), pair.get("partner")])
+                    or not all(pair.get(key) in urls for key in ("source", "unitSource", "creatureSource", "partnerSource"))
+                    or pair.get("name") == objective or encounter.get("aliases")
+                    or not any(place["map"] == game_map and place["boss"] == pair.get("name")
+                               and place.get("criterion") == [0, pair["creature"]]
+                               and place.get("listing") == encounter.get("listing") for place in spelunker)):
+                raise ValueError("Paired timing needs distinct sourced combatants and the exact kill criterion.")
+            objective = pair["name"]
+        if pair or {"difficulty", "listing", "difficultySource"}.intersection(encounter):
             if (not valid_item_ids([encounter.get("difficulty")]) or not valid_item_ids([encounter.get("listing")])
                     or encounter.get("source") not in urls or encounter.get("difficultySource") not in urls
-                    or not any(place["map"] == game_map and place["boss"] == encounter["name"]
+                    or not any(place["map"] == game_map and place["boss"] == objective
                                and place.get("listing") == encounter["listing"] for place in spelunker)):
                 raise ValueError("Scoped encounter timing needs a sourced difficulty and matching dungeon listing.")
-        declared = [(game_map, encounter["name"])]
+        declared = [(game_map, objective)]
         for alias in encounter.get("aliases", []):
             if alias["source"] not in urls:
                 raise ValueError("A dungeon encounter alias needs reviewed identity evidence.")
@@ -2118,6 +2148,11 @@ def compare_pack(previous, candidate):
         validate_timing_predecessor(candidate)
         if claim["digest"] != timing_digest(previous):
             raise ValueError("Timing compatibility does not match the previous package.")
+        if earlier := claim.get("earlier"):
+            prior = dict(previous.get("timingPredecessor") or {})
+            history = prior.pop("earlier", [])
+            if earlier != [prior, *history][:len(earlier)]:
+                raise ValueError("Timing history does not match the previous package.")
     return unified_diff(
         json.dumps(previous, indent=2, sort_keys=True, ensure_ascii=False).splitlines(),
         json.dumps(candidate, indent=2, sort_keys=True, ensure_ascii=False).splitlines(),

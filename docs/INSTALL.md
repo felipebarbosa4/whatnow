@@ -456,6 +456,12 @@ Deeps, the game must also identify the five-player version and the
 matching Aku'mai encounter. A missing dungeon listing leaves the visit
 unmeasured.
 
+In Scarlet Monastery Cathedral, the first fall of Mograine is too early
+to count. WhatNow needs to see Whitemane join combat, Mograine fight again,
+his final defeat and the successful encounter. If the game hides either
+enemy's identity, the timer skips that visit. Eligible timings from the two
+previous data packs still work after this update.
+
 When a current objective requires crossing between the covered zones, the
 cue can give a straight-line bearing to the dock or tower from the departure
 zone. Close to the boarding area it shows the name alone. Both factions can
