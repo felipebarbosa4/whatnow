@@ -885,4 +885,21 @@ movement samples avoid full log reads. Verify actual terrain,
 prices and receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
 [#1053](https://github.com/felipebarbosa4/whatnow/issues/1053) · [#1054](https://github.com/felipebarbosa4/whatnow/issues/1054)
 
+### December 19 · Personal walking alternatives and owned equipment
+
+The [run speed field](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua#L314-L328)
+describes the player. The estimate uses direct distance and personal
+speed. Terrain and the group's pace can affect actual travel time.
+
+In a simulated outdoor party on 71542, public alpha.462 kept a walk
+of 80 seconds for 600 copper over 20 seconds for 700, even with a
+better item at the second stop. A separate scenario offered a flight
+for a weaker reward than an item already carried.
+
+Alpha.463 exercises the two walks across nine class profiles,
+checks individual receipts, and covers gear in bags and equipped,
+listed destinations and instance exclusions. Confirm actual route
+times and reward delivery in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+[#1057](https://github.com/felipebarbosa4/whatnow/issues/1057) · [#1058](https://github.com/felipebarbosa4/whatnow/issues/1058)
+
 [Installation and rollback](../INSTALL.md).

@@ -105,7 +105,7 @@ end
 
 -- Only ordinary hand-ins can wait for a free upgrade or an exceptional
 -- local farm. Interactions, deadlines and commitments retain their priority.
-local function preferImmediateBenefit(eligible, ranks, snapshot)
+local function preferImmediateBenefit(eligible, ranks, snapshot, solo)
     local routine
     for _, step in ipairs(eligible) do
         if ranks[step] < 8 then
@@ -131,7 +131,7 @@ local function preferImmediateBenefit(eligible, ranks, snapshot)
             end
         end
     end
-    if promoted or competing or not farm then return promoted end
+    if promoted or competing or not farm or not solo then return promoted end
     for _, step in ipairs(eligible) do
         if ranks[step] == 5 and (not step.noCoinOrItems or step.questRewards or step.chainNext
             or not app.Character.emptyQuestExtras(step.quest)) then return end
@@ -1970,10 +1970,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     -- Own gear, personal stops and the player's run speed still apply
     -- outdoors in a party. Keep solo farm estimates separate.
     local solo = Evidence.value(snapshot, "groupSize") == 0
+    -- A party alone changes neither the equipped item nor the player's
+    -- own walking time. Keep an agreed group activity out of these comparisons.
+    local personal = solo or (snapshot.outdoorGroup and snapshot.questCoverage == "visible log"
+        and not (snapshot.groupQuest or snapshot.groupEntrance or snapshot.confirmedGroupSize))
     local priceTrips = timedTravel and canImproveRoutine and next(handInLimits)
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and (solo or snapshot.outdoorGroup)
-    local compareTrips = priceTrips and solo
+    local compareGearTrips = priceTrips and personal
     if priceTrips then
         priceDeliveries(state, snapshot, eligible, measured, plan, home, handInLimits, remaining)
         for i = #eligible, 1, -1 do
@@ -1981,7 +1985,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             local quote = plan.deliveryQuotes and plan.deliveryQuotes[step]
             if quote and quote.skipped then
                 table.remove(eligible, i)
-            elseif compareTrips and handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
+            elseif compareGearTrips and handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
                 and singleDeliveryTrip(state, snapshot, eligible, step)
                 and app.GearPlan.wornBeatsReward(state, snapshot, step.fixedReplacement) then
                 table.remove(eligible, i)
@@ -2017,9 +2021,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if #eligible > 1 then
         for _, step in ipairs(eligible) do ranks[step] = tier(step) end
         local compareNearby = next(nearby) and timedTravel and canImproveRoutine and not (itemGoal or selectedKey or snapshot.questDialogue)
-            and Evidence.value(snapshot, "groupSize") == 0
-            and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
-        if compareNearby then carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot) end
+            and personal and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
+        if compareNearby then carriedFirst, farmFirst = preferImmediateBenefit(eligible, ranks, snapshot, solo) end
         table.sort(eligible, ahead)
         if priceTrips and plan.sessionRecheckAt then
             compareDestinations(eligible, ranks, plan, measured, priorityOrder, snapshot, remaining)
@@ -2028,7 +2031,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if timing and priceTrips and plan.sessionRecheckAt then
             if preferGearBeforeCashTrip(state, snapshot, eligible, ranks, plan, timing) then
                 table.sort(eligible, ahead)
-            elseif compareTrips then
+            elseif compareGearTrips then
                 ownedNote = preferOwnedReward(state, snapshot, eligible, ranks, timing)
             end
             if ownedNote or plan.gearBeforeTrip then watchTrip(plan, snapshot, remaining, timing) end
@@ -2093,7 +2096,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     -- Count a listed point only as a single independent walk. Never add
     -- it to a bundle, or replace a measured farm on a listed location.
     if listedRuns and eligible[1] and not (eligible[1].farmEstimate or itemGoal or selectedKey
-        or snapshot.questDialogue or continuingQuestStop) and Evidence.value(snapshot, "groupSize") == 0
+        or snapshot.questDialogue or continuingQuestStop) and personal
         and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
         local stops = groupHandIns(eligible, position)
         if stops then
@@ -2112,7 +2115,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
-    if compareTrips and measured[eligible[1]] then
+    if priceTrips and solo and measured[eligible[1]] then
         compareFarmTrip(snapshot, eligible, ranks, plan, measured[eligible[1]], remaining)
     end
     if priceTrips and (runCount + gearCount > 0 or missedRuns) and measured[eligible[1]] then
@@ -2127,7 +2130,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if not runReturn and (watchFarm or (emptyRuns and missedRuns)
         or (runCount + gearCount > 0 and (runCount + gearCount > 1 or emptyRuns or missedRuns or eligible[1].farmEstimate)))
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
-        and snapshot.questCoverage == "visible log" and Evidence.value(snapshot, "groupSize") == 0
+        and snapshot.questCoverage == "visible log" and personal and (solo or not eligible[1].farmEstimate)
         and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
             and not (eligible[1].farmEstimate and (plan.localFarmReturn or app.Economy.farmQuote(state)))))) then
         local limit, routine
@@ -2664,7 +2667,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     -- flight intent intact so a real alternative can take over immediately.
     local idle = plan.status
     if not plan.current and idle and snapshot.outdoorGroup
-        and (idle.chargeState == "unknown" or idle.skippedQuest == "flight cost")
+        and (idle.chargeState == "unknown" or idle.skippedQuest == "flight cost" or idle.skippedQuest == "weaker quest gear")
         and position and not (preference or state.pinned or state.finish or committedTravel or itemGoal or selectedKey
             or snapshot.questDialogue or heldFare) then
         idle.label, idle.groupIdle = "Stay with group", true

@@ -542,6 +542,8 @@ do
         assert(not selected.runReturn)
         C_QuestLog.GetQuestObjectives = objectives
         GetNumGroupMembers = function() return 2 end
+        assert(refresh() == near.id and selected.current.databasePoint and selected.runReturn.amount == 600)
+        GetNumGroupMembers = function() return nil end
         refresh()
         assert(not selected.runReturn)
         GetNumGroupMembers = party
@@ -8664,6 +8666,12 @@ do
         GetServerTime = function() return 1800000000 end
         local oldBuild, oldLog, oldMoney = build, C_QuestLog, GetQuestLogRewardMoney
         local count, choices, info, choiceInfo = GetNumQuestLogRewards, GetNumQuestLogChoices, GetQuestLogRewardInfo, GetQuestLogChoiceInfo
+        local function insideParty(check)
+            local previous = IsInInstance
+            IsInInstance = function() return true end
+            check()
+            IsInInstance = previous
+        end
         local a = { id = 973481, title = "Synthetic first cape", ready = true, link = lower, reward = 0 }
         local b = { id = 973482, title = "Synthetic second cape", ready = true, link = higher, reward = 0 }
         build, WhatNowCharacter, links, locale = "71427", nil, {}, "enUS"
@@ -8800,7 +8808,7 @@ do
             assert(selected() == higher)
             group = 2
             event("GROUP_ROSTER_UPDATE")
-            handIn()
+            assert(selected() == higher)
             group = nil
             event("GROUP_ROSTER_UPDATE")
             handIn()
@@ -9395,7 +9403,9 @@ do
                 protected = secret
                 keep()
                 protected, group = false, 2
-                keep()
+                addReward()
+                assert(plan.current.quest == b.id and plan.gearRun and plan.current.databasePoint)
+                insideParty(keep)
                 group, fee = 0, secret
                 keep()
                 fee = 100
@@ -9474,7 +9484,9 @@ do
                 proc, staged = nil, true
                 keep()
                 staged, group = false, 2
-                keep()
+                addReward()
+                assert(plan.current.quest == b.id and plan.gearRun)
+                insideParty(keep)
                 group, extras = 0, true
                 keep()
                 extras, fee = false, secret
@@ -9684,8 +9696,14 @@ do
                 keep()
                 a.reward, extras = 0, true
                 keep()
-                extras, group = false, 2
+                extras, group = false, nil
                 keep()
+                group = 2
+                event("GROUP_ROSTER_UPDATE")
+                nearbyReview()
+                extras = true
+                keep()
+                extras = false
                 group, other = 0, 5
                 keep()
                 other, proc = 6, lower
@@ -9758,6 +9776,38 @@ do
                             seconds=seconds, build=71542, mode=123, faction="Alliance", observedAt=GetServerTime()-seconds-10 }
                     end
                     local coin = {id=973489, title="Another delivery", ready=true, reward=500}
+                    do
+                        local priorClass, priorGroup, priorInstance = class, group, IsInInstance
+                        local waypoint = C_QuestLog.GetNextWaypoint
+                        IsInInstance = function() return false end
+                        C_QuestLog.GetNextWaypoint = function(id)
+                            local quest = questByID(id)
+                            return quest.map or target, quest.x or 0.4, 0.5
+                        end
+                        local near = {id=973498, title="Local reward", ready=true, x=0.5, map=origin, reward=700}
+                        map, coin.x, coin.map, coin.reward = origin, 0.8, origin, 600
+                        local oldTalent, oldStat = talent, stat
+                        for _, row in ipairs(roleCases) do
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            group, quests, links, cash, worn = 3, {coin}, {}, 1000, oldWorn
+                            timed()
+                            local key = WhatNowCharacter.accepted[coin.id].key
+                            near.link, quests = nil, {coin, near}
+                            event("QUEST_LOG_UPDATE")
+                            assert(plan.current.quest == near.id and plan.runReturn.amount == 700 and not plan.gearRun, class)
+                            near.link = higher
+                            event("QUEST_LOG_UPDATE")
+                            assert(plan.current.quest == near.id and plan.gearRun and selected() == higher, class)
+                            local paid = plan.current.key
+                            quests = {coin}
+                            event("QUEST_TURNED_IN", near.id, 0, 700)
+                            assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[key])
+                        end
+                        coin.x, coin.map, coin.reward = nil, nil, 500
+                        class, talent, stat = priorClass, oldTalent, oldStat
+                        C_QuestLog.GetNextWaypoint, IsInInstance, group, map = waypoint, priorInstance, priorGroup, target
+                        print("PASS outdoor parties compare personal walks for coin and gear with independent receipts across nine classes")
+                    end
                     do
                         local priorClass, priorGroup, priorInstance = class, group, IsInInstance
                         local waypoint = C_QuestLog.GetNextWaypoint
@@ -10512,6 +10562,15 @@ do
                     extras, quests = false, {a, coin}
                     flight()
                     quests, group = {a}, 2
+                    event("GROUP_ROSTER_UPDATE")
+                    bag()
+                    worn, links = higher, {}
+                    event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                    assert(hud() == "Stay with group" and plan.skippedGearTrip and not state.progress[key], hud())
+                    worn, links = oldWorn, {higher}
+                    event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                    bag()
+                    group = nil
                     flight()
                     group, protected = 0, true
                     flight()
@@ -10753,7 +10812,9 @@ do
                 proc, extras = nil, true
                 protectedStop()
                 extras, group = false, 2
-                protectedStop()
+                compare()
+                winner(750, 2, 750, 2)
+                insideParty(protectedStop)
                 group, fee = 0, secret
                 protectedStop()
                 fee, b.x, side.x = 0, 0.9, 0.9
@@ -10798,7 +10859,9 @@ do
             extras, a.reward = false, secret
             keep()
             a.reward, group = 0, 2
-            keep()
+            addReward()
+            assert(plan.current.quest == b.id and plan.gearRun)
+            insideParty(keep)
             group, fee = 0, 100
             keep()
             fee = secret
@@ -10896,7 +10959,9 @@ do
             extras, room = false, 0
             ordinary()
             room, group = 1, 2
-            ordinary()
+            timed()
+            assert(plan.current.quest == b.id and plan.gearRun)
+            insideParty(ordinary)
             group, speed = 0, 0
             ordinary()
             speed, staged = 5, true
