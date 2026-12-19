@@ -114,6 +114,30 @@ def check_route_pack_update(stage, manifest):
     boat["fromFlightNodes"]["Alliance"] = 2
 
     with patch("build_addon.PACK", fixture):
+        if pack.get("timingPredecessor", {}).get("addedEncounters"):
+            for excluded in ([99999], [2910, 2910], [2735], [2910, 2735]):
+                invalid = deepcopy(pack)
+                invalid["timingPredecessor"]["addedEncounters"] = excluded
+                fixture.write_text(json.dumps(invalid), encoding="utf-8")
+                try:
+                    compile_pack(manifest["interface"])
+                except ValueError as error:
+                    if "Timing compatibility" not in str(error) and "existing timing inputs changed" not in str(error):
+                        raise
+                else:
+                    raise RuntimeError(f"Unexpected predecessor encounter exclusion accepted: {excluded}")
+            for key, value in (("difficulty", 0), ("listing", 33), ("difficultySource", "unknown")):
+                invalid = deepcopy(pack)
+                next(row for row in invalid["dungeonTiming"]["encounters"] if row["id"] == 2910)[key] = value
+                fixture.write_text(json.dumps(invalid), encoding="utf-8")
+                try:
+                    compile_pack(manifest["interface"])
+                except ValueError as error:
+                    if "Scoped encounter timing" not in str(error):
+                        raise
+                else:
+                    raise RuntimeError(f"Unexpected scoped encounter accepted: {key}={value}")
+            print("PASS scoped encounter pack rejects wrong listing, difficulty, source and predecessor exclusions", flush=True)
         if pack.get("timingPredecessor", {}).get("addedBuilds"):
             for excluded in ([99999], pack["builds"], [71346], [71427, 71427]):
                 invalid = deepcopy(pack)

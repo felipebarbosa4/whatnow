@@ -1,12 +1,12 @@
 {
   "contract": 1,
-  "revision": "forever-71542.156",
-  "predecessor": "forever-71427.155",
+  "revision": "forever-71542.157",
+  "predecessor": "forever-71542.156",
   "timingPredecessor": {
-    "revision": "forever-71427.155",
-    "digest": "c96eb0f42893731786c541fc14dc078a8ae3cda4dfcd39f60ab997a4becc24ac",
+    "revision": "forever-71542.156",
+    "digest": "19f122d39500bc59c73744245a2ecf9a3e9ceba99e3693debdcfb44331aaa2c3",
     "addedCreatures": [],
-    "addedBuilds": [71542]
+    "addedEncounters": [2910]
   },
   "edition": "Forever",
   "interface": 16001,
@@ -2164,6 +2164,7 @@
     ],
     "encounters": [
       {"id": 2735, "map": 389, "name": "Bazzalan"},
+      {"id": 2910, "map": 48, "name": "Aku'mai", "listing": 9, "difficulty": 1, "difficultySource": "https://wago.tools/db2/MapDifficulty/csv?build=1.60.1.71542", "source": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71542"},
       {"id": 3496, "map": 3065, "name": "Durgen Dirgehammer"},
       {"id": 3354, "map": 2999, "name": "Rath'mael"},
       {"id": 592, "map": 43, "name": "Mutanus the Devourer"},
@@ -5989,6 +5990,18 @@
       "reviewed": "2026-12-09",
       "scope": "Forever General Drakkisath creature identity and Beaststalker's Tunic loot association",
       "reuse": "Individual creature and item association only. No drop estimates."
+    },
+    {
+      "url": "https://wago.tools/db2/MapDifficulty/csv?build=1.60.1.71542",
+      "reviewed": "2026-12-19",
+      "scope": "Map 48 row 16, difficulty 1, five players and content tuning 5237 shared by listing 9 on Forever builds 71346, 71427 and 71542. Exclude difficulties 198 and 201.",
+      "reuse": "Instance identity facts only. Require native listing and difficulty."
+    },
+    {
+      "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71542",
+      "reviewed": "2026-12-19",
+      "scope": "On all three supported builds Aku'mai is 2910 only for map 48 difficulty 1. Exclude encounters 2767 and 2891.",
+      "reuse": "Encounter identity facts only. A victory does not establish achievement credit."
     },
     {
       "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346",
