@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-18 · **Current release:** `0.1.0-alpha.420` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-18 · **Current release:** `0.1.0-alpha.421` · **Pack:** `forever-71542.156` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.420](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.420) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.419. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7860818783) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.421](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.421) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.420. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861085741) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,14 +12,13 @@
 
 ## Current changes and evidence
 
-The alpha.421 candidate compares free local coin rewards at eligible QuestieDB stops. Release and signed-in verification are pending. [#924](https://github.com/felipebarbosa4/whatnow/issues/924)
-
+- Alpha.421 includes nearby listed turn-ins when comparing coin per second of running. Check the actual NPC, route, fee, payout and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#924](https://github.com/felipebarbosa4/whatnow/issues/924)
 - Alpha.420 learns dungeon times during ordinary Auto play. [Synthetic entrance checks](https://github.com/felipebarbosa4/whatnow/issues/921#issuecomment-7860755087) matched 31 of 33 Legacy objectives per faction. Verify native events, group return and later fit in game. [#921](https://github.com/felipebarbosa4/whatnow/issues/921)
 - Alpha.419 counts the run to a shared reward stop once. Verify the total, the separate receipts and the reason for a later independent arrival at a [discarded farm](https://github.com/felipebarbosa4/whatnow/issues/918). [#917](https://github.com/felipebarbosa4/whatnow/issues/917)
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.420 passed 522 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.419 rollback files were verified. Its ZIP SHA-256 is `d2feeaff0dac841eca4a3502276f3cc17952c351e202fdda6a7b661533a4de23`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7860818783)
+- Alpha.421 passed 523 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.420 rollback files were verified. Its ZIP SHA-256 is `e6505fb9052833e30396640e1dbb2ea793fcc3fdb9c4952ac96bf33a3a36fe8c`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861085741)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
