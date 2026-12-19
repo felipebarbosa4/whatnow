@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.462**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.463**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **457 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.462 are the published updates after project recovery.
+GitHub lists **458 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.463 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.462
+## Alpha.271–alpha.463
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -502,7 +502,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.460](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.460) | Compares net quest pay across destinations | Auto rechecks unbooked fares and can choose a nearby reward, free gear or a measured farm. |
 | [alpha.461](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.461) | Keeps outdoor parties together when a route is missing | Auto notices when a nearby quest fits during a walk, even before you stop. |
 | [alpha.462](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.462) | Compares your nearby rewards with travel while grouped | Auto rechecks walks as you move and can save a fare or a Hearthstone use. |
-
-## In verification
-
-Alpha.463 · Keeps better local rewards ahead in outdoor parties. Auto compares whole stops and checks gear already in your bags. [#1057](https://github.com/felipebarbosa4/whatnow/issues/1057)
+| [alpha.463](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.463) | Keeps better local rewards ahead in outdoor parties | Auto compares whole stops and checks gear already in your bags. |
