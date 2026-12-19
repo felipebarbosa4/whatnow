@@ -835,6 +835,37 @@ local function watchTrip(plan, snapshot, remaining, timing)
         snapshot.observedAt + math.min(remaining - timing.maximum, timing.expiresAt - snapshot.serverTime))
 end
 
+-- A flight can fit the budget yet cost the whole reward. Try every
+-- measured alternative again with the same fare limit used by guidance.
+local function checkDeliveryFare(state, snapshot, eligible, step, measured, plan, home, limit, remaining)
+    local edge = step.handInEdge
+    if not edge or edge.mode ~= "taxi" or step.goal ~= "quests" or step.item or step.gearComparison then return end
+    local gross = step.noRewardItems and step.coinReward or (step.noCoinOrItems and not step.questRewards and 0)
+    if not gross or not singleDeliveryTrip(state, snapshot, eligible, step) then return end
+    local quote = { title = step.title, gross = gross, offered = edge.fare }
+    if edge.fare >= gross then
+        if plan.sessionRecheckAt then
+            watchTrip(plan, snapshot, remaining, measured[step])
+            local hearth = Evidence.value(snapshot, "hearth")
+            if hearth and hearth.recheckAt and home and not state.prefs.saveHearth then
+                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, hearth.recheckAt)
+            end
+        end
+        local timing, alternative
+        if gross > 0 then
+            timing, alternative = app.Routes.measuredApproach(state, snapshot, step,
+                Evidence.value(snapshot, "position"), home, limit, gross)
+        end
+        if not timing then
+            plan.skippedFare = quote
+            return true
+        end
+        measured[step], step.handInEdge = timing, alternative
+    end
+    plan.deliveryQuotes = plan.deliveryQuotes or {}
+    plan.deliveryQuotes[step] = quote
+end
+
 -- An item just received may already beat the reward at the next stop.
 local function preferOwnedReward(state, snapshot, eligible, ranks, timing)
     local reward = eligible[1]
@@ -1131,7 +1162,7 @@ function Planner.describeQuest(plan, snapshot)
     local step = plan.current
     if not step or not step.quest or step.conflict or step.fallback then return end
     local run = plan.runReturn and plan.runReturn.step == step
-    local note = questBenefit(step, snapshot, plan.payout or run)
+    local note = questBenefit(step, snapshot, plan.payout or run or (plan.delivery and plan.delivery.fare))
     local travel = not run and not plan.gearRun and step.approachPoint and step.bearing and questTrip(snapshot, step.approachPoint)
     if travel then note = (note and (note .. "\n") or "") .. travel end
     if note then step.reason = note .. "\n" .. (step.reason or "") end
@@ -1776,7 +1807,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     if compareTrips then
         for i = #eligible, 1, -1 do
             local step = eligible[i]
-            if handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
+            if measured[step] and checkDeliveryFare(state, snapshot, eligible, step, measured, plan, home, handInLimits[step], remaining) then
+                table.remove(eligible, i)
+            elseif handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
                 and singleDeliveryTrip(state, snapshot, eligible, step)
                 and app.GearPlan.wornBeatsReward(state, snapshot, step.fixedReplacement) then
                 table.remove(eligible, i)
@@ -2161,6 +2194,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or "This is a nearby hand-in you can complete now."
         end
         plan.handInTravelLimit = handInLimits[current]
+        plan.delivery = plan.deliveryQuotes and plan.deliveryQuotes[current]
         if not current.pickupContinuation and pickupTravel[current] then
             plan.pickupTravelLimit = pickupTravel[current].maximum
         end
@@ -2418,6 +2452,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif state.prefs.content == "pvp" then
             plan.status = status("Check PvP options", "Visit a Battlemaster in a capital city to check available queues. "
                 .. "Battlegrounds award Honor and Rank Points.")
+        elseif plan.skippedFare then
+            plan.status = status("No verified task", "The quest stays in your log. Auto will reconsider it when travel options change.")
+            plan.status.skippedQuest = "flight cost"
         elseif plan.skippedGearTrip then
             plan.status = status("No verified task", "Auto skipped a trip because the quest gear is weaker for your role than what you wear. The quest stays in your log.")
             plan.status.skippedQuest = "weaker quest gear"

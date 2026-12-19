@@ -818,7 +818,7 @@ local function faster(offer, best)
     return nearer(offer.node, offer.distance, best)
 end
 
-local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, questApproach, firstLegs)
+local function flightTravel(state, snapshot, point, budget, protected, limit, acceptLanding, questApproach, firstLegs, payout)
     local offers = snapshot.taxi
     if not offers or not offers.origin then return end
     local cash = E.value(snapshot, "cash")
@@ -833,7 +833,8 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
     for _, node in ipairs(offers.nodes) do
         local distance = Routes.distance(node.point, point)
         if node.state == "reachable" and distance and (not acceptLanding or acceptLanding(node))
-            and app.Budget.canReserve(budget, state.prefs, node.fare, cash, protected) then
+            and app.Budget.canReserve(budget, state.prefs, node.fare, cash, protected)
+            and (not payout or node.fare < payout) then
             local direct = limit and limit > 0 and (distance <= Routes.arrivalRange or questApproach)
             local onward = firstLegs and distance <= Routes.flightMasterRange
             local closest = nearer(node, distance, nearest)
@@ -1028,7 +1029,7 @@ local function travelEdges(taxi, flightEstimate, flightSeconds, canReturn, heart
     return edges, clearlyFasterFlight
 end
 
-function Routes.measuredApproach(state, snapshot, step, position, home, limit)
+function Routes.measuredApproach(state, snapshot, step, position, home, limit, payout)
     if limit <= 0 then return end
     local acceptLanding
     if step.point.map == position.map then
@@ -1044,7 +1045,7 @@ function Routes.measuredApproach(state, snapshot, step, position, home, limit)
         local protected = (step.costs and step.costs.cash or 0) + (step.destinationCash or 0)
         local budget = app.Budget.preview(state, step.flightIntent, snapshot, protected)
         taxi, flightEstimate, flightSeconds = flightTravel(state, snapshot, step.point, budget, protected, limit,
-            acceptLanding, step)
+            acceptLanding, step, nil, payout)
     end
     local tram = tramTravel(state, snapshot, step.point, position, step)
     if not (hearthSeconds or flightSeconds or tram) then return end
@@ -1260,7 +1261,8 @@ function Routes.guidance(state, plan, snapshot, home)
     local firstLegs = plan.itinerary and not unknownLimit and {}
     if not access then
         taxi, flightEstimate, flightSeconds =
-            flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, questApproach, firstLegs)
+            flightTravel(state, snapshot, step.point, budget, protected, cap, acceptLanding, questApproach, firstLegs,
+                plan.delivery and plan.delivery.gross)
     end
     local directHome = home
     if access and home and not atMoteSite(access, home.point, home.subzone) then directHome = nil end
@@ -1390,6 +1392,7 @@ function Routes.guidance(state, plan, snapshot, home)
         end
         unconfirmed = timedHandIn or not checkAvailable
     end
+    if route and plan.delivery then plan.delivery.fare = route.edges[1].fare end
     if route and battlemasterReason then step.reason = step.reason .. "\n\n" .. battlemasterReason end
     if flightEstimate or hearthEstimate or tram then
         local expiresAt = earlier(earlier(flightEstimate and flightEstimate.expiresAt, hearthEstimate and hearthEstimate.expiresAt),

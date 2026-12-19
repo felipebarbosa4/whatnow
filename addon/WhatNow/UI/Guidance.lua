@@ -172,6 +172,25 @@ local function detailText(step, plan, marketNote, compactJourney)
         if reason ~= "" then summary = summary .. "\n" .. reason end
         reason = summary
     end
+    local delivery = plan.delivery
+    if delivery and delivery.fare then
+        local net = delivery.gross - delivery.fare
+        local summary = "Quest pays " .. coinAmount(delivery.gross) .. ". "
+        if delivery.offered ~= delivery.fare then
+            summary = summary .. "Skip the " .. coinAmount(delivery.offered) .. " flight. "
+        end
+        summary = summary .. (delivery.fare == 0 and "No fare on this route."
+            or ("After the " .. coinAmount(delivery.fare) .. " fare, you keep " .. coinAmount(net) .. "."))
+        reason = summary .. "\n" .. reason
+    end
+    local skipped = plan.skippedFare
+    if skipped then
+        local loss = skipped.offered - skipped.gross
+        local note = "Skipped " .. (skipped.title or "a delivery") .. ". Reward " .. coinAmount(skipped.gross)
+            .. ", flight " .. coinAmount(skipped.offered) .. ". "
+            .. (loss > 0 and ("You would lose " .. coinAmount(loss) .. ".") or "You would break even.")
+        reason = plan.current and (reason .. "\n" .. note) or (note .. "\n" .. reason)
+    end
     local text = "|cfff2b85eWhy|r\n" .. reason
     if not compactJourney then
         local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")

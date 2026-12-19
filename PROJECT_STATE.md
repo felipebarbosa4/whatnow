@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.452 candidate checks the net return before suggesting a cash delivery flight. Release and native verification are pending. [#1019](https://github.com/felipebarbosa4/whatnow/issues/1019)
+
 - Alpha.451 compares net quest money with farming during travel time. Check the current fare, actual drops and independent receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1016](https://github.com/felipebarbosa4/whatnow/issues/1016)
 - Alpha.450 compares bag and worn gear with remote rewards. Check item stats, current fare and separate quest progress in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#1013](https://github.com/felipebarbosa4/whatnow/issues/1013)
 - Alpha.449 compares a nearby hand-in with the fastest measured trip and the current fare. Verify wallet changes and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1010](https://github.com/felipebarbosa4/whatnow/issues/1010)
