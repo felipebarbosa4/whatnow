@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.430` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.431` · **Pack:** `forever-71542.158` · **Last confirmed active:** [0.1.0-alpha.415 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7858817180)
 
-[Alpha.430](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.430) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.429. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863669682) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.431](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.431) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.430. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863982276) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -12,8 +12,7 @@
 
 ## Current changes and evidence
 
-The alpha.431 candidate rechecks previously excluded farms and travel times when a weak observation expires. Release and signed-in verification are pending. [#955](https://github.com/felipebarbosa4/whatnow/issues/955)
-
+- Alpha.431 reconsiders farms and trips when a weak sample expires. Verify a switch between flight and Hearthstone and check the fare reservation in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#955](https://github.com/felipebarbosa4/whatnow/issues/955)
 - Alpha.430 keeps observed stages and the first plan after the latest hand-in until another receipt or UI reload. Verify one real sequence with a single optional diagnostic under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#952](https://github.com/felipebarbosa4/whatnow/issues/952)
 - Alpha.429 resolves equal farm alternatives by verified gear gains for the same slot. In a simulated tie the Hunter chose +5 ranged attack power over +2 at the same 6 silver and 20 seconds. Verify the native rewards and actual travel under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#949](https://github.com/felipebarbosa4/whatnow/issues/949)
 - Alpha.428 compares measured Legacy runs at the entrance. A simulated party with 15 minutes chose the Library with a 10 minute 30 second allowance. Verify the suggestion and subsequent group agreement in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#946](https://github.com/felipebarbosa4/whatnow/issues/946)
@@ -29,7 +28,7 @@ The alpha.431 candidate rechecks previously excluded farms and travel times when
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.430 passed 536 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.429 rollback files were verified. Its ZIP SHA-256 is `18e9fbbfa040178fb698215cd21e0ea90631f9a25850280c05ecb28c38d04775`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863669682)
+- Alpha.431 passed 537 local packaged checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.430 rollback files were verified. Its ZIP SHA-256 is `4febd754a13c3e175a6b93176f1d158a381a21b0a01e7b35195aade97d6bb4d4`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7863982276)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
