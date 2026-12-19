@@ -342,4 +342,10 @@ A five-minute synthetic farm trip used the 100-second flight minimum and the hig
 
 The first full run exposed [#915](https://github.com/felipebarbosa4/whatnow/issues/915). A retained quest with no destination could make an unbooked farm flight disappear on a money refresh. The regression keeps the checkpoint, checks the offer after refresh, then restores a better ready hand-in. Releasing the proposal leaves the ledger identity, allowance and recorded spending intact.
 
+## Shared rewards and farm returns
+
+Public alpha.418 chose a two-minute Felcloth estimate of up to six silver over two free rewards worth 350 and 400 copper together, 20 estimated running seconds away. It also chose the farm over 950 copper and a role gain there. With only the 700 copper reward left, it chose the delivery.
+
+The alpha.419 synthetic replay checks the combined 750 copper, the faster return against a separate 1,000 copper stop, a third reward, changed fees and withheld reward data. A verified upgrade breaks a 600 copper tie in nine class profiles. A separate receipt advances only its own quest. Check the actual distance, item, money and follow-up under [#917](https://github.com/felipebarbosa4/whatnow/issues/917) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

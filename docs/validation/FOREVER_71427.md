@@ -94,6 +94,12 @@ Both packages read all 34 log entries, waypoints and objective rows and
 selected the same ready hand-in. The batches without counters gave mixed
 timing results. Measure signed-in frame time separately. [#718](https://github.com/felipebarbosa4/whatnow/issues/718)
 
+## Withdrawing an Auto farm departure
+
+On the published alpha.418 ZIP, a simulated free flight initially won over a ready 40 copper reward. A 10 copper fare reduced the farm estimate from 47 to 37 copper. Auto chose the delivery and released the quote. Visiting the farm independently still produced an arrival claim.
+
+The alpha.419 replay checks single and shared payouts against the changed fare. It preserves the travel identity and budget when the offer returns. After the hand-in wins, an unrelated visit can still show the local material without claiming the player followed the original route. Verify actual route changes and separate credit in [#918](https://github.com/felipebarbosa4/whatnow/issues/918).
+
 Check flight offers and measured routes on the new build before relying on
 timing. The [acceptance matrix](../plan/ACCEPTANCE_MATRIX.md) separates
 simulations from observations on a signed-in client.

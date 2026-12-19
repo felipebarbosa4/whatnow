@@ -364,6 +364,16 @@ local function directRun(snapshot, point)
     end
 end
 
+-- Keep the confirmed upgrade first, then the largest individual payout.
+local function addCoin(stop, step)
+    stop.total = stop.total + step.coinReward
+    if not stop.lead or (not stop.gear and step.coinReward > stop.lead.coinReward) then
+        stop.follow, stop.lead = stop.lead, step
+    elseif not stop.follow or step.coinReward > stop.follow.coinReward then
+        stop.follow = step
+    end
+end
+
 -- Compare the walking cost once per exact destination. Keep the complete
 -- stop out of the comparison if even one shared delivery is uncertain.
 local function coinStops(eligible, ranks, runs, limit, first)
@@ -387,12 +397,8 @@ local function coinStops(eligible, ranks, runs, limit, first)
                 and app.Character.emptyQuestExtras(step.quest) then
                 if stop.seconds and stop.seconds ~= runs[step] then return end
                 stop.seconds = runs[step]
-                stop.total, stop.count = stop.total + step.coinReward, stop.count + 1
-                if not stop.lead or step.coinReward > stop.lead.coinReward then
-                    stop.follow, stop.lead = stop.lead, step
-                elseif not stop.follow or step.coinReward > stop.follow.coinReward then
-                    stop.follow = step
-                end
+                stop.count = stop.count + 1
+                addCoin(stop, step)
             elseif step == first then
                 return
             else
@@ -414,9 +420,7 @@ local function coinStops(eligible, ranks, runs, limit, first)
     return best, second
 end
 
-local function compareRuns(eligible, ranks, runs, limit)
-    local best, second = coinStops(eligible, ranks, runs, limit, eligible[1])
-    if not second then return end
+local function promoteStop(eligible, best)
     -- Keep one current cue and one follow-up. Further receipts trigger a
     -- fresh plan, never automatic completion of the other quests here.
     local function promote(choice, slot)
@@ -429,13 +433,19 @@ local function compareRuns(eligible, ranks, runs, limit)
     end
     promote(best.lead, 1)
     if best.follow then promote(best.follow, 2) end
+end
+
+local function compareRuns(eligible, ranks, runs, limit)
+    local best, second = coinStops(eligible, ranks, runs, limit, eligible[1])
+    if not second then return end
+    promoteStop(eligible, best)
     return { step = best.lead, amount = best.total, count = best.count, time = clockText(best.seconds),
         alternative = second.total, otherCount = second.count, otherTime = clockText(second.seconds),
         tied = best.total * second.seconds == second.total * best.seconds }
 end
 
-local function countHandIns(eligible, point)
-    local seen, stops = {}, {}
+local function groupHandIns(eligible, point)
+    local seen, stops, ordered = {}, {}, {}
     for _, step in ipairs(eligible) do
         local destination = step.point
         if step.phase == "turnIn" and step.quest and app.Routes.distance(point, destination) then
@@ -443,10 +453,16 @@ local function countHandIns(eligible, point)
             seen[step.quest] = true
             local column = stops[destination.x] or {}
             stops[destination.x] = column
-            column[destination.y] = (column[destination.y] or 0) + 1
+            local group = column[destination.y]
+            if not group then
+                group = {}
+                column[destination.y] = group
+                ordered[#ordered + 1] = group
+            end
+            group[#group + 1] = step
         end
     end
-    return stops
+    return stops, ordered
 end
 
 -- A different destination adds a time trade-off. Compare only unbundled
@@ -454,14 +470,14 @@ end
 local function compareGearRuns(state, snapshot, eligible, ranks, times)
     local first = eligible[1]
     if not times[first] or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
-    local stops = countHandIns(eligible, first.point)
+    local stops = groupHandIns(eligible, first.point)
     if not stops then return end
     local rewards, indices = {}, {}
     for i, step in ipairs(eligible) do
         if times[step] and step.quest and (ranks[step] == 10 or ranks[step] == 11)
             and step.priority == first.priority and app.Routes.distance(first.point, step.point)
             and step.gearComparison.inventorySlot == first.gearComparison.inventorySlot then
-            if stops[step.point.x][step.point.y] ~= 1 then return end
+            if #stops[step.point.x][step.point.y] ~= 1 then return end
             rewards[#rewards + 1], indices[#indices + 1] = step, i
         end
     end
@@ -508,13 +524,13 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
     end
     if not coin or coin.chainNext or coin.tradeFollowUp or coin.readyHandIn or coin.trivialQuest
         or not app.Character.emptyQuestExtras(coin.quest) or questBenefit(coin, snapshot, true) then return end
-    local counts = countHandIns(eligible, coin.point)
-    if not counts or counts[coin.point.x][coin.point.y] ~= 1 then return end
+    local counts = groupHandIns(eligible, coin.point)
+    if not counts or #counts[coin.point.x][coin.point.y] ~= 1 then return end
     local choice
     for i, step in ipairs(eligible) do
         if gear[step] and (ranks[step] == 10 or ranks[step] == 11)
             and gear[step] <= runs[coin] and step.gearRewardMoney >= coin.coinReward
-            and app.Routes.distance(coin.point, step.point) and counts[step.point.x][step.point.y] == 1
+            and app.Routes.distance(coin.point, step.point) and #counts[step.point.x][step.point.y] == 1
             and app.Character.emptyQuestExtras(step.quest) and app.GearPlan.readyRoleGain(state, snapshot, step) then
             choice = i
             break
@@ -528,10 +544,31 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs)
         alternative = coin.coinReward, otherTime = clockText(runs[coin]) }
 end
 
--- Compare a single ready payout against the chosen farm. Use the high
--- observed rate and the fastest measured trip so a slow journey cannot
--- artificially make the quest look better. Drop any trip from the queue
--- until the log and fare are observed again after the hand-in.
+-- Every eligible delivery at the exact point must qualify. At most one
+-- gear reward may use the verified free slot or replace the worn item.
+local function farmAlternative(state, snapshot, group, ranks, gear, runs, window)
+    local stop = { total = 0, count = #group }
+    for _, step in ipairs(group) do
+        local seconds = gear[step] or runs[step]
+        if not seconds or seconds >= window or (stop.seconds and seconds ~= stop.seconds)
+            or (ranks[step] ~= 10 and ranks[step] ~= 11) or step.chainNext or step.tradeFollowUp
+            or step.readyHandIn or step.trivialQuest or not app.Character.emptyQuestExtras(step.quest) then return end
+        stop.seconds = seconds
+        if gear[step] then
+            if stop.gear or not app.GearPlan.readyRoleGain(state, snapshot, step) then return end
+            stop.total = stop.total + step.gearRewardMoney
+            stop.gear, stop.follow, stop.lead = true, stop.lead, step
+        else
+            if stop.priority and stop.priority ~= step.priority then return end
+            stop.priority = step.priority
+            addCoin(stop, step)
+        end
+    end
+    if stop.total > 0 then return stop end
+end
+
+-- Compare one walk against the high observed rate and fastest measured
+-- trip. Reconsider the farm only after fresh quest and fare observations.
 local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, plan)
     local farm = eligible[1]
     local estimate = farm.farmEstimate
@@ -539,26 +576,21 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
     if farm.travelRecheckAt then
         plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, farm.travelRecheckAt)
     end
-    local counts, choice, amount, seconds
-    for i, step in ipairs(eligible) do
-        local time = gear[step] or runs[step]
-        local money = gear[step] and step.gearRewardMoney or step.coinReward
-        if time and time < estimate.window and (ranks[step] == 10 or ranks[step] == 11)
-            and money > 0 and not (step.chainNext or step.tradeFollowUp or step.readyHandIn or step.trivialQuest) then
-            counts = counts or countHandIns(eligible, step.point)
-            if not counts then return end
-            if counts[step.point.x][step.point.y] == 1 and app.Character.emptyQuestExtras(step.quest)
-                and (not gear[step] or app.GearPlan.readyRoleGain(state, snapshot, step))
-                and app.Economy.beatsFarm(snapshot, estimate, money, time, gear[step] ~= nil)
-                and (not choice or money * seconds > amount * time
-                    or (money * seconds == amount * time and gear[step] and not gear[eligible[choice]])) then
-                choice, amount, seconds = i, money, time
-            end
+    local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
+    if not groups then return end
+    local best
+    for _, group in ipairs(groups) do
+        local stop = farmAlternative(state, snapshot, group, ranks, gear, runs, estimate.window)
+        if stop and app.Economy.beatsFarm(snapshot, estimate, stop.total, stop.seconds, stop.gear)
+            and (not best or stop.total * best.seconds > best.total * stop.seconds
+                or (stop.total * best.seconds == best.total * stop.seconds and stop.gear and not best.gear)) then
+            best = stop
         end
     end
-    if not choice then return end
-    table.insert(eligible, 1, table.remove(eligible, choice))
-    return { step = eligible[1], gear = gear[eligible[1]] ~= nil, amount = amount, time = clockText(seconds),
+    if not best then return end
+    promoteStop(eligible, best)
+    return { step = best.lead, gear = best.gear, amount = best.total, time = clockText(best.seconds),
+        count = best.count, follow = best.follow,
         farm = estimate, otherTime = clockText(estimate.window), material = farm.itemName, mode = farm.farmTravelMode,
         travelTime = estimate.travel > 0 and clockText(estimate.travel) or nil }
 end
@@ -579,8 +611,8 @@ local function preferRewardedRun(state, snapshot, eligible, ranks, empty, gear, 
         end
     end
     if not routine or not app.Character.emptyQuestExtras(routine.quest) or questBenefit(routine, snapshot) then return end
-    local counts = countHandIns(eligible, routine.point)
-    if not counts or counts[routine.point.x][routine.point.y] ~= 1 then return end
+    local counts = groupHandIns(eligible, routine.point)
+    if not counts or #counts[routine.point.x][routine.point.y] ~= 1 then return end
     local limit, choice = empty[routine]
     for i, step in ipairs(eligible) do
         local seconds = gear[step] or coin[step]
@@ -1375,7 +1407,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             end
             plan.queue[#plan.queue + 1] = step
             used[step.key] = true
-            if runReturn and runReturn.farm and step == runReturn.step then break end
+            if runReturn and runReturn.farm and step == runReturn.step and not runReturn.follow then break end
             if step.finish or lateActiveQuests[step] or (pendingFinish and step.flightIntent == pendingFinish)
                 or (not current and (measured[step] or step.giverFlightNode or step.timedVendorTrip or pickupTravel[step])) then break end
             if #plan.queue == 2 then
@@ -1385,7 +1417,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     plan.current, plan.next = plan.queue[1], plan.queue[2]
-    if nextIndex and sharesQuestStop(plan.current, plan.next) then
+    if nextIndex and (sharesQuestStop(plan.current, plan.next)
+        or (runReturn and runReturn.step == plan.current and runReturn.follow == plan.next)) then
         plan.sharedQuestStop = true
     elseif nextIndex and plan.current.shareable and not plan.current.costs and not plan.next.costs
         and plan.next.goal == plan.current.goal then

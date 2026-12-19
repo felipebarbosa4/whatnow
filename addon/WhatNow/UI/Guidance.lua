@@ -107,8 +107,11 @@ local function detailText(step, plan, marketNote, compactJourney)
         local estimate = run.farm
         local trip = run.travelTime and (" after " .. run.travelTime .. " of travel"
             .. (run.mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(estimate.fare) .. " fare")) or " here"
+        local shared = run.count > 1
         reason = (run.gear and "Role upgrade and " or "Collect ") .. coinAmount(run.amount)
+            .. (shared and (" across " .. run.count .. " hand-ins") or "")
             .. " after about " .. run.time .. " of running. No hand-in fee."
+            .. (shared and (" This quest pays " .. coinAmount(run.gear and step.gearRewardMoney or step.coinReward) .. ".") or "")
             .. "\n" .. run.material .. " over " .. run.otherTime .. " could yield up to " .. coinAmount(estimate.high)
             .. trip .. " at the best observed rate. Includes wallet changes and unsold drops at vendor prices."
             .. " Drops vary. Supplies and return costs are unknown. Terrain and the hand-in can add time.\n" .. reason

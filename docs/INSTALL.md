@@ -462,6 +462,10 @@ Timed solo Auto can favor a free local delivery that pays more than
 the selected farm's high estimate for the same window. A confirmed
 gear gain can break a tie. Details shows the run estimate and the
 farm estimate after travel and fare. Unsold drops use vendor prices.
+For several confirmed rewards at the same point, Auto counts one walk.
+Details shows the combined payout and the current quest's share.
+Each hand-in still needs its own receipt. If the stop wins, visiting
+the old farm later does not count as following that route.
 
 Timed solo Auto can also switch from an ordinary walk with no listed
 rewards to a free upgrade for your role or a coin reward. The new run

@@ -1275,6 +1275,8 @@ refresh = function()
     local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
     if committed and not routeUnconfirmed and plan.current and plan.current.farmTravel then
         state.farmTravel = plan.current.farmTravel
+    elseif committed and not routeUnconfirmed and plan.runReturn and plan.runReturn.farm then
+        app.FarmTravel.withdraw(state, snapshot)
     end
     if routeUnconfirmed or (plan.current and plan.current.questCheck) then
         local localPlan = app.Planner.localQuest(state, snapshot, candidates, plan)
