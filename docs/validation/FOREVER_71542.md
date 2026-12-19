@@ -432,4 +432,8 @@ Public alpha.431 initially replaced a 5 silver, 80 second delivery with a Hunter
 
 In simulated 71542, public alpha.432 suggested a +2 ranged attack power cape after reviewing a +5 cape in the bags. At the nearby hand-in it put the weaker item first. The candidate compared both against the worn cape and showed a single review. Tested all nine class profiles with both event orders represented, distinct receipts, item removal and equip, unrelated payments, a stronger quest reward, other stat losses, effects, capacity, a protected set, a pin and an open interaction. Observe native bag and reward events separately in game. [#961](https://github.com/felipebarbosa4/whatnow/issues/961) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### December 19 · Historical planner release
+
+Alpha.433 and the candidate used the same pack in simulated 71542. With no readable metadata only the candidate identified its executing release. Verified the marker across nine class profiles with 71346, 71427 and 71542 represented. Covered first use, below cap, incompatible state, combat, taxi, unsupported builds, a failed render, stale metadata, a restricted rollback and recovery. The local checker rejected mismatched, nested, duplicate and truncated data and an older archive without recording support. Native confirmation requires a matching client save after the new release runs. [#964](https://github.com/felipebarbosa4/whatnow/issues/964) · [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 [Installation and rollback](../INSTALL.md).

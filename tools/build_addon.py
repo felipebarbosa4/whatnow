@@ -19,6 +19,7 @@ GENERATED = "Data/Pack.lua"
 PACK_SEAL = "Data/PackSeal.lua"
 PACK_GUARD = "Core/PackGuard.lua"
 PACK_STARTUP = [GENERATED, PACK_SEAL, PACK_GUARD]
+RELEASE_PLACEHOLDER = b'local plannerRelease = "@WHATNOW_RELEASE@"\n'
 RUNTIME_GUARD = b"if not select(2, ...).PackReady then return end\n"
 MANIFEST = "Package.json"
 PACK_REVISION = r"forever-[0-9]+(?:\.[0-9]+)*"
@@ -2057,6 +2058,12 @@ def toc_assets(toc):
     return assets
 
 
+def release_line(version):
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9][0-9A-Za-z.-]{0,39}", version):
+        raise ValueError("Invalid planner release.")
+    return f'local plannerRelease = "{version}"\n'.encode()
+
+
 def package(folder):
     toc = (ADDON / "WhatNow.toc").read_text(encoding="utf-8")
     version = re.search(r"^## Version: ([0-9][0-9A-Za-z.-]+)$", toc, re.MULTILINE).group(1)
@@ -2075,6 +2082,10 @@ def package(folder):
             entries[name] = pack_seal(pack)
         else:
             source = (ADDON / path).read_text(encoding="utf-8").encode()
+            if name == "Main.lua":
+                if not source.startswith(RELEASE_PLACEHOLDER):
+                    raise ValueError("Missing planner release placeholder.")
+                source = release_line(version) + source[len(RELEASE_PLACEHOLDER):]
             entries[name] = source if name == PACK_GUARD else RUNTIME_GUARD + source
     if list(entries)[1:4] != PACK_STARTUP:
         raise ValueError("The generated pack and its guard must load before the Lua runtime.")
@@ -2124,7 +2135,12 @@ def verify(path):
         if pack["sha256"] != pack_digest(pack) or archive.read(f"WhatNow/{GENERATED}") != generate_pack(pack):
             raise ValueError("The package manifest does not match the generated data pack.")
         validate_timing_predecessor(pack)
-        guarded = "Main.lua" in files and archive.read("WhatNow/Main.lua").startswith(RUNTIME_GUARD)
+        main = archive.read("WhatNow/Main.lua") if "Main.lua" in files else b""
+        guarded = main.startswith(RUNTIME_GUARD)
+        # Older archives have no release marker and remain valid rollback inputs.
+        if b"lastPlannerRelease" in main or b"local plannerRelease =" in main:
+            if not main.startswith(RUNTIME_GUARD + release_line(manifest["addon_version"])):
+                raise ValueError("Embedded planner release differs from the manifest.")
         if guarded or PACK_GUARD in files or PACK_SEAL in files:
             if (load_order[:3] != PACK_STARTUP or archive.read(f"WhatNow/{PACK_SEAL}") != pack_seal(pack)
                     or any(not archive.read(f"WhatNow/{name}").startswith(RUNTIME_GUARD) for name in load_order[3:])):

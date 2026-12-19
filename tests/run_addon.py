@@ -15,6 +15,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from check_planner_release import matches
 from build_addon import PACK, PACK_SEAL, compare_pack, compile_pack, pack_digest, package, verify
 
 
@@ -49,6 +50,38 @@ def check_pack_manifest(original, stage, manifest):
         "WhatNow/Package.json": json.dumps({**manifest, "pack": pack}),
     }, "generated data pack")
     print("PASS manifest coverage matches the generated pack", flush=True)
+
+
+def check_planner_release(original, stage, manifest):
+    version = manifest["addon_version"]
+    with ZipFile(original) as source:
+        main = source.read("WhatNow/Main.lua")
+    changed = main.replace(f'local plannerRelease = "{version}"'.encode(),
+                           b'local plannerRelease = "0.0.0-stale"', 1)
+    files = {**manifest["files"], "Main.lua": hashlib.sha256(changed).hexdigest()}
+    check_rejected_archive(original, stage / "stale-planner.zip", {
+        "WhatNow/Main.lua": changed,
+        "WhatNow/Package.json": json.dumps({**manifest, "files": files}),
+    }, "Embedded planner release")
+
+    save = stage / "WhatNow.lua"
+    pack = manifest["pack"]
+    marker = f'{version}/{pack["builds"][-1]}/{pack["revision"]}'
+    field = f'["lastPlannerRelease"] = "{marker}",\n'
+    header = '\nWhatNowCharacter = {\n["prefs"] = {\n["language"] = "enUS",\n},\n'
+    valid = header + field + '["history"] = {\n"escaped \\" }", -- [1]\n},\n}\n'
+    save.write_bytes(valid.replace("\n", "\r\n").encode())
+    before = save.read_bytes()
+    if not matches(original, save) or save.read_bytes() != before:
+        raise RuntimeError("Expected a matching historical planner release in an unchanged save.")
+    for text in (header + "}\n", valid.replace(version, "0.0.0-stale"),
+                 valid.replace(pack["revision"], "other"), valid.replace(marker, f'{version}/0/{pack["revision"]}'),
+                 valid.replace(field, field * 2), valid.replace(field, '["nested"] = {\n' + field + '},\n'),
+                 valid.rstrip()[:-1], valid + "error('never execute')\n", "--[[\n" + valid + "]]\n"):
+        save.write_text(text, encoding="utf-8")
+        if matches(original, save):
+            raise RuntimeError("An ambiguous, invalid or different planner release was accepted.")
+    print("PASS packaged planner version and read-only historical release check", flush=True)
 
 
 def check_character_save_scope(archive):
@@ -244,6 +277,7 @@ def main():
             predecessor_path = str(previous_folder / "WhatNow")
         check_pack_manifest(original, stage, manifest)
         check_character_save_scope(original)
+        check_planner_release(original, stage, manifest)
         check_recipe_cycle(stage, manifest["interface"])
         retired_path = check_route_pack_update(stage, manifest)
         fixture_args = [str(stage / "WhatNow"), predecessor_path, str(retired_path)]

@@ -225,6 +225,82 @@ end
 -- Synthetic client setup ends here.
 do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
+    local saved, oldClass, oldBuild = WhatNowCharacter, class, build
+    local oldLevel, metadata, oldMessages = UnitLevel, C_AddOns.GetAddOnMetadata, messages
+    local toc = assert(io.open(root .. "/WhatNow.toc"))
+    local version = assert(toc:read("*a"):match("## Version: ([^\r\n]+)"))
+    toc:close()
+    local function expected()
+        return version .. "/" .. build .. "/" .. app.Pack.revision
+    end
+    local reported = "0.0.0-stale"
+    C_AddOns.GetAddOnMetadata = function(name, key)
+        if name == "WhatNow" and key == "Version" then return reported end
+        return metadata(name, key)
+    end
+    build, WhatNowCharacter = "71542", nil
+    UnitLevel = function() return 59 end
+    boot(nil, nil, true)
+    assert(not WhatNowCharacter)
+    UnitLevel = oldLevel
+    boot(nil, nil, true)
+    assert(not WhatNowCharacter.lastPlannerRelease and namedFrame("WhatNowWelcome"):IsShown())
+    local bad = { schema = 999, lastPlannerRelease = "prior" }
+    WhatNowCharacter = bad
+    boot()
+    assert(WhatNowCharacter == bad and bad.lastPlannerRelease == "prior")
+    WhatNowCharacter, combat = nil, true
+    local event = boot()
+    assert(not WhatNowCharacter.lastPlannerRelease)
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    assert(WhatNowCharacter.lastPlannerRelease == expected())
+    local diagnostic = readDiagnostic()
+    assert(diagnostic:find("addon=0.0.0-stale\nplanner release=" .. version, 1, true))
+    reported = secret
+    assert(readDiagnostic():find("addon=unknown\nplanner release=" .. version, 1, true))
+    reported = version
+    assert(not readDiagnostic():find("planner release=", 1, true))
+    local prior = WhatNowCharacter.lastPlannerRelease
+    build = "71543"
+    boot()
+    assert(WhatNowCharacter.lastPlannerRelease == prior and hud() == "Unsupported client")
+    build, onTaxi = "71427", true
+    boot()
+    assert(WhatNowCharacter.lastPlannerRelease == prior)
+    onTaxi = false
+    local setText = widget.SetText
+    widget.SetText = function(self, text)
+        if text == "Turn in quest" then error("Synthetic render failure") end
+        return setText(self, text)
+    end
+    local ok, problem = pcall(boot)
+    widget.SetText = setText
+    assert(not ok and tostring(problem):find("Synthetic render failure", 1, true), tostring(problem))
+    assert(WhatNowCharacter.lastPlannerRelease == prior)
+    for i, token in ipairs({"DRUID","HUNTER","MAGE","PALADIN","PRIEST","ROGUE","SHAMAN","WARLOCK","WARRIOR"}) do
+        class, build = token, ({"71346","71427","71542"})[(i - 1) % 3 + 1]
+        boot()
+        assert(WhatNowCharacter.lastPlannerRelease == expected() and hud() == "Turn in quest")
+        assert(not detailsShown() and not next(WhatNowCharacter.progress))
+    end
+    local marker = WhatNowCharacter.lastPlannerRelease
+    if arg[2] then
+        combat = true
+        boot(arg[2])
+        assert(WhatNowCharacter.lastPlannerRelease == marker)
+        combat = false
+        boot()
+        assert(hud() == "Turn in quest" and WhatNowCharacter.lastPlannerRelease == expected())
+    end
+    WhatNowCharacter, class, build = saved, oldClass, oldBuild
+    C_AddOns.GetAddOnMetadata, messages = metadata, oldMessages
+    app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+    print("PASS the last completed planner release requires a successful enabled refresh and survives restricted reads")
+end
+
+do
+    local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldBuild, saved, rows, oldTimer = build, WhatNowCharacter, quests, C_Timer
     local log, position = C_QuestLog, C_Map.GetPlayerMapPosition
     local q = { id = 980171, title = "Private stage test", map = 90001, ready = false }

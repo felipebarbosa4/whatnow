@@ -1,3 +1,4 @@
+local plannerRelease = "@WHATNOW_RELEASE@"
 local addon, app = ...
 local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
@@ -268,12 +269,15 @@ local function languageCommand(option)
     end
 end
 
-local function addonVersion()
+local function addonVersion(separator)
     local version = app.Forever.read(C_AddOns and C_AddOns.GetAddOnMetadata, addon, "Version")
-    if type(version) == "string" and #version <= 40 and version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
-        return version
+    if type(version) ~= "string" or #version > 40 or not version:match("^%d+%.%d+%.%d+[A-Za-z0-9.%-]*$") then
+        version = "unknown"
     end
-    return "unknown"
+    if version ~= plannerRelease then
+        return version .. (separator or "\n") .. "planner release=" .. plannerRelease
+    end
+    return version
 end
 
 local function rejectedClientReport(rejection, reported)
@@ -573,7 +577,7 @@ local function dispatch(command, arg, extra)
                 or confirmedBind.origin == "client" and "observed binding" or "manual") or "unknown"
         local report = "build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
-            .. " | addon=" .. addonVersion()
+            .. " | addon=" .. addonVersion(" | ")
             .. " | level=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
             .. " | class=" .. (class or (snapshot.classOutsideCoverage and "outside coverage" or "unknown"))
             .. diagnosticLanguage(" | ")
@@ -1391,6 +1395,12 @@ refresh = function()
     end
     watchMovement()
     if started then recordPerformance(sample, started, candidates) end
+    -- Historical evidence only. Never consult it for compatibility or planning.
+    if not context.releaseRecorded and state and state == WhatNowCharacter and state.onboardingComplete
+        and snapshot.compatible and snapshot.worldReads == "enabled" and canGuide() then
+        state.lastPlannerRelease = plannerRelease .. "/" .. snapshot.build .. "/" .. app.Pack.revision
+        context.releaseRecorded = true
+    end
 end
 
 schedule = function()
