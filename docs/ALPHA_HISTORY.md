@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.431**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.432**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **426 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.431 are the published updates after project recovery.
+GitHub lists **427 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.432 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.431
+## Alpha.271–alpha.432
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -471,7 +471,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.429](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.429) | Compares tied gear rewards even when a measured farm competes | Auto favors the stronger same-slot upgrade without sacrificing coin or time and shows both gains in Details. |
 | [alpha.430](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.430) | Keeps observed quest stages and the first plan after a hand-in in memory | One optional diagnostic can show what happened even after the cue changes. |
 | [alpha.431](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.431) | Rechecks farms and travel when a poor sample expires | Auto can switch between a flight and Hearthstone without waiting for movement. |
-
-## In verification
-
-The alpha.432 candidate compares independent same-slot upgrades before replacing a coin-only run. Release and signed-in verification are pending. [#958](https://github.com/felipebarbosa4/whatnow/issues/958)
+| [alpha.432](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.432) | Compares same-slot upgrades before switching from a coin delivery | Auto picks the stronger reward on the first update when it pays at least as much and takes no longer. |
