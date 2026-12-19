@@ -368,4 +368,10 @@ On December 19, 2026, an offline replay used the same [QuestieDB finisher field]
 
 In the nine-class replay, a 20-second walk for an upgrade and 700 copper displaced an 80-second walk for 600. Checks cover fixed items, single choices, free bag space, saved gear, effects, charges, ambiguous locations, other currencies, same-slot comparisons, a confirmed zero payment and separate receipts. Running times exclude terrain and interaction. Confirm the real reward, destination and receipt under [#927](https://github.com/felipebarbosa4/whatnow/issues/927) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Continuous movement during idle Auto, alpha.423
+
+On December 19, 2026, public alpha.422 kept the idle cue while approaching both a native objective pin and an eligible QuestieDB turn-in on the same map. Both became actionable after the simulated stop event. Alpha.423 rechecked on entry and withdrew local guidance on exit without requiring a stop. The replay uses the existing [player position query](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L411). Twelve out-of-range samples retained the same plan. Checks cover 251 and 250 yards, unavailable coordinates, another map, changed cost, taxi, pause, stop and leaving the world.
+
+An offline run used installed Forever QuestieDB 1.1.15 for quest 3371. It returned Dying Archaeologist in Searing Gorge. With a simulated free hand-in and movement from outside the radius to about 99 yards away, alpha.423 displayed **Reach turn-in** with a bearing while moving. No movement or hand-in was performed in the live client. The [outdoor observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7861438210) does not establish the cause of that idle cue. Confirm a live approach under [#930](https://github.com/felipebarbosa4/whatnow/issues/930) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

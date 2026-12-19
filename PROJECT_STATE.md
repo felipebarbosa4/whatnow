@@ -12,6 +12,8 @@
 
 ## Current changes and evidence
 
+The alpha.423 candidate rechecks nearby quests during continuous movement when Auto has no verified task. Release and signed-in verification are pending. [#930](https://github.com/felipebarbosa4/whatnow/issues/930)
+
 - Alpha.422 compares a verified role upgrade at a nearby listed turn-in against a direct walk for coin, no reward or another upgrade. Check the item, listed stop, running estimate and individual receipt in game under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#927](https://github.com/felipebarbosa4/whatnow/issues/927)
 - Alpha.421 includes nearby listed turn-ins when comparing coin per second of running. Check the actual NPC, route, fee, payout and receipt under [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#924](https://github.com/felipebarbosa4/whatnow/issues/924)
 - Alpha.420 learns dungeon times during ordinary Auto play. [Synthetic entrance checks](https://github.com/felipebarbosa4/whatnow/issues/921#issuecomment-7860755087) matched 31 of 33 Legacy objectives per faction. Verify native events, group return and later fit in game. [#921](https://github.com/felipebarbosa4/whatnow/issues/921)

@@ -1043,6 +1043,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
     local missingStage, localStart, blockedItems, blockedCost, untimedObjective
     local questMarker, markerDistance, pendingHandIn, deferredQuest, listedTurnIn, missedRun
+    local questRanges
     local function qualifies(step)
         local allowed, reasons = Evidence.check(step.requires, snapshot)
         if allowed == nil and (not needsEvidence or ahead(step, needsEvidence)) then
@@ -1103,6 +1104,20 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 and (handIn or step.phase == "objectives") and not (step.fallback or step.conflict or hasPaidRoute
                     or step.handInContinuation or step.key == companion or step.inDungeon or step.questTiming)
                 and directRun(snapshot, step.point)
+            if not (incidental or step.pendingQuestCost or step.unconfirmedQuestItems) then
+                local point = step.rangePoint
+                if untimedWalk and not skipQuest then
+                    if untimedWalk > app.Routes.serviceRange then
+                        point = step.point
+                    else
+                        step.localRange = app.Routes.serviceRange
+                    end
+                end
+                if point then
+                    questRanges = questRanges or {}
+                    questRanges[#questRanges + 1] = point
+                end
+            end
             if run and run >= remaining and not (skipQuest or incidental) then
                 step.runTooLong = true
                 if not missedRun or ahead(step, missedRun) then missedRun = step end
@@ -1799,6 +1814,12 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         else
             plan.status = status("No verified task", "No covered step currently matches your progress and content choices.")
         end
+    end
+    if questRanges and not plan.current and plan.status and plan.status.label == "No verified task"
+        and canImproveRoutine and not (state.pinned or state.finish or itemGoal or selectedKey or snapshot.questDialogue)
+        and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))
+        and snapshot.questCoverage == "visible log" and snapshot.worldReads == "enabled" then
+        plan.questRanges = questRanges
     end
     plan.dungeonObservation = dungeonObservation or nil
     return plan
