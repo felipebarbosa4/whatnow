@@ -902,4 +902,11 @@ listed destinations and instance exclusions. Confirm actual route
 times and reward delivery in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
 [#1057](https://github.com/felipebarbosa4/whatnow/issues/1057) · [#1058](https://github.com/felipebarbosa4/whatnow/issues/1058)
 
+### December 19 · Weekly eligibility and action arrows
+
+The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7876178816) shows a readable clock but no destination for an unconfirmed dungeon weekly. The client exposes [quest frequency](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1489) as optional. A missing frequency reproduces the cue on the public package. The report cannot identify the precise missing field.
+
+The simulated Hunter fixture uses a readable clock and an absent frequency across all four supported weekly IDs. Alpha.464 skips the check and directs the player to a separate ready delivery. At arrival only the local action arrow remains. Leaving the world clears both arrows. Neither arrival nor a receipt for another quest completes the weekly. Verify position, visibility and recovery in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+[#1061](https://github.com/felipebarbosa4/whatnow/issues/1061) · [#1062](https://github.com/felipebarbosa4/whatnow/issues/1062)
+
 [Installation and rollback](../INSTALL.md).

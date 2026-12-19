@@ -224,6 +224,57 @@ end
 
 -- Synthetic client setup ends here.
 do
+    local oldApp, oldFrames, oldSlash, oldMessages = app, frames, SlashCmdList.WHATNOW, messages
+    local saved, oldClass, oldBuild, oldQuests = WhatNowCharacter, class, build, quests
+    local oldTime, oldCalendar, oldEnum, oldGroup = GetServerTime, C_DateAndTime, Enum, GetNumGroupMembers
+    local info, waypoint, money = C_QuestLog.GetInfo, C_QuestLog.GetNextWaypoint, GetQuestLogRewardMoney
+    Enum = {QuestFrequency = {Default=0, Weekly=2}}
+    GetServerTime = function() return 1800000000 end
+    C_DateAndTime = {GetWeeklyResetStartTime = function() return 1799999900 end}
+    GetNumGroupMembers = function() return 0 end
+    build, class = "71542", "HUNTER"
+    local other = {id=900010, title="Synthetic personal delivery", ready=true, map=90001}
+    C_QuestLog.GetInfo = function(i)
+        local row = info(i)
+        if row.questID == other.id then row.frequency = 0 end
+        return row
+    end
+    C_QuestLog.GetNextWaypoint = function(id)
+        local row = questByID(id)
+        return row.map, row.x, 0.5
+    end
+    GetQuestLogRewardMoney = function() return 300 end
+    for _, id in ipairs({96075, 96076, 96087, 96088}) do
+        quests, WhatNowCharacter = {{id=id, title="Synthetic weekly", ready=false}}, nil
+        local event = boot()
+        SlashCmdList.WHATNOW("session 60")
+        local world, action = namedFrame("WhatNowDirectionArrow"), namedFrame("WhatNowActionArrow")
+        local weekly = WhatNowCharacter.accepted[id].key
+        assert(hud() == "No verified task" and not world:IsShown() and not action:IsShown(), hud())
+        quests[2], other.x = other, 0.7
+        event("QUEST_LOG_UPDATE")
+        local paid = WhatNowCharacter.accepted[other.id].key
+        assert(hud() == "Go to destination" and world:IsShown() and not action:IsShown())
+        other.x = 0.4
+        event("QUEST_POI_UPDATE")
+        assert(hud() == "Turn in quest" and not world:IsShown() and action:IsShown())
+        event("PLAYER_LEAVING_WORLD")
+        assert(not action:IsShown() and not world:IsShown())
+        event("PLAYER_ENTERING_WORLD")
+        assert(action:IsShown() and not world:IsShown())
+        assert(not WhatNowCharacter.progress[paid] and not WhatNowCharacter.progress[weekly])
+        quests[2] = nil
+        event("QUEST_TURNED_IN", other.id, 0, 300)
+        assert(hud() == "No verified task" and not world:IsShown() and not action:IsShown())
+        assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[weekly])
+    end
+    app, frames, SlashCmdList.WHATNOW, messages = oldApp, oldFrames, oldSlash, oldMessages
+    WhatNowCharacter, class, build, quests = saved, oldClass, oldBuild, oldQuests
+    GetServerTime, C_DateAndTime, Enum, GetNumGroupMembers = oldTime, oldCalendar, oldEnum, oldGroup
+    C_QuestLog.GetInfo, C_QuestLog.GetNextWaypoint, GetQuestLogRewardMoney = info, waypoint, money
+    print("PASS all four unverified weeklies yield to a routed reward and switch to a local action arrow only on arrival")
+end
+do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local saved, oldClass, oldBuild = WhatNowCharacter, class, build
     local oldLevel, metadata, oldMessages = UnitLevel, C_AddOns.GetAddOnMetadata, messages
@@ -2851,7 +2902,7 @@ do
     SlashCmdList.WHATNOW("session 30")
     local key = WhatNowCharacter.accepted[remote.id].key
     local waiting = hud()
-    assert(WhatNowCharacter.current == key and waiting == "Check route", waiting)
+    assert(WhatNowCharacter.current == key and waiting == "No confirmed route", waiting)
     local ledger = assert(WhatNowCharacter.flight)
     quests[2] = nearby
     update("QUEST_LOG_UPDATE")
@@ -2999,7 +3050,7 @@ do
         row.isComplete, members = true, secret
         check()
         members, inside = 4, true
-        check("Check route")
+        check("No confirmed route")
         inside = false
         check("Turn in quest")
         update("GOSSIP_CLOSED")
@@ -3827,7 +3878,7 @@ do
     readable = false
     ticker.sample()
     finishFrame()
-    assert(hud() == "Check route" and ticker.cancelled)
+    assert(hud() == "No confirmed route" and ticker.cancelled)
     priorReads = positionReads
     ticker.sample()
     assert(positionReads == priorReads, "Superseded movement callbacks must be inert")
@@ -6687,7 +6738,7 @@ do
         app.Planner.plan = function(state, snapshot, candidates, ...)
             for _, step in ipairs(candidates) do if step.key == currentOccurrence then objectiveStep = step end end
             candidates[#candidates + 1] = { key = "feasible-alternative", title = "Available quest",
-                goal = "quests", priority = 0, label = "Check route" }
+                goal = "quests", priority = 0, label = "No confirmed route" }
             displayed = plan(state, snapshot, candidates, ...)
             return displayed
         end
@@ -7733,7 +7784,12 @@ do
             local plan = app.Planner.plan(state, snapshot, { blocked, action })
             assert(plan.current == action and not plan.next and not plan.reservations.questSlots,
                 "A blocked offer displaced an objective or took Next: " .. key)
-            assert(app.Planner.plan(state, snapshot, { blocked }).current == blocked)
+            local alone = app.Planner.plan(state, snapshot, { blocked })
+            if key == "weekly-offer:96087:unknown" then
+                assert(not alone.current and not alone.next and not alone.reservations.questSlots)
+            else
+                assert(alone.current == blocked)
+            end
             state.pinned = key
             assert(app.Planner.plan(state, snapshot, { action, blocked }).current == blocked)
             state.pinned = nil
@@ -9978,9 +10034,9 @@ do
                         assert(why:find("no confirmed route", 1, true) and not why:find(coin.title, 1, true), why)
                         command("details")
                         state.pinned = key
-                        expect("Check route")
+                        expect("No confirmed route")
                         state.pinned, state.prefs.goal = nil, "quests"
-                        expect("Check route")
+                        expect("No confirmed route")
                         state.prefs.goal, links = nil, {lower, higher}
                         expect("Review stat gain", "BAG_UPDATE_DELAYED")
                         assert(selected() == higher)
@@ -11107,7 +11163,7 @@ do
         event("QUEST_LOG_UPDATE")
         local label, destination = hud()
         local arrow = assert(namedFrame("WhatNowDirectionArrow"))
-        assert(label == "Return to Wizzik" and destination == "Wizzik Dustfizz" and not arrow:IsShown(),
+        assert(label == "No confirmed route" and destination == "Wizzik Dustfizz" and not arrow:IsShown(),
             "A finished Warsong stage must displace the sticky mark exchange and name the destination before quest readiness")
         assert(not detailsShown() and not WhatNowCharacter.progress[key], "3/3 establishes neither readiness nor reward receipt")
         SlashCmdList.WHATNOW("details")
@@ -11198,7 +11254,7 @@ do
     assert(pin:IsShown(), "The boarding point remains readable on the world map without a local bearing")
     map, mapView = nil, 1446
     event("ZONE_CHANGED_NEW_AREA")
-    expect("Return to Wizzik", "Wizzik Dustfizz", false)
+    expect("No confirmed route", "Wizzik Dustfizz", false)
     provider:RefreshAllData()
     assert(pin:IsShown() and pin.points.CENTER[3] == 519 and not WhatNowCharacter.progress[key])
 
@@ -11256,7 +11312,7 @@ do
     expect("Check flight", "Orgrimmar, Durotar", true)
     map, x, y = 1437, 0.16, 0.638
     event("ZONE_CHANGED_NEW_AREA")
-    expect("Return to Wizzik", "Wizzik Dustfizz", false)
+    expect("No confirmed route", "Wizzik Dustfizz", false)
     for _, side in ipairs({"Alliance", "Horde"}) do
         faction, map, x, y = side, 2548, 0.72, 0.5461
         event("ZONE_CHANGED_NEW_AREA")
@@ -11315,10 +11371,10 @@ do
     end
     check("Check flight", "Gadgetzan, Tanaris")
     event("TAXIMAP_OPENED")
-    check("Check travel time", "Gadgetzan, Tanaris")
+    check("Travel time unknown", "Gadgetzan, Tanaris")
     assert(not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("details")
-    assert(namedFrame("WhatNowFieldHonorAction"):GetText() == "Check travel time"
+    assert(namedFrame("WhatNowFieldHonorAction"):GetText() == "Travel time unknown"
         and namedFrame("WhatNowFieldHonorDestination"):GetText() == "Wizzik Dustfizz in Gadgetzan, Tanaris")
     SlashCmdList.WHATNOW("details")
     price = nil
@@ -11327,7 +11383,7 @@ do
     assert(not WhatNowCharacter.flight.reservation)
     price = 2100
     event("TAXI_NODE_STATUS_CHANGED")
-    check("Check flight fare", "Gadgetzan, Tanaris")
+    check("Fare unknown", "Gadgetzan, Tanaris")
     assert(not WhatNowCharacter.flight.reservation)
     price, available = 1980, false
     event("TAXI_NODE_STATUS_CHANGED")
@@ -11349,7 +11405,7 @@ do
     event = boot()
     check("Ver voo", "Gadgetzan, Tanaris")
     event("TAXIMAP_OPENED")
-    check("Ver tempo viagem", "Gadgetzan, Tanaris")
+    check("Tempo desconhecido", "Gadgetzan, Tanaris")
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowFieldHonorDestination"):GetText() == "Wizzik Dustfizz em Gadgetzan, Tanaris")
     SlashCmdList.WHATNOW("details")
@@ -14690,7 +14746,7 @@ fresh = capture(15, {}, {})
 local weekly = Q.candidates(state, fresh)[1]
 assert(weekly.label == "Prepare dungeon" and weekly.weekly == week and not weekly.point)
 fresh = capture(16, {}, {groupQuest = 96088, groupOccurrence = weekly.key})
-assert(Q.candidates(state, fresh)[1].label == "Collect quest item")
+assert(Q.candidates(state, fresh)[1].label == "Entrance unknown")
 groups = 0
 fresh = capture(17, {}, {groupQuest = 96088, groupOccurrence = weekly.key})
 assert(Q.candidates(state, fresh)[1].label == "Prepare dungeon")
@@ -14744,7 +14800,7 @@ assert(plan.current.label == "Take flight" and state.flight.reservation.fare == 
 fresh = capture(23, {}, {})
 plan = app.Planner.plan(state, fresh, Q.candidates(state, fresh))
 Routes.guidance(state, plan, fresh)
-assert(plan.current.label == "Check route" and state.flight.reservation == nil)
+assert(plan.current.label == "No confirmed route" and state.flight.reservation == nil)
 print("PASS adapter-shaped taxi offer, fare and scope loss")
 Enum.FlightPathFaction = { Neutral = 0, Horde = 1, Alliance = 2 }
 C_TaxiMap.GetTaxiNodesForMap = function()
@@ -16270,7 +16326,7 @@ do
         "A ready quest can use a current qualifying flight to the reviewed trade camp")
     fare = 25
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and not saved.flight.reservation and saved.flight.spent == 16,
+    assert(hud() == "No confirmed route" and not saved.flight.reservation and saved.flight.spent == 16,
         "A new trade camp fare cannot exceed the existing intent's remaining allowance")
     event("TAXIMAP_CLOSED")
     C_TaxiMap, GetTaxiMapID, TaxiNodeCost = taxi, taxiMap, taxiCost
@@ -16659,13 +16715,13 @@ do
     SlashCmdList.WHATNOW("fare release")
     SlashCmdList.WHATNOW("flightbudget 200")
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and not ledger.reservation)
+    assert(hud() == "No confirmed route" and not ledger.reservation)
     fare = 100
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and ledger.reservation.fare == fare
         and plan.reservations.cash == first.fee and not detailsShown())
     SlashCmdList.WHATNOW("flightbudget auto")
-    assert(hud() == "Check route" and ledger.allowance == automaticCap and not ledger.reservation,
+    assert(hud() == "No confirmed route" and ledger.allowance == automaticCap and not ledger.reservation,
         "Applying Auto revalidates the live quote against the saved automatic allowance")
     SlashCmdList.WHATNOW("flightbudget 200")
     assert(hud() == "Take flight" and ledger.reservation.fare == fare)
@@ -16680,7 +16736,7 @@ do
     SlashCmdList.WHATNOW("")
     cash = 900
     event("TAXIMAP_CLOSED")
-    assert(hud() == "Check route" and plan.reservations.cash == first.fee
+    assert(hud() == "No confirmed route" and plan.reservations.cash == first.fee
         and not ledger.reservation and ledger.spent == 0)
 
     playerMap = destination
@@ -16859,10 +16915,10 @@ do
     local wrongFaction = side == "Alliance" and "Horde" or "Alliance"
     side = wrongFaction
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route" and not destination())
+    assert(hud() == "No confirmed route" and not destination())
     side, landingUnknown = corridor.faction, true
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     sourceUnknown, landingUnknown = true, false
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Learn flight path" and destination())
@@ -16879,25 +16935,25 @@ do
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.point.map == corridor.toMap)
     otherFrame = true
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation,
         "Even an authored corridor cannot overwrite a resolved landing in another frame")
     otherFrame = false
     liveOrigin = 7991
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and WhatNowCharacter.flight.reservation == nil)
+    assert(hud() == "No confirmed route" and WhatNowCharacter.flight.reservation == nil)
     liveOrigin, listedLanding = 7101, 7992
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and WhatNowCharacter.flight.reservation == nil)
+    assert(hud() == "No confirmed route" and WhatNowCharacter.flight.reservation == nil)
     listedLanding, fare = 7102, 1100
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and WhatNowCharacter.flight.reservation == nil)
+    assert(hud() == "No confirmed route" and WhatNowCharacter.flight.reservation == nil)
     fare = 126
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 126)
     repeatedLanding = true
     event("TAXI_NODE_STATUS_CHANGED")
     TakeTaxiNode(3)
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation and not WhatNowCharacter.flight.pending,
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation and not WhatNowCharacter.flight.pending,
         "An ambiguous destination must lose both the suggested fare and the native selection")
     repeatedLanding = false
     event("TAXI_NODE_STATUS_CHANGED")
@@ -16937,7 +16993,7 @@ do
     TakeTaxiNode(3)
     assert(not ledger.pending, "A known offer change must invalidate the older quote before the refresh")
     refreshOffer()
-    assert(hud() == "Check route" and not ledger.reservation)
+    assert(hud() == "No confirmed route" and not ledger.reservation)
     fare = 126
     event("TAXI_NODE_STATUS_CHANGED")
     refreshOffer()
@@ -17085,7 +17141,7 @@ do
 
     SlashCmdList.WHATNOW("session 1")
     openAtOrigin()
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     depart(fare) -- The player can take a native flight while WhatNow has no timing yet.
     land(72, corridor.toMap, 0.65)
     local first = WhatNowCharacter.flightSamples[1]
@@ -17094,7 +17150,7 @@ do
     assert(WhatNowCharacter.flight.totalSpent == 0, "A manual timing must not change the plan's flight ledger")
     openAtOrigin()
     SlashCmdList.WHATNOW("session 2")
-    assert(hud() == "Check route", "One timed flight does not establish a range")
+    assert(hud() == "No confirmed route", "One timed flight does not establish a range")
     depart(fare)
     land(84, corridor.toMap, 0.65)
     event("PLAYER_CONTROL_GAINED")
@@ -17102,7 +17158,7 @@ do
 
     event = boot()
     openAtOrigin()
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation,
         "Reload does not restore time already used by the observed flight")
     SlashCmdList.WHATNOW("session 2")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == fare and not detailsShown())
@@ -17120,29 +17176,29 @@ do
     assert(cutoff and cutoff.at == clock + 6, "An open flight offer must recheck the first supporting sample's expiry")
     clock = cutoff.at
     cutoff.callback()
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation and WhatNowCharacter.flight.totalSpent == 0)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation and WhatNowCharacter.flight.totalSpent == 0)
     first.observedAt = firstObservedAt
     SlashCmdList.WHATNOW("session 2")
     event("TAXI_NODE_STATUS_CHANGED")
     assert(cutoff and cutoff.at == clock + 37, "An open flight offer must be rechecked before the session ends")
     clock = cutoff.at
     cutoff.callback()
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     C_Timer = timerAPI
     SlashCmdList.WHATNOW("session 1")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("session 2")
     quests[1].x = 0.86
     event("QUEST_POI_UPDATE")
-    assert(hud() == "Check route", "The timed flight does not cover a further walking leg")
+    assert(hud() == "No confirmed route", "The timed flight does not cover a further walking leg")
     quests[1].x = 0.65
     mode = 124
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route", "The sample was taken in a different mode")
+    assert(hud() == "No confirmed route", "The sample was taken in a different mode")
     mode, epoch = 123, epoch + 7 * 86400
     SlashCmdList.WHATNOW("session 2")
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route", "Stale flights cannot establish a time budget")
+    assert(hud() == "No confirmed route", "Stale flights cannot establish a time budget")
     epoch = epoch - 7 * 86400
     local crossing = app.Forever.capture(500, WhatNowCharacter.prefs, { taxi = true })
     assert(not app.Timing.flightEstimate(WhatNowCharacter, crossing, listedLanding, liveOrigin, first.point))
@@ -17284,13 +17340,13 @@ do
     assert(detailHas("72–84 seconds") and detailHas("94–102 seconds") and detailHas("took less time"))
     SlashCmdList.WHATNOW("")
     SlashCmdList.WHATNOW("session 1")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("session 2")
     assert(hud() == "Take flight")
     SlashCmdList.WHATNOW("reserve " .. cash)
     assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("hearth save")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     SlashCmdList.WHATNOW("reserve 0")
     assert(hud() == "Take flight")
     SlashCmdList.WHATNOW("hearth auto")
@@ -17354,7 +17410,7 @@ do
     local initialAllowance = WhatNowCharacter.flight.allowance
     SlashCmdList.WHATNOW("finish bind")
     local finishKey = WhatNowCharacter.finish.key
-    assert(WhatNowCharacter.finish.anchor == questReturn and hud() == "Check route" and not detailsShown())
+    assert(WhatNowCharacter.finish.anchor == questReturn and hud() == "No confirmed route" and not detailsShown())
     SlashCmdList.WHATNOW("")
     assert(detailHas("Travel time through your finish is unknown.") and not detailHas("Synthetic later quest"))
     SlashCmdList.WHATNOW("")
@@ -17370,7 +17426,7 @@ do
     }
     local returnSamples = WhatNowCharacter.hearthSamples
     openAtOrigin()
-    assert(hud() == "Check route", "An individually affordable flight can exceed the cap with the return")
+    assert(hud() == "No confirmed route", "An individually affordable flight can exceed the cap with the return")
     SlashCmdList.WHATNOW("session 3")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == fare)
     do
@@ -17384,7 +17440,7 @@ do
         assert(hud() == "Take flight" and expiry.at == clock + 7, "Return evidence expires before the outbound estimate")
         clock = expiry.at
         expiry.run()
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[finishKey])
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[finishKey])
         C_Timer, returnSamples[1].observedAt = savedTimer, observedAt
         SlashCmdList.WHATNOW("session 3")
         assert(hud() == "Take flight")
@@ -17405,21 +17461,21 @@ do
         end,
     }
     event("BAG_UPDATE_COOLDOWN")
-    assert(hud() == "Check route" and due.at == clock + 180, "The combined wait misses the confirmed play window")
+    assert(hud() == "No confirmed route" and due.at == clock + 180, "The combined wait misses the confirmed play window")
     local windowEnd = due
     event("TAXIMAP_CLOSED")
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and due == windowEnd and not windowEnd.cancelled)
+    assert(hud() == "No confirmed route" and due == windowEnd and not windowEnd.cancelled)
     clock = clock + 15
     event("BAG_UPDATE_COOLDOWN")
-    assert(hud() == "Check route", "The play window shrinks while the cooldown ticks")
+    assert(hud() == "No confirmed route", "The play window shrinks while the cooldown ticks")
     SlashCmdList.WHATNOW("session 3")
     assert(hud() == "Take flight")
     SlashCmdList.WHATNOW("")
     assert(detailHas("Allow about 180 seconds") and not detailHas("expected to be ready after the flight"))
     SlashCmdList.WHATNOW("")
     SlashCmdList.WHATNOW("hearth save")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     SlashCmdList.WHATNOW("hearth auto")
     assert(hud() == "Take flight")
     SlashCmdList.WHATNOW("done")
@@ -17504,33 +17560,33 @@ do
     assert(WhatNowCharacter.finish.kind == "here" and WhatNowCharacter.finish.anchor == markedGoal)
     openAtOrigin()
     SlashCmdList.WHATNOW("session 2")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("session 3")
     assert(hud() == "Take flight", "A mark at the verified bind can use the measured return")
     local markedAllowance = WhatNowCharacter.flight.allowance
     SlashCmdList.WHATNOW("hearth save")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("hearth auto")
     assert(hud() == "Take flight")
     event = boot()
     openAtOrigin()
-    assert(hud() == "Check route" and WhatNowCharacter.finish.key == markedBind)
+    assert(hud() == "No confirmed route" and WhatNowCharacter.finish.key == markedBind)
     SlashCmdList.WHATNOW("bind")
     assert(hud() == "Take flight")
     local priorBind = bindName
     bindName = "Changed synthetic inn"
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     bindName = priorBind
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("bind")
     assert(hud() == "Take flight")
     playerX = 0.58
     event("PLAYER_STOPPED_MOVING")
     SlashCmdList.WHATNOW("finish here")
     openAtOrigin()
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("finish here")
     markedBind = WhatNowCharacter.finish.key
     SlashCmdList.WHATNOW("session 3")
@@ -17700,7 +17756,7 @@ do
     print("PASS a measured Hearthstone itinerary can start without a viable first flight")
 
     SlashCmdList.WHATNOW("session 3")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     SlashCmdList.WHATNOW("session 4")
     assert(hud() == "Take flight")
     local publishedCorridors, zoneNodes = app.Pack.flightCorridors, C_TaxiMap.GetTaxiNodesForMap
@@ -17738,7 +17794,7 @@ do
     forwardA.origin, forwardA.landing = 7101, 7102
     forwardB.mode = mode + 1
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation,
         "Stale, reverse and other-mode measurements leave the onward leg unverified")
     forwardA.origin, forwardA.landing, forwardB.mode = 7102, 7101, mode
     table.remove(samples)
@@ -17748,16 +17804,16 @@ do
     print("PASS current discovered nodes qualify measured onward journeys beyond authored corridors and protect the total fare")
     forwardB.fare = nil
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route", "Historical timing alone cannot price a future paid leg")
+    assert(hud() == "No confirmed route", "Historical timing alone cannot price a future paid leg")
     forwardB.fare = 30
     fieldQuest.x = 0.58
     event("QUEST_POI_UPDATE")
-    assert(hud() == "Check route", "The cap must allow for any unmeasured approach to the later hand-in")
+    assert(hud() == "No confirmed route", "The cap must allow for any unmeasured approach to the later hand-in")
     fieldQuest.x = 0.52
     local readServer = GetServerTime
     GetServerTime = function() return secret end
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     GetServerTime = readServer
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight")
@@ -17777,13 +17833,13 @@ do
     SlashCmdList.WHATNOW("bind")
     fare = 200
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
     fare = 30
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 30)
     clock = clock + 65
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation,
         "The same later offer can exceed the remaining time after a confirmed leg and a delay")
     SlashCmdList.WHATNOW("session 5")
     assert(hud() == "Take flight")
@@ -17844,7 +17900,7 @@ do
     assert(hud() == "Check flight" and not WhatNowCharacter.flight.reservation)
     fare = 151
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation,
         "A future fare estimate cannot authorise the changed live quote")
     fare = 35
     event("TAXI_NODE_STATUS_CHANGED")
@@ -17903,7 +17959,7 @@ do
         local scheduled = wake
         clock = clock + 20
         if scheduled and scheduled.at == clock then scheduled.run() else event("BAG_UPDATE_COOLDOWN") end
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation,
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation,
             "A combined itinerary must stop recommending travel when the second arrival reaches the weekly reset")
         assert(scheduled and scheduled.at == clock and WhatNowCharacter.finish == recurring
             and WhatNowCharacter.flight.spent == 0 and not WhatNowCharacter.progress[recurring.first]
@@ -17930,7 +17986,7 @@ do
         fare = 30
         event("TAXIMAP_OPENED")
         if arg[3] == "alpha.333" then
-            assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+            assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
             print("PASS alpha.333 drops the measured flight to a marked finish")
             return
         end
@@ -17947,19 +18003,19 @@ do
         assert(hud() == "Take flight", "A route that exactly fits the play window qualifies")
         clock = clock + 1
         event("TAXI_NODE_STATUS_CHANGED")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
         SlashCmdList.WHATNOW("session 2")
 
         local returnPoint, returnDate = returnB.point, returnB.observedAt
         returnB.point = hub
         event("TAXI_NODE_STATUS_CHANGED")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
         returnB.point, returnB.observedAt = returnPoint, epoch + clock - 8 * 86400
         event("TAXI_NODE_STATUS_CHANGED")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
         returnB.observedAt, cash = returnDate, 64
         event("PLAYER_MONEY")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
         cash = 65
         event("PLAYER_MONEY")
         assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 30)
@@ -17991,7 +18047,7 @@ do
         assert(not WhatNowCharacter.flight.reservation and WhatNowCharacter.flight.spent == 30)
         fare = 36
         event("TAXIMAP_OPENED")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
         fare = 35
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Take flight" and WhatNowCharacter.flight.reservation.fare == 35)
@@ -18053,7 +18109,7 @@ do
         serverReadable, combat = not options.noServerTime, false
         WhatNowCharacter, quests = nil, { goal }
         local session = boot()
-        assert(hud() == "Check route", "The name of a bind alone must not create a route")
+        assert(hud() == "No confirmed route", "The name of a bind alone must not create a route")
         local spell = options.spell or hearthSpell
         local cast = options.cast or "matched cast"
         map = options.changedOrigin or startMap
@@ -18091,7 +18147,7 @@ do
 
     mode = secret
     session("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     mode = 123
     session("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Use Hearthstone")
@@ -18107,13 +18163,13 @@ do
     leaveBind(session)
     bind = "Another confirmed name"
     session("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     bind = bindLabel
     session("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check route", "Reading the old name after a bind change must not resurrect the learned point")
+    assert(hud() == "No confirmed route", "Reading the old name after a bind change must not resurrect the learned point")
 
     session = boot()
-    assert(hud() == "Check route" and #WhatNowCharacter.hearthSamples == 1)
+    assert(hud() == "No confirmed route" and #WhatNowCharacter.hearthSamples == 1)
     assert(readDiagnostic():find("bind position=unknown", 1, true))
 
     session = castAndArrive({ noServerTime = true })
@@ -18121,7 +18177,7 @@ do
     assert(hud() == "Use Hearthstone" and not WhatNowCharacter.hearthSamples,
         "A confirmed current destination can guide travel when a persistent measurement cannot be dated")
     session = boot()
-    assert(hud() == "Check route" and not WhatNowCharacter.hearthSamples)
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.hearthSamples)
 
     for _, options in ipairs({
         { spell = hearthSpell + 1 }, { unit = "party1" }, { successID = "other cast" }, { cast = "" }, { interrupted = true },
@@ -18133,7 +18189,7 @@ do
         bind, combat = bindLabel, false
         session("PLAYER_REGEN_ENABLED")
         leaveBind(session)
-        assert(hud() == "Check route" and not WhatNowCharacter.hearthSamples and not detailsShown())
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.hearthSamples and not detailsShown())
     end
     print("PASS automatic Hearthstone bind from an independently confirmed player arrival and live scope")
 
@@ -18225,7 +18281,7 @@ do
     quests, WhatNowCharacter = {{ id = 900756, title = "Synthetic bind quest", map = bindMap, x = 0.4, ready = true }}, nil
     session = boot()
     quest = WhatNowCharacter.current
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
 
     bind, map = bindLabel, bindMap
     session("HEARTHSTONE_BOUND")
@@ -18241,28 +18297,28 @@ do
 
     bind = secret
     changeZone(startMap)
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     bind = bindLabel
     changeZone(startMap)
     assert(hud() == "Use Hearthstone", "A transient unreadable name can be checked again")
     bind = "Other confirmed inn"
     changeZone(startMap)
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     bind = bindLabel
     changeZone(startMap)
-    assert(hud() == "Check route", "An observed different bind invalidates the original event point")
+    assert(hud() == "No confirmed route", "An observed different bind invalidates the original event point")
 
     map = secret
     session("HEARTHSTONE_BOUND")
     changeZone(bindMap)
     assert(hud() == "Turn in quest")
     changeZone(startMap)
-    assert(hud() == "Check route", "A readable later position cannot fill a restricted bind event")
+    assert(hud() == "No confirmed route", "A readable later position cannot fill a restricted bind event")
     map, bind = bindMap, secret
     session("HEARTHSTONE_BOUND")
     bind = bindLabel
     changeZone(startMap)
-    assert(hud() == "Check route", "A later name cannot establish the bind from an unreadable event")
+    assert(hud() == "No confirmed route", "A later name cannot establish the bind from an unreadable event")
 
     changeZone(bindMap)
     SlashCmdList.WHATNOW("bind")
@@ -18272,7 +18328,7 @@ do
     changeZone(startMap)
     bind = bindLabel
     changeZone(startMap)
-    assert(hud() == "Check route", "A changed bind invalidates an older manual mark as well")
+    assert(hud() == "No confirmed route", "A changed bind invalidates an older manual mark as well")
 
     changeZone(bindMap)
     session("HEARTHSTONE_BOUND")
@@ -18344,7 +18400,7 @@ do
     do
         local function explain(category, phrase)
             event("TAXI_NODE_STATUS_CHANGED")
-            assert(hud() == "Check route" and not detailsShown() and not WhatNowCharacter.flight.reservation)
+            assert(hud() == "No confirmed route" and not detailsShown() and not WhatNowCharacter.flight.reservation)
             local report = readDiagnostic()
             assert(report:match("flight route=([^\n]+)") == category and not report:find("Synthetic", 1, true)
                 and not report:find("901201", 1, true), "Only current, unambiguous flight evidence may be reported")
@@ -18396,7 +18452,7 @@ do
 
     local function withhold(reason)
         event("TAXI_NODE_STATUS_CHANGED")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation, reason)
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation, reason)
     end
     listedMap = otherZone
     withhold("The zone listing cannot overwrite a native landing in a different map frame")
@@ -18445,12 +18501,12 @@ do
     assert(hud() == "Take flight" and ledger.reservation and ledger.reservation.fare == 41)
     offer.state = Enum.FlightPathState.Unreachable
     event("TAXI_NODE_STATUS_CHANGED")
-    assert(hud() == "Check route" and not ledger.reservation)
+    assert(hud() == "No confirmed route" and not ledger.reservation)
     event("TAXIMAP_CLOSED")
     assert(checking(nearby), "The latest unavailable connection should withdraw this recorded departure")
     offerVisible = false
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and not ledger.reservation)
+    assert(hud() == "No confirmed route" and not ledger.reservation)
     event("TAXIMAP_CLOSED")
     assert(checking(origin), "A partial flight map cannot mark an omitted destination unavailable")
     offerVisible = true
@@ -18607,11 +18663,11 @@ do
     keep.position, playerX, playerY = vectorAt(0.76), 0.2, 0.5
     event("PLAYER_STOPPED_MOVING")
     SlashCmdList.WHATNOW("session 15")
-    assert(hud() == "Check route" and not arrow:IsShown())
+    assert(hud() == "No confirmed route" and not arrow:IsShown())
     SlashCmdList.WHATNOW("session auto")
     assert(checking(keep.name))
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and not ledger.reservation, "The live fare must fit the allowance")
+    assert(hud() == "No confirmed route" and not ledger.reservation, "The live fare must fit the allowance")
     fare = 61
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and ledger.reservation.fare == 61 and ledger.totalSpent == 0)
@@ -18625,7 +18681,7 @@ do
     local taurajo = flightNode(77, "Camp Taurajo", 1, 0.62, false)
     zoneNodes[1454], zoneNodes[1444] = {orgrimmar}, {camp}
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check route", "An unconfirmed intermediate only qualifies a nearby check")
+    assert(hud() == "No confirmed route", "An unconfirmed intermediate only qualifies a nearby check")
     zoneNodes[1414] = {crossroads}
     event("QUEST_POI_UPDATE")
     assert(checking(orgrimmar.name), "Current intermediate discovery supports the wider approach")
@@ -18633,13 +18689,13 @@ do
     local inactiveOrigin = flightNode(23, "Orgrimmar", 1, 0.76, true)
     zoneNodes[1414] = {crossroads, inactiveOrigin}
     event("QUEST_POI_UPDATE")
-    assert(hud() == "Check route" and not arrow:IsShown(), "A conflicting discovery cannot qualify a route")
+    assert(hud() == "No confirmed route" and not arrow:IsShown(), "A conflicting discovery cannot qualify a route")
     zoneNodes[1414], camp.isUndiscovered = {crossroads}, secret
     event("QUEST_POI_UPDATE")
-    assert(hud() == "Check route", "An unreadable landing withholds the destination-specific route")
+    assert(hud() == "No confirmed route", "An unreadable landing withholds the destination-specific route")
     camp.isUndiscovered, camp.faction = false, 2
     event("QUEST_POI_UPDATE")
-    assert(hud() == "Check route", "A competing faction's landing cannot guide this departure")
+    assert(hud() == "No confirmed route", "A competing faction's landing cannot guide this departure")
     camp.faction, playerX, orgrimmar.isUndiscovered = 1, 0.60, true
     event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Learn flight path" and select(2, hud()) == orgrimmar.name and arrow:IsShown())
@@ -18650,7 +18706,7 @@ do
     assert(checking(taurajo.name), "The smaller verified ground approach wins when both departures qualify")
     menuMap, originID, offeredID, offerState = goalMap, 77, 42, 2
     event("TAXIMAP_OPENED")
-    assert(hud() == "Check route" and not ledger.reservation)
+    assert(hud() == "No confirmed route" and not ledger.reservation)
     event("TAXIMAP_CLOSED")
     assert(checking(crossroads.name), "A current unavailable offer withdraws just that departure")
 
@@ -19637,7 +19693,7 @@ do
         assert(hud() == "Turn in quest" and saved.current == ordinaryKey, "A landing at the reset is too late")
         quests = {first}
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Check route", "The only ready quest must still honor its earlier reset")
+        assert(hud() == "No confirmed route", "The only ready quest must still honor its earlier reset")
 
         hearthReady, quests = false, { weekly, second }
         nextWeek = epoch + 155
@@ -20014,11 +20070,11 @@ do
             end
             class = oldClass
             state.pinned = key
-            expect("Check route", "QUEST_LOG_UPDATE")
+            expect("No confirmed route", "QUEST_LOG_UPDATE")
             state.pinned, state.prefs.goal = nil, "quests"
-            expect("Check route", "QUEST_LOG_UPDATE")
+            expect("No confirmed route", "QUEST_LOG_UPDATE")
             state.prefs.goal, state.flight.spent = nil, 1
-            expect("Check route", "QUEST_LOG_UPDATE")
+            expect("No confirmed route", "QUEST_LOG_UPDATE")
             state.flight.spent = 0
             waitingForRoute("QUEST_LOG_UPDATE")
             local waypoint = C_QuestLog.GetNextWaypoint
@@ -20030,7 +20086,7 @@ do
             key = state.accepted[remote.id].key
             waitingForRoute("QUEST_LOG_UPDATE")
             state.flightSamples = {}
-            expect("Check route", "TAXIMAP_OPENED")
+            expect("No confirmed route", "TAXIMAP_OPENED")
             waitingForRoute("TAXIMAP_CLOSED")
             hearthReady = true
             expect("Use Hearthstone", "QUEST_LOG_UPDATE")
@@ -20083,7 +20139,7 @@ do
         nextWeek, weekStart = epoch + 225, epoch + 225 - 604800
         saved.accepted[weekly.id].calendar.boundary, saved.accepted[weekly.id].weeklyWindow = weekStart, weekStart
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Check route" and not ledger.reservation, "A late flight cannot reserve a fare even as the sole task")
+        assert(hud() == "No confirmed route" and not ledger.reservation, "A late flight cannot reserve a fare even as the sole task")
         quests = { weekly, second }
         nextWeek, weekStart = epoch + 155, epoch + 155 - 604800
         saved.accepted[weekly.id].calendar.boundary, saved.accepted[weekly.id].weeklyWindow = weekStart, weekStart
@@ -20172,7 +20228,7 @@ do
         SlashCmdList.WHATNOW("session 4")
         held.flightSamples = { flightSample(68, 110) }
         event("TAXIMAP_OPENED")
-        assert(hud() == "Check route" and held.current == heldKey and not heldFare.reservation)
+        assert(hud() == "No confirmed route" and held.current == heldKey and not heldFare.reservation)
         held.flightSamples[2] = flightSample(75, 55)
         event("TAXI_NODE_STATUS_CHANGED")
         local selectedKey = held.accepted[selected.id].key
@@ -20197,7 +20253,7 @@ do
             "A verified recurring deadline can outrank the measured one-time stop within the chosen focus")
         SlashCmdList.WHATNOW("pin")
         SlashCmdList.WHATNOW("session 1")
-        assert(held.current == timedWeekly and held.pinned == timedWeekly and hud() == "Check route",
+        assert(held.current == timedWeekly and held.pinned == timedWeekly and hud() == "No confirmed route",
             "A short window preserves the explicit pin and withholds travel that will not fit")
         SlashCmdList.WHATNOW("session 4")
         assert(hud() == "Use Hearthstone")
@@ -20207,7 +20263,7 @@ do
         local delta = nextWeek - epoch - 72
         epoch, uptime = epoch + delta, uptime + delta
         if scheduled and scheduled.at == uptime then scheduled.run() else event("QUEST_LOG_UPDATE") end
-        assert(held.pinned == timedWeekly and hud() == "Check route" and not heldFare.reservation,
+        assert(held.pinned == timedWeekly and hud() == "No confirmed route" and not heldFare.reservation,
             "Pinning a ready hand-in cannot keep a departure that reaches the reset")
         assert(scheduled and scheduled.at == uptime and held.flight == heldFare and heldFare.spent == 20
             and not held.progress[timedWeekly], "The pinned route needs its own earlier deadline recheck without changing progress or spending")
@@ -20573,16 +20629,16 @@ do
     assert(hud() == "Check boat")
     side = secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     prepare(1437, 1445, "Horde")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     prepare(1411, 1420, "Alliance")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     prepare(1413, 1420, "Horde")
-    assert(hud() == "Check route", "Separate lines cannot create an inferred leg")
+    assert(hud() == "No confirmed route", "Separate lines cannot create an inferred leg")
     instanced = true
     prepare(1413, 1434, "Alliance")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     instanced = false
     print("PASS six mainland boarding bearings, nearby names, both-faction boat access and wrong-scope withholding")
 
@@ -20626,17 +20682,17 @@ do
     SlashCmdList.WHATNOW("hearth save")
     assert(hud() == "Check boat")
     SlashCmdList.WHATNOW("session 10")
-    assert(hud() == "Check travel time" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+    assert(hud() == "Travel time unknown" and not namedFrame("WhatNowDirectionArrow"):IsShown()
         and WhatNowCharacter.flight.totalSpent == 12)
     onTaxi = true
     event("PLAYER_CONTROL_LOST")
     assert(hud() == "In transit" and not WhatNowCharacter.progress[key])
     onTaxi, map = false, 90001
     event("PLAYER_CONTROL_GAINED")
-    assert(hud() == "Check route" and not WhatNowCharacter.progress[key])
+    assert(hud() == "No confirmed route" and not WhatNowCharacter.progress[key])
     map = 1413
     event = boot()
-    assert(hud() == "Check travel time" and not namedFrame("WhatNowDirectionArrow"):IsShown()
+    assert(hud() == "Travel time unknown" and not namedFrame("WhatNowDirectionArrow"):IsShown()
         and WhatNowCharacter.current == key and WhatNowCharacter.flight.totalSpent == 12)
     map, x = 1434, 0.25
     event("ZONE_CHANGED_NEW_AREA")
@@ -20716,7 +20772,7 @@ do
         direct = false
         local function withhold()
             event("TAXI_NODE_STATUS_CHANGED")
-            assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+            assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
         end
         offerID, landingMap = 700002, departure
         withhold()
@@ -20740,7 +20796,7 @@ do
         SlashCmdList.WHATNOW("session auto")
         assert(hud() == "Take flight")
         event("TAXIMAP_CLOSED")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.reservation)
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.reservation)
         print("PASS crossing flights require a current exact faction terminal, landing frame, fare and an uncapped journey")
 
         local function depart()
@@ -20755,7 +20811,7 @@ do
         depart()
         map, onTaxi = 90009, false
         event("PLAYER_CONTROL_GAINED")
-        assert(hud() == "Check route" and not WhatNowCharacter.flight.pending and not WhatNowCharacter.progress[key])
+        assert(hud() == "No confirmed route" and not WhatNowCharacter.flight.pending and not WhatNowCharacter.progress[key])
         assert(WhatNowCharacter.flight.lastArrival == "different or unreadable destination" and WhatNowCharacter.flight.spent == 32)
         map, fare = startMap, 30
         event("ZONE_CHANGED_NEW_AREA")
@@ -20853,7 +20909,7 @@ do
         map = 90021
         event("ZONE_CHANGED_NEW_AREA")
         advance(0)
-        assert(hud() == "Check route" and created == 1 and not WhatNowCharacter.progress[key])
+        assert(hud() == "No confirmed route" and created == 1 and not WhatNowCharacter.progress[key])
         local earlierReads = reads
         advance(15)
         assert(hud() == "Use Hearthstone" and reads > earlierReads and not detailsShown())
@@ -20861,20 +20917,20 @@ do
         assert(detailsHave("Durotar zeppelin tower") and detailsHave("Tirisfal zeppelin tower"))
         SlashCmdList.WHATNOW("")
         SlashCmdList.WHATNOW("hearth save")
-        assert(hud() == "Check route")
+        assert(hud() == "No confirmed route")
         SlashCmdList.WHATNOW("hearth auto")
         assert(hud() == "Use Hearthstone")
         group = 2
         event("GROUP_ROSTER_UPDATE")
         advance(0)
-        assert(hud() == "Check route")
+        assert(hud() == "No confirmed route")
         group = 0
         SlashCmdList.WHATNOW("session 20")
-        assert(hud() == "Check route")
+        assert(hud() == "No confirmed route")
         SlashCmdList.WHATNOW("session auto")
         assert(hud() == "Use Hearthstone")
         SlashCmdList.WHATNOW("finish bind")
-        assert(hud() == "Check route", "The chosen finish reserves Hearthstone past the current goal")
+        assert(hud() == "No confirmed route", "The chosen finish reserves Hearthstone past the current goal")
         SlashCmdList.WHATNOW("finish auto")
         assert(hud() == "Use Hearthstone")
         map = 1411
@@ -20967,7 +21023,7 @@ do
     quests[1].map = 1437
     event("QUEST_LOG_UPDATE")
     advance(0)
-    assert(cancelled == 5 and hud() == "Check route")
+    assert(cancelled == 5 and hud() == "No confirmed route")
     quests[1].map = 1434
     event("QUEST_LOG_UPDATE")
     advance(0)
@@ -20983,9 +21039,9 @@ do
     SlashCmdList.WHATNOW("finish now")
     local finishWake = created
     readsBefore = reads
-    assert(hud() == "Check travel time" and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    assert(hud() == "Travel time unknown" and not namedFrame("WhatNowDirectionArrow"):IsShown())
     advance(5)
-    assert(created == finishWake and reads > readsBefore and hud() == "Check travel time",
+    assert(created == finishWake and reads > readsBefore and hud() == "Travel time unknown",
         "A capped finish rechecks readiness without assigning a duration to an unmeasured return")
     SlashCmdList.WHATNOW("finish auto")
     print("PASS automatic Hearthstone recheck, withheld readiness, rescheduled and cancelled cooldown watches")
@@ -21712,9 +21768,9 @@ do
             SlashCmdList.WHATNOW("group access")
         end
         if variant.id == 96076 then
-            assert(hud() == "Check route" and cueDestination(variant.mainGate))
+            assert(hud() == "No confirmed route" and cueDestination(variant.mainGate))
         else
-            assert(hud() == "Collect quest item" and cueDestination(variant.first))
+            assert(hud() == "Entrance unknown" and cueDestination(variant.first))
         end
         counts[1] = 1
         local earlierReads = crescentReads
@@ -21725,9 +21781,9 @@ do
             SlashCmdList.WHATNOW("group access")
         end
         if variant.mainGate then
-            assert(hud() == "Check route" and cueDestination(variant.mainGate))
+            assert(hud() == "No confirmed route" and cueDestination(variant.mainGate))
         else
-            assert(hud() == "Collect quest item" and cueDestination(variant.second))
+            assert(hud() == "Entrance unknown" and cueDestination(variant.second))
         end
         badRow = true
         event("QUEST_LOG_UPDATE")
@@ -21756,12 +21812,12 @@ do
     event = boot()
     local oldKey = WhatNowCharacter.accepted[offered.id].key
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Collect quest item")
+    assert(hud() == "Entrance unknown")
     local firstWindow = week
     local originalFlight = WhatNowCharacter.flight
     week = secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check weekly quest" and not cueDestination(offered.first))
+    assert(hud() == "No verified task" and not cueDestination(offered.first))
     event("QUEST_TURNED_IN", offered.id, 0, 90)
     assert(not WhatNowCharacter.progress[oldKey])
     week = firstWindow
@@ -21775,11 +21831,11 @@ do
     assert(newKey ~= oldKey and WhatNowCharacter.flight == originalFlight)
     week = firstWindow
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check weekly quest" and WhatNowCharacter.accepted[offered.id].key == newKey)
+    assert(hud() == "No verified task" and WhatNowCharacter.accepted[offered.id].key == newKey)
     week = firstWindow + 604800
     event("QUEST_LOG_UPDATE")
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Collect quest item")
+    assert(hud() == "Entrance unknown")
     quests[1].ready = true
     event("QUEST_LOG_UPDATE")
     event("QUEST_TURNED_IN", offered.id, 0, 92)
@@ -21798,7 +21854,7 @@ do
     quests = {{ id = offered.id, title = "Synthetic reaccepted weekly", map = 1434, x = 0.4 }}
     event("QUEST_ACCEPTED", offered.id)
     local pending = WhatNowCharacter.accepted[offered.id]
-    assert(pending.key ~= abandoned and pending.weeklyWindow == nil and hud() == "Check weekly quest")
+    assert(pending.key ~= abandoned and pending.weeklyWindow == nil and hud() == "No verified task")
     week = nextWindow
     event("QUEST_LOG_UPDATE")
     assert(WhatNowCharacter.accepted[offered.id].key == pending.key and pending.weeklyWindow == nextWindow)
@@ -21808,7 +21864,7 @@ do
     event("QUEST_REMOVED", offered.id)
     quests, week = weeklyRows, secret
     event("QUEST_LOG_UPDATE")
-    assert(WhatNowCharacter.accepted[offered.id] == pending and hud() == "Check weekly quest")
+    assert(WhatNowCharacter.accepted[offered.id] == pending and hud() == "No verified task")
     week = nextWindow
     event("QUEST_LOG_UPDATE")
     assert(WhatNowCharacter.accepted[offered.id].key ~= pending.key
@@ -21823,7 +21879,7 @@ do
     assert(hud() == "Prepare dungeon" and cueDestination("Dire Maul North"))
     local earlierReads = crescentReads
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Check route" and cueDestination(offered.mainGate) and crescentReads > earlierReads and not includedBank)
+    assert(hud() == "No confirmed route" and cueDestination(offered.mainGate) and crescentReads > earlierReads and not includedBank)
     carried[18249], carried[13704] = 0, 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul North") and not detailsShown())
@@ -21841,13 +21897,13 @@ do
     SlashCmdList.WHATNOW("group ready")
     assert(hud() == "Check dungeon entry")
     SlashCmdList.WHATNOW("group access")
-    assert(hud() == "Check route" and objective.target.item == offered.items[2])
+    assert(hud() == "No confirmed route" and objective.target.item == offered.items[2])
     counts[2] = 1
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Check dungeon entry" and cueDestination("Dire Maul West") and objective.target.item == 18249)
     assert(objective.target.attunement == "crescent")
     SlashCmdList.WHATNOW("group access")
-    assert(hud() == "Check route" and cueDestination(offered.mainGate))
+    assert(hud() == "No confirmed route" and cueDestination(offered.mainGate))
     event("GROUP_ROSTER_UPDATE")
     assert(hud() == "Prepare dungeon" and not WhatNowCharacter.progress[wingKey])
     SlashCmdList.WHATNOW("group access")
@@ -22047,7 +22103,7 @@ do
         assert(ledger.reservation and ledger.reservation.point.map == gateMap and ledger.reservation.fare == 40)
         fare = 101
         event("TAXI_NODE_STATUS_CHANGED")
-        assert(hud() == "Check route" and not arrow:IsShown() and not ledger.reservation)
+        assert(hud() == "No confirmed route" and not arrow:IsShown() and not ledger.reservation)
         event("TAXIMAP_CLOSED")
 
         gateReadable = false
@@ -30144,7 +30200,7 @@ do
         assert(hud() == "Use Teleport" and cueHas(city[3]) and not detailsShown())
         faction = faction == "Alliance" and "Horde" or "Alliance"
         event("UPDATE_FACTION")
-        assert(hud() == "Check route")
+        assert(hud() == "No confirmed route")
     end
     faction, level, spell, quests[1].map = "Alliance", 60, 3561, 1453
     event("QUEST_LOG_UPDATE")
@@ -30152,44 +30208,44 @@ do
     for _, token in ipairs(app.Pack.classes) do
         class = token
         event("SPELLS_CHANGED")
-        assert(hud() == (token == "MAGE" and "Use Teleport" or "Check route"))
+        assert(hud() == (token == "MAGE" and "Use Teleport" or "No confirmed route"))
     end
     class, spell, quests[1].map = "MAGE", 1297659, 90002
     event("SPELLS_CHANGED")
-    assert(hud() == "Check route", "A spell record cannot establish a landing map")
+    assert(hud() == "No confirmed route", "A spell record cannot establish a landing map")
     spell, quests[1].map = 3561, 1453
     event("QUEST_LOG_UPDATE")
     learned = false
     event("SPELLS_CHANGED")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     learned, inBook = true, secret
     event("SPELLS_CHANGED")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     inBook, flyoutSlot, flyoutBank = false, 12, 1
     event("SPELLS_CHANGED")
-    assert(hud() == "Check route", "A pet spellbook slot does not satisfy the player spell gate")
+    assert(hud() == "No confirmed route", "A pet spellbook slot does not satisfy the player spell gate")
     flyoutBank = 0
     event("SPELLS_CHANGED")
     assert(hud() == "Use Teleport", "A learned spell in the player's flyout is usable")
     inBook, lacksPower = true, true
     event("SPELL_UPDATE_USABLE")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     lacksPower, cooldown.isActive = false, true
     event("SPELL_UPDATE_COOLDOWN", spell)
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     cooldown.isActive, casts = false, secret
     event("SPELL_UPDATE_USABLE")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     casts, runes = 1, secret
     event("BAG_UPDATE_DELAYED")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     runes = 1
     SlashCmdList.WHATNOW("keep 17031 1")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     SlashCmdList.WHATNOW("keep 17031 0")
     assert(hud() == "Use Teleport")
     SlashCmdList.WHATNOW("session 10")
-    assert(hud() == "Check route", "Unknown travel time cannot establish a session fit")
+    assert(hud() == "No confirmed route", "Unknown travel time cannot establish a session fit")
     SlashCmdList.WHATNOW("session auto")
     assert(hud() == "Use Teleport")
     local report = readDiagnostic()
@@ -31354,32 +31410,32 @@ do
     assert(hud() == "Do quest objectives" and not saved.progress[localKey], "Arrival does not complete the local quest")
 
     SlashCmdList.WHATNOW("goal quests")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     SlashCmdList.WHATNOW("pin")
     SlashCmdList.WHATNOW("goal auto")
-    assert(hud() == "Check route" and saved.pinned == remoteKey)
+    assert(hud() == "No confirmed route" and saved.pinned == remoteKey)
     SlashCmdList.WHATNOW("finish here")
     SlashCmdList.WHATNOW("pin")
-    assert(hud() == "Check route" and saved.finish.anchor == remoteKey)
+    assert(hud() == "No confirmed route" and saved.finish.anchor == remoteKey)
     SlashCmdList.WHATNOW("finish auto")
     SlashCmdList.WHATNOW("session 5")
-    assert(hud() == "Check route")
+    assert(hud() == "No confirmed route")
     SlashCmdList.WHATNOW("session auto")
 
     positionX = nil
     run("ZONE_CHANGED")
-    assert(hud() == "Check route", "An unreadable position cannot qualify a local quest")
+    assert(hud() == "No confirmed route", "An unreadable position cannot qualify a local quest")
     positionX, group = 0.4, secret
     run("GROUP_ROSTER_UPDATE")
-    assert(hud() == "Check route", "An unreadable group size cannot establish solo Auto")
+    assert(hud() == "No confirmed route", "An unreadable group size cannot establish solo Auto")
     group = 0
     fees[primary.id] = 3
     run("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route", "A paid hand-in keeps its own guidance")
+    assert(hud() == "No confirmed route", "A paid hand-in keeps its own guidance")
     fees[primary.id] = nil
     saved.flight.pending = { fare = 10, cashBefore = 800, point = { map = remoteMap, x = 0.4, y = 0.5 } }
     run("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route", "A pending paid trip keeps its original focus")
+    assert(hud() == "No confirmed route", "A pending paid trip keeps its original focus")
     SlashCmdList.WHATNOW("fare release")
     assert(hud() == "Do quest objectives")
 
@@ -31398,7 +31454,7 @@ do
     SlashCmdList.WHATNOW("bind")
     map, cooldown = nearMap, true
     run("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check route", "The scheduled Hearthstone recheck retains the original quest")
+    assert(hud() == "No confirmed route", "The scheduled Hearthstone recheck retains the original quest")
     cooldown = false
     run("BAG_UPDATE_COOLDOWN")
     assert(hud() == "Use Hearthstone" and not saved.progress[remoteKey])
@@ -31409,12 +31465,12 @@ do
     assert(hud() == "Do quest objectives" and saved.current == remoteKey and not detailsShown())
     localQuest.ready, fees[localQuest.id] = true, 3
     run("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route", "A paid local step is not an automatic unpaid alternative")
+    assert(hud() == "No confirmed route", "A paid local step is not an automatic unpaid alternative")
     fees[localQuest.id] = nil
     run("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest" and not saved.progress[localKey])
     run("QUEST_TURNED_IN", localQuest.id, 0, 100)
-    assert(hud() == "Check route" and saved.progress[localKey].client and not saved.progress[remoteKey])
+    assert(hud() == "No confirmed route" and saved.progress[localKey].client and not saved.progress[remoteKey])
     assert(saved.flight.intent == remoteKey and saved.flight.allowance == 80 and saved.flight.spent == 25
         and saved.flight.totalSpent == 42 and not saved.flight.reservation and not saved.flight.pending)
 
@@ -33666,7 +33722,7 @@ do
         assert(WhatNowCharacter.flight.reservation.id == 2)
         fare = 100000
         event("TAXI_NODE_STATUS_CHANGED")
-        cue("Check route", "Elfarran", false)
+        cue("No confirmed route", "Elfarran", false)
         assert(not WhatNowCharacter.flight.reservation)
         fare, reachable = 1, false
         event("TAXI_NODE_STATUS_CHANGED")
@@ -36617,24 +36673,24 @@ do
     assert(arrow:IsShown() and select(2, hud()):match("^W  "))
     x = 0.2
     sample()
-    assert(hud() == "Check route" and not arrow:IsShown(), "Leaving local range must recheck the route")
+    assert(hud() == "No confirmed route" and not arrow:IsShown(), "Leaving local range must recheck the route")
     event("PLAYER_STOPPED_MOVING")
 
     x = 0.4
     for _, failure in ipairs({ "restricted", "wrong map", "inconsistent" }) do
         translate = failure
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Check route" and not arrow:IsShown(), failure)
+        assert(hud() == "No confirmed route" and not arrow:IsShown(), failure)
     end
     translate, world = "exact", 1
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route" and not arrow:IsShown(), "Matching numbers across continents are insufficient")
+    assert(hud() == "No confirmed route" and not arrow:IsShown(), "Matching numbers across continents are insufficient")
     world, targetType = 0, Enum.UIMapType.Dungeon
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route" and not arrow:IsShown(), "An instance UI map cannot supply a projected outdoor bearing")
+    assert(hud() == "No confirmed route" and not arrow:IsShown(), "An instance UI map cannot supply a projected outdoor bearing")
     targetType, offset = Enum.UIMapType.Zone, 1000
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check route" and not arrow:IsShown(), "A point outside the current map must not be clamped")
+    assert(hud() == "No confirmed route" and not arrow:IsShown(), "A point outside the current map must not be clamped")
     offset = 260
     event("QUEST_LOG_UPDATE")
     assert(arrow:IsShown())
@@ -36660,7 +36716,7 @@ do
     GetServerTime = function() return 1796861800 end
     localQuest.ready = true
     SlashCmdList.WHATNOW("session 10")
-    assert(hud() == "Check route" and not arrow:IsShown(), "Coordinate compatibility does not prove time for a hand-in")
+    assert(hud() == "No confirmed route" and not arrow:IsShown(), "Coordinate compatibility does not prove time for a hand-in")
     SlashCmdList.WHATNOW("session auto")
     localQuest.ready, GetServerTime = false, clock
     map, x = 90002, 0.7
@@ -37558,7 +37614,7 @@ do
     ledger.spent, ledger.totalSpent = 3, 17
     local function checkTime(stop)
         local action, name = hud()
-        assert(action == "Check travel time" and name == stop,
+        assert(action == "Travel time unknown" and name == stop,
             "An unmeasured crossing cannot be offered within a time limit: " .. action)
         assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not plan.current.worldPin and not ledger.reservation)
         assert(WhatNowCharacter.current == key and ledger.spent == 3 and ledger.totalSpent == 17
@@ -37660,7 +37716,7 @@ if arg[3] then
     local previous = app.Pack.revision
     event = boot(arg[3])
     assert(app.PackReady and app.Pack.predecessor == previous and app.Pack.revision ~= previous)
-    assert(hud() == "Check route" and not hasArrow(),
+    assert(hud() == "No confirmed route" and not hasArrow(),
         "A valid pack retirement must remove the earlier departure bearing")
     checkProgress()
     map, x, y = 1455, 0.4, 0.5
@@ -40800,7 +40856,7 @@ do
     expect("Find recipe vendor", "Aendel Windspear")
     event("TRADE_SKILL_CLOSE")
     SlashCmdList.WHATNOW("session 30")
-    expect("Check travel time")
+    expect("Travel time unknown")
     SlashCmdList.WHATNOW("session auto")
     x, y = 0.626, 0.498
     event("PLAYER_STOPPED_MOVING")
@@ -42956,7 +43012,7 @@ do
     assert(math.abs(pin[3] - 0.4312656 * 800) < 0.01 and math.abs(pin[4] + 0.4275857 * 500) < 0.01)
     assert(not WhatNowCharacter.flight.reservation and not WhatNowCharacter.progress[key])
     SlashCmdList.WHATNOW("session 30")
-    expect("Check travel time", "Feathermoon Stronghold")
+    expect("Travel time unknown", "Feathermoon Stronghold")
     assert(not arrow:IsShown() and not worldPin:IsShown())
     SlashCmdList.WHATNOW("session auto")
     faction = "Horde"
@@ -42992,7 +43048,7 @@ do
     assert(route.current.label == "Use Hearthstone")
     route.current.phase, route.current.resetIn = "turnIn", 300
     app.Routes.guidance(WhatNowCharacter, route, snapshot)
-    assert(route.current.label == "Check travel time" and not route.current.worldPin)
+    assert(route.current.label == "Travel time unknown" and not route.current.worldPin)
 
     x, y = 0.4312656, 0.4275857
     update("PLAYER_STOPPED_MOVING")
@@ -43135,7 +43191,7 @@ do
         assert(sample.origin == 1444 and sample.ferryFrom == 6822 and sample.point.map == 1444 and sample.seconds == 15)
         fromMainland()
         SlashCmdList.WHATNOW("session 30")
-        assert(hud() == "Check travel time", "One trip must leave the time unconfirmed")
+        assert(hud() == "Travel time unknown", "One trip must leave the time unconfirmed")
         cast(islandX, { delay = 9, worldEntry = true })
         event = boot()
         SlashCmdList.WHATNOW("bind")
@@ -43213,9 +43269,9 @@ do
             end
             local plan, state, first = forecast(120, "bind")
             if arg[3] == "alpha.332" then
-                assert(plan.current.label == "Check travel time" and not plan.returnSeconds and not state.flight.reservation)
+                assert(plan.current.label == "Travel time unknown" and not plan.returnSeconds and not state.flight.reservation)
                 plan, state = forecast(120, "bind next")
-                assert(plan.current.label == "Check travel time" and not plan.itinerarySeconds and not state.flight.reservation)
+                assert(plan.current.label == "Travel time unknown" and not plan.itinerarySeconds and not state.flight.reservation)
                 print("PASS alpha.332 reproduces missing measured same-map Feralas finishes")
             else
                 assert(plan.current.label == "Take flight" and plan.returnSeconds == 19
@@ -43236,7 +43292,7 @@ do
                 assert(not app.Finish.arrive(state, stillOnMainland, finish) and not state.progress[finish.key])
                 assert(app.Finish.arrive(state, start, finish) and state.progress[finish.key].client)
                 plan, state = forecast(119, "bind")
-                assert(plan.current.label == "Check travel time" and not state.flight.reservation)
+                assert(plan.current.label == "Travel time unknown" and not state.flight.reservation)
                 plan, state = forecast(120, "here")
                 assert(plan.returnSeconds == 19 and plan.current.label == "Take flight")
                 plan, state = forecast(120, "bind next")
@@ -43250,29 +43306,29 @@ do
                     itineraryDetails)
                 app.Locale.use("enUS")
                 plan, state = forecast(120, "bind next", 101)
-                assert(plan.current.label == "Check travel time" and not state.flight.reservation,
+                assert(plan.current.label == "Travel time unknown" and not state.flight.reservation,
                     "The second hand-in's reset still bounds the shared arrival")
                 plan, state = forecast(120, "bind next", nil, app.Forever.mapPoint(1444, mainlandX + 0.02, y))
-                assert(plan.current.label == "Check travel time" and not state.flight.reservation,
+                assert(plan.current.label == "Travel time unknown" and not state.flight.reservation,
                     "A farther second destination requires separate measured travel")
                 start.facts.hearth = app.Evidence.observed({ usable = true, remaining = 102, recheckAt = clock + 102 },
                     "Fixture: current cooldown", start.revision)
                 plan, state = forecast(120, "bind")
-                assert(plan.returnReadyIn == 102 and plan.current.label == "Check travel time" and not state.flight.reservation)
+                assert(plan.returnReadyIn == 102 and plan.current.label == "Travel time unknown" and not state.flight.reservation)
                 plan, state = forecast(121, "bind")
                 assert(plan.current.label == "Take flight" and plan.finishNote:find("121 seconds", 1, true))
                 start.facts.hearth = readyHearth
                 local actualHome = home.point
                 home.point = app.Forever.mapPoint(1444, 0.31, y)
                 plan, state = forecast(120, "bind")
-                assert(not plan.returnSeconds and plan.current.label == "Check travel time" and not state.flight.reservation)
+                assert(not plan.returnSeconds and plan.current.label == "Travel time unknown" and not state.flight.reservation)
                 home.point = actualHome
                 print("PASS verified Feralas return bounds single and paired hand-ins with exact cooldown and finish scope")
             end
             x, area = priorX, priorArea
         end
         SlashCmdList.WHATNOW("hearth save")
-        assert(hud() == "Check travel time")
+        assert(hud() == "Travel time unknown")
         SlashCmdList.WHATNOW("hearth auto")
         locale = "ptBR"
         departure(islandX, "Feathermoon Stronghold")
@@ -43289,7 +43345,7 @@ do
         fromMainland()
         clock = clock + 8 * 24 * 60 * 60
         SlashCmdList.WHATNOW("session 30")
-        assert(hud() == "Check travel time", "Expired same-map samples must stop qualifying a time limit")
+        assert(hud() == "Travel time unknown", "Expired same-map samples must stop qualifying a time limit")
         SlashCmdList.WHATNOW("session auto")
         assert(hud() == "Use Hearthstone")
         cast(islandX)
@@ -43489,7 +43545,7 @@ do
         if side.name == "Alliance" then x, y = 0.209, 0.64 else subzone = "Mulgore" end
         event("ZONE_CHANGED")
         SlashCmdList.WHATNOW("session 30")
-        expect("Check travel time")
+        expect("Travel time unknown")
         assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
         SlashCmdList.WHATNOW("session auto")
         map, x, y = 2521, 0.61, 0.80
@@ -44530,7 +44586,7 @@ do
     SlashCmdList.WHATNOW("pin")
     inside = 2981
     update("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Check route" and state.pinned == ordinary and state.current == ordinary,
+    assert(hud() == "No confirmed route" and state.pinned == ordinary and state.current == ordinary,
         "The pinned external quest should remain current with its route check")
     SlashCmdList.WHATNOW("pin")
     assert(hud() == "Review encounters" and select(2, hud()) == "Hyjal Summit")
@@ -44541,7 +44597,7 @@ do
     update("ZONE_CHANGED_NEW_AREA")
     assert(hud() == "Review encounters" and select(2, hud()) == "Onyxia's Lair")
     SlashCmdList.WHATNOW("goal quests")
-    assert(hud() == "Check route" and state.current == ordinary, "An explicit quest focus keeps priority")
+    assert(hud() == "No confirmed route" and state.current == ordinary, "An explicit quest focus keeps priority")
     SlashCmdList.WHATNOW("goal auto")
     SlashCmdList.WHATNOW("content pvp")
     assert(hud() ~= "Review encounters")

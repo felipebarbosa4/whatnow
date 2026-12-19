@@ -184,7 +184,7 @@ local function vendorStep(state, snapshot, data, step, item, stock)
             step.reason = step.reason .. " Check bag space, available coin and your equipment budget before buying."
         end
     elseif not snapshot.questDialogue then
-        Wrist.approach(state, snapshot, step, vendor, argent and "Find Argent quartermaster" or "Find rod vendor", "Check travel time")
+        Wrist.approach(state, snapshot, step, vendor, argent and "Find Argent quartermaster" or "Find rod vendor", "Travel time unknown")
     end
 end
 
@@ -255,7 +255,7 @@ local function approach(state, snapshot, step, entry, place)
         if place.instance and not step.quest then step.quest = entry.ids[1] end
         if Bodley.approach(state, snapshot, step, place) then return end
     end
-    Wrist.approach(state, snapshot, step, place, "Find quest giver", "Check travel time")
+    Wrist.approach(state, snapshot, step, place, "Find quest giver", "Travel time unknown")
 end
 
 function Upgrades.candidate(state, snapshot, model)

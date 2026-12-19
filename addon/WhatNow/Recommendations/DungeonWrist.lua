@@ -147,7 +147,7 @@ function Wrist.candidate(state, snapshot, model)
             step.label, step.reason = "No wrist offer", "This visit produced an empty offer list."
         elseif model.availableHistory and snapshot.questCoverage == "visible log" and not snapshot.questDialogue then
             step.label, step.destination = "Check wrist offer", giver.name
-            Wrist.approach(state, snapshot, step, giver, "Find " .. giver.name, "Check travel time")
+            Wrist.approach(state, snapshot, step, giver, "Find " .. giver.name, "Travel time unknown")
         end
         return step
     end
@@ -194,7 +194,7 @@ function Wrist.candidate(state, snapshot, model)
                 step.label, step.phase = "Turn in quest", "turnIn"
                 step.reason = "The game's hand-in confirms your materials and 20 gold. Choose your reward in the quest window."
             elseif not snapshot.questDialogue then
-                Wrist.approach(state, snapshot, step, giver, "Find " .. giver.name, "Check travel time")
+                Wrist.approach(state, snapshot, step, giver, "Find " .. giver.name, "Travel time unknown")
             else
                 step.reason = "Review the two item requirements and coin cost in the game's hand-in."
             end

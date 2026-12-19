@@ -308,7 +308,7 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
                 "Your confirmed group can use this marked entrance to reach " .. remaining.dungeon .. ".\n" .. details,
                 2, location
         end
-        return "objectives", "Collect quest item",
+        return "objectives", "Entrance unknown",
             "Your group is confirmed. The current map could not confirm the entrance for " .. remaining.dungeon .. ".\n"
                 .. details, 2, location
     end
@@ -685,6 +685,7 @@ local function candidate(quest, occurrence, snapshot, state)
         conversationHandIn = conversation,
         flightIntent = not (weeklyCheck or conversation) and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
+        weeklyPending = weeklyCheck and not location,
         timingKind = not (journey or weeklyQuest or group) and (quest.calendar and quest.calendar.kind
             or (quest.ordinaryFrequency and entry and entry.chain.rewardItem and "attunement")) or nil,
         readyForTiming = app.Timing.questReady(quest) and phase == "turnIn" and not conflict,
@@ -963,6 +964,7 @@ local function weeklyOffers(candidates, snapshot, state)
                 title = offer.title, content = "pve", item = weekly.reward.item, itemName = weekly.reward.name,
                 label = label, priority = priority, reason = reason, phase = costs and "offer" or "review",
                 costs = costs, evidence = "Current quest offer and weekly window", fallback = not costs,
+                weeklyPending = label == "Check weekly quest",
                 questSpace = slots == 0 and label == "Check quest log",
             }
         end
@@ -1939,6 +1941,7 @@ function Quests.candidates(state, snapshot, home)
             and not app.QuestCalendar.matches(occurrence, observed))) then
             step = {
                 key = "quest-reset:" .. quest.id, goal = "quests", title = quest.title,
+                weeklyPending = pendingWeeklyReset,
                 label = pendingWeeklyReset and "Check weekly quest" or "Check quest reset",
                 priority = 0, phase = "verify", fallback = true,
                 reason = "The game could not confirm the current reset window for this accepted quest.",

@@ -180,8 +180,8 @@ function PvPObjective.renderJourney(card, step, width, offset)
     card:SetPoint("TOPLEFT", 0, -offset)
     card:SetPoint("TOPRIGHT", 0, -offset)
     local action = step.phase == "turnIn" and "Turn in quest" or (step.journeyReturn and "Check turn-in" or step.label)
-    if step.journeyReturn and (step.label == "Check flight" or step.label == "Check flight fare"
-        or step.label == "Check travel time" or step.label == "Take flight") then
+    if step.journeyReturn and (step.label == "Check flight" or step.label == "Fare unknown"
+        or step.label == "Travel time unknown" or step.label == "Take flight") then
         action = step.label
     end
     local destination = step.handInPlace or step.destination

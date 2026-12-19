@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.463` · **Pack:** `forever-71542.158` · **Last recorded planner refresh:** [alpha.459 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7875486319) · **Latest player report:** [0.1.0-alpha.454 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076)
+**Checkpoint:** 2026-12-19 · **Current release:** `0.1.0-alpha.463` · **Pack:** `forever-71542.158` · **Last recorded planner refresh:** [alpha.459 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7875486319) · **Latest player report:** [0.1.0-alpha.462 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7876178816)
 
 [Alpha.463](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.463) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.462. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7876094213) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -12,7 +12,11 @@
 
 ## Current changes and evidence
 
+The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7876178816) confirms Auto on a Hunter with a readable position and weekly clock, yet the weekly lacked a confirmed action or point. The exact missing field is unknown. [#1061](https://github.com/felipebarbosa4/whatnow/issues/1061)
+
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
+
+The alpha.464 candidate skips unconfirmed weekly prompts, separates local action arrows from bearings and reports missing routes. Release and signed-in checks are pending. [#1062](https://github.com/felipebarbosa4/whatnow/issues/1062) [#1061](https://github.com/felipebarbosa4/whatnow/issues/1061)
 
 - Alpha.463 compares personal walks and owned gear while grouped outdoors. Verify outdoor stops, gear and separate receipts in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1058](https://github.com/felipebarbosa4/whatnow/issues/1058) [#1057](https://github.com/felipebarbosa4/whatnow/issues/1057)
 - Alpha.462 compares nearby personal rewards with priced trips outdoors in a party and rechecks walks during travel decisions. Verify the fare, gear, movement and separate credit in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1054](https://github.com/felipebarbosa4/whatnow/issues/1054) [#1053](https://github.com/felipebarbosa4/whatnow/issues/1053)
