@@ -466,3 +466,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.424](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.424) | Counts gear and coin deliveries together at a shared waypoint | Auto can pick an upgrade without missing part of the payout or counting the walk twice. |
 | [alpha.425](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.425) | Compares same-slot upgrades with every eligible payout at each stop | Auto can choose stronger gear when the whole stop pays at least as much and takes no longer to reach. |
 | [alpha.426](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.426) | Learns five-player Blackfathom Deeps visit times | Auto can use three confirmed returns to plan another visit without mixing in other versions of the fight. |
+
+## In verification
+
+The alpha.427 candidate measures Cathedral visits after both combat receipts and preserves compatible timings across consecutive updates. Release and signed-in verification are pending. [#942](https://github.com/felipebarbosa4/whatnow/issues/942)

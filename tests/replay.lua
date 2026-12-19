@@ -4462,6 +4462,21 @@ do
     assert(selected and selected.count == 3 and selected.mean == 50,
         "Prior pack timings must still qualify when the timing inputs are compatible")
     assert(app.Timing.matchesPack(app.Pack.revision) and not app.Timing.matchesPack(nil))
+    if predecessor.earlier then
+        for _, link in ipairs(predecessor.earlier) do
+            for i = 1, 3 do rows[i].pack = link.revision end
+            assert(estimate().mean == 50 and estimate().count == 3)
+            snapshot.build = 71427
+            assert(not estimate(), "Compatibility cannot bridge client builds")
+            snapshot.build = 71346
+            for i = 1, 3 do
+                assert(rows[i].pack == link.revision)
+                rows[i].pack = predecessor.revision
+            end
+        end
+        assert(not app.Timing.matchesPack("forever-71542.999999"))
+        print("PASS earlier compatible measurements survive a skipped encounter update with original scope and pack tags")
+    end
     snapshot.build = 71427
     assert(not estimate(), "A compatible predecessor cannot transfer quest durations between client builds")
     local current = { quest = quest, kind = "attunement", class = "PRIEST", build = 71427,
@@ -10348,6 +10363,143 @@ do
         clock, WhatNowCharacter = 100, nil
         app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
         print("PASS Blackfathom Deeps party timing requires the exact Aku'mai variant and listing for both factions")
+    end
+
+    do
+        local oldBuild, info, map, journal = build, GetInstanceInfo, C_Map, C_EncounterJournal
+        local oldFaction, getDifficulty = UnitFactionGroup, GetDungeonDifficultyID
+        local listing, selected = 17, 1
+        build = "71542"
+        C_Map = setmetatable({
+            GetBestMapForUnit = function() return 1439 end,
+            GetPlayerMapPosition = function() return { GetXY = function() return 0.40, 0.50 end } end,
+        }, { __index = map })
+        C_EncounterJournal = {
+            GetInstanceForGameMap = function(id) if id == 189 then return 947001 end end,
+            GetDungeonEntrancesForMap = function()
+                return {{journalInstanceID = 947001, areaPoiID = 947002,
+                    position = {GetXY = function() return 0.40, 0.50 end}}}
+            end,
+        }
+        GetDungeonDifficultyID = function() return selected end
+        GetInstanceInfo = function()
+            return "Synthetic dungeon", "party", difficulty, nil, 5, nil, nil, instanceMap, 5, listing
+        end
+        local event
+        local oldGuid, oldDead = UnitGUID, UnitIsDeadOrGhost
+        local oldCombat, oldAttack = UnitAffectingCombat, UnitCanAttack
+        local commander = "Creature-0-1-189-1-3976-000001"
+        local inquisitor = "Creature-0-1-189-1-3977-000002"
+        local visible, active, attackable, dead
+        UnitGUID = function(unit)
+            if unit == "target" or unit == "nameplate1" then return visible end
+            return oldGuid(unit)
+        end
+        UnitIsDeadOrGhost = function(unit)
+            if unit == "target" or unit == "nameplate1" then return dead end
+            return false
+        end
+        UnitAffectingCombat = function(unit) return active end
+        UnitCanAttack = function(player, unit) return attackable end
+        local function visit(problem)
+            local start = clock
+            event("PLAYER_LEAVING_WORLD")
+            clock, instanceMap = start + 4, problem == "map" and 48 or 189
+            event("PLAYER_ENTERING_WORLD", false, false)
+            clock = start + 100
+            if problem ~= "no start" then event("ENCOUNTER_START", 450, "Synthetic encounter", selected, 5) end
+            clock, visible, active, attackable, dead = start + 110, commander, true, true, false
+            event("PLAYER_TARGET_CHANGED")
+            clock = start + 140
+            event("UNIT_DIED", commander)
+            clock, visible = start + 155, inquisitor
+            active = problem ~= "inactive"
+            if problem ~= "missing" then event("NAME_PLATE_UNIT_ADDED", "nameplate1") end
+            clock, visible, active = start + 175, commander, true
+            attackable, dead = problem ~= "immune", problem == "dead"
+            if problem == "secret" then visible = secret end
+            if problem ~= "first fall" then event("UNIT_FLAGS", "target") end
+            clock = start + 200
+            if problem == "crossed" then event("ENCOUNTER_START", 448, "Other encounter", 1, 5) end
+            if problem == "end first" then event("ENCOUNTER_END", 450, "Synthetic encounter", 1, 5, 1) end
+            clock = start + 225
+            if problem ~= "first fall" then
+                local guid = problem == "guid" and "Creature-0-1-189-1-3976-000003" or commander
+                event("UNIT_DIED", guid)
+                event("UNIT_DIED", guid)
+            end
+            clock = start + 250
+            if problem ~= "no end" and problem ~= "end first" then
+                event("ENCOUNTER_END", 450, "Synthetic encounter", selected, 5, problem == "wipe" and 0 or 1)
+            end
+            if problem == "exit" then listing = 33 end
+            clock, visible = start + 580, nil
+            event("PLAYER_LEAVING_WORLD")
+            if problem == "exit" then listing = 17 end
+            clock, instanceMap = start + 600, nil
+            event("PLAYER_ENTERING_WORLD", false, false)
+            return #(WhatNowCharacter.dungeonSamples or {})
+        end
+        for _, faction in ipairs({"Alliance", "Horde"}) do
+            UnitFactionGroup = function() return faction end
+            WhatNowCharacter = nil
+            event = boot()
+            SlashCmdList.WHATNOW("session 180")
+            local gate = app.Forever.mapPoint(1439, 0.40, 0.50)
+            local priorProgress = {}
+            for key in pairs(WhatNowCharacter.progress) do priorProgress[key] = true end
+            for _, problem in ipairs({"map", "missing", "inactive", "immune", "first fall", "dead", "secret",
+                "guid", "crossed", "no start", "no end", "wipe", "exit"}) do
+                assert(visit(problem) == 0, problem)
+            end
+            listing = nil
+            assert(visit() == 0)
+            listing, difficulty, selected = 17, 201, 201
+            assert(visit() == 0)
+            difficulty, selected = 1, 1
+            SlashCmdList.WHATNOW("session 60")
+            assert(visit() == 1 and visit("end first") == 2)
+            local rows = WhatNowCharacter.dungeonSamples
+            local row = rows[1]
+            assert(row.encounter == 450 and row.creature == 3976 and row.listing == 17
+                and row.wing == "Scarlet Monastery Cathedral" and row.seconds == 600)
+            assert(not row.guid and not row.fight)
+            for key in pairs(WhatNowCharacter.progress) do assert(priorProgress[key], key) end
+            local D, E = app.DungeonTiming, app.Evidence
+            local boss = "Scarlet Commander Mograine"
+            assert(not D.target(189, row.wing, 33, boss, gate))
+            local target = assert(D.target(189, row.wing, 17, boss, gate))
+            assert(target.boss == boss and target.creature == row.creature)
+            local arm, armed = D.arm
+            D.arm = function(state, context, snapshot)
+                arm(state, context, snapshot, {dungeonVisit = target, key = "synthetic:cathedral"})
+                local visitState = context.dungeonVisit
+                if visitState and visitState.key == "synthetic:cathedral" then armed = true end
+            end
+            event("PLAYER_STOPPED_MOVING")
+            assert(armed and visit("first fall") == 2 and visit() == 3, "Directed visit also requires the full fight")
+            D.arm = arm
+            local snapshot = {revision = 1, build = row.build, observedAt = clock, serverTime = GetServerTime(), facts = {
+                faction = E.observed(faction, "synthetic", 1), gameMode = E.observed(row.mode, "synthetic", 1),
+                position = E.observed(gate, "synthetic", 1),
+            }}
+            local function estimate()
+                local step = {dungeonVisit = target}
+                D.describe(WhatNowCharacter, snapshot, step)
+                return step.dungeonBudget
+            end
+            assert(estimate(), "Use the three returns for the selected party visit")
+            rows = WhatNowCharacter.dungeonSamples
+            rows[1].creature = nil
+            assert(not estimate(), "Whitemane alone is not a Mograine sample")
+        end
+        UnitGUID, UnitIsDeadOrGhost = oldGuid, oldDead
+        UnitAffectingCombat, UnitCanAttack = oldCombat, oldAttack
+        build, GetInstanceInfo, C_Map, C_EncounterJournal = oldBuild, info, map, journal
+        UnitFactionGroup, GetDungeonDifficultyID = oldFaction, getDifficulty
+        clock, WhatNowCharacter = 100, nil
+        app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
+        print("PASS Cathedral timing requires both the successful fight and witnessed final Mograine death on both factions")
     end
 
     do

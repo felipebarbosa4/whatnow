@@ -114,8 +114,31 @@ def check_route_pack_update(stage, manifest):
     boat["fromFlightNodes"]["Alliance"] = 2
 
     with patch("build_addon.PACK", fixture):
+        if pack.get("timingPredecessor", {}).get("earlier"):
+            def reject_timing_change(edit, message):
+                invalid = deepcopy(pack)
+                edit(invalid["timingPredecessor"], invalid["dungeonTiming"]["encounters"])
+                fixture.write_text(json.dumps(invalid), encoding="utf-8")
+                try:
+                    compile_pack(manifest["interface"])
+                except ValueError as error:
+                    if message not in str(error):
+                        raise
+                else:
+                    raise RuntimeError(f"Unexpected timing declaration accepted: {message}")
+
+            for key, value in (("creature", 3975), ("partner", 3976), ("unitSource", "unknown")):
+                def change_pair(claim, encounters):
+                    next(row for row in encounters if row["id"] == 450)["pairedObjective"][key] = value
+                reject_timing_change(change_pair, "Paired timing")
+            for key, value in (("revision", "forever-71542.153"), ("addedEncounters", [450]),
+                               ("addedEncounters", [448]), ("digest", "0" * 64)):
+                def change_link(claim, encounters):
+                    claim["earlier"][0][key] = value
+                reject_timing_change(change_link, "Timing compatibility history")
+            print("PASS timing validation rejects unrelated paired creatures and altered or skipped pack history", flush=True)
         if pack.get("timingPredecessor", {}).get("addedEncounters"):
-            for excluded in ([99999], [2910, 2910], [2735], [2910, 2735]):
+            for excluded in ([99999], [450, 450], [2735], [450, 2735]):
                 invalid = deepcopy(pack)
                 invalid["timingPredecessor"]["addedEncounters"] = excluded
                 fixture.write_text(json.dumps(invalid), encoding="utf-8")
