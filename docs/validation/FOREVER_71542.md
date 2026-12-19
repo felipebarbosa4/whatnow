@@ -380,4 +380,10 @@ On December 19, 2026, a timed solo replay on simulated 71542 gave two native poi
 
 The replay also checks equal payments, a one-copper shortfall, nearby but distinct points, unavailable room, an item effect, uncertainty, group play, a pin, reordered quests, more than two deliveries, a competing third point and separate receipts. The independent listed upgrade still qualified offline with QuestieDB 1.1.15 supplying the destination for quest 5211. Verify actual rewards, running estimates, role gain and each receipt under [#933](https://github.com/felipebarbosa4/whatnow/issues/933) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Competing equipment at shared stops
+
+On December 19, 2026, the published alpha.424 ZIP retained a +2 role gain with 600 plus 100 copper and an 80-second run. The alpha.425 candidate selected +5 with 550 plus 200 copper and a 20-second run. These are synthetic cape rewards, coordinates and speeds. The same choice held across nine class fixtures and reversed journal order. Details distinguished the current quest payout from the combined amount.
+
+The focused ZIP checks also covered a third upgrade, an identical item, two items at one waypoint, a one-copper disadvantage, a tie in payouts, an independent coin stop, an active pin, missing evidence, a longer run, group play, an item effect, insufficient space and separate hand-in events. Verify actual role stats, each amount, running estimates and separate receipts under [#936](https://github.com/felipebarbosa4/whatnow/issues/936) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).
