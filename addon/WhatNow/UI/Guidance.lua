@@ -107,12 +107,13 @@ local function detailText(step, plan, marketNote, compactJourney)
     local fee = step.phase == "turnIn" and step.costs and step.costs.cash
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
+    local gain = run and run.statComparison and (run.statComparison .. " for the same slot.\n") or ""
     if run and run.farm then
         local estimate = run.farm
         local trip = run.travelTime and (" after " .. run.travelTime .. " of travel"
             .. (run.mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(estimate.fare) .. " fare")) or " here"
         local shared = run.count > 1
-        reason = (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
+        reason = gain .. (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
             .. " after about " .. run.time .. " of running. No hand-in fee."
             .. (shared and (" This quest pays " .. coinAmount(run.gear and step.gearRewardMoney or step.coinReward) .. ".") or "")
             .. "\n" .. run.material .. " over " .. run.otherTime .. " could yield up to " .. coinAmount(estimate.high)
@@ -120,8 +121,7 @@ local function detailText(step, plan, marketNote, compactJourney)
             .. " Drops vary. Supplies and return costs are unknown. Terrain and the hand-in can add time.\n" .. reason
     elseif run and run.gear then
         local shared = run.count > 1 or run.otherCount > 1
-        reason = (run.statComparison and (run.statComparison .. " for the same slot.\n") or "")
-            .. "Role upgrade and " .. stopAmount(run.amount, run.count) .. " in about " .. run.time .. " of running."
+        reason = gain .. "Role upgrade and " .. stopAmount(run.amount, run.count) .. " in about " .. run.time .. " of running."
             .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney) .. ".") or "")
             .. (shared and "\nThe other stop pays " or " The other hand-in pays ")
             .. stopAmount(run.alternative, run.otherCount) .. " in about " .. run.otherTime

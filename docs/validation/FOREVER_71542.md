@@ -412,4 +412,8 @@ The compiler reconstructed pack .157 by removing the paired encounter, then .156
 
 In a synthetic 15-minute session on 71542, public alpha.427 had no Auto task and chose a 37 min 10 sec Graveyard visit under the dungeon focus. The alpha.428 candidate chose the Library in both modes. Three simulated gate returns averaged 8 min 20 sec. The longest plus two minutes required 10 min 30 sec. At that exact remaining time the proposal disappeared. Covered the choice on all nine classes, movement, group agreement, changing the roster, incompatible samples and solo dismissal. Verify a real journal gate, observed timings, cue and credit separately under [#946](https://github.com/felipebarbosa4/whatnow/issues/946) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+### December 19 · Tied upgrades against farming
+
+With two distinct synthetic stops worth six silver each in a 20-second run and a six-silver upper farm estimate over two minutes, public alpha.428 chose the same quest ID even after swapping the capes. The alpha.429 candidate followed the stronger piece across both quest orders and reward assignments in the nine class fixtures. For Hunter, Details compared +5 and +2 ranged attack power. Checked full shared payouts, a third competing upgrade, changed stats, charges, a separate stop with better coin, and independent receipts. These are simulated amounts and timings. Verify the live choice, destinations and receipts separately in [#949](https://github.com/felipebarbosa4/whatnow/issues/949) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 [Installation and rollback](../INSTALL.md).

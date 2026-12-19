@@ -468,3 +468,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.426](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.426) | Learns five-player Blackfathom Deeps visit times | Auto can use three confirmed returns to plan another visit without mixing in other versions of the fight. |
 | [alpha.427](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.427) | Learns Cathedral times after the full fight and preserves compatible earlier measurements | Auto can plan from three visits without counting the first fall or losing recent timings after a skipped update. |
 | [alpha.428](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.428) | Compares measured Legacy runs at the entrance before group agreement | Auto can suggest a wing that fits the remaining time and explain the boss, credit and allowance. |
+
+## In verification
+
+The alpha.429 candidate compares tied same-slot upgrades when a measured farm competes. Release and signed-in verification are pending. [#949](https://github.com/felipebarbosa4/whatnow/issues/949)
