@@ -23127,6 +23127,55 @@ do
             confirm("Confirm gate access", "We have access")
             join.scripts.OnClick()
             assert(hud() == "Party ready" and not join:IsShown() and not arrow:IsShown(), hud())
+            local speed, previousSpeed, ticker = 5, GetUnitSpeed
+            GetUnitSpeed = function() return 0, speed end
+            event("PLAYER_STOPPED_MOVING")
+            assert(hud() == "Meet at entrance" and arrow:IsShown() and not join:IsShown(), hud())
+            SlashCmdList.WHATNOW("details")
+            local meeting
+            for _, widget in ipairs(frames) do
+                if type(widget.text) == "string" and widget.text:find("38 sec to the entrance",1,true) then meeting = widget.text end
+            end
+            assert(meeting and meeting:find("Dire Maul",1,true) and meeting:find("no confirmed time",1,true), meeting)
+            SlashCmdList.WHATNOW("details")
+            local report = readDiagnostic()
+            assert(report:find("direction=mapped") and report:find("weekly meeting"), report)
+            SlashCmdList.WHATNOW("session 1")
+            assert(wake and wake.delay == 22 and arrow:IsShown(), hud())
+            now = now + wake.delay
+            wake.callback()
+            assert(hud() == "Party ready" and not arrow:IsShown(), hud())
+            now = now - 22
+            SlashCmdList.WHATNOW("session 60")
+            assert(arrow:IsShown())
+            speed = 0.1
+            event("PLAYER_STOPPED_MOVING")
+            assert(not arrow:IsShown() and hud() == "Party ready", hud())
+            speed, x = 5, 0.3
+            event("PLAYER_STOPPED_MOVING")
+            assert(not arrow:IsShown())
+            x = 0.4
+            event("PLAYER_STOPPED_MOVING")
+            C_Timer.NewTicker = function(_, tick)
+                ticker = tick
+                return {Cancel=function() ticker=nil end}
+            end
+            event("PLAYER_STARTED_MOVING")
+            assert(ticker and arrow:IsShown())
+            x = 0.5
+            ticker()
+            assert(arrow:IsShown())
+            x = 0.59
+            ticker()
+            assert(hud() == "At meeting point" and not arrow:IsShown() and not WhatNowCharacter.progress[occurrence], hud())
+            event("PLAYER_STOPPED_MOVING")
+            C_Timer.NewTicker, GetUnitSpeed, x = nil, previousSpeed, 0.4
+            event("GROUP_ROSTER_UPDATE")
+            confirm("Confirm party", "Party ready")
+            join.scripts.OnClick()
+            confirm("Confirm gate access", "We have access")
+            join.scripts.OnClick()
+            print("PASS timed weekly meetings track the nearby entrance and respect session and reset without scheduling a run")
             SlashCmdList.WHATNOW("session auto")
             assert(hud() == "Reach main gate" and arrow:IsShown(), hud())
             event("GROUP_ROSTER_UPDATE")

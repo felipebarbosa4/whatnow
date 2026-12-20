@@ -6,6 +6,8 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ### Weekly party handoff
 
+The alpha.476 ZIP showed **Party ready** without a bearing after both confirmations in a simulated timed party 190 yards from the Dire Maul gate. The alpha.477 regression uses a synthetic 5 yd/s run speed, checks the 38-second estimate, session cutoff and weekly reset limit, walks to the gate and verifies that no completion was recorded. Confirm direction, distance and arrival with an actual party in game. [#1102](https://github.com/felipebarbosa4/whatnow/issues/1102)
+
 In the December 20 alpha.475 candidate replay, joining a party after posting replaced the shortcut with **Check dungeon time** or **Prepare dungeon**. The regression exercises the outdoor confirmation with a synthetic Dire Maul party. It checks separate readiness and gate access, changed objective and group size at click, a roster update, raid, combat, expiry, weekly rollover, departure and return to solo LFG. A timed visit with unknown duration remains deferred. An untimed visit can use the reviewed entrance. Verify the button, party agreement and actual approach in game. [#1099](https://github.com/felipebarbosa4/whatnow/issues/1099)
 
 ### Active weekly listing

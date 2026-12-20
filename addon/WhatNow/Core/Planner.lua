@@ -551,6 +551,32 @@ local function farmWalkChanged(snapshot, watch, position, sample, remaining)
     end
 end
 
+-- A meeting is a local bearing on the deferred status, never a scheduled visit.
+local function meetingRun(snapshot, point, position, sample, left)
+    local run = directRun(snapshot, point, position, sample, app.Routes.serviceRange)
+    if run and run < left then return run end
+end
+
+function Planner.weeklyMeeting(plan, snapshot, remaining)
+    local step, cue = plan.deferredDungeon, plan.status
+    local gate = step.dungeonVisit and step.dungeonVisit.gate
+    local position = Evidence.value(snapshot, "position")
+    if not gate or not position or not remaining or not step.resetIn or not snapshot.observedAt
+        or step.dungeonAllowance or step.dungeonBudget then return end
+    local left = math.min(remaining, step.resetIn)
+    local run = meetingRun(snapshot, gate, position, snapshot, left)
+    if not run or (run > 0 and app.Routes.distance(step.point, gate) ~= 0) then return end
+    cue.destination, cue.localRange = step.destination, app.Routes.serviceRange
+    cue.label, cue.travelLabel = "At meeting point", "Meet at entrance"
+    app.Routes.localGuidance(cue, position, gate)
+    if run > 0 then
+        cue.reason = "About " .. clockText(run) .. " to the entrance in a straight line.\n" .. cue.reason
+    end
+    cue.meetingDeadline = snapshot.serverTime + left
+    plan.weeklyMeeting = cue
+    return snapshot.observedAt + left - run
+end
+
 local function gateRun(snapshot, step, position, sample, now)
     local run = directRun(snapshot, step.point, position, sample, app.Routes.serviceRange)
     if run and now + run < step.dungeonTiming.expiresAt then return run end
@@ -595,6 +621,11 @@ end
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position)
+    if plan.weeklyMeeting then
+        local cue, now = plan.weeklyMeeting, app.Forever.read(GetServerTime)
+        if not position or not Evidence.integer(now)
+            or not meetingRun(snapshot, cue.approachPoint, position, {}, cue.meetingDeadline - now) then return true end
+    end
     local step = plan.current
     if position and plan.dungeonApproach then return gateChanged(state, snapshot, plan, position) end
     if position and plan.queueWalks and (not step or (step.queueVisit and step.point == step.approachPoint)) then
