@@ -1022,6 +1022,10 @@ function Guidance.create(dispatch, prefs)
     function view.updateDirection(step, position, state, snapshot)
         local localStep = step and step == actionStep and not app.Evidence.finite(step.bearing) and step
         showAction(localStep, state, snapshot)
+        if localStep and localStep.weeklyJoin then
+            actionArrow:ClearAllPoints()
+            actionArrow:SetPoint("RIGHT", join, "LEFT", -2, 0)
+        end
         local distance = step and app.Evidence.finite(step.bearing)
             and (step.routeYards or app.Routes.distance(position, step.approachPoint))
         if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
@@ -1051,8 +1055,9 @@ function Guidance.create(dispatch, prefs)
         local localAction = current and not current.flightBlocked and not app.Evidence.finite(current.bearing)
             and not (current.label == "No confirmed route" or current.label == "Travel time unknown"
                 or current.label == "Fare unknown" or current.label == "Entrance unknown")
-        actionStep = localAction and current or nil
-        local arrowInset = localAction and model.icon and 22 or 0
+        local cue = current or plan.status
+        actionStep = cue and cue.weeklyJoin and cue or (localAction and current or nil)
+        local arrowInset = localAction and not current.weeklyJoin and model.icon and 22 or 0
         hud:SetWidth(model.icon and 276 + arrowInset or 250)
         if model.icon or localAction then compass:Hide() else compass:Show() end
         textInset = model.icon and 56 + arrowInset or 42

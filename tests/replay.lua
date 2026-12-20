@@ -22769,19 +22769,85 @@ do
         local progress = 0
         C_QuestLog.GetQuestObjectives = function(id)
             local rows = originalObjectives(id)
-            for i=1,progress do rows[i].finished, rows[i].numFulfilled = true, 1 end
+            for i=1,progress do
+                rows[i].text = rows[i].text:gsub("0/1$", "1/1")
+                rows[i].finished, rows[i].numFulfilled = true, 1
+            end
             return rows
         end
         local join
         for _, widget in ipairs(frames) do if widget.text == "Join LFG" then join = widget end end
         assert(join and not join:IsShown())
+        local requests, cached, nameFor = 0, {}, C_Item.GetItemNameByID
+        C_Item.GetItemNameByID = function(id) if cached[id] then return nameFor(id) end end
+        C_Item.IsItemDataCachedByID = function(id) return cached[id] == true end
+        C_Item.RequestLoadItemDataByID = function(id) requests = requests + 1 end
+        quests = {{id=questID,title="Synthetic weekly",ready=false}}
+        local targets = app.Quests.weeklyDungeon[questID].targets
+        cached[targets[1].item] = true
+        event("QUEST_ACCEPTED", questID)
+        event("QUEST_LOG_UPDATE")
+        local action = namedFrame("WhatNowActionArrow")
+        assert(requests == 2 and not join:IsShown() and not action:IsShown(), hud())
+        event("ITEM_DATA_LOAD_RESULT", targets[2].item, false)
+        assert(requests == 2 and not join:IsShown())
+        for index=2,3 do
+            cached[targets[index].item] = true
+            event("ITEM_DATA_LOAD_RESULT", targets[index].item, true)
+            assert(requests == 2 and join:IsShown() == (index == 3))
+        end
+        C_Item.GetItemNameByID, C_Item.IsItemDataCachedByID, C_Item.RequestLoadItemDataByID = nameFor, nil, nil
+        assert(hud() == "3 dungeons left" and action:IsShown() and action.points.RIGHT[1] == join, hud())
+        assert(not arrow:IsShown() and not WhatNowCharacter.progress[WhatNowCharacter.accepted[questID].key])
+        local readable = C_QuestLog.GetQuestObjectives
+        C_QuestLog.GetQuestObjectives = function(id)
+            local rows = readable(id)
+            rows[2].text = rows[2].text:gsub("0/1$", "1/1")
+            return rows
+        end
+        join.scripts.OnClick()
+        assert(opens == 0 and not join:IsShown() and not action:IsShown() and requests == 2)
+        C_QuestLog.GetQuestObjectives = readable
+        progress = 2
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "1 dungeon left" and join:IsShown() and action.points.RIGHT[1] == join, hud())
+        SlashCmdList.WHATNOW("details")
+        local detail
+        for _, widget in ipairs(frames) do
+            if type(widget.text) == "string" and widget.text:find("Group search and run times",1,true) then detail = widget.text end
+        end
+        assert(detail and detail:find(targets[3].dungeon,1,true) and not detail:find(targets[2].dungeon,1,true)
+            and detail:find("Undermine Satchel",1,true), detail)
+        SlashCmdList.WHATNOW("details")
+        group = 2
+        event("GROUP_ROSTER_UPDATE")
+        assert(not join:IsShown() and hud() ~= "1 dungeon left")
+        group = 0
+        event("GROUP_ROSTER_UPDATE")
+        assert(join:IsShown() and hud() == "1 dungeon left")
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "1 dungeon left" and join:IsShown() and action:IsShown() and action.points.RIGHT[1] == join)
+        SlashCmdList.WHATNOW("session 1")
+        now = now + 61
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Add play time" and not join:IsShown() and not action:IsShown())
+        SlashCmdList.WHATNOW("session 60")
+        assert(hud() == "1 dungeon left" and join:IsShown() and action:IsShown())
+        quests[2]={id=953199,title="Synthetic ready reward",ready=true,map=map}
+        event("QUEST_LOG_UPDATE")
+        assert(hud() == "Turn in quest" and join:IsShown() and action:IsShown() and action.points.RIGHT[1] ~= join)
+        quests[2]=nil
+        event("QUEST_LOG_UPDATE")
+        print("PASS cold weekly names request once, recover on item data and point to LFG only with consistent counts")
         for _, id in ipairs({96075,96076,96087,96088}) do
             questID, quests, progress = id, {{id=id,title="Synthetic weekly",ready=false}}, 0
             frame.activities, frame.dirty = {}, false
             event("QUEST_ACCEPTED", id)
-            assert(join:IsShown() and opens == updates, hud())
+            local unit = id == 96087 and " items left" or " dungeons left"
+            assert(join:IsShown() and opens == updates and hud() == "3" .. unit, hud())
             progress = 1
             join.scripts.OnClick()
+            assert(hud() == "2" .. unit and action.points.RIGHT[1] == join, hud())
             assert(frame.activities[111] == false and frame.activities[222] and frame.activities[333])
             assert(opens == updates)
         end
@@ -22810,7 +22876,7 @@ do
         C_LFGList, LFGListingFrame, LFGVanilla_ShowFrame = originalAPI, originalFrame, originalShow
         LFGListingUtil_CanEditListing, LFGListingActivityView_UpdateActivities = originalEdit, originalUpdate
         Enum.PremadeGroupFinderStyle, C_QuestLog.GetQuestObjectives = nil, originalObjectives
-        build, class, x, questID = originalBuild, originalClass, 0.18, 96075
+        build, class, x, questID, now = originalBuild, originalClass, 0.18, 96075, now - 61
     end
 
     local weekly = { id = questID, title = "Synthetic In Demand", ready = true, map = map }

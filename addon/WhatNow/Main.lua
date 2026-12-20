@@ -462,6 +462,8 @@ local waitReasons = {
 }
 
 local function decisionEvidence(step)
+    local cue = step or plan.status
+    if cue and cue.weeklyJoin then return "weekly LFG" end
     if not step then
         local label = plan.status and plan.status.label
         if plan.status and plan.status.skippedQuest then return plan.status.skippedQuest end
@@ -1420,6 +1422,7 @@ refresh = function()
         if dungeon.recheckAt and (not recheck or dungeon.recheckAt < recheck) then recheck = dungeon.recheckAt end
     end
     snapshot.weeklyListing = app.Forever.weeklyListing(snapshot, state)
+    app.Quests.describeWeeklyListing(plan, snapshot.weeklyListing)
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
     watchRecheck(recheck)
