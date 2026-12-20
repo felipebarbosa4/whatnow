@@ -22288,7 +22288,8 @@ do
         assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[key])
         quests[1].ready, quests[1].map = true, 90001
         event("QUEST_LOG_UPDATE")
-        assert(hud() == "Turn in quest" and cueDestination("Booty Bay"))
+        assert(hud() == "Destination unclear" and not cueDestination("Booty Bay")
+            and not namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[key])
         quests[1].map, quests[1].x = 1434, 0.65
         event("QUEST_POI_UPDATE")
         assert(hud() == "Go to destination" and cueDestination("E  Booty Bay"))
