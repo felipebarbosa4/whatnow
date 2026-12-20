@@ -2863,7 +2863,7 @@ local function weeklyDeparture(here, there, faction)
     end
 end
 
-function Forever.meetingLeg(snapshot, state, step, position, route)
+function Forever.weeklyTravelLeg(snapshot, state, step, position, route)
     local target, name = route.meetingPoint or route.gate, route.meetingName or step.destination
     if not target then return end
     local distance = app.Routes.distance(position, target)

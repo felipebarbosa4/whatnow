@@ -1416,7 +1416,10 @@ function Routes.guidance(state, plan, snapshot, home)
         elseif access then
             checkAvailable = guideMoteTravel(state, plan, snapshot, position, access, protected, prefs.sessionSeconds ~= nil or timedHandIn)
         end
-        if checkAvailable == nil then
+        if checkAvailable == nil and not (unknownLimit or lacksReturnTime or returnMissesLimit)
+            and app.Planner.weeklyReturn(plan, snapshot, state, cap) then
+            checkAvailable, timedHandIn = true, false
+        elseif checkAvailable == nil then
             checkAvailable = transportFallback(state, plan, snapshot, home, returnLabel, protected, timedHandIn)
         end
         if returnReason and step.label == "No confirmed route" then

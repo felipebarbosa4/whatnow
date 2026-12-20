@@ -228,8 +228,12 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
     if quest.ready == true then
         local location = quest.location
         local point = location and location.questWaypoint and location.point
-        local approach = not point and not (location and location.waypointMap and location.waypointMap ~= weekly.handInMap)
-            and snapshot.weeklyReturn
+        local nativeMap = point and point.map or (location and location.waypointMap)
+        if nativeMap and nativeMap ~= weekly.handInMap then
+            return "turnIn", "Destination unclear", "The weekly is ready. Its map marker disagrees with the listed hand-in. WhatNow will recheck automatically.", 5,
+                { item = weekly.reward.item, itemName = weekly.reward.name }
+        end
+        local approach = not point and snapshot.weeklyReturn
         return "turnIn", "Turn in quest", "Hand in the ready weekly to " .. weekly.giver
             .. " to receive the " .. weekly.reward.name .. ".", 5, {
             name = approach and weekly.giver or weekly.destination,

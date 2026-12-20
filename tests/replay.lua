@@ -23355,6 +23355,55 @@ do
     assert(initial == "Find Pix Xizzix" and missingNativeReturn == "Return to Pix",
         "Expected weekly approach and return with no native coordinates. Got " .. initial .. " and " .. missingNativeReturn)
 
+    do
+        local original, faction, speed = CreateVector2D, UnitFactionGroup, GetUnitSpeed
+        local world, projection = C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos
+        UnitFactionGroup = function() return "Alliance" end
+        GetUnitSpeed = function() return 0, 7 end
+        CreateVector2D = function(a,b) return {GetXY=function() return a,b end} end
+        C_Map.GetMapPosFromWorldPos = function(_,p,continent) return continent,p end
+        C_Map.GetWorldPosFromMapPos = function(m,p) return (m==1434 or m==1455) and 0 or 1,p end
+        for _, id in ipairs({96075, 96076, 96087, 96088}) do
+            map, x, y, group, questID = 1444, 0.3, 0.3, 2, id
+            event = start()
+            local arrow = namedFrame("WhatNowDirectionArrow")
+            quests = {{id=id, title="Synthetic returning weekly", ready=false}}
+            event("QUEST_ACCEPTED", id)
+            local accepted = WhatNowCharacter.accepted[id].key
+            quests[1].ready = true
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Reach the docks" and arrow:IsShown(), hud())
+            assert(namedFrame("WhatNowObjectiveIcon").target.item == satchel)
+            group = 0
+            event("GROUP_ROSTER_UPDATE")
+            assert(hud() == "Reach the docks" and arrow:IsShown(), hud())
+            event = boot(nil, nil, nil, nil, {false, true})
+            arrow = namedFrame("WhatNowDirectionArrow")
+            assert(hud() == "Reach the docks" and arrow:IsShown(), hud())
+            map, x, y = 1413, .638, .388
+            event("ZONE_CHANGED_NEW_AREA")
+            assert(hud() == "At the docks" and not arrow:IsShown(), hud())
+            map, x, y, nativeMap, nativeX = 1455, 0.3, 0.3, 1434, 0.8
+            event("ZONE_CHANGED_NEW_AREA")
+            assert(hud() == "Return to Pix" and arrow:IsShown(), hud())
+            local timer = wake
+            assert(timer and timer.delay > 0 and timer.delay < 600)
+            now = now + timer.delay
+            timer.callback()
+            assert(not arrow:IsShown(), "Do not extend the return beyond the reset")
+            x, y, nativeMap, nativeX = 0.18, 0.758, nil, nil
+            event("QUEST_POI_UPDATE")
+            assert(hud() == "Return to Pix" and arrow:IsShown(), hud())
+            assert(not WhatNowCharacter.progress[accepted] and WhatNowCharacter.accepted[id].key == accepted)
+            assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
+            now = now - timer.delay
+        end
+        CreateVector2D, UnitFactionGroup, GetUnitSpeed = original, faction, speed
+        C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos = world, projection
+        map, x, y, questID = 1434, 0.18, 0.758, weekly.id
+        print("PASS all four ready weeklies guide the return across continents, group exit and reload without granting credit")
+    end
+
     event = start()
     local arrow = assert(namedFrame("WhatNowDirectionArrow"))
     local icon = assert(namedFrame("WhatNowObjectiveIcon"))
@@ -23425,7 +23474,7 @@ do
         "The offer check cannot make a new dungeon fit the session")
     weekly.ready, x, nativeMap, nativeX = true, 0.18, 90002, 0.6
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Turn in quest" and not arrow:IsShown())
+    assert(hud() == "Destination unclear" and not arrow:IsShown(), hud())
     nativeMap = map
     event("QUEST_POI_UPDATE")
     assert(hud() == "Go to destination" and arrow:IsShown(), "A current matching native point has priority")

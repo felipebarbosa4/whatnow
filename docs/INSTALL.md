@@ -403,6 +403,8 @@ In an outdoor party, look for the proposed dungeon above **Party ready**. Click 
 
 If the open flight map cannot offer a usable trip to the weekly, the arrow can fall back to a straight bearing toward Pix or the Ratchet docks. It stays off the same rejected departure after the map closes. An updated budget, a change to your session or a newly opened flight map can restore the flight. A bearing does not establish travel duration or guarantee a walkable path. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
 
+Once the weekly is ready, head outside and follow **Return to Pix** or the departure arrow. From Kalimdor, **Reach the docks** leads toward the Ratchet boat to Booty Bay. A straight-line estimate covers only the indicated leg. If the game points to a different hand-in map, **Destination unclear** stays visible until the destination can be resolved. [#1109](https://github.com/felipebarbosa4/whatnow/issues/1109)
+
 ## Controls
 
 Click the cue or type `/whatnow` to open details and Next. Use
