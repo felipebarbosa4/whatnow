@@ -164,13 +164,28 @@ def check_route_pack_update(stage, manifest):
                 def change_pair(claim, encounters):
                     next(row for row in encounters if row["id"] == 450)["pairedObjective"][key] = value
                 reject_timing_change(change_pair, "Paired timing")
-            for key, value in (("revision", "forever-71542.153"), ("addedEncounters", [450]),
+            prior_encounter = pack["timingPredecessor"]["earlier"][0]["addedEncounters"]
+            other_encounter = [2910] if prior_encounter == [450] else [450]
+            for key, value in (("revision", "forever-71542.153"), ("addedEncounters", other_encounter),
                                ("addedEncounters", [448]), ("digest", "0" * 64)):
                 def change_link(claim, encounters):
                     claim["earlier"][0][key] = value
                 reject_timing_change(change_link, "Timing compatibility history")
             print("PASS timing validation rejects unrelated paired creatures and altered or skipped pack history", flush=True)
-        if pack.get("timingPredecessor", {}).get("addedEncounters"):
+        if pack.get("timingPredecessor", {}).get("addedMeetingLandmarks"):
+            for key, value in (("instanceMap", 2974), ("map", 1447), ("source", "unknown"), ("x", -1)):
+                invalid = deepcopy(pack)
+                invalid["weeklyMeetingLandmarks"][0][key] = value
+                fixture.write_text(json.dumps(invalid), encoding="utf-8")
+                try:
+                    compile_pack(manifest["interface"])
+                except ValueError as error:
+                    if "Weekly meeting landmarks" not in str(error):
+                        raise
+                else:
+                    raise RuntimeError(f"Unexpected meeting landmark accepted: {key}")
+            print("PASS weekly meeting points reject duplicates, wrong zones, unknown sources and invalid coordinates", flush=True)
+        if pack.get("timingPredecessor", {}).get("addedEncounters") or pack.get("timingPredecessor", {}).get("addedMeetingLandmarks"):
             for excluded in ([99999], [450, 450], [2735], [450, 2735]):
                 invalid = deepcopy(pack)
                 invalid["timingPredecessor"]["addedEncounters"] = excluded

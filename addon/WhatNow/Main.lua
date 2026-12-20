@@ -238,7 +238,7 @@ local function watchMovement()
                 end
             end
             if current.weeklyCompass then
-                local mapped = F.weeklyPosition(position, current.weeklyCompass.map)
+                local mapped = plan.weeklyMeeting and current.weeklyCompass or F.weeklyPosition(position, current.weeklyCompass.map)
                 if not mapped then schedule() return end
                 position = mapped
             end

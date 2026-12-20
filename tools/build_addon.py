@@ -73,7 +73,7 @@ def validate_timing_predecessor(pack):
     claim = pack.get("timingPredecessor")
     if claim is None:
         return
-    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds", "addedEncounters", "earlier"} != {"revision", "digest", "addedCreatures"}
+    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds", "addedEncounters", "addedMeetingLandmarks", "earlier"} != {"revision", "digest", "addedCreatures"}
             or not isinstance(claim["revision"], str) or claim["revision"] != pack.get("predecessor")
             or claim["revision"] == pack["revision"] or not isinstance(claim["digest"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", claim["digest"])):
@@ -91,13 +91,19 @@ def validate_timing_predecessor(pack):
     if (not isinstance(encounters, list) or (encounters and not valid_item_ids(encounters))
             or not set(encounters) <= ids):
         raise ValueError("Timing compatibility may exclude only added dungeon encounters.")
+    # Meeting-only points cannot be used to measure dungeon visits. Reconstruct
+    # the exact previous inputs, still checked against the published archive.
+    landmarks = "addedMeetingLandmarks" in claim
+    if landmarks:
+        if claim["addedMeetingLandmarks"] is not True or not pack.get("weeklyMeetingLandmarks") or added or builds or encounters:
+            raise ValueError("Timing compatibility requires a separate meeting landmark addition.")
+        pack = {key: value for key, value in pack.items() if key != "weeklyMeetingLandmarks"}
     if timing_digest(pack, added, builds, encounters) != claim["digest"]:
         raise ValueError("Timing predecessor is incompatible because existing timing inputs changed.")
 
-    # Keep a short, contiguous history only for additive encounter releases
-    # on the same builds. Reconstruct and verify every intermediate digest.
+    # Verify the contiguous history of encounter additions on the same builds.
     earlier = claim.get("earlier", [])
-    if not isinstance(earlier, list) or len(earlier) > 4 or (earlier and (added or builds or not encounters)):
+    if not isinstance(earlier, list) or len(earlier) > 4 or (earlier and (added or builds or not (encounters or landmarks))):
         raise ValueError("Timing compatibility history requires consecutive encounter additions.")
     removed = set(encounters)
     revision = claim["revision"]
@@ -1469,6 +1475,15 @@ def compile_pack(interface):
                 or approach["source"] not in urls):
             raise ValueError("A public weekly approach needs a distinct sourced shared instance and UI map point.")
         approach_maps.add(approach["instanceMap"])
+    landmarks = pack["weeklyMeetingLandmarks"]
+    if not isinstance(landmarks, list) or len(landmarks) != 2:
+        raise ValueError("Weekly meeting landmarks need both outdoor sites.")
+    sites = {109: 1435, 2974: 1447}
+    for site in landmarks:
+        if (not valid_route_point(site, {"instanceMap", "name", "map", "x", "y", "source"})
+                or type(site["instanceMap"]) is not int or sites.pop(site["instanceMap"], None) != site["map"]
+                or len(weekly_maps.get(site["instanceMap"], ())) != 1 or site["source"] not in urls):
+            raise ValueError("Weekly meeting landmarks require a distinct sourced dungeon and outdoor map.")
     collection_ids = set()
     for profile in pack["questCollections"]:
         quest_id, items = profile["id"], profile["items"]

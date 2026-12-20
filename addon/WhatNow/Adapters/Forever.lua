@@ -172,12 +172,13 @@ function Forever.publicDungeonApproach(instanceMap)
     if approach then return mapPoint(approach.map, approach.x, approach.y), approach.name end
 end
 
-function Forever.instanceEntrance(position, instanceMap, rows, nearbyOnly)
+local function readInstanceEntrance(position, instanceMap, rows, nearbyOnly)
     local api = C_EncounterJournal
     local journal = read(api and api.GetInstanceForGameMap, instanceMap)
     if not E.integer(journal) or journal == 0 then return end
     if rows == nil then rows = read(api.GetDungeonEntrancesForMap, position.map) end
-    if type(rows) ~= "table" or #rows > 128 then return end
+    if rows == nil then return end
+    if type(rows) ~= "table" or #rows > 128 then return nil, true end
     local found, foundID
     for _, row in ipairs(rows) do
         row = plain(row)
@@ -186,14 +187,19 @@ function Forever.instanceEntrance(position, instanceMap, rows, nearbyOnly)
             local x, y = vector(plain(row.position))
             local point = mapPoint(position.map, x, y)
             local distance = app.Routes.distance(position, point)
-            if not E.integer(id) or id == 0 or not distance then return end
+            if not E.integer(id) or id == 0 or not distance then return nil, true end
             if not nearbyOnly or distance <= app.Routes.arrivalRange then
-                if found and (id ~= foundID or app.Routes.distance(found, point) ~= 0) then return end
+                if found and (id ~= foundID or app.Routes.distance(found, point) ~= 0) then return nil, true end
                 found, foundID = point, id
             end
         end
     end
     return found
+end
+
+function Forever.instanceEntrance(position, instanceMap, rows, nearbyOnly)
+    local point = readInstanceEntrance(position, instanceMap, rows, nearbyOnly)
+    return point
 end
 
 function Forever.playerMap()
@@ -1269,6 +1275,14 @@ function Forever.openWeeklyListing(listing)
     return "Weekly dungeons selected. Confirm your role and post in Group Finder."
 end
 
+-- These landmarks are only for meeting the party. They cannot start gate
+-- timing, stand in for a native portal, or identify a wing from outside.
+local meetingSites = {}
+for _, site in ipairs(app.Pack.weeklyMeetingLandmarks) do meetingSites[site.instanceMap] = site end
+local chain = app.Pack.dungeonSets.bodleyChain
+meetingSites[app.Pack.weeklyDungeons.commonPortal.map] = chain.bodley.alternate
+for _, site in ipairs({ chain.approaches.depths, chain.approaches.scholomance }) do meetingSites[site.instance] = site end
+
 local function weeklyApproach(target, position, context, window)
     if not position then return end
     local point, approachName = Forever.publicDungeonApproach(target.map)
@@ -1288,8 +1302,13 @@ local function weeklyApproach(target, position, context, window)
         return { point = not reached and point or nil, gate = point, name = approachName }
     end
     if #app.Quests.weeklyMaps[target.map] == 1 or target.map == app.Pack.weeklyDungeons.commonPortal.map then
-        local point = Forever.instanceEntrance(position, target.map)
+        local point, conflict = readInstanceEntrance(position, target.map)
         if point then return { point = point, gate = point } end
+        if conflict then return end
+        local site = meetingSites[target.map] or (target.dungeon == "The Shaper's Terrace" and app.Pack.tierOne.shaperApproach)
+        if site then
+            return { meetingPoint = mapPoint(site.map, site.x, site.y), meetingName = site.name }
+        end
     end
 end
 
@@ -2803,6 +2822,83 @@ function Forever.weeklyFallback(snapshot, prefs, step)
     return app.Routes.localGuidance(step, leg.compass)
 end
 
+local function weeklyWorld(point)
+    local vector2 = read(CreateVector2D, point.x, point.y)
+    if vector2 then return read(C_Map.GetWorldPosFromMapPos, point.map, vector2) end
+end
+
+local function weeklyProjection(position, target, here)
+    for _, frame in ipairs(app.Pack.flightNetwork.continents) do
+        if frame.world == here then
+            local world, at = weeklyWorld(target)
+            if world ~= here or not at then return end
+            local map, projected = read(C_Map.GetMapPosFromWorldPos, here, at, frame.map)
+            if map ~= frame.map then return end
+            local x, y = vector(projected)
+            local point = mapPoint(map, x, y, target.npc)
+            local origin = Forever.weeklyPosition(position, map)
+            if app.Routes.direction(origin, point) then return point, origin end
+        end
+    end
+end
+
+-- A cross-continent compass points only to the departure on this side.
+-- Reuse the reviewed neutral crossing in either direction from the weekly hub.
+local function weeklyDeparture(here, there, faction)
+    if faction ~= "Horde" and faction ~= "Alliance" then return end
+    local hub = app.Pack.weeklyDungeons.handInMap
+    for _, boat in ipairs(app.Pack.transportRoutes) do
+        if boat.mode == "boat" and boat.faction == "Neutral" and boat.fromPoint
+            and (boat.fromMap == hub or boat.toMap == hub) then
+            local pier = mapPoint(boat.fromMap, boat.fromPoint.x, boat.fromPoint.y)
+            if pier and weeklyWorld(pier) == here then
+                for _, back in ipairs(app.Pack.transportRoutes) do
+                    if back.path == boat.path and back.fromMap == boat.toMap and back.toMap == boat.fromMap and back.fromPoint then
+                        local landing = mapPoint(back.fromMap, back.fromPoint.x, back.fromPoint.y)
+                        if landing and weeklyWorld(landing) == there then return pier, boat.fromStop, boat.toStop end
+                    end
+                end
+            end
+        end
+    end
+end
+
+function Forever.meetingLeg(snapshot, state, step, position, route)
+    local target, name = route.meetingPoint or route.gate, route.meetingName or step.destination
+    if not target then return end
+    local distance = app.Routes.distance(position, target)
+    if route.gate and not route.point and (not distance or distance > app.Routes.arrivalRange) then return end
+    local leg = { point = target, destination = name, landmark = route.meetingPoint ~= nil }
+    if distance then return leg end
+    local here, there = weeklyWorld(position), weeklyWorld(target)
+    if not E.integer(here) or not E.integer(there) then return end
+    if here ~= there then
+        leg.point, leg.destination, leg.crossing = weeklyDeparture(here, there, E.value(snapshot, "faction"))
+        if not leg.point then return end
+        if leg.point.map == position.map then return leg end
+    end
+    -- Suggest a nearby learned departure once. No booking, fare deduction
+    -- or claim that the live taxi offers this destination.
+    if not snapshot.taxiOpen then
+        local probe = setmetatable({}, { __index = snapshot })
+        Forever.captureFlightApproach(probe, leg.point, false, true)
+        local flight = probe.networkFlight
+        if flight and flight.priority == 3 and not (snapshot.flightChecks and snapshot.flightChecks[flight.origin.id]) then
+            local protected = app.Budget.outstandingFare(state.flight)
+            local preview = app.Budget.preview(state, step.key, snapshot, protected)
+            local cash = E.value(snapshot, "cash")
+            if preview and not preview.pending and E.integer(preview.allowance) and E.integer(preview.spent)
+                and preview.spent < preview.allowance and E.integer(cash) and cash > protected + (state.prefs.cashReserve or 0) then
+                local master, title = app.FlightNetwork.masterApproach(flight.origin)
+                return { point = master or flight.origin.point, destination = title or flight.origin.name,
+                    via = flight.landing.name }
+            end
+        end
+    end
+    leg.point, leg.compass = weeklyProjection(position, leg.point, here)
+    if leg.point then return leg end
+end
+
 local function weeklyLeg(snapshot, position, goal, prefs)
     if not goal then return end
     local R = app.Routes
@@ -2820,17 +2916,13 @@ local function weeklyLeg(snapshot, position, goal, prefs)
     if boat and position.map == boat.fromMap then
         return { point = pier(), login = true, destination = destination, label = label }
     end
-    local function world(point)
-        local vector2 = read(CreateVector2D, point.x, point.y)
-        if vector2 then return read(C_Map.GetWorldPosFromMapPos, point.map, vector2) end
-    end
-    local here = world(position)
-    local there = world(goal)
+    local here = weeklyWorld(position)
+    local there = weeklyWorld(goal)
     if not E.integer(here) or not E.integer(there) then return end
     if here ~= there then
         if not boat then return end
         target = pier()
-        if not target or world(target) ~= here then return end
+        if not target or weeklyWorld(target) ~= here then return end
     end
     -- The live pane must still get first choice of every permitted ride.
     local taxi = snapshot.taxiOpen and { point = goal, login = true, taxi = true } or nil
@@ -2845,21 +2937,11 @@ local function weeklyLeg(snapshot, position, goal, prefs)
                 label = "Reach flight master", via = flight.landing.name }
         end
     end
-    for _, frame in ipairs(app.Pack.flightNetwork.continents) do
-        if frame.world == here then
-            local _, at = world(target)
-            local map, projected = read(C_Map.GetMapPosFromWorldPos, here, at, frame.map)
-            if map ~= frame.map then return taxi end
-            local x, y = vector(projected)
-            local point = mapPoint(map, x, y, target.npc)
-            local origin = Forever.weeklyPosition(position, map)
-            if not R.direction(origin, point) then return taxi end
-            local leg = { point = point, compass = origin, login = true, destination = destination, label = label }
-            if taxi then taxi.alternative = leg end
-            return taxi or leg
-        end
-    end
-    return taxi
+    local point, origin = weeklyProjection(position, target, here)
+    if not point then return taxi end
+    local leg = { point = point, compass = origin, login = true, destination = destination, label = label }
+    if taxi then taxi.alternative = leg end
+    return taxi or leg
 end
 
 local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)

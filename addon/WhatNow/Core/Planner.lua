@@ -551,26 +551,52 @@ local function farmWalkChanged(snapshot, watch, position, sample, remaining)
     end
 end
 
--- A meeting is a local bearing on the deferred status, never a scheduled visit.
-local function meetingRun(snapshot, point, position, sample, left)
-    local run = directRun(snapshot, point, position, sample, app.Routes.serviceRange)
+-- A meeting is a bearing on the deferred status, never a scheduled visit.
+local function meetingRun(snapshot, point, position, sample, left, remote)
+    -- The island is separated by water for every character, even when
+    -- faction or ferry availability cannot be established.
+    if position.map == app.Pack.feathermoonFerry.map then
+        local origin, atSea = app.Routes.ferryPlayerShore(position)
+        local destination = app.Routes.ferryShore(point)
+        if atSea or (origin and destination and origin ~= destination) then return end
+    end
+    local limit = not remote and app.Routes.serviceRange or nil
+    local run = directRun(snapshot, point, position, sample, limit)
     if run and run < left then return run end
 end
 
-function Planner.weeklyMeeting(plan, snapshot, remaining)
+function Planner.weeklyMeeting(plan, snapshot, remaining, state, route)
     local step, cue = plan.deferredDungeon, plan.status
-    local gate = step.dungeonVisit and step.dungeonVisit.gate
     local position = Evidence.value(snapshot, "position")
-    if not gate or not position or not remaining or not step.resetIn or not snapshot.observedAt
+    if not position or not remaining or not step.resetIn or not snapshot.observedAt
         or step.dungeonAllowance or step.dungeonBudget then return end
+    local leg = app.Forever.meetingLeg(snapshot, state, step, position, route)
+    if not leg then return end
+    local origin = leg.compass or position
+    local yards = app.Routes.distance(origin, leg.point)
+    if not yards then return end
+    local remote = leg.compass ~= nil or yards > app.Routes.serviceRange
     local left = math.min(remaining, step.resetIn)
-    local run = meetingRun(snapshot, gate, position, snapshot, left)
-    if not run or (run > 0 and app.Routes.distance(step.point, gate) ~= 0) then return end
-    cue.destination, cue.localRange = step.destination, app.Routes.serviceRange
-    cue.label, cue.travelLabel = "At meeting point", "Meet at entrance"
-    app.Routes.localGuidance(cue, position, gate)
-    if run > 0 then
-        cue.reason = "About " .. clockText(run) .. " to the entrance in a straight line.\n" .. cue.reason
+    local run = meetingRun(snapshot, leg.point, origin, snapshot, left, remote)
+    if not run or (run == 0 and leg.compass) then return end
+    cue.destination, cue.weeklyCompass, cue.remoteMeeting = leg.destination, leg.compass, remote
+    if not remote then cue.localRange = app.Routes.serviceRange end
+    cue.label, cue.travelLabel = "At meeting point", leg.landmark and "Meet outside" or "Meet at entrance"
+    local stop = leg.landmark and "the meeting point" or "the entrance"
+    if leg.crossing then
+        cue.label, cue.travelLabel, stop = "At the docks", "Reach the docks", "the docks"
+        cue.reason = "Boat to " .. leg.crossing .. ". Crossing and onward travel times are unknown.\n" .. cue.reason
+    elseif leg.via then
+        cue.label, cue.travelLabel, stop = "At flight master", "Reach flight master", "the flight master"
+        cue.reason = "Possible flight to " .. leg.via .. ". Availability, fare and travel time are unconfirmed.\n" .. cue.reason
+    elseif leg.landmark then
+        cue.reason = "Outdoor meeting point only. The portal is unconfirmed.\n" .. cue.reason
+    end
+    app.Routes.localGuidance(cue, origin, leg.point)
+    if remote then
+        cue.reason = "Direction only. At current speed, " .. clockText(run) .. " in a straight line. Actual route time unknown.\n" .. cue.reason
+    elseif run > 0 then
+        cue.reason = "About " .. clockText(run) .. " to " .. stop .. " in a straight line.\n" .. cue.reason
     end
     cue.meetingDeadline = snapshot.serverTime + left
     plan.weeklyMeeting = cue
@@ -623,8 +649,13 @@ end
 function Planner.localRunChanged(state, snapshot, plan, position)
     if plan.weeklyMeeting then
         local cue, now = plan.weeklyMeeting, app.Forever.read(GetServerTime)
-        if not position or not Evidence.integer(now)
-            or not meetingRun(snapshot, cue.approachPoint, position, {}, cue.meetingDeadline - now) then return true end
+        if not position or not Evidence.integer(now) then return true end
+        local origin = position
+        if cue.weeklyCompass then origin = app.Forever.weeklyPosition(position, cue.weeklyCompass.map) end
+        if not origin or not meetingRun(snapshot, cue.approachPoint, origin, {}, cue.meetingDeadline - now, cue.remoteMeeting) then return true end
+        if cue.weeklyCompass then cue.weeklyCompass = origin end
+        if cue.remoteMeeting and not cue.weeklyCompass
+            and app.Routes.distance(origin, cue.approachPoint) <= app.Routes.serviceRange then return true end
     end
     local step = plan.current
     if position and plan.dungeonApproach then return gateChanged(state, snapshot, plan, position) end

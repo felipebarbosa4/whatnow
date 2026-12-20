@@ -810,11 +810,17 @@ If the cue asks you to check entry, use **We have access** or `/whatnow group ac
 confirms who can open that entrance. Details list the encounters and current
 entry requirement. The game confirms turn-in separately.
 
-With a time limit and no measured run, **Meet at entrance** points to the
-agreed dungeon's nearby meeting point. Details estimate only the straight
-line to the entrance at your current run speed. The arrow clears on arrival,
-when the approach no longer fits or when the group changes. Reaching the
-gate does not guarantee enough time for the dungeon.
+With a time limit and no measured run, follow **Meet at entrance** to a
+known gate or **Meet outside** to the agreed dungeon's outdoor landmark.
+For example, a Dire Maul group leaving Booty Bay can follow **Reach the docks**
+to the boat for Ratchet. On the other side the arrow can point to a nearby
+flight master or show the direction to the meeting point. A flight still
+needs a live offer. The compass cannot follow roads or avoid terrain.
+
+Details estimate the straight-line distance in running time to the displayed
+stop only. The arrow clears on arrival, when this estimate leaves no time
+or when the group changes. The crossing and dungeon can take longer.
+Arrival at an outdoor landmark leaves the weekly objective open.
 
 Both factions can follow the Seal of Ascension quests from level 57. A
 current offer or accepted quest can put the chain in Auto. Check Vaelan's
