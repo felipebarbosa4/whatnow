@@ -61,6 +61,8 @@ For solo Auto with PvE enabled, prioritize a weekly pickup visit at login or rel
 
 If the solo weekly is the selected preparation or its run duration is unknown and it is the deferred activity shown, point the local arrow at **Join LFG**. Display outstanding dungeon count or use item count for shared listings. Keep other active directions and measured time limits intact. An outstanding item requires a matching name and consistent native counts. A click cannot credit the quest or establish a dungeon time. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 
+When an active listing covers outstanding weekly objectives, reuse that button for **Browse LFG**. Match current native activity IDs to the incomplete dungeons. A click may filter the visible group browser to this intersection. Preserve the post, leave group choice to the player and discard a click if the action or search targets changed. A post alone grants no party readiness, entry or completion. [#1097](https://github.com/felipebarbosa4/whatnow/issues/1097)
+
 ### Welcome at the level cap
 
 The character must be at the supported level cap before WhatNow starts. On first use at the cap, let the character finish combat or travel and offer **Start WhatNow** with the saved preferences or the **Auto** and **Both** defaults. Offer alternate focus and PvE/PvP scope through the optional Preferences button. Save the selection per character, then start planning. Completed setup stays saved. At the first safe point of each character login, offer to continue an unfinished session or ask how long the player plans to play. [Login and session resume #607](https://github.com/felipebarbosa4/whatnow/issues/607)

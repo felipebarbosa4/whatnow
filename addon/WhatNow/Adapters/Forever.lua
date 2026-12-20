@@ -1118,15 +1118,18 @@ end
 
 -- Use the client's own listing, filters and Post button. The dungeon catalog
 -- identifies quest wings, never C_LFGList activity IDs.
-local function weeklyFinderAvailable()
+-- Only a confirmed false permits a new selection. Nil means no access or
+-- no trustworthy entry state.
+local function weeklyPostActive()
     local api = C_LFGList
     local style = Enum and field(Enum.PremadeGroupFinderStyle, "Vanilla", "number")
-    return style and api and readOne(api.GetPremadeGroupFinderStyle) == style
-        and readOne(C_LFGInfo and C_LFGInfo.CanPlayerUsePremadeGroup) == true
-        and readOne(api.HasActiveEntryInfo) == false
+    if not style or not api or readOne(api.GetPremadeGroupFinderStyle) ~= style
+        or readOne(C_LFGInfo and C_LFGInfo.CanPlayerUsePremadeGroup) ~= true then return end
+    local posted = readOne(api.HasActiveEntryInfo)
+    if type(posted) == "boolean" then return posted end
 end
 
-function Forever.weeklyListing(snapshot, state)
+local function weeklyListingQuest(snapshot, state)
     if not state or not snapshot or snapshot.worldReads ~= "enabled"
         or state.prefs.paused or state.prefs.content == "pvp" or E.value(snapshot, "groupSize") ~= 0 then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
@@ -1144,21 +1147,21 @@ function Forever.weeklyListing(snapshot, state)
                 counts = quest.weeklyObjectives }
         end
     end
-    if listing and readOne(IsInInstance) == false and weeklyFinderAvailable() then return listing end
+    if listing and readOne(IsInInstance) == false then return listing end
 end
 
 local function listingName(text)
     return type(text) == "string" and text:lower():gsub("[%s%p]", "") or nil
 end
 
-local function weeklyActivities(frame, listing)
-    local selected, missing = {}, {}
+local function weeklyActivities(activities, listing)
+    local selected, missing, covered = {}, {}, {}
     for _, target in ipairs(listing.targets) do
         if listing.counts[target.item] == false then
             local exact, whole
             local expected = listingName(target.dungeon)
             local localized = listingName(read(GetLFGDungeonInfo, target.dungeonID))
-            for id in pairs(frame.activities) do
+            for id in pairs(activities) do
                 local row = readOne(C_LFGList.GetActivityInfoTable, id)
                 local map = field(row, "mapID", "number")
                 local title = listingName(field(row, "fullName", "string"))
@@ -1172,35 +1175,93 @@ local function weeklyActivities(frame, listing)
                 end
             end
             local match = exact or whole
-            if match and match > 0 then selected[match] = true
+            if match and match > 0 then selected[match], covered[target.item] = true, true
             else missing[#missing + 1] = target.dungeon end
         end
     end
-    return selected, missing
+    return selected, missing, covered
+end
+
+-- Read only the activity IDs. The native post can contain unrelated dungeons
+-- or a wing that has been completed since the player posted.
+local function weeklySearch(listing)
+    local ids = field(readOne(C_LFGList.GetActiveEntryInfo), "activityIDs", "table")
+    if not ids then return end
+    local activities = {}
+    for _, value in ipairs(ids) do
+        local id = plain(value)
+        if not E.integer(id) or id == 0 then return end
+        activities[id] = true
+    end
+    local selected, _, covered = weeklyActivities(activities, listing)
+    if not next(selected) then return end
+    local filter = {}
+    for id in pairs(selected) do filter[#filter + 1] = id end
+    table.sort(filter)
+    return { ids = filter, key = table.concat(filter, ","), covered = covered }
+end
+
+local function weeklyBrowserReady(frame)
+    return frame and type(frame.SetSelectedSearchActivities) == "function"
+        and frame.CategoryDropdown and frame.ActivityDropdown and type(LFGVanilla_ShowFrame) == "function"
+end
+
+function Forever.weeklyListing(snapshot, state)
+    local listing = weeklyListingQuest(snapshot, state)
+    if not listing then return end
+    local posted = weeklyPostActive()
+    if posted == nil then return end
+    if posted then
+        if LFGBrowseFrame then
+            if not weeklyBrowserReady(LFGBrowseFrame) then return end
+        elseif type(GroupFinderVanillaStyle_LoadUI) ~= "function" then return end
+        listing.search = weeklySearch(listing)
+        if not listing.search then return end
+    end
+    return listing
+end
+
+local function browseWeeklyListing(listing)
+    if not LFGBrowseFrame and type(GroupFinderVanillaStyle_LoadUI) == "function" then GroupFinderVanillaStyle_LoadUI() end
+    local frame = LFGBrowseFrame
+    if not weeklyBrowserReady(frame) or weeklyPostActive() ~= true then return end
+    if not frame:IsVisible() then LFGVanilla_ShowFrame(2) end
+    if not frame:IsVisible() or weeklyPostActive() ~= true then return end
+    local search = weeklySearch(listing)
+    if not search or search.key ~= listing.search.key then return end
+    if frame.searching then return "Group Finder is already searching." end
+    -- This native method starts the search itself. Never call it on refresh.
+    frame:SetSelectedSearchActivities(search.ids)
+    local values = frame.ActivityDropdown.selectedValues
+    if not frame:IsVisible() or frame.CategoryDropdown:GetValue() ~= 2
+        or type(values) ~= "table" or #values ~= #search.ids then return end
+    for _, id in ipairs(search.ids) do if not frame.ActivityDropdown:ValueIsSelected(id) then return end end
+    return "Choose a group in Group Finder."
 end
 
 function Forever.openWeeklyListing(listing)
     if not listing or Forever.travelState() ~= false or Forever.weeklyWindow() ~= listing.week
         or readOne(C_QuestLog.IsOnQuest, listing.id) ~= true or readOne(GetNumGroupMembers) ~= 0
-        or not weeklyFinderAvailable() then return end
+        or weeklyPostActive() ~= (listing.search ~= nil) then return end
+    if listing.search then return browseWeeklyListing(listing) end
     if not LFGListingFrame and type(GroupFinderVanillaStyle_LoadUI) == "function" then GroupFinderVanillaStyle_LoadUI() end
     local frame = LFGListingFrame
     if not frame or type(LFGVanilla_ShowFrame) ~= "function" then return end
     local draft = frame.dirty or frame:IsAnyActivitySelected()
     -- Closing the parent can leave the listing tab shown but invisible.
     if not frame:IsVisible() then LFGVanilla_ShowFrame(1) end
-    if not frame:IsVisible() or not weeklyFinderAvailable() or readOne(LFGListingUtil_CanEditListing) ~= true then return end
+    if not frame:IsVisible() or weeklyPostActive() ~= false or readOne(LFGListingUtil_CanEditListing) ~= true then return end
     if draft or frame.dirty or frame:IsAnyActivitySelected() then
         return "Your existing LFG choices were kept."
     end
     frame:SetCategorySelection(2)
-    local selected, missing = weeklyActivities(frame, listing)
-    if not frame:IsVisible() or not weeklyFinderAvailable() then return end
+    local selected, missing = weeklyActivities(frame.activities, listing)
+    if not frame:IsVisible() or weeklyPostActive() ~= false then return end
     -- The client can select category defaults even if no quest wing matched.
     frame:SetAllActivities(false, true)
     for id in pairs(selected) do frame:SetActivity(id, true, false, true) end
     LFGListingActivityView_UpdateActivities(frame.ActivityView)
-    if not frame:IsVisible() or not weeklyFinderAvailable() then return end
+    if not frame:IsVisible() or weeklyPostActive() ~= false then return end
     for id in pairs(selected) do if not frame:IsActivitySelected(id) then return end end
     for id, checked in pairs(frame.activities) do if checked and not selected[id] then return end end
     if #missing > 0 then return "No unique LFG match for " .. table.concat(missing, ", ") .. "." end

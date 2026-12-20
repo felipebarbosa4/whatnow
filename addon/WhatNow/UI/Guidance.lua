@@ -1049,7 +1049,12 @@ function Guidance.create(dispatch, prefs)
         hud:Show()
         local size = state and state.prefs.scale
         preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
-        if snapshot and snapshot.weeklyListing then join:Show() else join:Hide() end
+        local listing = snapshot and snapshot.weeklyListing
+        if listing then
+            join:SetWidth(listing.search and 112 or 90)
+            join:SetText(app.Locale.text(listing.search and "Browse LFG" or "Join LFG"))
+            join:Show()
+        else join:Hide() end
         minimumCueHeight = model.icon and 52 or 38
         local current = plan.current
         local localAction = current and not current.flightBlocked and not app.Evidence.finite(current.bearing)

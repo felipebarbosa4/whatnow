@@ -22844,6 +22844,10 @@ do
         LFGListingFrame = frame
         LFGListingUtil_CanEditListing = function() return true end
         LFGVanilla_ShowFrame = function(tab)
+            if tab == 2 then
+                LFGBrowseFrame.visible = not LFGBrowseFrame.blocked
+                return
+            end
             assert(tab == 1)
             opens = opens + 1
             frame.visible = not frame.blocked
@@ -22985,6 +22989,105 @@ do
         active = true
         join.scripts.OnClick()
         assert(not join:IsShown() and opens == priorOpens)
+        do
+            local oldBrowser, calls, filter, oldUpdates = LFGBrowseFrame, 0, nil, updates
+            local posted = {333, 555, 222, 111}
+            local entry = setmetatable({}, {__index=function(_, key)
+                assert(key == "activityIDs", "Only read the active activity IDs")
+                return posted
+            end})
+            C_LFGList.GetActiveEntryInfo = function() return entry end
+            LFGBrowseFrame = {
+                CategoryDropdown = {GetValue = function() return 2 end},
+                ActivityDropdown = {ValueIsSelected = function(self, id)
+                    for _, value in ipairs(self.selectedValues) do if value == id then return true end end
+                end},
+                IsVisible = function(self) return self.visible end,
+                SetSelectedSearchActivities = function(self, ids)
+                    assert(self.visible)
+                    self.ActivityDropdown.selectedValues = self.refused and {} or ids
+                    calls, filter = calls + 1, table.concat(ids, ",")
+                end,
+            }
+            local function listed()
+                assert(hud() == "Listed in LFG" and join:IsShown() and join.text == "Browse LFG", hud())
+                assert(action:IsShown() and action.points.RIGHT[1] == join and not arrow:IsShown())
+                assert(opens == priorOpens and updates == oldUpdates)
+            end
+            event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
+            listed()
+            assert(calls == 0)
+            join.scripts.OnClick()
+            assert(calls == 1 and filter == "222,333" and posted[1] == 333)
+            assert(messages[#messages]:find("Choose a group", 1, true))
+            progress = 2
+            join.scripts.OnClick()
+            listed()
+            assert(calls == 1, "A stale shortcut cannot use the changed selection")
+            join.scripts.OnClick()
+            assert(calls == 2 and filter == "333")
+            LFGBrowseFrame.searching = true
+            join.scripts.OnClick()
+            assert(calls == 2)
+            LFGBrowseFrame.searching = false
+            for _, ids in ipairs({{111,222,555}, {555}, {secret}, secret, {}}) do
+                posted = ids
+                event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+                assert(not join:IsShown() and hud() ~= "Listed in LFG" and calls == 2)
+            end
+            progress, posted = 1, {222,444}
+            event("QUEST_LOG_UPDATE")
+            assert(not join:IsShown(), "Duplicated wing names do not confirm the active search")
+            posted = {222,444,333}
+            event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+            listed()
+            join.scripts.OnClick()
+            assert(calls == 3 and filter == "333")
+            SlashCmdList.WHATNOW("details")
+            local reason
+            for _, widget in ipairs(frames) do
+                if type(widget.text) == "string" and widget.text:find("Also needed outside this search",1,true) then
+                    reason = widget.text
+                end
+            end
+            local wings = app.Quests.weeklyDungeon[questID].targets
+            assert(reason and reason:find(wings[3].boss,1,true) < reason:find(wings[2].boss,1,true)
+                and not reason:find(wings[1].boss,1,true), reason)
+            SlashCmdList.WHATNOW("details")
+            group = 2
+            event("GROUP_ROSTER_UPDATE")
+            assert(not join:IsShown() and hud() ~= "Listed in LFG")
+            group = 0
+            event("GROUP_ROSTER_UPDATE")
+            permitted = false
+            join.scripts.OnClick()
+            assert(not join:IsShown() and calls == 3)
+            permitted = true
+            SlashCmdList.WHATNOW("session auto")
+            listed()
+            event = boot(nil,nil,nil,nil,{false,true})
+            action, arrow = namedFrame("WhatNowActionArrow"), namedFrame("WhatNowDirectionArrow")
+            for _, widget in ipairs(frames) do if widget.text == "Browse LFG" then join = widget end end
+            listed()
+            assert(calls == 3)
+            LFGBrowseFrame.visible, LFGBrowseFrame.blocked = false, true
+            join.scripts.OnClick()
+            assert(calls == 3 and messages[#messages]:find("unavailable", 1, true))
+            LFGBrowseFrame.blocked, LFGBrowseFrame.refused = false, true
+            join.scripts.OnClick()
+            assert(calls == 4 and messages[#messages]:find("unavailable", 1, true))
+            active = false
+            join.scripts.OnClick()
+            assert(join.text == "Join LFG" and opens == priorOpens and updates == oldUpdates and calls == 4)
+            active = true
+            join.scripts.OnClick()
+            listed()
+            assert(calls == 4)
+            active, LFGBrowseFrame = false, oldBrowser
+            C_LFGList.GetActiveEntryInfo = nil
+            SlashCmdList.WHATNOW("session 60")
+            print("PASS active weekly posts guide outstanding searches across reload and reject stale clicks in both directions")
+        end
         active = false
         event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
         assert(join:IsShown())

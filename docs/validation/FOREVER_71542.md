@@ -4,6 +4,14 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Active weekly listing
+
+On December 20 a synthetic solo Hunter in public alpha.474 posted two outstanding dungeons. The timed cue returned to **Check dungeon time** without an arrow. The untimed cue returned to **Prepare dungeon**. [#1097](https://github.com/felipebarbosa4/whatnow/issues/1097)
+
+The [entry API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGListInfoDocumentation.lua) exposes activity IDs and listing changes. Read only those IDs from the active entry. The [parent frame](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_ParentFrame.lua) uses tab 2 for browsing. The [browser](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Browse.lua) starts a search when setting selected activities. Only invoke that method on click, with a visible panel and a fresh nonempty filter. An empty filter could search the entire category.
+
+Replay covers a partial match, completed and ambiguous wings, stale clicks, blocked opening, rejected filters, lost access, party formation, reload and cancellation. Verify active IDs, displayed groups and posting restrictions in game. [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+
 ### Reopening a listing
 
 On December 20, a packaged alpha.473 replay left a hidden draft closed and kept the shortcut visible with access denied. The [parent panel](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_ParentFrame.lua) can close independently of its selected tab. Check [effective visibility](https://warcraft.wiki.gg/wiki/API%3AScriptRegion_IsShown) and the [premade group permission](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGInfoDocumentation.lua). Recheck on [availability changes](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGListInfoDocumentation.lua).
