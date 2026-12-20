@@ -4,6 +4,10 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Weekly party handoff
+
+In the December 20 alpha.475 candidate replay, joining a party after posting replaced the shortcut with **Check dungeon time** or **Prepare dungeon**. The regression exercises the outdoor confirmation with a synthetic Dire Maul party. It checks separate readiness and gate access, changed objective and group size at click, a roster update, raid, combat, expiry, weekly rollover, departure and return to solo LFG. A timed visit with unknown duration remains deferred. An untimed visit can use the reviewed entrance. Verify the button, party agreement and actual approach in game. [#1099](https://github.com/felipebarbosa4/whatnow/issues/1099)
+
 ### Active weekly listing
 
 On December 20 a synthetic solo Hunter in public alpha.474 posted two outstanding dungeons. The timed cue returned to **Check dungeon time** without an arrow. The untimed cue returned to **Prepare dungeon**. [#1097](https://github.com/felipebarbosa4/whatnow/issues/1097)

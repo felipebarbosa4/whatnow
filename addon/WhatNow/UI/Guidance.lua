@@ -679,7 +679,8 @@ function Guidance.create(dispatch, prefs)
     hud:SetScript("OnDragStart", startDrag)
     hud:SetScript("OnDragStop", stopDrag)
     Theme.cue(hud)
-    local join = button(hud, "Join LFG", 90, function() dispatch("weeklyLFG") end, true)
+    local partyAction
+    local join = button(hud, "Join LFG", 90, function() dispatch(partyAction and "weeklyParty" or "weeklyLFG") end, true)
     join:SetPoint("TOPRIGHT", hud, "BOTTOMRIGHT", 0, -2)
     join:Hide()
     local compass = Theme.compass(hud, 24)
@@ -1022,7 +1023,7 @@ function Guidance.create(dispatch, prefs)
     function view.updateDirection(step, position, state, snapshot)
         local localStep = step and step == actionStep and not app.Evidence.finite(step.bearing) and step
         showAction(localStep, state, snapshot)
-        if localStep and localStep.weeklyJoin then
+        if localStep and (localStep.weeklyJoin or localStep.weeklyPartyButton) then
             actionArrow:ClearAllPoints()
             actionArrow:SetPoint("RIGHT", join, "LEFT", -2, 0)
         end
@@ -1050,7 +1051,12 @@ function Guidance.create(dispatch, prefs)
         local size = state and state.prefs.scale
         preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
         local listing = snapshot and snapshot.weeklyListing
-        if listing then
+        partyAction = snapshot and snapshot.weeklyPartyAction
+        if partyAction then
+            join:SetWidth(142)
+            join:SetText(app.Locale.text(partyAction.mode == "access" and "We have access" or "Party ready"))
+            join:Show()
+        elseif listing then
             join:SetWidth(listing.search and 112 or 90)
             join:SetText(app.Locale.text(listing.search and "Browse LFG" or "Join LFG"))
             join:Show()
@@ -1061,8 +1067,9 @@ function Guidance.create(dispatch, prefs)
             and not (current.label == "No confirmed route" or current.label == "Travel time unknown"
                 or current.label == "Fare unknown" or current.label == "Entrance unknown")
         local cue = current or plan.status
-        actionStep = cue and cue.weeklyJoin and cue or (localAction and current or nil)
-        local arrowInset = localAction and not current.weeklyJoin and model.icon and 22 or 0
+        local shortcut = cue and (cue.weeklyJoin or cue.weeklyPartyButton)
+        actionStep = shortcut and cue or (localAction and current or nil)
+        local arrowInset = localAction and not shortcut and model.icon and 22 or 0
         hud:SetWidth(model.icon and 276 + arrowInset or 250)
         if model.icon or localAction then compass:Hide() else compass:Show() end
         textInset = model.icon and 56 + arrowInset or 42

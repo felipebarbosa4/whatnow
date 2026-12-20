@@ -1503,6 +1503,13 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 end
             end
             local nextTarget, inside = app.Quests.nextWeeklyTarget(weekly, currentObjectives, party)
+            if weekly and nextTarget and snapshot.outdoorGroup and readOne(IsInRaid) == false then
+                snapshot.weeklyPartyQuest = id
+            end
+            if snapshot.groupQuest == id and context.weeklyPartyItem and nextTarget
+                and nextTarget.item ~= context.weeklyPartyItem then
+                snapshot.groupQuest, context.groupQuest, context.weeklyGate = nil, nil, nil
+            end
             local entrance = nextTarget and app.Quests.weeklyEntrances[nextTarget.dungeon]
             local weeklyKeyCount
             if entrance and not inside then

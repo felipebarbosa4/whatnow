@@ -23097,6 +23097,79 @@ do
         combat = false
         event("PLAYER_REGEN_ENABLED")
         assert(join:IsShown())
+        do
+            local oldRaid, raid = IsInRaid, false
+            IsInRaid = function() return raid end
+            local originalQuest = questID
+            questID, progress = 96076, 1
+            quests = {{id=questID,title="Synthetic party weekly",ready=false}}
+            map,x,y = 1444,0.4,0.45
+            event("QUEST_ACCEPTED", questID)
+            assert(join:IsShown() and join.text == "Join LFG")
+            local occurrence = WhatNowCharacter.accepted[questID].key
+            local function confirm(label, text)
+                assert(hud() == label and join:IsShown() and join.text == text, hud() .. " " .. join.text)
+                assert(action:IsShown() and action.points.RIGHT[1] == join and not arrow:IsShown())
+                assert(not WhatNowCharacter.progress[occurrence])
+            end
+            group = 2
+            join.scripts.OnClick()
+            confirm("Confirm party", "Party ready")
+            group = 3
+            join.scripts.OnClick()
+            confirm("Confirm party", "Party ready")
+            join.scripts.OnClick()
+            confirm("Confirm gate access", "We have access")
+            progress = 2
+            join.scripts.OnClick()
+            confirm("Confirm party", "Party ready")
+            join.scripts.OnClick()
+            confirm("Confirm gate access", "We have access")
+            join.scripts.OnClick()
+            assert(hud() == "Party ready" and not join:IsShown() and not arrow:IsShown(), hud())
+            SlashCmdList.WHATNOW("session auto")
+            assert(hud() == "Reach main gate" and arrow:IsShown(), hud())
+            event("GROUP_ROSTER_UPDATE")
+            confirm("Confirm party", "Party ready")
+            raid = true
+            event("GROUP_ROSTER_UPDATE")
+            assert(not join:IsShown())
+            raid = false
+            event("GROUP_ROSTER_UPDATE")
+            confirm("Confirm party", "Party ready")
+            combat = true
+            event("PLAYER_REGEN_DISABLED")
+            assert(not join:IsShown())
+            combat = false
+            event("PLAYER_REGEN_ENABLED")
+            confirm("Confirm party", "Party ready")
+            join.scripts.OnClick()
+            confirm("Confirm gate access", "We have access")
+            group = 0
+            join.scripts.OnClick()
+            assert(join:IsShown() and join.text == "Join LFG" and not WhatNowCharacter.progress[occurrence])
+            group = 2
+            event("GROUP_ROSTER_UPDATE")
+            confirm("Confirm party", "Party ready")
+            SlashCmdList.WHATNOW("session 1")
+            now = now + 61
+            join.scripts.OnClick()
+            assert(not join:IsShown() and hud() == "Add play time")
+            now = now - 61
+            SlashCmdList.WHATNOW("session 60")
+            confirm("Confirm party", "Party ready")
+            local priorWeek = week
+            week = week + reset
+            join.scripts.OnClick()
+            assert(not join:IsShown() and not WhatNowCharacter.progress[occurrence], hud())
+            week, group = priorWeek, 0
+            event("GROUP_ROSTER_UPDATE")
+            map,x,y,questID,progress,IsInRaid = 1434,0.284,0.758,originalQuest,1,oldRaid
+            quests = {{id=questID,title="Synthetic weekly",ready=false}}
+            event("QUEST_ACCEPTED", questID)
+            SlashCmdList.WHATNOW("session 60")
+            print("PASS weekly party shortcut confirms one agreed wing and gate separately without waiving the timed budget")
+        end
         quests[1].ready = true
         event("QUEST_LOG_UPDATE")
         assert(not join:IsShown())

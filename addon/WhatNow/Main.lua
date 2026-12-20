@@ -463,6 +463,7 @@ local waitReasons = {
 
 local function decisionEvidence(step)
     local cue = step or plan.status
+    if cue and cue.weeklyPartyButton then return "weekly party" end
     if cue and cue.weeklyJoin then return "weekly LFG" end
     if not step then
         local label = plan.status and plan.status.label
@@ -534,6 +535,15 @@ local function dispatch(command, arg, extra)
     local dungeonInside = context.dungeonVisit and context.dungeonVisit.phase == "inside"
     local movingReturn = (plan.status and plan.status.label == "Match won't fit")
         or (playerMoving and (plan.dungeonApproach or plan.runReturn or plan.handInWalks or (step and (step.timedDirectRun or step.queueVisit))))
+    if command == "weeklyParty" then
+        local previous = snapshot.weeklyPartyAction
+        refresh()
+        local action = snapshot.weeklyPartyAction
+        if not previous or not action or action.mode ~= previous.mode or action.key ~= previous.key
+            or action.item ~= previous.item or action.week ~= previous.week or action.size ~= previous.size
+            or action.group ~= previous.group or action.config ~= previous.config then return end
+        return dispatch("group", action.mode, action)
+    end
     if command == "weeklyLFG" then
         local previous = snapshot.weeklyListing
         refresh()
@@ -768,6 +778,7 @@ local function dispatch(command, arg, extra)
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.groupQuest = step.quest
             context.groupOccurrence = step.key
+            context.weeklyPartyItem = extra and extra == snapshot.weeklyPartyAction and extra.item or nil
             context.groupEntrance = arg == "access" and step.entranceTarget or nil
             context.groupLoadout = app.Evidence.value(snapshot, "loadout")
             context.confirmedGroupSize = app.Evidence.value(snapshot, "groupSize")
@@ -1427,6 +1438,7 @@ refresh = function()
     end
     snapshot.weeklyListing = app.Forever.weeklyListing(snapshot, state)
     app.Quests.describeWeeklyListing(plan, snapshot.weeklyListing)
+    snapshot.weeklyPartyAction = app.Quests.describeWeeklyParty(plan, snapshot, state)
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
     watchRecheck(recheck)

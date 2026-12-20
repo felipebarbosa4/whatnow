@@ -997,6 +997,53 @@ local function weeklyGiverCheck(candidates, snapshot, state)
     }
 end
 
+-- Party membership alone says nothing about which dungeon the party agreed to.
+-- Use the existing confirmation path and leave timed runs in the planner.
+function Quests.describeWeeklyParty(plan, snapshot, state)
+    if not snapshot.weeklyPartyQuest or snapshot.worldReads ~= "enabled" or not state or state.finish
+        or (state.prefs.goal and state.prefs.goal ~= "dungeons")
+        or state.prefs.paused or state.prefs.content == "pvp" then return end
+    local step, cue = plan.current or plan.deferredDungeon, plan.current or plan.status
+    if not step or step.quest ~= snapshot.weeklyPartyQuest or not step.weekly or step.weekly ~= snapshot.weeklyWindow
+        or step.conflict or step.groupConfirmation == false or step.dungeonBudget
+        or (not plan.current and (not cue or cue.label ~= "Check dungeon time")) then return end
+    local saved = state.accepted[step.quest]
+    if not saved or saved.key ~= step.key or saved.weeklyWindow ~= step.weekly or saved.rewarded or saved.removed then return end
+    local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
+    if unavailable or remaining == 0 then return end
+    local target
+    for _, quest in ipairs(snapshot.quests) do
+        if quest.id == step.quest and quest.weeklyWindow == step.weekly and quest.ready == false
+            and quest.weeklyDeadline and quest.weeklyDeadline.boundary == step.weekly
+            and quest.complete == false and quest.weeklyTarget and not quest.weeklyInside then
+            target = quest.weeklyTarget
+            break
+        end
+    end
+    if not target then return end
+    local ready = snapshot.groupQuest == step.quest and snapshot.groupOccurrence == step.key
+    local access = ready and step.entranceTarget == target.item and step.label == "Check dungeon entry"
+    if ready and not access then
+        if not plan.current and step.phase == "objectives" then
+            cue.label, cue.title, cue.destination = "Party ready", step.title, target.dungeon
+            cue.reason = "Your party agreed to " .. target.dungeon .. ". The run has no confirmed time for this session.\n"
+                .. target.boss .. "  ·  " .. weekly.reward.name
+        end
+        return
+    end
+    if step.phase ~= "prepare" or (not access and step.label ~= "Prepare dungeon") then return end
+    local gate = weeklyEntrances[target.dungeon]
+    cue.weeklyPartyButton, cue.title, cue.destination = true, step.title, target.dungeon
+    cue.label = access and "Confirm gate access" or "Confirm party"
+    cue.reason = (access and ("Confirm only if your party can open the gate with the " .. gate.name .. ".")
+        or ("Confirm only if your party agreed to run " .. target.dungeon .. "."))
+        .. "\n" .. target.boss .. "  ·  " .. weekly.reward.name
+        .. (remaining and "\nYour session limit still applies." or "")
+    local loadout = E.value(snapshot, "loadout") or {}
+    return { key = step.key, item = target.item, week = step.weekly, size = E.value(snapshot, "groupSize"),
+        group = loadout.group, config = loadout.config, mode = access and "access" or "ready" }
+end
+
 -- Listing is preparation only. Keep the timed run deferred and never grant credit.
 function Quests.describeWeeklyListing(plan, listing)
     if not listing then return end
