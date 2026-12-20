@@ -916,4 +916,11 @@ The build snapshot ties the [flight pin](https://github.com/Gethe/wow-ui-source/
 A simulated Auberdine departure reproduced two errors in the public alpha.464 ZIP. Removing the quote left an action arrow. A quote of 2,100 copper against a 2,000 allowance appeared unreadable. Alpha.465 renders separate passive reasons. At equality the unmeasured trip still has no timing guarantee. With an eligible open-ended session, the same pointer follows Gadgetzan on each simulated panel, including after reopening. A conflicting pin, restricted slot or wrong map cannot receive it. Verify the active panel, placement, mouse pass-through and clearing on a signed-in client in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
 [#1065](https://github.com/felipebarbosa4/whatnow/issues/1065) · [#1066](https://github.com/felipebarbosa4/whatnow/issues/1066)
 
+### December 19 · NPC arrival and stale nameplates
+
+The build snapshot documents [native frame lookup](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/NamePlateDocumentation.lua#L10-L45) and [assignment and release](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_NamePlates/Blizzard_NamePlates.lua#L154-L166). The client may assign a frame after the addition event reaches WhatNow. Keep the existing coalesced retry. While a marker is visible, recheck only its attached plate every 0.2 seconds. Keep the unit identifier in memory for the current attachment only.
+
+In the simulated Argent officer route the public alpha.465 ZIP kept a marker on a hidden plate without a movement or plate event. The alpha.466 candidate switches from a directional arrow at two yards to a downward plate arrow at arrival. Losing the plate restores the action cue while safe. Tests cover hidden and forbidden frames, unit changes, restricted identity, combat and withdrawal without a quest receipt. Confirm positioning, interaction and frame reuse in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+[#1069](https://github.com/felipebarbosa4/whatnow/issues/1069) · [#1070](https://github.com/felipebarbosa4/whatnow/issues/1070)
+
 [Installation and rollback](../INSTALL.md).

@@ -14245,10 +14245,83 @@ do
     plateNPC = 10840
     event("NAME_PLATE_UNIT_ADDED", "nameplate1")
     assert(arrow:IsShown() and highlight:IsShown() and highlight.points.BOTTOM[1] == plate)
+    local localArrow = namedFrame("WhatNowActionArrow")
+    local tip, copper
+    for _, object in ipairs(frames) do
+        if object.parent == highlight and object.texture then
+            if object.texture:find("Waypoint.tga", 1, true) then tip = object else copper = object end
+        end
+    end
+    assert(copper:IsShown() and not tip:IsShown() and not localArrow:IsShown())
     x = 0.430
     event("PLAYER_STOPPED_MOVING")
     assert(not arrow:IsShown() and highlight:IsShown() and not next(WhatNowCharacter.progress),
         "Arrival keeps the correct officer marked and the Commission pending")
+    do
+        local api, guid = C_NamePlate, UnitGUID
+        local scans, links = 0, 0
+        C_NamePlate = {
+            GetNamePlates = function() scans = scans + 1 return api.GetNamePlates() end,
+            GetNamePlateForUnit = function(unit) links = links + 1 return api.GetNamePlateForUnit(unit) end,
+        }
+        local function aimed()
+            assert(highlight:IsShown() and highlight.points.BOTTOM[1] == plate)
+            assert(tip:IsShown() and tip.rotation == math.pi and not copper:IsShown())
+            assert(not localArrow:IsShown() and not arrow:IsShown())
+        end
+        local function tick(fallback)
+            highlight.scripts.OnUpdate(highlight, 0.25)
+            assert(not highlight:IsShown() and not highlight.points.BOTTOM and not arrow:IsShown())
+            assert(localArrow:IsShown() == fallback)
+        end
+        local function reattach()
+            event("NAME_PLATE_UNIT_ADDED", "nameplate1")
+            aimed()
+        end
+        aimed()
+        for i = 1, 10 do highlight.scripts.OnUpdate(highlight, 0.01) end
+        assert(scans == 0 and links == 0)
+        highlight.scripts.OnUpdate(highlight, 0.25)
+        assert(scans == 0 and links == 1, "Only validate the one attached frame while stationary")
+        aimed()
+        plate:Hide()
+        tick(true)
+        plate:Show()
+        reattach()
+        plate.IsForbidden = function() return true end
+        tick(true)
+        plate.IsForbidden = function() return false end
+        reattach()
+        local link = C_NamePlate.GetNamePlateForUnit
+        C_NamePlate.GetNamePlateForUnit = function() return {} end
+        tick(true)
+        C_NamePlate.GetNamePlateForUnit = link
+        reattach()
+        UnitGUID = function() return secret end
+        tick(true)
+        UnitGUID = guid
+        reattach()
+        UnitGUID = function() return "Creature-0-1-2-3-10840-1" end
+        tick(true)
+        UnitGUID = guid
+        reattach()
+        combat = true
+        tick(false)
+        combat = false
+        reattach()
+        event("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+        assert(not highlight:IsShown() and localArrow:IsShown())
+        reattach()
+        C_NamePlate = api
+        x = 0.4295
+        event("PLAYER_STOPPED_MOVING")
+        assert(arrow:IsShown() and highlight:IsShown() and copper:IsShown() and not tip:IsShown() and not localArrow:IsShown())
+        plateNPC = 10839
+        highlight.scripts.OnUpdate(highlight, 0.25)
+        assert(arrow:IsShown() and not highlight:IsShown() and not localArrow:IsShown())
+        assert(writes == 0 and not next(WhatNowCharacter.progress))
+        print("PASS NPC arrow follows arrival and drops hidden, blocked or recycled plates without a movement event")
+    end
     x, plateNPC = 0.412, 10839
     bagRoom = 0
     event("BAG_UPDATE_DELAYED")
@@ -44110,6 +44183,7 @@ do
     x = 0.4308
     update("PLAYER_STOPPED_MOVING")
     assert(hud() == "Check pattern stock" and not arrow:IsShown() and marker:IsShown())
+    assert(not namedFrame("WhatNowActionArrow"):IsShown(), "The plate owns the action arrow at the seller")
     local vendor, restoreVendor = mockPatternVendor(15725, 12942)
     SlashCmdList.WHATNOW("materialbudget 8000")
     update("MERCHANT_SHOW")

@@ -505,3 +505,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.463](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.463) | Keeps better local rewards ahead in outdoor parties | Auto compares whole stops and checks gear already in your bags. |
 | [alpha.464](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.464) | Drops unconfirmed weeklies from Auto | Follow the world arrow to travel and the small arrow for an action here. |
 | [alpha.465](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.465) | Points to the selected landing on the flight map | Distinguishes a missing fare from a flight over budget. |
+
+## In verification
+
+Alpha.466 · Points down at the verified NPC on arrival. Clears the marker if the nameplate disappears or changes while you stand still. [#1069](https://github.com/felipebarbosa4/whatnow/issues/1069)
