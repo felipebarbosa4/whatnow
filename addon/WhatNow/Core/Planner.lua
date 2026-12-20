@@ -649,6 +649,20 @@ function Planner.localRunChanged(state, snapshot, plan, position)
                 end
             end
         end
+        -- The best coin alternative can change even if every gold stop
+        -- stays farther away than the upgrade. Keep the original tie order.
+        local gold = plan.gearAlternatives
+        if gold then
+            local best, duration
+            for _, stop in ipairs(gold.stops) do
+                local target = stop.lead
+                local travel = directRun(snapshot, target.point, position, sample, target.localRange)
+                if travel and (not best or stop.total * duration > best.total * travel) then
+                    best, duration = stop, travel
+                end
+            end
+            if best and best ~= gold.best then return true end
+        end
         -- A third stop can overtake both leaders. Reuse only the points and
         -- totals that qualified together. A crossing requests a fresh plan.
         local run = plan.runReturn
@@ -1102,12 +1116,12 @@ end
 
 -- Compare complete destinations. Never compare a gear delivery against
 -- its own coin companion or give a stat an invented cash value.
-local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit)
+local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit, plan)
     local first = eligible[1]
     if not (runs[first] or gear[first]) or (ranks[first] ~= 10 and ranks[first] ~= 11) then return end
     local _, groups = groupHandIns(eligible, first.point)
     if not groups then return end
-    local coin, shared, upgrades, stops = nil, false, {}, {}
+    local coin, shared, upgrades, stops, gold = nil, false, {}, {}, {}
     for _, group in ipairs(groups) do
         local relevant
         for _, step in ipairs(group) do
@@ -1123,9 +1137,13 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit)
                 shared = shared or stop.count > 1
             else
                 if coin and coin.priority ~= stop.priority then return end
+                gold[#gold + 1] = stop
                 if not coin or stop.total * coin.seconds > coin.total * stop.seconds then coin = stop end
             end
         end
+    end
+    if #upgrades > 0 and #gold > 1 then
+        plan.gearAlternatives = { stops = gold, best = coin }
     end
     local best, alternative, stat, note
     if shared and #upgrades > 1 then
@@ -1145,7 +1163,11 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit)
         -- A longer upgrade run cannot displace the current coin stop. Keep
         -- either incumbent's concrete benefit visible during the trade-off.
         local upgrade = #upgrades == 1 and stops[upgrades[1]]
-        if upgrade and coin and upgrade.total >= coin.total and upgrade.seconds > coin.seconds then
+        if upgrade and coin and first == upgrade.lead and upgrade.total < coin.total then
+            plan.gearOffer = { step = first, amount = upgrade.total, count = upgrade.count,
+                time = clockText(upgrade.seconds), alternative = coin.total, otherCount = coin.count,
+                otherTime = clockText(coin.seconds), listedAlternative = coin.lead.databasePoint }
+        elseif upgrade and coin and upgrade.total >= coin.total and upgrade.seconds > coin.seconds then
             if first == coin.lead then
                 first.travelLabel = "Collect quest gold"
                 first.reason = "The gear upgrade takes a longer run of about " .. clockText(upgrade.seconds)
@@ -1326,7 +1348,7 @@ end
 function Planner.describeQuest(plan, snapshot)
     local step = plan.current
     if not step or not step.quest or step.conflict or step.fallback then return end
-    local run = plan.runReturn and plan.runReturn.step == step
+    local run = (plan.runReturn and plan.runReturn.step == step) or (plan.gearOffer and plan.gearOffer.step == step)
     local note = questBenefit(step, snapshot, plan.payout or run or (plan.delivery and plan.delivery.fare))
     local travel = not run and not plan.gearRun and step.approachPoint and step.bearing and questTrip(snapshot, step.approachPoint)
     if travel then note = (note and (note .. "\n") or "") .. travel end
@@ -2155,7 +2177,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         -- A free walk with no reward sets an upper bound. Still compare the
         -- complete stops inside it, replacing any provisional walk explanation.
         if not (runReturn and runReturn.farm) and runCount > 0 and gearCount > 0 then
-            local mixed, note = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs, limit)
+            local mixed, note = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs, limit, plan)
             if mixed then
                 if not note and gearWinner == mixed.step then note = gearNote end
                 runReturn, gearWinner, gearNote = mixed, mixed.step, note
@@ -2309,6 +2331,22 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.runReturn = runReturn
             current.travelLabel = runReturn.gear and "Claim gear upgrade" or "Collect quest gold"
             if runReturn.gear then plan.gearRun = true end
+        elseif gearRuns[current] and not (gearWinner or current.travelLabel) then
+            -- Identify the selected benefit without awarding a comparison win.
+            if gearCount == 1 and runCount == 0 and personal and snapshot.questCoverage == "visible log"
+                and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
+                and not (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0)) then
+                local groups = groupHandIns(eligible, current.point)
+                local group = groups and groups[current.point.x] and groups[current.point.x][current.point.y]
+                if group and #group == 1 then
+                    ranks[current] = ranks[current] or tier(current)
+                    local stop = rewardStop(state, snapshot, group, ranks, gearRuns, runs)
+                    if stop then
+                        plan.gearOffer = { step = current, amount = stop.total, count = 1, time = clockText(stop.seconds) }
+                    end
+                end
+            end
+            if plan.gearOffer and plan.gearOffer.step == current then current.travelLabel = "Claim gear upgrade" end
         elseif runs[current] and not current.travelLabel then
             current.travelLabel = "Collect quest gold"
         end

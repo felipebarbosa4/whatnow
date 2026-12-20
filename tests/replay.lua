@@ -9198,6 +9198,92 @@ do
                     player = x
                     ticker.run()
                 end
+                do
+                    local far = {id = 973483, title = "Far gold", ready = true, reward = 750, x = 0.875}
+                    local side = {id = 973484, title = "Second payment", ready = true, reward = 250, x = far.x}
+                    local function compare()
+                        player, a.x, quests = 0.375, 0.625, {a}
+                        timed()
+                        quests = {a, b, far, side}
+                        event("QUEST_LOG_UPDATE")
+                        event("PLAYER_STARTED_MOVING")
+                        assert(plan.runReturn.gear and plan.runReturn.alternative == 600 and plan.gearRun)
+                    end
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        compare()
+                        local stable = plan
+                        move(0.3125)
+                        move(0.25) -- 600 / 75 and 1000 / 125 tie. Keep the first stop.
+                        assert(plan == stable, class)
+                        move(0.125)
+                        local offer = plan.gearOffer
+                        assert(offer and offer.step == plan.current and plan.current.quest == b.id and plan.current.bearing, class)
+                        assert(not plan.runReturn and not plan.gearRun and offer.amount == 700 and offer.time == "1 min 15 sec")
+                        assert(offer.alternative == 1000 and offer.otherCount == 2 and offer.otherTime == "2 min 30 sec")
+                        assert(hud() == "Claim gear upgrade" and not detailsShown())
+                        stable = plan
+                        move(0.15)
+                        assert(plan == stable)
+                        move(0.25)
+                        assert(plan.gearRun and not plan.gearOffer and plan.runReturn.alternative == 600)
+                        move(0.125)
+                        assert(plan.gearOffer and not next(plan.reservations) and not next(WhatNowCharacter.progress))
+                        event("PLAYER_STOPPED_MOVING")
+                    end
+                    SlashCmdList.WHATNOW("details")
+                    local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                    assert(why:find("Role upgrade and 7s in about 1 min 15 sec", 1, true)
+                        and why:find("10s across 2 hand-ins in about 2 min 30 sec without the upgrade", 1, true)
+                        and why:find("Ranged Attack Power +5", 1, true), why)
+                    SlashCmdList.WHATNOW("details")
+                    compare()
+                    fee = 1
+                    move(0.125)
+                    assert(not plan.gearOffer and not plan.gearRun and hud() ~= "Claim gear upgrade")
+                    fee = 0
+                    compare()
+                    room = 0
+                    move(0.125)
+                    assert(not plan.gearOffer and not plan.gearRun and hud() ~= "Claim gear upgrade")
+                    room = 1
+                    compare()
+                    SlashCmdList.WHATNOW("pin")
+                    move(0.125)
+                    assert(WhatNowCharacter.pinned == plan.current.key and not plan.gearOffer and not plan.gearAlternatives)
+                    event("PLAYER_STOPPED_MOVING")
+                    print("PASS moving Auto rechecks the full gold alternative to gear on rate crossings for nine classes")
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        player, quests, b.reward = 0.375, {b}, 0
+                        timed()
+                        assert(hud() == "Claim gear upgrade" and plan.current.bearing and not plan.gearRun, class)
+                        assert(plan.gearOffer and plan.gearOffer.amount == 0 and not plan.gearOffer.alternative)
+                    end
+                    local key = plan.current.key
+                    local function uncertain()
+                        event("QUEST_LOG_UPDATE")
+                        assert(not plan.gearOffer and hud() ~= "Claim gear upgrade" and not WhatNowCharacter.progress[key])
+                    end
+                    fee = secret
+                    uncertain()
+                    fee, proc = 0, higher
+                    uncertain()
+                    proc, staged = nil, true
+                    uncertain()
+                    staged, room = false, 0
+                    uncertain()
+                    room, b.reward = 1, 700
+                    event("QUEST_LOG_UPDATE")
+                    assert(plan.gearOffer.amount == 700 and hud() == "Claim gear upgrade")
+                    quests = {}
+                    event("QUEST_TURNED_IN", b.id, 0, 700)
+                    assert(WhatNowCharacter.progress[key].client and not plan.gearOffer)
+                    a.x = 0.75
+                    print("PASS a single verified upgrade walk names the gain without inventing a comparison or a receipt")
+                end
                 for i = #roleCases, 1, -1 do
                     local row = roleCases[i]
                     class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"

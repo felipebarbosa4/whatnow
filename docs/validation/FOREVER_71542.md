@@ -923,4 +923,11 @@ The build snapshot documents [native frame lookup](https://github.com/Gethe/wow-
 In the simulated Argent officer route the public alpha.465 ZIP kept a marker on a hidden plate without a movement or plate event. The alpha.466 candidate switches from a directional arrow at two yards to a downward plate arrow at arrival. Losing the plate restores the action cue while safe. Tests cover hidden and forbidden frames, unit changes, restricted identity, combat and withdrawal without a quest receipt. Confirm positioning, interaction and frame reuse in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
 [#1069](https://github.com/felipebarbosa4/whatnow/issues/1069) · [#1070](https://github.com/felipebarbosa4/whatnow/issues/1070)
 
+### December 19 · Moving comparisons between equipment and gold
+
+With simulated game inputs the public alpha.466 ZIP continued to compare a 700 copper upgrade with a 600 copper hand-in while moving, even after the 1,000 copper stop offered the better rate. A full refresh dropped the action to **Go to destination**. An isolated gear improvement also lost its benefit label.
+
+In the nine-class alpha.467 replay, 600 copper in 75 seconds and 1,000 in 125 both yield 8 copper per running second. The original leader stays first. Farther along, 600 in 100 seconds loses to 1,000 in 150. Auto compares that combined stop with the upgrade and 700 copper in 75 seconds. On the return leg it rechecks the tie. The run estimates omit terrain and interaction time. Verify the changing destination comparison, item, payout and separate credit on a signed-in character in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+[#1073](https://github.com/felipebarbosa4/whatnow/issues/1073) · [#1074](https://github.com/felipebarbosa4/whatnow/issues/1074)
+
 [Installation and rollback](../INSTALL.md).
