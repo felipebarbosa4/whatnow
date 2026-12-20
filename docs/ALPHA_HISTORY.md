@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.466**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.467**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **461 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.466 are the published updates after project recovery.
+GitHub lists **462 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.467 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.466
+## Alpha.271–alpha.467
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -506,7 +506,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.464](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.464) | Drops unconfirmed weeklies from Auto | Follow the world arrow to travel and the small arrow for an action here. |
 | [alpha.465](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.465) | Points to the selected landing on the flight map | Distinguishes a missing fare from a flight over budget. |
 | [alpha.466](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.466) | Points down at the verified NPC on arrival | Clears the marker if the nameplate disappears or changes while you stand still. |
-
-## In verification
-
-Alpha.467 · Names a verified gear upgrade even on a single walk. Rechecks the best gold alternative as you move and compares both payouts in Details. [#1073](https://github.com/felipebarbosa4/whatnow/issues/1073)
+| [alpha.467](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.467) | Names a verified gear upgrade even on a single walk | Rechecks the best gold alternative as you move and compares both payouts in Details. |
