@@ -271,6 +271,8 @@ Auto excludes unverified weekly eligibility prompts, including stale reset windo
 
 For a reserved flight, follow the exact visible landing on the open flight map. Never select a node. Recheck the fare and the control as the map changes. Separate missing prices, missing balances, insufficient cash, protected funds and plan limits. A blocked direct flight has no action pointer. [#1065](https://github.com/felipebarbosa4/whatnow/issues/1065) · [#1066](https://github.com/felipebarbosa4/whatnow/issues/1066)
 
+When the player arrives at a mapped NPC, point the local action arrow down at its uniquely verified plate. Return it to the cue if the target disappears or changes. An attachment never proves interaction, quest credit or payment. [#1069](https://github.com/felipebarbosa4/whatnow/issues/1069) · [#1070](https://github.com/felipebarbosa4/whatnow/issues/1070)
+
 In timed solo Auto, review a confirmed carried upgrade before a single nearby free one-time turn-in when it replaces the same worn piece and strictly improves the role gain without losing another stat. Require readable effects, no set or enchant conflict, zero coin and no other observed benefit or urgent work. In timed Auto keep a competing single gear reward and bag replacement out of each other's follow-up slot. Reconsider both on a bag, equipment or quest change. A hand-in alone cannot establish ownership. Equipping an item cannot confirm a hand-in. [#961](https://github.com/felipebarbosa4/whatnow/issues/961)
 
 A reward review may highlight an option, but the player chooses the quest reward or purchase. The planner protects equipment the user has pinned for another role and does not sell, disenchant or equip it automatically.

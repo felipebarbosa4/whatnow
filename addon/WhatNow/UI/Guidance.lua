@@ -703,7 +703,7 @@ function Guidance.create(dispatch, prefs)
     local distanceText = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     distanceText:SetPoint("TOP", arrow, "BOTTOM", 0, 2)
     local updatePins = app.MapPins.create()
-    local npcMarker = app.NpcMarker.create()
+    local npcMarker = app.NpcMarker.create(actionArrow)
     view.nameplateChanged = npcMarker.changed
     local arrowPlaced, draggingArrow, placedX, placedY
     local function placeArrow(x, y)
@@ -998,7 +998,8 @@ function Guidance.create(dispatch, prefs)
         if actionStep and actionStep.label == "Take flight" then stopAction() end
     end
     function view.updateDirection(step, position, state, snapshot)
-        showAction(step == actionStep and step and not app.Evidence.finite(step.bearing) and step, state, snapshot)
+        local localStep = step and step == actionStep and not app.Evidence.finite(step.bearing) and step
+        showAction(localStep, state, snapshot)
         local distance = step and app.Evidence.finite(step.bearing)
             and (step.routeYards or app.Routes.distance(position, step.approachPoint))
         if pointerLoaded and step and step.destination and app.Evidence.finite(step.bearing) then
@@ -1012,7 +1013,8 @@ function Guidance.create(dispatch, prefs)
         end
         distanceText:SetText(app.Locale.text(directedStep and app.Evidence.finite(distance) and string.format("%.0f yd", distance) or ""))
         updatePins(step, distance)
-        npcMarker.update(step and step.approachPoint, position)
+        local approach = step and step.label ~= "Take flight" and not step.interacting and step.approachPoint
+        npcMarker.update(approach, position, localStep)
     end
 
     function view.render(plan, state, snapshot)

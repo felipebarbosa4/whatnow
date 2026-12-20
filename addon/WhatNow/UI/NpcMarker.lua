@@ -20,57 +20,101 @@ local function plateToken(unit)
     return type(unit) == "string" and unit:match("^nameplate%d+$") ~= nil
 end
 
-local function matchingPlate(ids, removed)
-    local api = C_NamePlate
-    local plates = F.read(api and api.GetNamePlates)
-    if type(plates) ~= "table" then return end
-    local match, matchUnit
-    for _, frame in pairs(plates) do
-        local plate = F.plain(frame)
-        if F.read(F.field(plate, "IsForbidden", "function"), plate) == false
-            and F.read(F.field(plate, "IsVisible", "function"), plate) == true then
-            local unit = F.read(F.field(plate, "GetUnit", "function"), plate)
-            if plateToken(unit) and not removed[unit]
-                and matches(ids, F.creatureID(unit)) and F.read(api.GetNamePlateForUnit, unit) == plate then
-                if match then return end
-                match, matchUnit = plate, unit
-            end
-        end
+local function plateIdentity(plate, ids, removed)
+    if F.read(F.field(plate, "IsForbidden", "function"), plate) ~= false
+        or F.read(F.field(plate, "IsVisible", "function"), plate) ~= true then return end
+    local unit = F.read(F.field(plate, "GetUnit", "function"), plate)
+    if not plateToken(unit) or removed[unit] then return end
+    local guid = F.read(UnitGUID, unit)
+    if matches(ids, F.creatureFromGUID(guid))
+        and F.read(C_NamePlate and C_NamePlate.GetNamePlateForUnit, unit) == plate then
+        return unit, guid
     end
-    return match, matchUnit
 end
 
-function NpcMarker.create()
+local function matchingPlate(ids, removed)
+    local plates = F.read(C_NamePlate and C_NamePlate.GetNamePlates)
+    if type(plates) ~= "table" then return end
+    local match, matchUnit, matchGUID
+    for _, frame in pairs(plates) do
+        local plate = F.plain(frame)
+        local unit, guid = F.read(plateIdentity, plate, ids, removed)
+        if unit then
+            if match then return end
+            match, matchUnit, matchGUID = plate, unit, guid
+        end
+    end
+    return match, matchUnit, matchGUID
+end
+
+function NpcMarker.create(actionArrow)
     local marker = CreateFrame("Frame", "WhatNowNpcMarker", UIParent)
-    marker:SetSize(25, 25)
     marker:SetFrameStrata("HIGH")
     marker:EnableMouse(false)
     marker:Hide()
     local art = marker:CreateTexture(nil, "OVERLAY")
     art:SetAllPoints()
     local loaded = art:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Destination.tga")
-    local ids, attached, attachedUnit
+    local tip = marker:CreateTexture(nil, "OVERLAY")
+    tip:SetAllPoints()
+    local tipLoaded = tip:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga")
+    tip:SetRotation(math.pi)
+    local ids, attached, attachedUnit, attachedGUID, atStop
     local removed, retryQueued = {}, false
 
-    local function refresh()
-        local plate, unit
-        if loaded and ids and F.travelState() == false then
-            plate, unit = matchingPlate(ids, removed)
-        end
-        if plate == attached and unit == attachedUnit then return end
+    local function detach(safe)
         marker:Hide()
         marker:ClearAllPoints()
-        attached, attachedUnit = nil, nil
-        if plate and pcall(marker.SetPoint, marker, "BOTTOM", plate, "TOP", 0, 5) then
-            attached, attachedUnit = plate, unit
-            marker:Show()
-        end
+        attached, attachedUnit, attachedGUID = nil, nil, nil
+        if atStop and safe then actionArrow:Show() end
     end
 
+    local function refresh()
+        if not ids and not attached then return end
+        local safe = F.travelState() == false
+        local plate, unit, guid
+        if loaded and ids and safe then
+            plate, unit, guid = matchingPlate(ids, removed)
+        end
+        if plate ~= attached or unit ~= attachedUnit or guid ~= attachedGUID then
+            detach(safe)
+            if plate and pcall(marker.SetPoint, marker, "BOTTOM", plate, "TOP", 0, 5) then
+                attached, attachedUnit, attachedGUID = plate, unit, guid
+            end
+        end
+        -- Reaching the stop can change the cue without changing the plate.
+        if not attached then return end
+        if atStop and tipLoaded then
+            marker:SetSize(36, 36)
+            art:Hide()
+            tip:Show()
+            actionArrow:Hide()
+        else
+            marker:SetSize(25, 25)
+            tip:Hide()
+            art:Show()
+        end
+        marker:Show()
+    end
+
+    -- A native frame can disappear or change units without a movement refresh.
+    -- Only validate the attached plate while visible. Discovery stays event-driven.
+    local elapsed = 0
+    marker:SetScript("OnUpdate", function(_, delta)
+        elapsed = elapsed + delta
+        if elapsed < 0.2 or not attached then return end
+        elapsed = 0
+        local safe = F.travelState() == false
+        local unit, guid
+        if safe then unit, guid = F.read(plateIdentity, attached, ids, removed) end
+        if unit ~= attachedUnit or guid ~= attachedGUID then detach(safe) end
+    end)
+
     return {
-        update = function(point, position)
+        update = function(point, position, localAction)
             local distance = point and point.npc and app.Routes.distance(position, point)
             ids = distance and distance <= highlightRange and point.npc or nil
+            atStop = localAction and distance and distance <= app.Routes.arrivalRadius(point)
             refresh()
         end,
         changed = function(unit, leaving)

@@ -106,6 +106,10 @@ destination on the open flight map. If the button cannot be identified,
 the arrow stays beside the text. You choose the flight. A fare above the
 plan limit shows **Flight limit reached**.
 
+At a mapped NPC stop, look for the downward arrow over the NPC's
+nameplate. If WhatNow cannot identify a unique plate, the small arrow
+stays beside the action. Your nameplate settings stay unchanged.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
