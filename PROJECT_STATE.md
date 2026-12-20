@@ -16,6 +16,8 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+The alpha.469 candidate retains a confirmed weekly across an omitted log frequency in the same reset. Release and signed-in checks are pending. [#1081](https://github.com/felipebarbosa4/whatnow/issues/1081)
+
 - Alpha.468 checks every comparable same-slot turn-in at one stop. Verify the competing stat, payout, spell and currency cases in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1078](https://github.com/felipebarbosa4/whatnow/issues/1078) [#1077](https://github.com/felipebarbosa4/whatnow/issues/1077)
 - Alpha.467 keeps confirmed upgrades visible and rechecks competing gold rates while moving. Verify the changing comparison and each receipt in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1074](https://github.com/felipebarbosa4/whatnow/issues/1074) [#1073](https://github.com/felipebarbosa4/whatnow/issues/1073)
 - Alpha.466 points at the verified NPC on arrival. Verify the switch from the approach arrow and withdrawal when a nameplate disappears in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1070](https://github.com/felipebarbosa4/whatnow/issues/1070) [#1069](https://github.com/felipebarbosa4/whatnow/issues/1069)
