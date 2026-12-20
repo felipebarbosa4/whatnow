@@ -65,6 +65,8 @@ When an active listing covers outstanding weekly objectives, reuse that button f
 
 For the selected weekly in an outdoor party, show the dungeon and point to a single confirmation. Keep agreement to a wing separate from the ability to open its gate. Scope button confirmation to the named outstanding target and current party. A change in objectives, roster, loadout or reset invalidates the corresponding agreement. A timed run can remain deferred after confirmation. [#1099](https://github.com/felipebarbosa4/whatnow/issues/1099)
 
+When only the duration of the visit is missing, the party can still meet at the confirmed entrance. Limit this bearing to the same map within 250 yards, after party and access checks. Require the approach estimate to leave time before both session end and weekly reset. Keep the visit deferred and its completion independent of arrival. [#1102](https://github.com/felipebarbosa4/whatnow/issues/1102)
+
 ### Welcome at the level cap
 
 The character must be at the supported level cap before WhatNow starts. On first use at the cap, let the character finish combat or travel and offer **Start WhatNow** with the saved preferences or the **Auto** and **Both** defaults. Offer alternate focus and PvE/PvP scope through the optional Preferences button. Save the selection per character, then start planning. Completed setup stays saved. At the first safe point of each character login, offer to continue an unfinished session or ask how long the player plans to play. [Login and session resume #607](https://github.com/felipebarbosa4/whatnow/issues/607)

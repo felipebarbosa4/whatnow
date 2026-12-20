@@ -158,7 +158,7 @@ local function idleRecheck()
 end
 
 local function watchMovement()
-    local step = plan and plan.current
+    local step = plan and (plan.current or plan.weeklyMeeting)
     local search = context.farm and context.farm.searchPoint
     local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search
         or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks or plan.tripWalks or plan.queueWalks or plan.dungeonApproach))
@@ -173,7 +173,7 @@ local function watchMovement()
     local ticker
     ticker = C_Timer.NewTicker(0.4, function()
         if movementTicker ~= ticker or scheduled then return end
-        local current = plan.current
+        local current = plan.current or plan.weeklyMeeting
         local F = app.Forever
         local changed, position, guideBearing
         local farm = context.farm
@@ -226,7 +226,7 @@ local function watchMovement()
                     end
                 end
             end
-            return
+            if not plan.weeklyMeeting then return end
         end
         if position and guideBearing then
             local approach = context.questApproach
@@ -464,6 +464,7 @@ local waitReasons = {
 local function decisionEvidence(step)
     local cue = step or plan.status
     if cue and cue.weeklyPartyButton then return "weekly party" end
+    if cue and cue.meetingDeadline then return "weekly meeting" end
     if cue and cue.weeklyJoin then return "weekly LFG" end
     if not step then
         local label = plan.status and plan.status.label
@@ -513,8 +514,9 @@ local function feedbackContext(step)
         or step.questBudget and "quest" or step.inviteBudget and "invitation" or step.matchBudget and "match"
         or step.dungeonBudget and "dungeon") or "unconfirmed"
     local group = app.Evidence.value(snapshot, "groupSize")
-    local route = "\ndirection=" .. (step and step.bearing and "mapped" or "none")
-        .. "\ndestination=" .. (step and step.destination and "named" or "unconfirmed")
+    local cue = step or plan.weeklyMeeting
+    local route = "\ndirection=" .. (cue and cue.bearing and "mapped" or "none")
+        .. "\ndestination=" .. (cue and cue.destination and "named" or "unconfirmed")
         .. "\nmap target=" .. (step and step.worldPin and "available" or "unconfirmed")
     return {
         header = "\nbuild=" .. tostring(snapshot.build or "unknown") .. "\npack=" .. app.Pack.revision
@@ -534,7 +536,8 @@ local function dispatch(command, arg, extra)
     local step = plan.current
     local dungeonInside = context.dungeonVisit and context.dungeonVisit.phase == "inside"
     local movingReturn = (plan.status and plan.status.label == "Match won't fit")
-        or (playerMoving and (plan.dungeonApproach or plan.runReturn or plan.handInWalks or (step and (step.timedDirectRun or step.queueVisit))))
+        or (playerMoving and (plan.weeklyMeeting or plan.dungeonApproach or plan.runReturn or plan.handInWalks
+            or (step and (step.timedDirectRun or step.queueVisit))))
     if command == "weeklyParty" then
         local previous = snapshot.weeklyPartyAction
         refresh()
@@ -619,13 +622,14 @@ local function dispatch(command, arg, extra)
         local bindPosition = confirmedBind and confirmedBind.bind == app.Evidence.value(snapshot, "bind")
             and (confirmedBind.origin == "arrival" and "observed arrival"
                 or confirmedBind.origin == "client" and "observed binding" or "manual") or "unknown"
+        local cue = step or plan.weeklyMeeting
         local report = "build=" .. tostring(snapshot.build or "outside coverage")
             .. " | pack=" .. app.Pack.revision
             .. " | addon=" .. addonVersion(" | ")
             .. " | level=" .. (level and (level .. "/" .. app.Pack.levelCap) or "unknown")
             .. " | class=" .. (class or (snapshot.classOutsideCoverage and "outside coverage" or "unknown"))
             .. diagnosticLanguage(" | ")
-            .. " | direction=" .. (step and step.bearing and "mapped" or "none")
+            .. " | direction=" .. (cue and cue.bearing and "mapped" or "none")
             .. (state and " | navigation=" .. navigation or "")
             .. " | map waypoint=" .. (mapWaypoint == true and "active" or mapWaypoint == false and "clear" or "unknown")
             .. (state and (" | focus=" .. (state.prefs.goal and "selected" or "auto")
@@ -1438,7 +1442,9 @@ refresh = function()
     end
     snapshot.weeklyListing = app.Forever.weeklyListing(snapshot, state)
     app.Quests.describeWeeklyListing(plan, snapshot.weeklyListing)
-    snapshot.weeklyPartyAction = app.Quests.describeWeeklyParty(plan, snapshot, state)
+    local meetingRecheck
+    snapshot.weeklyPartyAction, meetingRecheck = app.Quests.describeWeeklyParty(plan, snapshot, state)
+    if meetingRecheck then recheck = math.min(recheck or math.huge, meetingRecheck) end
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
     watchRecheck(recheck)

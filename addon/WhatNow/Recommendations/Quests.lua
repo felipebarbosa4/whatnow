@@ -1028,6 +1028,9 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
             cue.label, cue.title, cue.destination = "Party ready", step.title, target.dungeon
             cue.reason = "Your party agreed to " .. target.dungeon .. ". The run has no confirmed time for this session.\n"
                 .. target.boss .. "  ·  " .. weekly.reward.name
+            if not app.Forever.otherWaypoint(state.prefs) then
+                return nil, app.Planner.weeklyMeeting(plan, snapshot, remaining)
+            end
         end
         return
     end
