@@ -395,6 +395,8 @@ At level 60, log in solo with Auto and PvE or Both. Follow the arrow to Pix Xizz
 
 When this weekly is your next step, the local arrow points to **Join LFG**. The count shows the dungeons left, or items when multiple requirements share a dungeon listing. Details names the remaining wings and bosses. The addon requests missing item names automatically and waits for consistent progress before selecting anything. During a timed session this shortcut prepares a listing without assuming the run fits. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 
+If the open flight map cannot offer a usable trip to the weekly, the arrow can fall back to a straight bearing toward Pix or the Ratchet docks. It stays off the same rejected departure after the map closes. An updated budget, a change to your session or a newly opened flight map can restore the flight. A bearing does not establish travel duration or guarantee a walkable path. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
+
 ## Controls
 
 Click the cue or type `/whatnow` to open details and Next. Use

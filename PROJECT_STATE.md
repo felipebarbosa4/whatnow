@@ -16,6 +16,8 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+Alpha.473 is in verification for recovery after an unusable weekly flight. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
+
 Alpha.472 is in verification for missing weekly item data and the solo LFG arrow. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 
 - Alpha.471 points Auto toward Pix at login and prepares outstanding weekly wings in Group Finder. Verify the arrow, actual NPC offer, selected dungeons and player submission in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086)

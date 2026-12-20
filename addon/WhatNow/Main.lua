@@ -1337,6 +1337,9 @@ refresh = function()
         end
     end
     local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
+    if routeUnconfirmed and app.Forever.weeklyFallback(snapshot, state.prefs, plan.current) then
+        routeUnconfirmed = false
+    end
     if committed and not routeUnconfirmed and plan.current and plan.current.farmTravel then
         state.farmTravel = plan.current.farmTravel
     elseif committed and not routeUnconfirmed and plan.runReturn and plan.runReturn.farm then

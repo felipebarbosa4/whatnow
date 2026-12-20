@@ -2695,7 +2695,39 @@ function Forever.weeklyPosition(position, map)
     if current == map then return mapPoint(map, vector(p)) end
 end
 
-local function weeklyLeg(snapshot, position, goal)
+-- Attach a refusal only to this observed map. A new live map replaces
+-- the record, and a new area, build, faction or game mode drops it.
+local function weeklyFlightScope(snapshot, prefs)
+    return { week = snapshot.weeklyWindow, seconds = prefs.sessionSeconds,
+        budget = prefs.flightBudget, reserve = prefs.cashReserve, percent = prefs.flightPercent,
+        cash = E.value(snapshot, "cash") }
+end
+
+local function declinedWeeklyFlight(snapshot, prefs, origin)
+    local check = snapshot.flightChecks and snapshot.flightChecks[origin]
+    local previous = check and check.weeklyRefusal
+    if not previous then return false end
+    local now = weeklyFlightScope(snapshot, prefs)
+    return previous.week == now.week and previous.seconds == now.seconds and previous.budget == now.budget
+        and previous.reserve == now.reserve and previous.percent == now.percent and previous.cash == now.cash
+end
+
+function Forever.weeklyFallback(snapshot, prefs, step)
+    local visit = snapshot.weeklyGiver
+    if not (step and step.weeklyLogin and visit and visit.taxi and snapshot.taxiOpen)
+        or step.label ~= "No confirmed route" then return end
+    local origin = snapshot.taxi and snapshot.taxi.origin
+    local check = origin and snapshot.flightChecks and snapshot.flightChecks[origin]
+    if check then check.weeklyRefusal = weeklyFlightScope(snapshot, prefs) end
+    local leg = visit.alternative
+    if not leg then return end
+    step.weeklyCompass, step.point, step.destination = leg.compass, leg.point, leg.destination
+    step.travelLabel, step.worldPin = leg.label, nil
+    step.reason = "Straight-line direction only. Travel time is unconfirmed.\n" .. step.reason
+    return app.Routes.localGuidance(step, leg.compass)
+end
+
+local function weeklyLeg(snapshot, position, goal, prefs)
     if not goal then return end
     local R = app.Routes
     if R.distance(position, goal) then return { point = goal, login = true } end
@@ -2724,29 +2756,34 @@ local function weeklyLeg(snapshot, position, goal)
         target = pier()
         if not target or world(target) ~= here then return end
     end
-    -- Prefer the observed local departure over a long straight-line bearing.
-    -- The open taxi pane remains subject to the ordinary fare and duration checks.
-    if snapshot.taxiOpen then return { point = goal, login = true, taxi = true } end
-    local probe = setmetatable({}, { __index = snapshot })
-    Forever.captureFlightApproach(probe, target, false, false)
-    local flight = probe.networkFlight
-    if flight and flight.origin and flight.origin.point then
-        local master, title = app.FlightNetwork.masterApproach(flight.origin)
-        return { point = master or flight.origin.point, login = true, destination = title or flight.origin.name,
-            label = "Reach flight master", via = flight.landing.name }
+    -- The live pane must still get first choice of every permitted ride.
+    local taxi = snapshot.taxiOpen and { point = goal, login = true, taxi = true } or nil
+    if not taxi then
+        local probe = setmetatable({}, { __index = snapshot })
+        Forever.captureFlightApproach(probe, target, false, false)
+        local flight = probe.networkFlight
+        if flight and flight.origin and flight.origin.point
+            and not declinedWeeklyFlight(snapshot, prefs, flight.origin.id) then
+            local master, title = app.FlightNetwork.masterApproach(flight.origin)
+            return { point = master or flight.origin.point, login = true, destination = title or flight.origin.name,
+                label = "Reach flight master", via = flight.landing.name }
+        end
     end
     for _, frame in ipairs(app.Pack.flightNetwork.continents) do
         if frame.world == here then
             local _, at = world(target)
             local map, projected = read(C_Map.GetMapPosFromWorldPos, here, at, frame.map)
-            if map ~= frame.map then return end
+            if map ~= frame.map then return taxi end
             local x, y = vector(projected)
             local point = mapPoint(map, x, y, target.npc)
             local origin = Forever.weeklyPosition(position, map)
-            if not R.direction(origin, point) then return end
-            return { point = point, compass = origin, login = true, destination = destination, label = label }
+            if not R.direction(origin, point) then return taxi end
+            local leg = { point = point, compass = origin, login = true, destination = destination, label = label }
+            if taxi then taxi.alternative = leg end
+            return taxi or leg
         end
     end
+    return taxi
 end
 
 local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
@@ -2792,7 +2829,7 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
             if readOne(C_QuestLog.IsOnQuest, variant.id) == true
                 or readOne(C_QuestLog.IsQuestFlaggedCompleted, variant.id) == true then return end
         end
-        return weeklyLeg(snapshot, position, point)
+        return weeklyLeg(snapshot, position, point, prefs)
     end
     return { point = point }
 end

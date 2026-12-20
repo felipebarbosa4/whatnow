@@ -55,6 +55,8 @@ Use shared fixtures for the below-cap gate and level-cap transition. Exercise a 
 
 ## 4. First use and login routine
 
+For a weekly pickup, prefer a usable live ride. If the map cannot confirm one, use a validated common-frame bearing toward the giver or the departure pier when available. Remember this outcome only with that observed departure, under the same weekly and travel limits. Never reserve a rejected fare. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
+
 For solo Auto with PvE enabled, prioritize a weekly pickup visit at login or reload ahead of ordinary work. Respect active commitments, pinned work, full logs, reset evidence and completion. The offer remains unconfirmed until observed. After acceptance, add one contextual **Join LFG** button for unfinished dungeons. Prepare the native listing only on player input. The player posts and accepts invitations. [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086)
 
 If the solo weekly is the selected preparation or its run duration is unknown and it is the deferred activity shown, point the local arrow at **Join LFG**. Display outstanding dungeon count or use item count for shared listings. Keep other active directions and measured time limits intact. An outstanding item requires a matching name and consistent native counts. A click cannot credit the quest or establish a dungeon time. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)

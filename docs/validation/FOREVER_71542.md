@@ -16,6 +16,12 @@ Reviewed December 20 for [#1089](https://github.com/felipebarbosa4/whatnow/issue
 
 A synthetic replay of public alpha.471 with two missing names made no explicit load requests. Once both became available, the cue asked for a dungeon time beside the listing button. The updated replay exercises a failed result, partial availability, conflicting counts, current and deferred preparation, session expiry, another delivery and all four variants. Live cache behavior, arrow placement and native role confirmation still need [signed-in evidence](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+### Weekly pickup flight recovery
+
+On December 20 a replay of public alpha.471 from Theramore opened a timed flight map with a Ratchet offer and no confirmed travel duration. The cue changed from the flight master to an unavailable route, then pointed to the same master again on close. The alpha.472 candidate also reproduced this with insufficient allowance. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
+
+The updated replay covers Theramore to Ratchet and Stonard to Booty Bay. It verifies a fresh common-frame bearing on refusal, withdrawal on lost projection, movement, changes to session and fare limits, a new live offer and no charge for an unbooked flight. The temporary refusal belongs to the observed flight map. It grants no unlock, receipt or fare estimate. Verify map opening, actual payment and landing in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Startup failure
 
 Alpha.385 reported **Unsupported client** with `build=outside coverage` and pack
