@@ -553,6 +553,13 @@ end
 
 -- A meeting is a bearing on the deferred status, never a scheduled visit.
 local function meetingRun(snapshot, point, position, sample, left, remote)
+    -- The island is separated by water for every character, even when
+    -- faction or ferry availability cannot be established.
+    if position.map == app.Pack.feathermoonFerry.map then
+        local origin, atSea = app.Routes.ferryPlayerShore(position)
+        local destination = app.Routes.ferryShore(point)
+        if atSea or (origin and destination and origin ~= destination) then return end
+    end
     local limit = not remote and app.Routes.serviceRange or nil
     local run = directRun(snapshot, point, position, sample, limit)
     if run and run < left then return run end

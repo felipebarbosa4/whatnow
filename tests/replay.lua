@@ -23186,8 +23186,13 @@ do
             event("PLAYER_STOPPED_MOVING")
             assert(not arrow:IsShown() and hud() == "Party ready", hud())
             speed, x = 5, 0.3
-            event("PLAYER_STOPPED_MOVING")
-            assert(not arrow:IsShown(), "Do not direct a party across the Feathermoon ferry as a walk")
+            local savedFaction = UnitFactionGroup
+            for _, side in ipairs({"Alliance", "Horde", false}) do
+                UnitFactionGroup = function() return side or nil end
+                event("PLAYER_STOPPED_MOVING")
+                assert(not arrow:IsShown(), "Do not direct a party across the Feathermoon ferry as a walk")
+            end
+            UnitFactionGroup = savedFaction
             x = 0.4
             event("PLAYER_STOPPED_MOVING")
             C_Timer.NewTicker = function(_, tick)
