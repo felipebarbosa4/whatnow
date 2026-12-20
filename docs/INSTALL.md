@@ -114,6 +114,11 @@ In timed Auto, **Claim gear upgrade** identifies a verified improvement
 on the current walk. A different stop can pay more gold. Open Details
 to compare the payouts and estimated running times.
 
+If several ready quests at one stop offer gear for the same slot, timed
+Auto puts a clear upgrade first. It keeps the usual order when another
+item pays more, preserves a different stat, or a quest includes a spell
+or currency. You still turn in each quest separately.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

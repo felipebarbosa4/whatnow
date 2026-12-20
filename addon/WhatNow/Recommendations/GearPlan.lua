@@ -609,18 +609,20 @@ function GearPlan.applyListedReward(state, snapshot, step)
     return true
 end
 
--- Resolve the role only for competing ready rewards. For distinct local
--- stops a gain must also cost no extra time or other listed benefits.
+-- A role gain cannot price a currency or spell. Read each reward once
+-- so both passes compare the same evidence, even at a shared stop.
 function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops)
     if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
     local selected = GearPlan.currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return end
-    local function evidence(step)
+    local proofs = {}
+    for _, step in ipairs(rewards) do
         local item = step.gearComparison
         if item.setID == nil or item.setID ~= rewards[1].gearComparison.setID then return end
         local weight, _, stats = statEvidence(item, selected, snapshot)
-        if times and (weight ~= 3 or item.worn[1].empty or not app.Character.emptyQuestExtras(step.quest)) then return end
-        return stats
+        if not stats or (times and (weight ~= 3 or item.worn[1].empty)) then return end
+        if not app.Character.emptyQuestExtras(step.quest) then return end
+        proofs[step] = stats
     end
     local function noWorse(a, b)
         local moneyA = stops and stops[a].total or a.gearRewardMoney
@@ -628,11 +630,10 @@ function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops)
         return moneyA >= moneyB and (not times or times[a] <= times[b])
     end
     local alternative, compared
-    local best, stats, index, gain = rewards[1], evidence(rewards[1]), 1
-    if not stats then return end
+    local best, stats, index, gain = rewards[1], proofs[rewards[1]], 1
     for i = 2, #rewards do
         local candidate = rewards[i]
-        local other = evidence(candidate)
+        local other = proofs[candidate]
         if noWorse(candidate, best) then
             local field = strongerRoleItem(candidate, best, snapshot, other, stats)
             if field then
@@ -645,12 +646,11 @@ function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops)
             if gain then alternative, compared = candidate, other end
         end
     end
-    -- Across destinations the winner must beat every alternative,
-    -- including any skipped in the first pass.
-    if gain and times and #rewards > 2 then
+    -- Beating one item does not settle a trade-off with a third.
+    if gain and #rewards > 2 then
         for _, other in ipairs(rewards) do
             if other ~= best and (not noWorse(best, other)
-                or not strongerRoleItem(best, other, snapshot, stats, evidence(other))) then return end
+                or not strongerRoleItem(best, other, snapshot, stats, proofs[other])) then return end
         end
     end
     if gain then

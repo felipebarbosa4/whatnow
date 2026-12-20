@@ -930,4 +930,13 @@ With simulated game inputs the public alpha.466 ZIP continued to compare a 700 c
 In the nine-class alpha.467 replay, 600 copper in 75 seconds and 1,000 in 125 both yield 8 copper per running second. The original leader stays first. Farther along, 600 in 100 seconds loses to 1,000 in 150. Auto compares that combined stop with the upgrade and 700 copper in 75 seconds. On the return leg it rechecks the tie. The run estimates omit terrain and interaction time. Verify the changing destination comparison, item, payout and separate credit on a signed-in character in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
 [#1073](https://github.com/felipebarbosa4/whatnow/issues/1073) · [#1074](https://github.com/felipebarbosa4/whatnow/issues/1074)
 
+### December 19 · Gear rewards at one hand-in point
+
+The public alpha.467 ZIP favored the second of three simulated capes for its role stat even when the third paid one more copper or added one more Stamina. It also preferred a cape despite a currency on the other quest or a spell on its own quest.
+
+The alpha.468 simulation keeps the normal order in each case. With equal payments and Stamina, the stronger role stat wins even after the journal order changes. Turning in the third quest credits only that quest and allows a fresh comparison of the remaining pair. The fixtures cover all nine class profiles. Check reward visibility, selection and separate credit on a signed-in character in [QA](https://github.com/felipebarbosa4/whatnow/issues/11).
+
+The 71542 interface definitions describe [currency rewards](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L466-L478) and [spell rewards](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSystemDocumentation.lua#L84-L97) by quest ID. Only two readable empty lists rule out these extra benefits for ranking. Missing or restricted data leaves the comparison undecided.
+[#1077](https://github.com/felipebarbosa4/whatnow/issues/1077) · [#1078](https://github.com/felipebarbosa4/whatnow/issues/1078)
+
 [Installation and rollback](../INSTALL.md).

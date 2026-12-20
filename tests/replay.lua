@@ -11129,6 +11129,62 @@ do
             build, a.x, b.x, quests = previousBuild, nil, nil, { a, b }
             print("PASS timed Auto compares role gains and direct run times between free quest rewards for nine classes")
         end
+        local priorSpells = C_QuestInfoSystem
+        local function emptyList() return {} end
+        C_QuestInfoSystem = { GetQuestRewardSpells = emptyList }
+        C_QuestLog.GetQuestRewardCurrencies = emptyList
+        do
+            local previousBuild, oldStats = build, C_Item.GetItemStats
+            local third = { id = 973483, title = "Synthetic third cape", ready = true,
+                reward = 501, link = "item:970274:0:0:0" }
+            local gain, stamina = 6, 6
+            C_Item.GetItemStats = function(link)
+                if link == third.link then return { [stat] = gain, ITEM_MOD_STAMINA_SHORT = stamina } end
+                return oldStats(link)
+            end
+            local function expect(target)
+                event("QUEST_LOG_UPDATE")
+                assert(plan.current.quest == target.id, class .. " expected " .. target.id .. " got " .. tostring(plan.current.quest))
+                local compared = plan.priorityNote and plan.priorityNote:find("More ", 1, true)
+                assert((target == a and not compared) or (target ~= a and compared), class)
+            end
+            build, a.reward, b.reward = "71542", 500, 500
+            for i = #roleCases, 1, -1 do
+                local row = roleCases[i]
+                class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                WhatNowCharacter, quests = nil, { a, b, third }
+                gain, stamina, third.reward = 6, 6, 501
+                start()
+                SlashCmdList.WHATNOW("session 30")
+                expect(a)
+                third.reward, stamina, quests = 500, 7, { third, b, a }
+                expect(a)
+                stamina = 6
+                expect(b)
+                gain, quests = 9, { b, a, third }
+                expect(third)
+            end
+            print("PASS shared turn-ins compare all three role rewards and payments across nine classes")
+            C_QuestLog.GetQuestRewardCurrencies = function(q) if q == a.id then return {{}} end return {} end
+            expect(a)
+            C_QuestLog.GetQuestRewardCurrencies = emptyList
+            C_QuestInfoSystem.GetQuestRewardSpells = function(q) if q == third.id then return {{}} end return {} end
+            expect(a)
+            C_QuestInfoSystem.GetQuestRewardSpells = nil
+            expect(a)
+            C_QuestInfoSystem.GetQuestRewardSpells = emptyList
+            C_QuestLog.GetQuestRewardCurrencies = function(q) if q == b.id then return secret end return {} end
+            expect(a)
+            C_QuestLog.GetQuestRewardCurrencies = emptyList
+            expect(third)
+            local key = plan.current.key
+            quests = { a, b }
+            event("QUEST_TURNED_IN", third.id, 0, 500)
+            assert(WhatNowCharacter.progress[key].client and not WhatNowCharacter.progress[plan.current.key])
+            assert(plan.current.quest == b.id)
+            build, C_Item.GetItemStats, a.reward, b.reward = previousBuild, oldStats, 0, 0
+            print("PASS shared upgrades respect currency, spells, unreadable extras and separate receipts")
+        end
         for i = #roleCases, 1, -1 do
             local row = roleCases[i]
             class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
@@ -11198,6 +11254,7 @@ do
         GetServerTime = oldTime
         build, C_QuestLog, GetQuestLogRewardMoney = oldBuild, oldLog, oldMoney
         GetNumQuestLogRewards, GetNumQuestLogChoices, GetQuestLogRewardInfo, GetQuestLogChoiceInfo = count, choices, info, choiceInfo
+        C_QuestInfoSystem = priorSpells
         print("PASS timed Auto compares equal-cost quest equipment at the same stop using exact role gains")
     end
     for _, name in ipairs(globals) do _G[name] = original[name] end
