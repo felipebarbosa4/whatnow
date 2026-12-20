@@ -1006,15 +1006,29 @@ function Quests.describeWeeklyListing(plan, listing)
         or work.phase ~= "prepare" or work.label ~= "Prepare dungeon" or work.dungeonBudget
         or (not plan.current and (not cue or cue.label ~= "Check dungeon time")) then return end
     local outstanding, seen, shared = {}, {}
+    local listed, other = {}, {}
     for _, target in ipairs(listing.targets) do
         if listing.counts[target.item] == false then
             if seen[target.dungeonID] then shared = true end
             seen[target.dungeonID] = true
-            outstanding[#outstanding + 1] = target.dungeon .. "  ·  " .. target.boss
+            local line = target.dungeon .. "  ·  " .. target.boss
+            outstanding[#outstanding + 1] = line
+            if listing.search then
+                if listing.search.covered[target.item] then listed[#listed + 1] = line
+                else other[#other + 1] = line end
+            end
         end
     end
     if #outstanding == 0 then return end
     cue.weeklyJoin, cue.title, cue.destination = true, work.title, weekly.reward.name
+    if listing.search then
+        cue.label = "Listed in LFG"
+        cue.reason = "Browse LFG searches your posted dungeons for the " .. weekly.reward.name .. ".\n"
+            .. table.concat(listed, "\n")
+            .. (#other > 0 and ("\nAlso needed outside this search\n" .. table.concat(other, "\n")) or "")
+            .. "\nChoose a group in Group Finder. Group search and run times are unknown."
+        return
+    end
     cue.label = #outstanding == 1 and "1 dungeon left" or (#outstanding .. (shared and " items left" or " dungeons left"))
     cue.reason = "Collect the remaining items for the " .. weekly.reward.name .. ".\n"
         .. table.concat(outstanding, "\n") .. "\nJoin LFG selects matching dungeons. Confirm your role and post in Group Finder."

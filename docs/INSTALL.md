@@ -397,6 +397,8 @@ When this weekly is your next step, the local arrow points to **Join LFG**. The 
 
 Closed Group Finder before posting? Click **Join LFG** again to reopen your draft. Your existing choices stay intact, even if your quest progress has changed. The shortcut requires access to premade groups. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
 
+After you post, **Browse LFG** opens the group browser for dungeons in your listing that still match unfinished weekly objectives. The arrow points to this button when weekly preparation is your next step. Details separates any other missing items. Choose a group yourself. The shortcut leaves your post intact and disappears when you join a party. [#1097](https://github.com/felipebarbosa4/whatnow/issues/1097)
+
 If the open flight map cannot offer a usable trip to the weekly, the arrow can fall back to a straight bearing toward Pix or the Ratchet docks. It stays off the same rejected departure after the map closes. An updated budget, a change to your session or a newly opened flight map can restore the flight. A bearing does not establish travel duration or guarantee a walkable path. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
 
 ## Controls
