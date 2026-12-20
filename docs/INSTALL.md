@@ -399,6 +399,8 @@ Closed Group Finder before posting? Click **Join LFG** again to reopen your draf
 
 After you post, **Browse LFG** opens the group browser for dungeons in your listing that still match unfinished weekly objectives. The arrow points to this button when weekly preparation is your next step. Details separates any other missing items. Choose a group yourself. The shortcut leaves your post intact and disappears when you join a party. [#1097](https://github.com/felipebarbosa4/whatnow/issues/1097)
 
+In an outdoor party, look for the proposed dungeon above **Party ready**. Click when your group agrees to that dungeon. If it needs a key and WhatNow cannot confirm yours, click **We have access** only after someone confirms they can open the gate. The same button handles both steps in Auto or Dungeons. A new objective or changed party needs fresh agreement. Your session limit still applies. [#1099](https://github.com/felipebarbosa4/whatnow/issues/1099)
+
 If the open flight map cannot offer a usable trip to the weekly, the arrow can fall back to a straight bearing toward Pix or the Ratchet docks. It stays off the same rejected departure after the map closes. An updated budget, a change to your session or a newly opened flight map can restore the flight. A bearing does not establish travel duration or guarantee a walkable path. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
 
 ## Controls
@@ -802,9 +804,9 @@ the bag is actually in your inventory and still adds general bag space.
 
 Dungeon focus supports the four In Demand quests. Check the offer with Pix
 Xizzix to see the next dungeon whose item the quest log still needs. Confirm
-readiness with `/whatnow group ready`. For Upper Blackrock Spire, Scholomance
+readiness with **Party ready** or `/whatnow group ready`. For Upper Blackrock Spire, Scholomance
 and Dire Maul North or West, the planner checks your character's carried key.
-If the cue asks you to check entry, use `/whatnow group access` after your group
+If the cue asks you to check entry, use **We have access** or `/whatnow group access` after your group
 confirms who can open that entrance. Details list the encounters and current
 entry requirement. The game confirms turn-in separately.
 

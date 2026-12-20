@@ -16,6 +16,8 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+Alpha.476 is in verification for the weekly party handoff. [#1099](https://github.com/felipebarbosa4/whatnow/issues/1099)
+
 Alpha.475 is in verification for weekly searches after posting. [#1097](https://github.com/felipebarbosa4/whatnow/issues/1097)
 
 - Alpha.474 reopens hidden weekly drafts and checks access and selections. Verify the native listing, roles and submission. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
