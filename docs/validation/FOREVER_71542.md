@@ -4,6 +4,14 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Reopening a listing
+
+On December 20, a packaged alpha.473 replay left a hidden draft closed and kept the shortcut visible with access denied. The [parent panel](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_ParentFrame.lua) can close independently of its selected tab. Check [effective visibility](https://warcraft.wiki.gg/wiki/API%3AScriptRegion_IsShown) and the [premade group permission](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGInfoDocumentation.lua). Recheck on [availability changes](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGListInfoDocumentation.lua).
+
+The regression simulates a hidden parent, denied and restored access, failed opening, changed access during opening, an unmatched default and a refused selection. Verify closing and reopening the actual draft, the selected wings and player posting in game. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
+
+### Pickup and dungeon selection
+
 Reviewed December 20 for [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086). Use the catalog's existing giver, ferry, flight graph and four In Demand variants. The [map interface](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua) accepts an override UI map for world projection. Only calculate a bearing on a common map. Terrain, flight availability and quest availability require separate evidence.
 
 The [Camelot loader](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_LFGUtil/Camelot/LFGUtil.lua) selects the Vanilla style. Its [first tab](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_ParentFrame.lua) opens a listing. [Dungeons](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/LFGVanilla_Constants.lua) use category 2. The [listing UI](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua) builds filtered activities and maintains selection, roles and post eligibility. Match available names and compatible map evidence, never pass a dungeon listing ID as an activity ID. Leave restricted creation, role choice and posting to the game. No automatic queue or invitation.
