@@ -110,8 +110,11 @@ local function detailText(step, plan, marketNote, compactJourney)
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
     local gain = run and run.statComparison and (run.statComparison .. " for the same slot.\n") or ""
-    if run and run.trip then
-        local trip = run.trip
+    -- A local reward can beat the farm after the farm displaced the
+    -- trip, or clear both thresholds while the trip still leads.
+    local comparison = run and (run.trip and run or (run.farm and plan.localFarmReturn))
+    if comparison then
+        local trip = comparison.trip
         local mode = trip.mode == "taxi" and "flight" or (trip.mode == "hearth" and "Hearthstone" or "tram")
         local payout = stopAmount(trip.gross, trip.count)
         if trip.fare > 0 then
@@ -128,7 +131,12 @@ local function detailText(step, plan, marketNote, compactJourney)
                 .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney or step.coinReward) .. ".") or "")
         end
         local other = trip.count > 1 and "Other stop by " or "Other hand-in by "
-        reason = choice .. "\n" .. other .. mode .. " pays " .. payout .. ". Fastest measured travel " .. run.otherTime
+        if run.farm then
+            choice = choice .. "\n" .. run.material .. " over " .. (run.farmTime or run.otherTime)
+                .. " could yield up to " .. coinAmount(run.farm.high) .. " here at the best observed rate."
+                .. " Includes wallet changes and unsold drops at vendor prices. Drops vary. Supplies and return costs are unknown."
+        end
+        reason = gain .. choice .. "\n" .. other .. mode .. " pays " .. payout .. ". Fastest measured travel " .. comparison.otherTime
             .. ". No hand-in fees. Terrain and hand-ins can add time.\n" .. reason
     elseif run and run.farm then
         local estimate = run.farm

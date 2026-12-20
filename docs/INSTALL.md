@@ -124,6 +124,11 @@ route intact. WhatNow must have seen the acceptance or weekly entry
 during this visit to the world. It still checks your progress, the current
 reset and the destination. A reload clears that temporary confirmation.
 
+If Auto recommends a nearby turn-in over both travel and farming,
+open Details to compare the run, the trip payout after the current fare
+and the best observed farm estimate. Unsold drops count at vendor value.
+A confirmed gear improvement can break a tie with that estimate.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves
