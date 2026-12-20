@@ -110,6 +110,10 @@ At a mapped NPC stop, look for the downward arrow over the NPC's
 nameplate. If WhatNow cannot identify a unique plate, the small arrow
 stays beside the action. Your nameplate settings stay unchanged.
 
+In timed Auto, **Claim gear upgrade** identifies a verified improvement
+on the current walk. A different stop can pay more gold. Open Details
+to compare the payouts and estimated running times.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

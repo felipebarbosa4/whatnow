@@ -91,7 +91,8 @@ local function detailText(step, plan, marketNote, compactJourney)
     local rationale = step.reason or ""
     local run = plan.runReturn and plan.runReturn.step == step and plan.runReturn
         or plan.localFarmReturn and plan.localFarmReturn.step == step and plan.localFarmReturn
-    if (payout or run) and rationale == app.Quests.readyReason then rationale = "" end
+    local offer = plan.gearOffer and plan.gearOffer.step == step and plan.gearOffer
+    if (payout or run or offer) and rationale == app.Quests.readyReason then rationale = "" end
     local reason, rest
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
     reason = reason or rationale
@@ -165,6 +166,16 @@ local function detailText(step, plan, marketNote, compactJourney)
             .. (run.listedAlternative and " The other run uses a listed turn-in." or "")
             .. " Estimates exclude terrain and time at the NPC."
         reason = summary .. (reason ~= "" and ("\n" .. reason) or "")
+    elseif offer then
+        local summary = "Role upgrade" .. (offer.amount > 0 and (" and " .. stopAmount(offer.amount, offer.count)) or "")
+            .. " in about " .. offer.time .. " of running."
+        if offer.count > 1 then summary = summary .. " This quest pays " .. coinAmount(step.gearRewardMoney) .. "." end
+        if offer.alternative then
+            summary = summary .. "\nThe other stop pays " .. stopAmount(offer.alternative, offer.otherCount)
+                .. " in about " .. offer.otherTime .. " without the upgrade."
+                .. (offer.listedAlternative and " The other run uses a listed turn-in." or "")
+        end
+        reason = summary .. " No hand-in fees. Terrain can add time.\n" .. reason
     elseif payout then
         local summary = "Collect " .. coinAmount(payout.amount) .. " nearby. No coin required."
         if payout.lead then
