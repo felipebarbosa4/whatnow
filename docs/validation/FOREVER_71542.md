@@ -10,6 +10,12 @@ The [Camelot loader](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742
 
 Synthetic checks cover remote and local pickup, a paid week, all four objective sets, stale progress, duplicate wings, an existing draft, combat and an active listing. In game, verify the first bearing, actual offer, role controls, highlighted wings and native submission without blocked actions. [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### Uncached weekly objectives
+
+Reviewed December 20 for [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089). The [quest objective structure](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua) provides text, type, completion and counts. It lacks a direct item ID. Match each row by the item's localized name, independently of row order. The [item API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) provides cache state, a request by ID and the item data result event. Mark the request before calling the client, then re-read the objectives on refresh. The result event alone cannot establish item credit.
+
+A synthetic replay of public alpha.471 with two missing names made no explicit load requests. Once both became available, the cue asked for a dungeon time beside the listing button. The updated replay exercises a failed result, partial availability, conflicting counts, current and deferred preparation, session expiry, another delivery and all four variants. Live cache behavior, arrow placement and native role confirmation still need [signed-in evidence](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Startup failure
 
 Alpha.385 reported **Unsupported client** with `build=outside coverage` and pack

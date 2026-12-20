@@ -997,6 +997,30 @@ local function weeklyGiverCheck(candidates, snapshot, state)
     }
 end
 
+-- Listing is preparation only. Keep the timed run deferred and never grant credit.
+function Quests.describeWeeklyListing(plan, listing)
+    if not listing then return end
+    local work = plan.current or plan.deferredDungeon
+    local cue = plan.current or plan.status
+    if not work or work.quest ~= listing.id or work.weekly ~= listing.week or work.conflict
+        or work.phase ~= "prepare" or work.label ~= "Prepare dungeon" or work.dungeonBudget
+        or (not plan.current and (not cue or cue.label ~= "Check dungeon time")) then return end
+    local outstanding, seen, shared = {}, {}
+    for _, target in ipairs(listing.targets) do
+        if listing.counts[target.item] == false then
+            if seen[target.dungeonID] then shared = true end
+            seen[target.dungeonID] = true
+            outstanding[#outstanding + 1] = target.dungeon .. "  ·  " .. target.boss
+        end
+    end
+    if #outstanding == 0 then return end
+    cue.weeklyJoin, cue.title, cue.destination = true, work.title, weekly.reward.name
+    cue.label = #outstanding == 1 and "1 dungeon left" or (#outstanding .. (shared and " items left" or " dungeons left"))
+    cue.reason = "Collect the remaining items for the " .. weekly.reward.name .. ".\n"
+        .. table.concat(outstanding, "\n") .. "\nJoin LFG selects matching dungeons. Confirm your role and post in Group Finder."
+        .. "\nGroup search and run times are unknown."
+end
+
 local function pickupKey(id)
     return "quest-offer:" .. id
 end

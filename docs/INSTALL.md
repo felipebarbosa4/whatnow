@@ -393,6 +393,8 @@ At level 60, log in solo with Auto and PvE or Both. Follow the arrow to Pix Xizz
 
 **Join LFG** appears below the cue while the current weekly has identifiable items left and you are solo outside an instance. Click it to open Group Finder with matching dungeons selected. Confirm your role and use the game's Post button. The tool keeps existing listings and drafts intact. A missing or ambiguous dungeon stays unselected. The button goes away in combat or when you have all the items. [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086)
 
+When this weekly is your next step, the local arrow points to **Join LFG**. The count shows the dungeons left, or items when multiple requirements share a dungeon listing. Details names the remaining wings and bosses. The addon requests missing item names automatically and waits for consistent progress before selecting anything. During a timed session this shortcut prepares a listing without assuming the run fits. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
+
 ## Controls
 
 Click the cue or type `/whatnow` to open details and Next. Use

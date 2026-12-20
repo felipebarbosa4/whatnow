@@ -1057,7 +1057,7 @@ function Forever.collectionRoute(snapshot, quest)
     return location, item
 end
 
-local function countedQuestItems(api, id, targets, token, quantities)
+local function countedQuestItems(api, id, targets, token, quantities, checkCounts)
     local rows = readOne(api.GetQuestObjectives, id)
     if type(rows) ~= "table" then return end
     local includesToken = token and #rows == #targets + 1
@@ -1083,7 +1083,7 @@ local function countedQuestItems(api, id, targets, token, quantities)
         local count = field(row, "numFulfilled", "number")
         if not item or completion[item] ~= nil or field(row, "type", "string") ~= "item"
             or field(row, "numRequired", "number") ~= required or not E.integer(count) or count > required
-            or ((token or quantities) and textCount and (textCount ~= count or textRequired ~= required))
+            or ((token or quantities or checkCounts) and textCount and (textCount ~= count or textRequired ~= required))
             or field(row, "finished", "boolean") ~= (count == required) then return end
         completion[item] = count == required
     end
@@ -1092,6 +1092,28 @@ end
 
 function Forever.exchangeObjectives(id, targets, token)
     if C_QuestLog then return countedQuestItems(C_QuestLog, id, targets, token) end
+end
+
+-- Request the full missing set together. The game may deliver a result
+-- synchronously, so mark each ID before calling it. Never cache progress.
+local function weeklyItems(api, id, targets, context, week, period)
+    local counts = countedQuestItems(api, id, targets, nil, nil, true)
+    local items = C_Item
+    if counts or not items or not period or period.boundary ~= week
+        or type(items.RequestLoadItemDataByID) ~= "function" then return counts end
+    local batch = context.weeklyItems
+    if not batch or batch.week ~= week then
+        batch = { week = week }
+        context.weeklyItems = batch
+    end
+    for _, target in ipairs(targets) do
+        local item = target.item
+        if not batch[item] and not name(readOne(items.GetItemNameByID, item))
+            and readOne(items.IsItemDataCachedByID, item) == false then
+            batch[item] = true
+            readOne(items.RequestLoadItemDataByID, item)
+        end
+    end
 end
 
 -- Use the client's own listing, filters and Post button. The dungeon catalog
@@ -1103,6 +1125,8 @@ function Forever.weeklyListing(snapshot, state)
         or state.prefs.paused or state.prefs.content == "pvp" or E.value(snapshot, "groupSize") ~= 0
         or readOne(api and api.GetPremadeGroupFinderStyle) ~= style or readOne(api.HasActiveEntryInfo) ~= false
         or readOne(IsInInstance) ~= false then return end
+    local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
+    if unavailable or remaining == 0 or state.finish then return end
     local listing
     for _, quest in ipairs(snapshot.quests or {}) do
         local definition = app.Quests.weeklyDungeon[quest.id]
@@ -1396,7 +1420,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
             local ready = readOne(api.ReadyForTurnIn, id)
             local complete = readOne(api.IsComplete, id)
             local requiredMoney, chargeRead = questCharge(api, id, ready)
-            local currentObjectives = window and ready == false and countedQuestItems(api, id, weekly.targets) or nil
+            local currentObjectives = window and ready == false and weeklyItems(api, id, weekly.targets,
+                context, window, periods.weekly) or nil
             local party = snapshot.weeklyParty
             local wings = party and app.Quests.weeklyMaps[party.map]
             if currentObjectives and wings and #wings > 1 and not snapshot.weeklyTargetWatch then
