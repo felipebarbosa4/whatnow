@@ -387,6 +387,12 @@ in the installed data pack. Open details to review it. The request is
 retained for a compatible pack, and you can select a new recipe or use
 `/whatnow craft clear` to cancel the request.
 
+## Weekly dungeon pickup
+
+At level 60, log in solo with Auto and PvE or Both. Follow the arrow to Pix Xizzix in Booty Bay for **In Demand**. It can point first to a local flight master or the Ratchet docks. A straight bearing across a continent does not account for terrain. The NPC confirms this week's offer. Accept it in the game.
+
+**Join LFG** appears below the cue while the current weekly has identifiable items left and you are solo outside an instance. Click it to open Group Finder with matching dungeons selected. Confirm your role and use the game's Post button. The tool keeps existing listings and drafts intact. A missing or ambiguous dungeon stays unselected. The button goes away in combat or when you have all the items. [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086)
+
 ## Controls
 
 Click the cue or type `/whatnow` to open details and Next. Use
