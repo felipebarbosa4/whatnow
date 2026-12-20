@@ -1118,13 +1118,17 @@ end
 
 -- Use the client's own listing, filters and Post button. The dungeon catalog
 -- identifies quest wings, never C_LFGList activity IDs.
-function Forever.weeklyListing(snapshot, state)
+local function weeklyFinderAvailable()
     local api = C_LFGList
     local style = Enum and field(Enum.PremadeGroupFinderStyle, "Vanilla", "number")
-    if not state or not snapshot or snapshot.worldReads ~= "enabled" or not api or not style
-        or state.prefs.paused or state.prefs.content == "pvp" or E.value(snapshot, "groupSize") ~= 0
-        or readOne(api and api.GetPremadeGroupFinderStyle) ~= style or readOne(api.HasActiveEntryInfo) ~= false
-        or readOne(IsInInstance) ~= false then return end
+    return style and api and readOne(api.GetPremadeGroupFinderStyle) == style
+        and readOne(C_LFGInfo and C_LFGInfo.CanPlayerUsePremadeGroup) == true
+        and readOne(api.HasActiveEntryInfo) == false
+end
+
+function Forever.weeklyListing(snapshot, state)
+    if not state or not snapshot or snapshot.worldReads ~= "enabled"
+        or state.prefs.paused or state.prefs.content == "pvp" or E.value(snapshot, "groupSize") ~= 0 then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 or state.finish then return end
     local listing
@@ -1140,7 +1144,7 @@ function Forever.weeklyListing(snapshot, state)
                 counts = quest.weeklyObjectives }
         end
     end
-    return listing
+    if listing and readOne(IsInInstance) == false and weeklyFinderAvailable() then return listing end
 end
 
 local function listingName(text)
@@ -1178,25 +1182,29 @@ end
 function Forever.openWeeklyListing(listing)
     if not listing or Forever.travelState() ~= false or Forever.weeklyWindow() ~= listing.week
         or readOne(C_QuestLog.IsOnQuest, listing.id) ~= true or readOne(GetNumGroupMembers) ~= 0
-        or readOne(C_LFGList.HasActiveEntryInfo) ~= false then return end
+        or not weeklyFinderAvailable() then return end
     if not LFGListingFrame and type(GroupFinderVanillaStyle_LoadUI) == "function" then GroupFinderVanillaStyle_LoadUI() end
     local frame = LFGListingFrame
     if not frame or type(LFGVanilla_ShowFrame) ~= "function" then return end
     local draft = frame.dirty or frame:IsAnyActivitySelected()
-    if draft and frame:IsShown() then return "Your existing LFG choices were kept." end
-    LFGVanilla_ShowFrame(1)
-    if draft or frame.dirty or frame:IsAnyActivitySelected() or not frame:IsShown()
-        or readOne(LFGListingUtil_CanEditListing) ~= true or readOne(C_LFGList.HasActiveEntryInfo) ~= false then
+    -- Closing the parent can leave the listing tab shown but invisible.
+    if not frame:IsVisible() then LFGVanilla_ShowFrame(1) end
+    if not frame:IsVisible() or not weeklyFinderAvailable() or readOne(LFGListingUtil_CanEditListing) ~= true then return end
+    if draft or frame.dirty or frame:IsAnyActivitySelected() then
         return "Your existing LFG choices were kept."
     end
     frame:SetCategorySelection(2)
     local selected, missing = weeklyActivities(frame, listing)
-    if next(selected) and readOne(C_LFGList.HasActiveEntryInfo) == false then
-        frame:SetAllActivities(false, true)
-        for id in pairs(selected) do frame:SetActivity(id, true, false, true) end
-        LFGListingActivityView_UpdateActivities(frame.ActivityView)
-    end
+    if not frame:IsVisible() or not weeklyFinderAvailable() then return end
+    -- The client can select category defaults even if no quest wing matched.
+    frame:SetAllActivities(false, true)
+    for id in pairs(selected) do frame:SetActivity(id, true, false, true) end
+    LFGListingActivityView_UpdateActivities(frame.ActivityView)
+    if not frame:IsVisible() or not weeklyFinderAvailable() then return end
+    for id in pairs(selected) do if not frame:IsActivitySelected(id) then return end end
+    for id, checked in pairs(frame.activities) do if checked and not selected[id] then return end end
     if #missing > 0 then return "No unique LFG match for " .. table.concat(missing, ", ") .. "." end
+    if not next(selected) then return end
     return "Weekly dungeons selected. Confirm your role and post in Group Finder."
 end
 

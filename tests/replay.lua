@@ -22815,9 +22815,13 @@ do
         print("PASS weekly login guides a remote Hunter across a pier, continent and arrival and respects completed weeks")
 
         local active, opens, updates, duplicate = false, 0, 0
+        local originalInfo, permitted = C_LFGInfo, true
+        C_LFGInfo = { CanPlayerUsePremadeGroup = function() return permitted, "" end }
         Enum.PremadeGroupFinderStyle = {Vanilla=7}
-        local frame = {activities = {}}
+        local frame = {activities = {}, visible = false}
         function frame:IsShown() return true end
+        function frame:IsVisible() return self.visible end
+        function frame:IsActivitySelected(id) return self.activities[id] end
         function frame:IsAnyActivitySelected()
             for _, selected in pairs(self.activities) do if selected then return true end end
             return false
@@ -22826,20 +22830,31 @@ do
             assert(id == 2)
             self.activities = {[111]=false,[222]=false,[333]=false}
             if duplicate then self.activities[444] = false end
+            if self.defaults then self.activities = {[555]=true} end
         end
-        function frame:SetAllActivities(value) assert(value == false) end
+        function frame:SetAllActivities(value)
+            assert(value == false)
+            for id in pairs(self.activities) do self.activities[id] = false end
+        end
         function frame:SetActivity(id, value, create, input)
             assert(self.activities[id] == false and input and not create)
+            if self.refused == id then return end
             self.activities[id], self.dirty = value, true
         end
         LFGListingFrame = frame
         LFGListingUtil_CanEditListing = function() return true end
-        LFGVanilla_ShowFrame = function(tab) assert(tab == 1) opens = opens + 1 end
+        LFGVanilla_ShowFrame = function(tab)
+            assert(tab == 1)
+            opens = opens + 1
+            frame.visible = not frame.blocked
+            if frame.revoked then permitted = false end
+        end
         LFGListingActivityView_UpdateActivities = function() updates = updates + 1 end
         C_LFGList = {
             GetPremadeGroupFinderStyle = function() return 7 end,
             HasActiveEntryInfo = function() return active end,
             GetActivityInfoTable = function(id)
+                if id == 555 then return {mapID=0, categoryID=2, fullName="Synthetic unrelated dungeon"} end
                 local target = app.Quests.weeklyDungeon[questID].targets[id == 444 and 2 or id / 111]
                 return {mapID=target.map, categoryID=2, fullName=target.dungeon}
             end,
@@ -22920,7 +22935,7 @@ do
         print("PASS cold weekly names request once, recover on item data and point to LFG only with consistent counts")
         for _, id in ipairs({96075,96076,96087,96088}) do
             questID, quests, progress = id, {{id=id,title="Synthetic weekly",ready=false}}, 0
-            frame.activities, frame.dirty = {}, false
+            frame.activities, frame.dirty, frame.visible = {}, false, false
             event("QUEST_ACCEPTED", id)
             local unit = id == 96087 and " items left" or " dungeons left"
             assert(join:IsShown() and opens == updates and hud() == "3" .. unit, hud())
@@ -22928,17 +22943,48 @@ do
             join.scripts.OnClick()
             assert(hud() == "2" .. unit and action.points.RIGHT[1] == join, hud())
             assert(frame.activities[111] == false and frame.activities[222] and frame.activities[333])
+            assert(messages[#messages]:find("Weekly dungeons selected", 1, true))
             assert(opens == updates)
         end
         assert(opens == 4)
+        frame.visible = false
         frame.dirty, frame.activities, duplicate = false, {}, true
         join.scripts.OnClick()
         assert(not frame.activities[222] and not frame.activities[444] and frame.activities[333])
         join.scripts.OnClick()
         assert(updates == 5 and frame.activities[333], "Preserve existing choices")
+        frame.visible = false
+        join.scripts.OnClick()
+        assert(frame.visible and opens == 6 and updates == 5 and frame.activities[333] and not frame.activities[222],
+            "Reopen a draft hidden by its parent without replacing player choices")
+        permitted = false
+        join.scripts.OnClick()
+        assert(not join:IsShown() and opens == 6 and updates == 5)
+        permitted = nil
+        event("LFG_LIST_AVAILABILITY_UPDATE")
+        assert(not join:IsShown())
+        permitted = true
+        event("LFG_LIST_AVAILABILITY_UPDATE")
+        assert(join:IsShown())
+        frame.visible, frame.dirty, frame.activities, duplicate = false, false, {}, false
+        frame.blocked = true
+        join.scripts.OnClick()
+        assert(not frame.visible and updates == 5 and messages[#messages]:find("unavailable", 1, true))
+        frame.blocked, frame.revoked = false, true
+        join.scripts.OnClick()
+        assert(updates == 5 and not next(frame.activities) and messages[#messages]:find("unavailable", 1, true))
+        frame.revoked, permitted, frame.defaults = false, true, true
+        event("LFG_LIST_AVAILABILITY_UPDATE")
+        join.scripts.OnClick()
+        assert(not frame:IsAnyActivitySelected() and messages[#messages]:find("No unique LFG match", 1, true))
+        frame.defaults, frame.refused = false, 222
+        join.scripts.OnClick()
+        assert(not frame.activities[222] and messages[#messages]:find("unavailable", 1, true))
+        print("PASS weekly LFG respects native access, reopens hidden drafts and verifies the visible selection")
+        local priorOpens = opens
         active = true
         join.scripts.OnClick()
-        assert(not join:IsShown() and opens == 5)
+        assert(not join:IsShown() and opens == priorOpens)
         active = false
         event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
         assert(join:IsShown())
@@ -22953,6 +22999,7 @@ do
         assert(not join:IsShown())
         print("PASS native weekly LFG selects only outstanding exact wings across four variants on click and preserves drafts")
         C_LFGList, LFGListingFrame, LFGVanilla_ShowFrame = originalAPI, originalFrame, originalShow
+        C_LFGInfo = originalInfo
         LFGListingUtil_CanEditListing, LFGListingActivityView_UpdateActivities = originalEdit, originalUpdate
         Enum.PremadeGroupFinderStyle, C_QuestLog.GetQuestObjectives = nil, originalObjectives
         build, class, x, questID, now = originalBuild, originalClass, 0.18, 96075, now - 61

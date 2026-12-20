@@ -16,6 +16,8 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+Alpha.474 is in verification for native weekly LFG access and draft reopening. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
+
 - Alpha.473 returns to the bearing for Pix or Ratchet after an unusable flight. Verify actual flight map, boarding and arrival. [#1091](https://github.com/felipebarbosa4/whatnow/issues/1091)
 - Alpha.472 requests missing weekly item names and points to Join LFG when solo preparation is the next step. Verify native counts, role selection and the transition into a group. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 - Alpha.471 points Auto toward Pix at login and prepares outstanding weekly wings in Group Finder. Verify the arrow, actual NPC offer, selected dungeons and player submission in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086)
