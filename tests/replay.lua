@@ -22707,6 +22707,112 @@ do
     C_GossipInfo = { GetAvailableQuests = function() return rows end }
     UnitGUID = function(unit) if unit == "npc" then return "Creature-0-1-2-3-" .. npc .. "-4" end end
 
+    do
+        local originalBuild, originalClass, originalVector = build, class, CreateVector2D
+        local originalAPI, originalFrame, originalShow = C_LFGList, LFGListingFrame, LFGVanilla_ShowFrame
+        local originalEdit, originalUpdate = LFGListingUtil_CanEditListing, LFGListingActivityView_UpdateActivities
+        build, class, quests, WhatNowCharacter, x = "71542", "HUNTER", {}, nil, 0.85
+        local event = boot(nil, nil, nil, nil, {true, false})
+        SlashCmdList.WHATNOW("session 60")
+        local arrow = namedFrame("WhatNowDirectionArrow")
+        assert(hud() == "Find Pix Xizzix" and arrow:IsShown(), hud())
+        map = 1413
+        event("PLAYER_ENTERING_WORLD", false, false)
+        assert(hud() == "Reach Ratchet docks" and arrow:IsShown(), hud())
+        map = 1455
+        CreateVector2D = function(a,b) return {GetXY=function() return a,b end} end
+        C_Map.GetWorldPosFromMapPos = function(_,p) return 0,p end
+        C_Map.GetMapPosFromWorldPos = function(_,p,continent) return continent,p end
+        event("PLAYER_ENTERING_WORLD", false, false)
+        assert(hud() == "Find Pix Xizzix" and arrow:IsShown(), hud())
+        C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == questID end
+        event("QUEST_LOG_UPDATE")
+        assert(hud() ~= "Find Pix Xizzix" and not arrow:IsShown())
+        C_QuestLog.IsQuestFlaggedCompleted = nil
+        C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos, CreateVector2D = nil, nil, originalVector
+        map, x = 1434, 0.284
+        event("PLAYER_ENTERING_WORLD", false, false)
+        assert(hud() == "Talk to Pix" and namedFrame("WhatNowActionArrow"):IsShown(), hud())
+        print("PASS weekly login guides a remote Hunter across a pier, continent and arrival and respects completed weeks")
+
+        local active, opens, updates, duplicate = false, 0, 0
+        Enum.PremadeGroupFinderStyle = {Vanilla=7}
+        local frame = {activities = {}}
+        function frame:IsShown() return true end
+        function frame:IsAnyActivitySelected()
+            for _, selected in pairs(self.activities) do if selected then return true end end
+            return false
+        end
+        function frame:SetCategorySelection(id)
+            assert(id == 2)
+            self.activities = {[111]=false,[222]=false,[333]=false}
+            if duplicate then self.activities[444] = false end
+        end
+        function frame:SetAllActivities(value) assert(value == false) end
+        function frame:SetActivity(id, value, create, input)
+            assert(self.activities[id] == false and input and not create)
+            self.activities[id], self.dirty = value, true
+        end
+        LFGListingFrame = frame
+        LFGListingUtil_CanEditListing = function() return true end
+        LFGVanilla_ShowFrame = function(tab) assert(tab == 1) opens = opens + 1 end
+        LFGListingActivityView_UpdateActivities = function() updates = updates + 1 end
+        C_LFGList = {
+            GetPremadeGroupFinderStyle = function() return 7 end,
+            HasActiveEntryInfo = function() return active end,
+            GetActivityInfoTable = function(id)
+                local target = app.Quests.weeklyDungeon[questID].targets[id == 444 and 2 or id / 111]
+                return {mapID=target.map, categoryID=2, fullName=target.dungeon}
+            end,
+        }
+        local originalObjectives = C_QuestLog.GetQuestObjectives
+        local progress = 0
+        C_QuestLog.GetQuestObjectives = function(id)
+            local rows = originalObjectives(id)
+            for i=1,progress do rows[i].finished, rows[i].numFulfilled = true, 1 end
+            return rows
+        end
+        local join
+        for _, widget in ipairs(frames) do if widget.text == "Join LFG" then join = widget end end
+        assert(join and not join:IsShown())
+        for _, id in ipairs({96075,96076,96087,96088}) do
+            questID, quests, progress = id, {{id=id,title="Synthetic weekly",ready=false}}, 0
+            frame.activities, frame.dirty = {}, false
+            event("QUEST_ACCEPTED", id)
+            assert(join:IsShown() and opens == updates, hud())
+            progress = 1
+            join.scripts.OnClick()
+            assert(frame.activities[111] == false and frame.activities[222] and frame.activities[333])
+            assert(opens == updates)
+        end
+        assert(opens == 4)
+        frame.dirty, frame.activities, duplicate = false, {}, true
+        join.scripts.OnClick()
+        assert(not frame.activities[222] and not frame.activities[444] and frame.activities[333])
+        join.scripts.OnClick()
+        assert(updates == 5 and frame.activities[333], "Preserve existing choices")
+        active = true
+        join.scripts.OnClick()
+        assert(not join:IsShown() and opens == 5)
+        active = false
+        event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+        assert(join:IsShown())
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        assert(not join:IsShown())
+        combat = false
+        event("PLAYER_REGEN_ENABLED")
+        assert(join:IsShown())
+        quests[1].ready = true
+        event("QUEST_LOG_UPDATE")
+        assert(not join:IsShown())
+        print("PASS native weekly LFG selects only outstanding exact wings across four variants on click and preserves drafts")
+        C_LFGList, LFGListingFrame, LFGVanilla_ShowFrame = originalAPI, originalFrame, originalShow
+        LFGListingUtil_CanEditListing, LFGListingActivityView_UpdateActivities = originalEdit, originalUpdate
+        Enum.PremadeGroupFinderStyle, C_QuestLog.GetQuestObjectives = nil, originalObjectives
+        build, class, x, questID = originalBuild, originalClass, 0.18, 96075
+    end
+
     local weekly = { id = questID, title = "Synthetic In Demand", ready = true, map = map }
     local function start()
         quests, WhatNowCharacter = {}, nil

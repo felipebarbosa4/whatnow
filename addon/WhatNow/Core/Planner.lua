@@ -1699,6 +1699,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if step.pendingSale then return 13 end
         if pendingFinish and step.flightIntent == pendingFinish then return 2 end
         if activeActivity(step) then return 3 end
+        if step.weeklyLogin and not committedTravel then return 3.5 end
         if deadlines[step] then return 3 end
         if step.handInContinuation or step.pickupContinuation or step.key == companion then return 4 end
         if step.conversationHandIn and canImproveRoutine then return 5 end

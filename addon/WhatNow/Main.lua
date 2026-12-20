@@ -237,6 +237,11 @@ local function watchMovement()
                     return
                 end
             end
+            if current.weeklyCompass then
+                local mapped = F.weeklyPosition(position, current.weeklyCompass.map)
+                if not mapped then schedule() return end
+                position = mapped
+            end
             changed = app.Routes.updateBearing(current, position)
         end
         if changed == nil then
@@ -527,6 +532,16 @@ local function dispatch(command, arg, extra)
     local dungeonInside = context.dungeonVisit and context.dungeonVisit.phase == "inside"
     local movingReturn = (plan.status and plan.status.label == "Match won't fit")
         or (playerMoving and (plan.dungeonApproach or plan.runReturn or plan.handInWalks or (step and (step.timedDirectRun or step.queueVisit))))
+    if command == "weeklyLFG" then
+        local previous = snapshot.weeklyListing
+        refresh()
+        local listing = snapshot.weeklyListing
+        if listing and previous and listing.id == previous.id and listing.week == previous.week then
+            local ok, message = pcall(app.Forever.openWeeklyListing, listing)
+            line(ok and message or "Group Finder is unavailable.")
+        end
+        return
+    end
     if command == "group" and not step then step = plan.deferredDungeon end
     if command == "details" then
         view.toggle("details")
@@ -1404,6 +1419,7 @@ refresh = function()
         plan.dungeonRemainderNote = app.Planner.dungeonRemainderNote(dungeon)
         if dungeon.recheckAt and (not recheck or dungeon.recheckAt < recheck) then recheck = dungeon.recheckAt end
     end
+    snapshot.weeklyListing = app.Forever.weeklyListing(snapshot, state)
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
     watchRecheck(recheck)
@@ -1501,7 +1517,7 @@ local function startRuntime()
         "UI_ERROR_MESSAGE",
         "HEARTHSTONE_BOUND", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "UNIT_AURA",
         "GOSSIP_SHOW", "GOSSIP_OPTIONS_REFRESHED", "GOSSIP_CLOSED", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_GREETING",
-        "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE",
+        "QUEST_PROGRESS", "QUEST_COMPLETE", "GROUP_ROSTER_UPDATE", "LFG_LIST_ACTIVE_ENTRY_UPDATE",
         "UPDATE_BATTLEFIELD_STATUS", "PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE", "PLAYER_JOINED_PVP_MATCH", "PVP_MATCH_STATE_CHANGED",
         "BATTLEFIELDS_SHOW", "BATTLEFIELDS_CLOSED", "BATTLEFIELD_QUEUE_TIMEOUT", "BATTLEFIELD_AUTO_QUEUE_EJECT",
         "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PVP_MATCH_INACTIVE",
@@ -1655,6 +1671,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         worldExitClock = nil
         local initialLogin, reload = app.Forever.plain(value), app.Forever.plain(...)
         if initialLogin == true and reload == false then playTimePending = true end
+        if initialLogin == true or reload == true then context.weeklyLogin = true end
         local ready = startIfEligible()
         if state and (initialLogin == true or reload == true) then
             app.State.prepareSessionEntry(state, initialLogin == true and reload == false)
@@ -1706,6 +1723,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
         if context.hearthTiming and context.hearthTiming.landing then app.Timing.cancelHearth(context) end
         context = {
+            weeklyLogin = context.weeklyLogin, emptyWeeklyGiver = context.emptyWeeklyGiver,
             hearthTiming = context.hearthTiming, hearthResult = context.hearthResult,
             flightAttempt = attempt, battlegroundTiming = match,
             dungeonVisit = dungeonVisit, tramTiming = context.tramTiming,

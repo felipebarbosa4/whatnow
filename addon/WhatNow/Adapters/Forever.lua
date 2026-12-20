@@ -1094,6 +1094,88 @@ function Forever.exchangeObjectives(id, targets, token)
     if C_QuestLog then return countedQuestItems(C_QuestLog, id, targets, token) end
 end
 
+-- Use the client's own listing, filters and Post button. The dungeon catalog
+-- identifies quest wings, never C_LFGList activity IDs.
+function Forever.weeklyListing(snapshot, state)
+    local api = C_LFGList
+    local style = Enum and field(Enum.PremadeGroupFinderStyle, "Vanilla", "number")
+    if not state or not snapshot or snapshot.worldReads ~= "enabled" or not api or not style
+        or state.prefs.paused or state.prefs.content == "pvp" or E.value(snapshot, "groupSize") ~= 0
+        or readOne(api and api.GetPremadeGroupFinderStyle) ~= style or readOne(api.HasActiveEntryInfo) ~= false
+        or readOne(IsInInstance) ~= false then return end
+    local listing
+    for _, quest in ipairs(snapshot.quests or {}) do
+        local definition = app.Quests.weeklyDungeon[quest.id]
+        if definition then
+            local saved = state.accepted[quest.id]
+            if listing or not saved or saved.rewarded or saved.removed or not quest.weeklyWindow
+                or quest.weeklyWindow ~= snapshot.weeklyWindow or saved.weeklyWindow ~= quest.weeklyWindow
+                or not quest.weeklyDeadline or quest.weeklyDeadline.boundary ~= quest.weeklyWindow
+                or quest.ready ~= false or quest.complete ~= false or not quest.weeklyTarget then return end
+            listing = { id = quest.id, week = quest.weeklyWindow, targets = definition.targets,
+                counts = quest.weeklyObjectives }
+        end
+    end
+    return listing
+end
+
+local function listingName(text)
+    return type(text) == "string" and text:lower():gsub("[%s%p]", "") or nil
+end
+
+local function weeklyActivities(frame, listing)
+    local selected, missing = {}, {}
+    for _, target in ipairs(listing.targets) do
+        if listing.counts[target.item] == false then
+            local exact, whole
+            local expected = listingName(target.dungeon)
+            local localized = listingName(read(GetLFGDungeonInfo, target.dungeonID))
+            for id in pairs(frame.activities) do
+                local row = readOne(C_LFGList.GetActivityInfoTable, id)
+                local map = field(row, "mapID", "number")
+                local title = listingName(field(row, "fullName", "string"))
+                if field(row, "categoryID", "number") == 2 and title and (map == target.map or map == 0)
+                    and field(row, "isHeroicActivity", "boolean") ~= true
+                    and field(row, "isMythicActivity", "boolean") ~= true then
+                    if title == expected then exact = exact and -1 or id
+                    elseif localized and title == localized and map == target.map then
+                        whole = whole and -1 or id
+                    end
+                end
+            end
+            local match = exact or whole
+            if match and match > 0 then selected[match] = true
+            else missing[#missing + 1] = target.dungeon end
+        end
+    end
+    return selected, missing
+end
+
+function Forever.openWeeklyListing(listing)
+    if not listing or Forever.travelState() ~= false or Forever.weeklyWindow() ~= listing.week
+        or readOne(C_QuestLog.IsOnQuest, listing.id) ~= true or readOne(GetNumGroupMembers) ~= 0
+        or readOne(C_LFGList.HasActiveEntryInfo) ~= false then return end
+    if not LFGListingFrame and type(GroupFinderVanillaStyle_LoadUI) == "function" then GroupFinderVanillaStyle_LoadUI() end
+    local frame = LFGListingFrame
+    if not frame or type(LFGVanilla_ShowFrame) ~= "function" then return end
+    local draft = frame.dirty or frame:IsAnyActivitySelected()
+    if draft and frame:IsShown() then return "Your existing LFG choices were kept." end
+    LFGVanilla_ShowFrame(1)
+    if draft or frame.dirty or frame:IsAnyActivitySelected() or not frame:IsShown()
+        or readOne(LFGListingUtil_CanEditListing) ~= true or readOne(C_LFGList.HasActiveEntryInfo) ~= false then
+        return "Your existing LFG choices were kept."
+    end
+    frame:SetCategorySelection(2)
+    local selected, missing = weeklyActivities(frame, listing)
+    if next(selected) and readOne(C_LFGList.HasActiveEntryInfo) == false then
+        frame:SetAllActivities(false, true)
+        for id in pairs(selected) do frame:SetActivity(id, true, false, true) end
+        LFGListingActivityView_UpdateActivities(frame.ActivityView)
+    end
+    if #missing > 0 then return "No unique LFG match for " .. table.concat(missing, ", ") .. "." end
+    return "Weekly dungeons selected. Confirm your role and post in Group Finder."
+end
+
 local function weeklyApproach(target, position, context, window)
     if not position then return end
     local point, approachName = Forever.publicDungeonApproach(target.map)
@@ -2576,11 +2658,78 @@ local function noQuestOffer(rows, known)
     if not unreadable then return true end
 end
 
+-- Use one coordinate frame for both ends. Never subtract two different zone coordinates.
+function Forever.weeklyPosition(position, map)
+    local origin = Forever.playerPosition(map)
+    if origin then return origin end
+    local value = read(CreateVector2D, position.x, position.y)
+    if not value then return end
+    local world, at = read(C_Map.GetWorldPosFromMapPos, position.map, value)
+    if not E.integer(world) or not at then return end
+    local current, p = read(C_Map.GetMapPosFromWorldPos, world, at, map)
+    if current == map then return mapPoint(map, vector(p)) end
+end
+
+local function weeklyLeg(snapshot, position, goal)
+    if not goal then return end
+    local R = app.Routes
+    if R.distance(position, goal) then return { point = goal, login = true } end
+    local faction = E.value(snapshot, "faction")
+    local boat
+    for _, route in ipairs(R.transportsTo(goal.map, faction)) do
+        if route.toMap == goal.map and route.mode == "boat" and route.fromPoint then boat = route break end
+    end
+    local destination, label, target = app.Pack.weeklyDungeons.giver, "Find Pix Xizzix", goal
+    local function pier()
+        destination, label = boat.fromStop, "Reach Ratchet docks"
+        return mapPoint(boat.fromMap, boat.fromPoint.x, boat.fromPoint.y)
+    end
+    if boat and position.map == boat.fromMap then
+        return { point = pier(), login = true, destination = destination, label = label }
+    end
+    local function world(point)
+        local vector2 = read(CreateVector2D, point.x, point.y)
+        if vector2 then return read(C_Map.GetWorldPosFromMapPos, point.map, vector2) end
+    end
+    local here = world(position)
+    local there = world(goal)
+    if not E.integer(here) or not E.integer(there) then return end
+    if here ~= there then
+        if not boat then return end
+        target = pier()
+        if not target or world(target) ~= here then return end
+    end
+    -- Prefer the observed local departure over a long straight-line bearing.
+    -- The open taxi pane remains subject to the ordinary fare and duration checks.
+    if snapshot.taxiOpen then return { point = goal, login = true, taxi = true } end
+    local probe = setmetatable({}, { __index = snapshot })
+    Forever.captureFlightApproach(probe, target, false, false)
+    local flight = probe.networkFlight
+    if flight and flight.origin and flight.origin.point then
+        local master, title = app.FlightNetwork.masterApproach(flight.origin)
+        return { point = master or flight.origin.point, login = true, destination = title or flight.origin.name,
+            label = "Reach flight master", via = flight.landing.name }
+    end
+    for _, frame in ipairs(app.Pack.flightNetwork.continents) do
+        if frame.world == here then
+            local _, at = world(target)
+            local map, projected = read(C_Map.GetMapPosFromWorldPos, here, at, frame.map)
+            if map ~= frame.map then return end
+            local x, y = vector(projected)
+            local point = mapPoint(map, x, y, target.npc)
+            local origin = Forever.weeklyPosition(position, map)
+            if not R.direction(origin, point) then return end
+            return { point = point, compass = origin, login = true, destination = destination, label = label }
+        end
+    end
+end
+
 local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
     local weekly = app.Pack.weeklyDungeons
     local giver = weekly.giverApproach
     local level = E.value(snapshot, "level")
-    if snapshot.playerMap ~= giver.map then context.emptyWeeklyGiver = nil end
+    local login = context.weeklyLogin and not prefs.goal
+    if not login and snapshot.playerMap ~= giver.map then context.emptyWeeklyGiver = nil end
     if prefs.content == "pvp" or not E.integer(level) or level < weekly.minimumLevel then return end
 
     local active, returnPoint
@@ -2595,16 +2744,16 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
             end
         end
     end
-    if active then return nil, returnPoint end
+    if active then context.weeklyLogin = nil return nil, returnPoint end
 
     local position = E.value(snapshot, "position")
     local slots = E.value(snapshot, "questSlots")
-    if not position or position.map ~= giver.map or snapshot.questCoverage ~= "visible log"
+    if not position or (not login and position.map ~= giver.map) or snapshot.questCoverage ~= "visible log"
         or not E.integer(slots) or slots == 0 or E.value(snapshot, "groupSize") ~= 0
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "dungeons") then return end
     local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = app.Routes.distance(position, point)
-    if not distance or distance > app.Quests.pickupRange then return end
+    if not login and (not distance or distance > app.Quests.pickupRange) then return end
     local period = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), snapshot.observedAt)
     snapshot.weeklyGiverRecheck = period.recheckAt
     local window = period.boundary
@@ -2613,6 +2762,13 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
         context.emptyWeeklyGiver = noQuestOffer(rows, app.Quests.weeklyDungeon) and window or nil
     end
     if snapshot.questDialogue or context.emptyWeeklyGiver == window then return end
+    if login then
+        for _, variant in ipairs(weekly.quests) do
+            if readOne(C_QuestLog.IsOnQuest, variant.id) == true
+                or readOne(C_QuestLog.IsQuestFlaggedCompleted, variant.id) == true then return end
+        end
+        return weeklyLeg(snapshot, position, point)
+    end
     return { point = point }
 end
 
