@@ -508,3 +508,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.466](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.466) | Points down at the verified NPC on arrival | Clears the marker if the nameplate disappears or changes while you stand still. |
 | [alpha.467](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.467) | Names a verified gear upgrade even on a single walk | Rechecks the best gold alternative as you move and compares both payouts in Details. |
 | [alpha.468](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.468) | Compares every eligible item for the same slot at one stop | Avoids favoring a stat gain that costs you coin, another stat, a spell or currency. |
+
+## In verification
+
+Alpha.469 · Keeps confirmed weekly directions when the log omits frequency. Preserves the route to a ready turn-in and switches to a single action arrow on arrival. [#1081](https://github.com/felipebarbosa4/whatnow/issues/1081)

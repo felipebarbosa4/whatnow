@@ -1202,7 +1202,19 @@ local function questCharge(api, id, ready)
     return first, "selected"
 end
 
+-- Frequency is optional. Only a current acceptance or an explicit weekly
+-- row can start this evidence. A saved occurrence alone cannot supply it.
+function Forever.rememberWeekly(context, snapshot, id, week)
+    local mode = E.value(snapshot, "gameMode")
+    if week and snapshot.weeklyWindow == week and E.integer(mode) then
+        context.weeklyProof = context.weeklyProof or {}
+        context.weeklyProof[id] = { week = week, build = snapshot.build, mode = mode }
+    end
+end
+
 local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
+    local priorWeekly = context.weeklyProof
+    context.weeklyProof = nil
     local api = C_QuestLog
     local result = {}
     if not api then return result, "unknown" end
@@ -1285,11 +1297,19 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
             local recurs = field(info, "frequency", "number")
             local weekly = app.Quests.weeklyDungeon[id]
             local window = weekly and frequency and recurs == frequency and week or nil
+            local proof = weekly and priorWeekly and priorWeekly[id]
+            local omitted = proof and week and frequency and proof.week == week
+                and proof.build == snapshot.build and proof.mode == E.value(snapshot, "gameMode")
+                and type(info.frequency) == "nil"
             local calendar = not weekly and calendarKind(recurs, daily, frequency)
-            if window then calendar = "weekly" end
+            if window or omitted then calendar = "weekly" end
             if calendar and not periods[calendar] then
                 periods[calendar] = calendarPeriod(calendar, snapshot.build, E.value(snapshot, "gameMode"),
                     snapshot.observedAt)
+            end
+            if (window or omitted) and periods.weekly.boundary == week then
+                window = week
+                Forever.rememberWeekly(context, snapshot, id, week)
             end
             local ready = readOne(api.ReadyForTurnIn, id)
             local complete = readOne(api.IsComplete, id)

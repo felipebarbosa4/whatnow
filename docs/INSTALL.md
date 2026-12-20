@@ -119,6 +119,11 @@ Auto puts a clear upgrade first. It keeps the usual order when another
 item pays more, preserves a different stat, or a quest includes a spell
 or currency. You still turn in each quest separately.
 
+For **In Demand**, a temporary gap in the weekly label can leave the
+route intact. WhatNow must have seen the acceptance or weekly entry
+during this visit to the world. It still checks your progress, the current
+reset and the destination. A reload clears that temporary confirmation.
+
 When a ready quest requires a measured trip, Auto checks what you
 would keep after the current fare. A nearby stop can win if its
 estimated run takes no longer, pays at least as much and improves

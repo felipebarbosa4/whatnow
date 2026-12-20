@@ -1812,6 +1812,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if app.Bank.opened(event, value) then context.farm.interrupted = true end
         end
         local id = app.Forever.eventQuestID(value)
+        if id and context.weeklyProof and (event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED"
+            or event == "QUEST_TURNED_IN") then
+            context.weeklyProof[id] = nil
+        end
         if id and event == "QUEST_ACCEPTED" then
             context.questDetail = false
             app.TierSets.observeQuest(state, snapshot, id, false)
@@ -1820,7 +1824,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             local period, ordinary
             if weekly then
                 local week = app.Forever.weeklyWindow()
-                if week or not (prior and prior.rewarded) then app.State.accept(state, id, week) end
+                if week or not (prior and prior.rewarded) then
+                    local occurrence = app.State.accept(state, id, week)
+                    if occurrence.weeklyWindow == week and not (occurrence.rewarded or occurrence.removed) then
+                        app.Forever.rememberWeekly(context, snapshot, id, week)
+                    end
+                end
             else
                 period, ordinary = app.Forever.eventQuestCalendar(id, prior, true)
                 if period then

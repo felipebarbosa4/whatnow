@@ -268,6 +268,113 @@ do
         assert(hud() == "No verified task" and not world:IsShown() and not action:IsShown())
         assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[weekly])
     end
+    do
+        local oldMap, oldRules = C_Map, C_GameRules
+        local week, mode, frequency, x, left = 1799999900, 123, nil, 0.4, 600
+        C_DateAndTime.GetWeeklyResetStartTime = function() return week end
+        C_DateAndTime.GetSecondsUntilWeeklyReset = function() return left end
+        C_GameRules = { GetActiveGameMode = function() return mode end }
+        C_Map = setmetatable({
+            GetBestMapForUnit = function() return 1434 end,
+            GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end,
+        }, { __index = oldMap })
+        C_QuestLog.GetInfo = function(index)
+            local row = info(index)
+            row.frequency = frequency
+            return row
+        end
+        for _, id in ipairs({96075, 96076, 96087, 96088}) do
+            local row = { id = id, title = "Synthetic weekly", ready = true, map = 1434, x = 0.65 }
+            quests, WhatNowCharacter, frequency, x = { row }, nil, nil, 0.4
+            local event = boot()
+            SlashCmdList.WHATNOW("session 60")
+            local function expect(label)
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == label, id .. " expected " .. label .. " got " .. hud())
+                assert(namedFrame("WhatNowDirectionArrow"):IsShown() == (label == "Go to destination"))
+                assert(namedFrame("WhatNowActionArrow"):IsShown() == (label == "Turn in quest"))
+            end
+            local quiet, walk = "No verified task", "Go to destination"
+            event("QUEST_ACCEPTED", other.id)
+            expect(quiet)
+            frequency = 2
+            expect(walk)
+            local key = WhatNowCharacter.accepted[id].key
+            frequency = nil
+            expect(walk)
+            row.ready = false
+            expect(quiet)
+            row.ready = true
+            expect(walk)
+            if id == 96075 then
+                for _, conflict in ipairs({ 0, 1, "weekly", secret }) do
+                    frequency = conflict
+                    expect(quiet)
+                    frequency = nil
+                    expect(quiet)
+                    frequency = 2
+                    expect(walk)
+                end
+                frequency, mode = nil, 456
+                expect(quiet)
+                mode = 123
+                expect(quiet)
+                for _, reset in ipairs({ secret, 1799999950 }) do
+                    frequency = 2
+                    expect(walk)
+                    frequency, week = nil, reset
+                    expect(quiet)
+                    week = 1799999900
+                    expect(quiet)
+                end
+                frequency = 2
+                expect(walk)
+                frequency, left = nil, 1
+                expect(quiet)
+                left = 600
+                expect(quiet)
+                frequency = 2
+                expect(walk)
+                quests, frequency = {}, nil
+                expect(quiet)
+                quests = { row }
+                expect(quiet)
+            end
+            frequency = 2
+            expect(walk)
+            frequency = nil
+            event("PLAYER_LEAVING_WORLD")
+            event("PLAYER_ENTERING_WORLD")
+            expect(quiet)
+            frequency = 2
+            expect(walk)
+            frequency = nil
+            event = boot()
+            expect(quiet)
+            event("QUEST_ACCEPTED", id)
+            expect(walk)
+            quests = {}
+            event("QUEST_REMOVED", id)
+            quests = { row }
+            expect(quiet)
+            event("QUEST_ACCEPTED", id)
+            expect(walk)
+            local fresh = WhatNowCharacter.accepted[id].key
+            assert(fresh ~= key and not WhatNowCharacter.progress[key])
+            x = row.x
+            expect("Turn in quest")
+            assert(not WhatNowCharacter.progress[fresh])
+            quests = {}
+            event("QUEST_TURNED_IN", id, 0, 300)
+            event("QUEST_TURNED_IN", id, 0, 400)
+            quests = { row }
+            event("QUEST_ACCEPTED", id)
+            expect(quiet)
+            assert(WhatNowCharacter.progress[fresh].cashAward == 300 and not WhatNowCharacter.progress[key])
+        end
+        C_Map, C_GameRules = oldMap, oldRules
+        print("PASS confirmed dungeon weeklies survive omitted frequency only in the same live window and occurrence")
+    end
     app, frames, SlashCmdList.WHATNOW, messages = oldApp, oldFrames, oldSlash, oldMessages
     WhatNowCharacter, class, build, quests = saved, oldClass, oldBuild, oldQuests
     GetServerTime, C_DateAndTime, Enum, GetNumGroupMembers = oldTime, oldCalendar, oldEnum, oldGroup
