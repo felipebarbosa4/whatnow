@@ -16,6 +16,8 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+The alpha.470 candidate compares a local reward with a measured trip and a local farm together. Release and signed-in checks are pending. [#1084](https://github.com/felipebarbosa4/whatnow/issues/1084)
+
 - Alpha.469 keeps a confirmed dungeon weekly actionable when the log omits frequency. Verify the route, arrival and reset behavior in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1081](https://github.com/felipebarbosa4/whatnow/issues/1081)
 - Alpha.468 checks every comparable same-slot turn-in at one stop. Verify the competing stat, payout, spell and currency cases in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1078](https://github.com/felipebarbosa4/whatnow/issues/1078) [#1077](https://github.com/felipebarbosa4/whatnow/issues/1077)
 - Alpha.467 keeps confirmed upgrades visible and rechecks competing gold rates while moving. Verify the changing comparison and each receipt in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1074](https://github.com/felipebarbosa4/whatnow/issues/1074) [#1073](https://github.com/felipebarbosa4/whatnow/issues/1073)

@@ -581,6 +581,7 @@ local function bestTripWalk(watch, snapshot, position, sample)
             if seconds == 0 then return nil, true end
         end
         if stop.total >= watch.net and seconds and seconds > 0 and seconds <= watch.minimum
+            and (not watch.farmWindow or seconds < watch.farmWindow)
             and (seconds < watch.minimum or stop.total > watch.net or stop.gear) then
             if not best or stop.total * duration > best.total * seconds
                 or (stop.total * duration == best.total * seconds and stop.gear and not best.gear) then
@@ -1206,7 +1207,9 @@ local function compareFarmTrip(snapshot, eligible, ranks, plan, timing, remainin
     local edge = remote.handInEdge
     local net = quote.gross - edge.fare
     local low, seconds = app.Economy.localFarmPremium(farm.farmEstimate, timing.minimum, net)
-    if not low then return end
+    -- A farm that loses to the trip is still a benchmark for a walk.
+    -- Only pass through the one fully qualified alternative checked above.
+    if not low then return farm end
     watchTrip(plan, snapshot, remaining, timing)
     eligible[1], eligible[index] = farm, remote
     plan.localFarmReturn = { step = farm, low = low, time = clockText(seconds), otherTime = clockText(timing.minimum),
@@ -1215,20 +1218,25 @@ end
 
 -- A measured journey proves the trip fits, not that its reward pays
 -- better. Use the chosen edge's current price, never a sample's fare.
-local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, plan, timing, remaining, missedRuns)
+local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, plan, timing, remaining, missedRuns, farm)
     local quote = leadingDelivery(eligible, ranks, plan)
     if not quote or not plan.sessionRecheckAt then return end
     local remote = eligible[1]
     local edge = remote.handInEdge
     for i = quote.count + 1, #eligible do
-        if ranks[eligible[i]] < 10 then return end
+        if eligible[i] ~= farm and ranks[eligible[i]] < 10 then return end
     end
     local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
     if not groups then return end
-    local watch = { minimum = timing.minimum, net = quote.gross - edge.fare }
+    local estimate = farm and farm.farmEstimate
+    local watch = { minimum = timing.minimum, net = quote.gross - edge.fare,
+        farmWindow = estimate and estimate.window }
     for _, group in ipairs(groups) do
         local stop = rewardStop(state, snapshot, group, ranks, gear, runs)
-        if stop and not stop.lead.databasePoint then watch[#watch + 1] = stop end
+        if stop and not stop.lead.databasePoint and (not estimate
+            or app.Economy.beatsFarm(snapshot, estimate, stop.total, stop.gear)) then
+            watch[#watch + 1] = stop
+        end
     end
     -- A missed walk must qualify again from scratch. Its old point
     -- can trigger a refresh, never a reward or an assumed saving.
@@ -1247,6 +1255,7 @@ local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, p
     promoteStop(eligible, best)
     return { step = best.lead, gear = best.gear, count = best.count, follow = best.follow,
         time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
+        farm = estimate, material = farm and farm.itemName, farmTime = estimate and clockText(estimate.window),
         trip = { mode = edge.mode, fare = edge.fare, gross = quote.gross, count = quote.count, net = watch.net } }
 end
 
@@ -2138,15 +2147,16 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
     end
     local runReturn
+    local competingFarm
     if priceTrips and solo and measured[eligible[1]] then
-        compareFarmTrip(snapshot, eligible, ranks, plan, measured[eligible[1]], remaining)
+        competingFarm = compareFarmTrip(snapshot, eligible, ranks, plan, measured[eligible[1]], remaining)
     end
     if priceTrips and (runCount + gearCount > 0 or missedRuns) and measured[eligible[1]] then
         -- A missed walk can leave just one trip, which skipped sorting.
         local lead = eligible[1]
         if not ranks[lead] then ranks[lead] = tier(lead) end
         runReturn = compareHandInTrip(state, snapshot, eligible, ranks, gearRuns, runs, plan,
-            measured[eligible[1]], remaining, missedRuns)
+            measured[eligible[1]], remaining, missedRuns, competingFarm)
         if runReturn and runReturn.gear then gearWinner = runReturn.step end
     end
     local watchFarm = missedRuns and eligible[1] and eligible[1].farmEstimate

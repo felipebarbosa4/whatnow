@@ -947,4 +947,10 @@ In the public alpha.468 ZIP a simulated active, ready weekly lost its Booty Bay 
 
 The alpha.469 simulation covers all four variants. A previously confirmed entry or a fresh matching acceptance keeps the direction available when the current log omits frequency. Arrival shows the action arrow. Only the matching receipt credits the quest. Tests cover an unrelated acceptance, absent or conflicting evidence, changed mode, reset uncertainty, removal, reload, world exit and a duplicate receipt. Verify actual log fields, arrow changes and rollover in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1081](https://github.com/felipebarbosa4/whatnow/issues/1081)
 
+### December 19 · Comparing a walk, a trip and a local farm
+
+With simulated build 71542 inputs, the public alpha.469 ZIP recommended a 68-second flight worth 237 copper before the 48 copper fare. A nearby quest paid 700 copper for a run of about 31 seconds. The upper local farm estimate was 600 copper over 120 seconds. Raising the flight payout by one copper from 236 to 237 caused the farm to miss its premium threshold and the planner to skip the walk. A subsequent refresh with a measured Hearthstone trip reproduced the lost comparison.
+
+Alpha.470 picks the walk and leaves the fare available. The packaged scenarios cover nine classes, the one-copper threshold, a shared local payout, an equipment tie, a larger remote reward, changed fare, missing reward evidence, pinning, movement through the shorter farm window and independent quest credit. The estimates exclude terrain and interaction time. These are synthetic values. Verify all three alternatives and the next cue after turn-in in [QA](https://github.com/felipebarbosa4/whatnow/issues/11). [#1084](https://github.com/felipebarbosa4/whatnow/issues/1084)
+
 [Installation and rollback](../INSTALL.md).

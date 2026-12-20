@@ -10404,6 +10404,21 @@ do
                         event("QUEST_LOG_UPDATE")
                         assert(hud() == "Gather Felcloth" and plan.localFarmReturn.trip.net == 320 and not ledger.reservation, hud())
                         assert(not ledger.pending and ledger.intent == intent and ledger.spent == 0 and not state.progress[slowKey])
+                        do
+                            near.link, near.reward, coin.reward, slow.reward = higher, 600, 500, 100
+                            quests = {coin, slow, near}
+                            event("QUEST_LOG_UPDATE")
+                            local comparison = plan.runReturn
+                            assert(hud() == "Claim gear upgrade" and plan.current.quest == near.id, hud())
+                            assert(comparison.gear and comparison.farm.high == comparison.amount
+                                and comparison.trip.net == 452 and not ledger.reservation and not plan.next)
+                            near.reward = 599
+                            fly(coin)
+                            near.reward, near.link = 600, nil
+                            fly(coin)
+                            near.reward, quests = 455, {slow, coin}
+                            print("PASS only a confirmed upgrade can break the measured farm tie ahead of a paid trip")
+                        end
                         state.runeclothSamples, state.felclothSamples = nil, nil
                         Enum.BagIndex, C_Container, C_Item = oldBags, oldSlots, oldItem
                         coin.reward, slow.reward = 500, 985
@@ -20271,6 +20286,80 @@ do
             nearby.money, quests[2] = 700, nearby
             expect("Collect quest gold", "TAXI_NODE_STATUS_CHANGED")
             assert(current.runReturn.farm and not current.next)
+            do
+                local function walk(net, amount, count)
+                    local run = current.runReturn
+                    assert(run and run.trip and run.trip.net == net and run.farm and run.farm.high == 600, hud())
+                    assert(run.amount == amount and run.count == count and not state.flight.reservation)
+                    assert(not state.flight.pending and state.flight.spent == 0)
+                end
+                remote.money = 237
+                for _, token in ipairs(app.Pack.classes) do
+                    class = token
+                    expect("Collect quest gold", "QUEST_LOG_UPDATE")
+                    walk(189, 700, 1)
+                    assert(not current.next and current.current.quest == nearby.id)
+                end
+                class = oldClass
+                assert(not changed(0.35) and changed(0.17))
+                command("details")
+                assert(noteContains("7s") and noteContains("Felcloth over 2 min") and noteContains("6s")
+                    and noteContains("48c") and noteContains("89c") and noteContains("1 min 8 sec"))
+                command("details")
+                nearby.money = 600
+                expect("Take flight", "QUEST_LOG_UPDATE")
+                assert(state.flight.reservation.fare == 48)
+                fare = 49
+                expect("Gather Felcloth", "TAXI_NODE_STATUS_CHANGED")
+                fare, nearby.money = 48, 601
+                expect("Collect quest gold", "TAXI_NODE_STATUS_CHANGED")
+                walk(189, 601, 1)
+                remote.money = 650
+                expect("Take flight", "QUEST_LOG_UPDATE")
+                other.x = nearby.x
+                remote.money, nearby.money, other.money, quests[3] = 237, 400, 201, other
+                expect("Collect quest gold", "QUEST_LOG_UPDATE")
+                walk(189, 601, 2)
+                assert(current.next and current.next.quest == other.id)
+                local remoteKey, localKey = state.accepted[remote.id].key, state.accepted[nearby.id].key
+                state.pinned = remoteKey
+                expect("Take flight", "QUEST_LOG_UPDATE")
+                state.pinned = nil
+                expect("Collect quest gold", "QUEST_LOG_UPDATE")
+                extras = nil
+                expect("Take flight", "QUEST_LOG_UPDATE")
+                extras = {}
+                expect("Collect quest gold", "QUEST_LOG_UPDATE")
+                walk(189, 601, 2)
+                quests[3], nearby.money, hearthReady, remote.money = nil, 700, true, 225
+                expect("Collect quest gold", "TAXIMAP_CLOSED")
+                expect("Collect quest gold", "QUEST_LOG_UPDATE")
+                walk(225, 700, 1)
+                assert(current.runReturn.trip.mode == "hearth")
+                nearby.money = 600
+                expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+                nearby.money = 700
+                state.hearthSamples = { hearthSample(150, 100), hearthSample(160, 55) }
+                local last = {id=9005719, title="Final local stop", frequency=0, x=0.64, ready=true,
+                    account=false, repeatable=false, complete=false, money=700}
+                known[last.id], quests[2] = last, last
+                remote.money, speed = 400, 2
+                expect("Use Hearthstone", "QUEST_LOG_UPDATE")
+                assert(changed(0.41), "Crossing the shorter farm window must recheck the walk")
+                last.x = 0.638
+                expect("Collect quest gold", "QUEST_LOG_UPDATE")
+                walk(400, 700, 1)
+                assert(changed(0.397))
+                quests[2] = nil
+                local lastKey = state.accepted[last.id].key
+                update("QUEST_TURNED_IN", last.id, 0, 700)
+                assert(state.progress[lastKey].cashAward == 700 and not state.progress[remoteKey] and not state.progress[localKey])
+                known[last.id] = nil
+                expect("Use Hearthstone")
+                speed, nearby.x, other.money, other.x = 5, 0.55, 30, remote.x
+                state.hearthSamples = { hearthSample(81, 100), hearthSample(90, 55) }
+                print("PASS three-way Auto comparison preserves the full local reward against travel and farm limits for nine classes")
+            end
             quests[2], hearthReady, remote.money = nil, true, 224
             expect("Gather Felcloth", "TAXIMAP_CLOSED")
             assert(current.localFarmReturn.low == 337 and current.localFarmReturn.trip.fare == 0)
