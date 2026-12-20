@@ -22725,6 +22725,85 @@ do
         C_Map.GetMapPosFromWorldPos = function(_,p,continent) return continent,p end
         event("PLAYER_ENTERING_WORLD", false, false)
         assert(hud() == "Find Pix Xizzix" and arrow:IsShown(), hud())
+        local function transit(horde)
+            local faction = UnitFactionGroup
+            local departure, target, continent = horde and 1435 or 1445, horde and 1434 or 1413, horde and 1415 or 1414
+            local expected = horde and "Find Pix Xizzix" or "Reach Ratchet docks"
+            UnitFactionGroup = function() return horde and "Horde" or "Alliance" end
+            local priorTaxi, taxiId, price, funds = C_TaxiMap, GetTaxiMapID, TaxiNodeCost, cash
+            local oldWorld = C_Map.GetWorldPosFromMapPos
+            C_Map.GetWorldPosFromMapPos = function(key,p) return (horde or key == 1434) and 0 or 1,p end
+            map = departure
+            Enum.FlightPathState = {Current=0, Reachable=1, Unreachable=2}
+            Enum.FlightPathFaction = {Alliance=2,Horde=1,Neutral=0}
+            local start = {nodeID=32,name="Synthetic Theramore",position=CreateVector2D(.6748,.513),faction=2,isUndiscovered=false}
+            local stop = {nodeID=80,name="Synthetic Ratchet",position=CreateVector2D(.6308,.3716),faction=0,isUndiscovered=false}
+            if horde then
+                start = {nodeID=56,name="Synthetic Stonard",position=CreateVector2D(.4607,.5483),faction=1,isUndiscovered=false}
+                stop = {nodeID=18,name="Synthetic Booty Bay",position=CreateVector2D(.2687,.771),faction=1,isUndiscovered=false}
+            end
+            GetTaxiMapID = function() return continent end
+            TaxiNodeCost=function(slot) if slot==6 then return 100 end end
+            cash=100000
+            C_TaxiMap = {
+              GetTaxiNodesForMap=function(key)
+                if key == departure then return {start} elseif key == target then return {stop} elseif key == continent then return {start,stop} end
+              end,
+              GetAllTaxiNodes=function()
+                return {{nodeID=start.nodeID,name=start.name,state=0},
+                 {nodeID=stop.nodeID,name=stop.name,state=1,slotIndex=6,position=stop.position,useSpecialIcon=false,isMapLayerTransition=false}}
+              end
+            }
+            event("PLAYER_ENTERING_WORLD",false,false)
+            assert(hud() == "Reach flight master" and arrow:IsShown(), hud())
+            x,y=start.position:GetXY()
+            event("PLAYER_STOPPED_MOVING")
+            local action = namedFrame("WhatNowActionArrow")
+            assert(hud() == "Talk to master" and action:IsShown(), hud())
+            SlashCmdList.WHATNOW("flightbudget 1000")
+            event("TAXIMAP_OPENED")
+            local function bearing(label)
+                assert(hud() == label and arrow:IsShown() and not action:IsShown(),hud())
+                assert(not WhatNowCharacter.flight.reservation and not WhatNowCharacter.flight.pending)
+            end
+            bearing(expected)
+            event("TAXIMAP_CLOSED")
+            bearing(expected)
+            event("PLAYER_STOPPED_MOVING")
+            bearing(expected)
+            local projection = C_Map.GetMapPosFromWorldPos
+            C_Map.GetMapPosFromWorldPos = function() end
+            event("PLAYER_STOPPED_MOVING")
+            assert(hud() ~= "Talk to master" and not arrow:IsShown(), "No cross-zone bearing without projection")
+            C_Map.GetMapPosFromWorldPos = projection
+            event("PLAYER_STOPPED_MOVING")
+            bearing(expected)
+            SlashCmdList.WHATNOW("session auto")
+            assert(hud() == "Talk to master")
+            SlashCmdList.WHATNOW("flightbudget 50")
+            event("TAXIMAP_OPENED")
+            bearing(expected)
+            event("TAXIMAP_CLOSED")
+            bearing(expected)
+            SlashCmdList.WHATNOW("flightbudget 1000")
+            event("TAXIMAP_OPENED")
+            assert(hud() == "Take flight" and action:IsShown() and not arrow:IsShown(), hud())
+            local quote = WhatNowCharacter.flight.reservation
+            assert(quote.id == stop.nodeID and quote.fare == 100 and WhatNowCharacter.flight.spent == 0)
+            event("TAXIMAP_CLOSED")
+            map = target
+            event("PLAYER_ENTERING_WORLD",false,false)
+            bearing(expected)
+            UnitFactionGroup = faction
+            C_TaxiMap, GetTaxiMapID, TaxiNodeCost, cash = priorTaxi, taxiId, price, funds
+            Enum.FlightPathState,Enum.FlightPathFaction=nil,nil
+            C_Map.GetWorldPosFromMapPos = oldWorld
+            map,x,y=1455,0.85,0.758
+            SlashCmdList.WHATNOW("session 60")
+        end
+        transit(false)
+        transit(true)
+        print("PASS weekly flight refusals recover a pier or Pix bearing and fresh affordable offers on both continents")
         C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == questID end
         event("QUEST_LOG_UPDATE")
         assert(hud() ~= "Find Pix Xizzix" and not arrow:IsShown())
