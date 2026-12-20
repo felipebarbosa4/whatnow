@@ -65,7 +65,9 @@ When an active listing covers outstanding weekly objectives, reuse that button f
 
 For the selected weekly in an outdoor party, show the dungeon and point to a single confirmation. Keep agreement to a wing separate from the ability to open its gate. Scope button confirmation to the named outstanding target and current party. A change in objectives, roster, loadout or reset invalidates the corresponding agreement. A timed run can remain deferred after confirmation. [#1099](https://github.com/felipebarbosa4/whatnow/issues/1099)
 
-When only the duration of the visit is missing, the party can still meet at the confirmed entrance. Limit this bearing to the same map within 250 yards, after party and access checks. Require the approach estimate to leave time before both session end and weekly reset. Keep the visit deferred and its completion independent of arrival. [#1102](https://github.com/felipebarbosa4/whatnow/issues/1102)
+When only the duration of the visit is missing, the party can still meet at the confirmed entrance. After party and access checks, use the local approach within 250 yards. Require the approach estimate to leave time before both session end and weekly reset. Keep the visit deferred and its completion independent of arrival. [#1102](https://github.com/felipebarbosa4/whatnow/issues/1102)
+
+Farther away, give a compass direction to the agreed meeting point only with a common coordinate frame. For the other continent, guide to the departure side of the reviewed Booty Bay / Ratchet crossing. A nearby learned flight path may supply a departure when funds are available. The flight remains unbooked. Apply the same clocks to the straight-line estimate and distinguish it from actual travel time. A meeting landmark is display evidence only. Preserve the existing gates for measured visits and do not infer party access or instance entry. [#1105](https://github.com/felipebarbosa4/whatnow/issues/1105)
 
 ### Welcome at the level cap
 

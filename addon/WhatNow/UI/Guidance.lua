@@ -1081,7 +1081,7 @@ function Guidance.create(dispatch, prefs)
         destination:SetPoint("TOPRIGHT", -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = plan.current and plan.current.indoor
-        view.updateDirection(plan.current or plan.status, indoor and indoor.position or (plan.current and plan.current.weeklyCompass) or app.Evidence.value(snapshot, "position"), state, snapshot)
+        view.updateDirection(cue, indoor and indoor.position or (cue and cue.weeklyCompass) or app.Evidence.value(snapshot, "position"), state, snapshot)
         view.reflowCue()
         Icon.render(objective, model.icon)
         local forecastRecheck

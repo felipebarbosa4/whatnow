@@ -292,7 +292,7 @@ local function weeklyAction(quest, occurrence, snapshot, definition)
     end
     if groupReady then
         local route = quest.weeklyApproach
-        if route then
+        if route and route.gate then
             location.point, location.reviewed = route.point, true
             location.dungeonVisit = app.DungeonTiming.target(remaining.map, remaining.dungeon, remaining.dungeonID,
                 remaining.boss, route.gate)
@@ -1011,12 +1011,12 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     if not saved or saved.key ~= step.key or saved.weeklyWindow ~= step.weekly or saved.rewarded or saved.removed then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 then return end
-    local target
+    local target, route
     for _, quest in ipairs(snapshot.quests) do
         if quest.id == step.quest and quest.weeklyWindow == step.weekly and quest.ready == false
             and quest.weeklyDeadline and quest.weeklyDeadline.boundary == step.weekly
             and quest.complete == false and quest.weeklyTarget and not quest.weeklyInside then
-            target = quest.weeklyTarget
+            target, route = quest.weeklyTarget, quest.weeklyApproach
             break
         end
     end
@@ -1028,8 +1028,8 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
             cue.label, cue.title, cue.destination = "Party ready", step.title, target.dungeon
             cue.reason = "Your party agreed to " .. target.dungeon .. ". The run has no confirmed time for this session.\n"
                 .. target.boss .. "  ·  " .. weekly.reward.name
-            if not app.Forever.otherWaypoint(state.prefs) then
-                return nil, app.Planner.weeklyMeeting(plan, snapshot, remaining)
+            if route and not app.Forever.otherWaypoint(state.prefs) then
+                return nil, app.Planner.weeklyMeeting(plan, snapshot, remaining, state, route)
             end
         end
         return

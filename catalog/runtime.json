@@ -1,13 +1,15 @@
 {
   "contract": 1,
-  "revision": "forever-71542.158",
-  "predecessor": "forever-71542.157",
+  "revision": "forever-71542.159",
+  "predecessor": "forever-71542.158",
   "timingPredecessor": {
-    "revision": "forever-71542.157",
-    "digest": "87b275b65a595dba6a2d9ee47cbcc9f76289c396b19de5ff748dc9e94b64ad19",
+    "revision": "forever-71542.158",
+    "digest": "1ba1ad367cebdd0861b47bc28b5258ed67c2cc7916728bc2a862df9de4d203bc",
     "addedCreatures": [],
-    "addedEncounters": [450],
+    "addedMeetingLandmarks": true,
     "earlier": [
+      {"revision": "forever-71542.157", "digest": "87b275b65a595dba6a2d9ee47cbcc9f76289c396b19de5ff748dc9e94b64ad19",
+        "addedCreatures": [], "addedEncounters": [450]},
       {"revision": "forever-71542.156", "digest": "19f122d39500bc59c73744245a2ecf9a3e9ceba99e3693debdcfb44331aaa2c3",
         "addedCreatures": [], "addedEncounters": [2910]}
     ]
@@ -2066,6 +2068,12 @@
         {"quests": [{"id": 5511, "minimumLevel": 55, "pickup": "The Bulwark", "handIn": "The Bulwark"}]}
       ]
     }
+  ],
+  "weeklyMeetingLandmarks": [
+    {"instanceMap": 109, "name": "Sunken Temple ruins", "map": 1435, "x": 0.702, "y": 0.523,
+      "source": "https://mmonster.co/wow-forever/guides/dungeons/sunken-temple"},
+    {"instanceMap": 2974, "name": "Blackmaw meeting stone", "map": 1447, "x": 0.396, "y": 0.340,
+      "source": "https://wowbocho.com/forever/dungeon/blackmaw-hold/?ui=en"}
   ],
   "weeklyDungeons": {
     "giver": "Pix Xizzix",
@@ -6424,6 +6432,18 @@
       "reviewed": "2026-12-10",
       "scope": "Player-observed northern Un'Goro approach to The Shaper's Terrace",
       "reuse": "One approximate gate point. The game confirms the current instance."
+    },
+    {
+      "url": "https://mmonster.co/wow-forever/guides/dungeons/sunken-temple",
+      "reviewed": "2026-12-20",
+      "scope": "Forever exterior ruin in the Pool of Tears, Swamp of Sorrows. Portal and stone accounts differ.",
+      "reuse": "Approximate outdoor meeting point only. No interior directions, portal, access or visit timing."
+    },
+    {
+      "url": "https://wowbocho.com/forever/dungeon/blackmaw-hold/?ui=en",
+      "reviewed": "2026-12-20",
+      "scope": "Forever outdoor meeting stone at the Azshara tunnel, distinct from the interior portal",
+      "reuse": "Approximate meeting point only. No portal, access, timing or summoning claim."
     },
     {
       "url": "https://forgewowdatabase.com/forever/record.html?id=98970&type=quests",

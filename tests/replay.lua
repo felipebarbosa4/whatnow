@@ -23131,6 +23131,40 @@ do
             GetUnitSpeed = function() return 0, speed end
             event("PLAYER_STOPPED_MOVING")
             assert(hud() == "Meet at entrance" and arrow:IsShown() and not join:IsShown(), hud())
+            do
+                local faction, vector = UnitFactionGroup, CreateVector2D
+                local world, projection = C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos
+                CreateVector2D = function(a,b) return {GetXY=function() return a,b end} end
+                C_Map.GetWorldPosFromMapPos = function(m,p) return (m==1434 or m==1455) and 0 or 1,p end
+                C_Map.GetMapPosFromWorldPos = function(_,p,m) return m,p end
+                for _, side in ipairs({"Alliance","Horde"}) do
+                    UnitFactionGroup = function() return side end
+                    map,x,y = 1434,0.284,0.758
+                    event("ZONE_CHANGED_NEW_AREA")
+                    assert(hud() == "Reach the docks" and arrow:IsShown(), hud())
+                    x,y = 0.257,0.731
+                    event("PLAYER_STOPPED_MOVING")
+                    assert(hud() == "At the docks" and not arrow:IsShown(), hud())
+                    map,x,y = 1413,0.638,0.388
+                    event("ZONE_CHANGED_NEW_AREA")
+                    assert(hud() == "Meet at entrance" and arrow:IsShown(), hud())
+                    C_Map.GetMapPosFromWorldPos = function() end
+                    event("PLAYER_STOPPED_MOVING")
+                    assert(hud() == "Party ready" and not arrow:IsShown(), hud())
+                    C_Map.GetMapPosFromWorldPos = function(_,p,m) return m,p end
+                end
+                map,x,y = 1444,0.90,0.45
+                event("ZONE_CHANGED_NEW_AREA")
+                assert(arrow:IsShown() and not join:IsShown(), hud())
+                SlashCmdList.WHATNOW("session 1")
+                assert(not arrow:IsShown() and hud() == "Party ready", hud())
+                SlashCmdList.WHATNOW("session 60")
+                C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos = world, projection
+                UnitFactionGroup, CreateVector2D, x = faction, vector, 0.4
+                event("PLAYER_STOPPED_MOVING")
+                assert(arrow:IsShown() and not WhatNowCharacter.progress[occurrence])
+                print("PASS weekly party directions hand off Booty Bay to Ratchet and the meeting area on both factions")
+            end
             SlashCmdList.WHATNOW("details")
             local meeting
             for _, widget in ipairs(frames) do
@@ -23153,7 +23187,7 @@ do
             assert(not arrow:IsShown() and hud() == "Party ready", hud())
             speed, x = 5, 0.3
             event("PLAYER_STOPPED_MOVING")
-            assert(not arrow:IsShown())
+            assert(not arrow:IsShown(), "Do not direct a party across the Feathermoon ferry as a walk")
             x = 0.4
             event("PLAYER_STOPPED_MOVING")
             C_Timer.NewTicker = function(_, tick)
@@ -23213,6 +23247,76 @@ do
             assert(not join:IsShown() and not WhatNowCharacter.progress[occurrence], hud())
             week, group = priorWeek, 0
             event("GROUP_ROSTER_UPDATE")
+            do
+                local sites = {
+                    [96075]={"Blackrock Spire entrance","Blackrock Spire entrance","Blackrock Mountain"},
+                    [96076]={"Dire Maul main gate","Dire Maul main gate","Dire Maul main gate"},
+                    [96087]={"Scholomance door","Stratholme main gate","Stratholme main gate"},
+                    [96088]={"Sunken Temple ruins","Blackmaw meeting stone","Shaper's Terrace entrance"},
+                }
+                local previousPlan, captured = app.Planner.plan
+                app.Planner.plan = function(...) captured = previousPlan(...) return captured end
+                local world, projection, vector = C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos, CreateVector2D
+                CreateVector2D = function(a,b) return {GetXY=function() return a,b end} end
+                C_Map.GetWorldPosFromMapPos = function(_,p) return 0,p end
+                C_Map.GetMapPosFromWorldPos = function(_,p,m) return m,p end
+                GetUnitSpeed = function() return 0,5 end
+                map,x,y,group = 1455,0.02,0.06,3
+                for _, id in ipairs({96075, 96076, 96087, 96088}) do
+                    -- Each variant represents a fresh acceptance, independent of the rollover above.
+                    WhatNowCharacter.accepted[id] = nil
+                    questID, quests = id, {{id=id,title="Synthetic remote party",ready=false}}
+                    for i,name in ipairs(sites[id]) do
+                        progress = i-1
+                        event("GROUP_ROSTER_UPDATE")
+                        event("QUEST_ACCEPTED", questID)
+                        assert(hud() == "Confirm party" and join:IsShown(), hud())
+                        join.scripts.OnClick()
+                        if hud() == "Confirm gate access" then join.scripts.OnClick() end
+                        local meeting = captured.weeklyMeeting
+                        assert(meeting and meeting.destination == name and arrow:IsShown(), name .. " " .. hud())
+                        assert(not captured.current and not join:IsShown() and meeting.weeklyCompass)
+                        assert(not WhatNowCharacter.progress[captured.deferredDungeon.key])
+                        assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
+                        if id == 96088 and i == 1 then
+                            local side, taxi, types, funds = UnitFactionGroup, C_TaxiMap, Enum.FlightPathFaction, cash
+                            UnitFactionGroup = function() return "Horde" end
+                            Enum.FlightPathFaction = {Alliance=2,Horde=1,Neutral=0}
+                            local start = {nodeID=18,name="Booty Bay",position=CreateVector2D(.2687,.771),faction=1,isUndiscovered=false}
+                            local stop = {nodeID=56,name="Stonard",position=CreateVector2D(.4607,.5483),faction=1,isUndiscovered=false}
+                            C_TaxiMap = {GetTaxiNodesForMap=function(m)
+                                if m == 1434 then return {start} elseif m == 1435 then return {stop} end
+                            end}
+                            map,x,y,cash = 1434,0.284,0.758,100000
+                            event("ZONE_CHANGED_NEW_AREA")
+                            assert(hud() == "Reach flight master" and arrow:IsShown(), hud())
+                            assert(captured.weeklyMeeting.destination == "Gringer")
+                            assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
+                            stop.isUndiscovered = true
+                            event("PLAYER_STOPPED_MOVING")
+                            assert(captured.weeklyMeeting.destination == name and arrow:IsShown())
+                            UnitFactionGroup, C_TaxiMap, Enum.FlightPathFaction, cash = side, taxi, types, funds
+                            map,x,y = 1455,0.02,0.06
+                        elseif id == 96088 and i == 2 then
+                            local journal = C_EncounterJournal
+                            C_EncounterJournal = {
+                                GetInstanceForGameMap=function() return 90110 end,
+                                GetDungeonEntrancesForMap=function() return {
+                                    {journalInstanceID=90110,areaPoiID=90121,position=CreateVector2D(.22,.55)},
+                                    {journalInstanceID=90110,areaPoiID=90122,position=CreateVector2D(.32,.55)},
+                                } end,
+                            }
+                            event("ZONE_CHANGED_NEW_AREA")
+                            assert(not captured.weeklyMeeting and not arrow:IsShown())
+                            C_EncounterJournal = journal
+                        end
+                    end
+                end
+                C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos, CreateVector2D = world, projection, vector
+                app.Planner.plan, GetUnitSpeed, group = previousPlan, previousSpeed, 0
+                event("GROUP_ROSTER_UPDATE")
+                print("PASS all twelve weekly objectives resolve outdoor meeting directions without starting visits or booking travel")
+            end
             map,x,y,questID,progress,IsInRaid = 1434,0.284,0.758,originalQuest,1,oldRaid
             quests = {{id=questID,title="Synthetic weekly",ready=false}}
             event("QUEST_ACCEPTED", questID)
