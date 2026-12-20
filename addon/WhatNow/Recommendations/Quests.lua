@@ -973,7 +973,8 @@ end
 
 local function weeklyGiverCheck(candidates, snapshot, state)
     local visit, window = snapshot.weeklyGiver, snapshot.weeklyWindow
-    if not (visit and window) then return end
+    if not (visit and visit.point and window) then return end
+    if visit.login and (state.pinned or state.finish or (state.flight and state.flight.pending)) then return end
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     if state.prefs.sessionSeconds and (not remaining or remaining == 0) then return end
     for _, quest in ipairs(weekly.quests) do
@@ -982,11 +983,15 @@ local function weeklyGiverCheck(candidates, snapshot, state)
     end
     candidates[#candidates + 1] = {
         key = "weekly-giver:" .. window, goal = "dungeons", progressionGoal = "quests", content = "pve",
-        title = "In Demand", destination = weekly.giver, item = weekly.reward.item, itemName = weekly.reward.name,
-        label = "Check weekly offer", travelLabel = "Find Pix Xizzix", point = visit.point,
-        localRange = Quests.pickupRange, priority = 1, phase = "verify",
+        title = "In Demand", destination = visit.destination or weekly.giver, item = weekly.reward.item, itemName = weekly.reward.name,
+        label = visit.login and (visit.via and "Talk to master" or visit.label == "Reach Ratchet docks" and "Board the boat" or "Talk to Pix")
+            or "Check weekly offer", travelLabel = visit.label or "Find Pix Xizzix", point = visit.point,
+        weeklyCompass = visit.compass, weeklyLogin = visit.login, flightIntent = visit.login and ("weekly-giver:" .. window),
+        localRange = not visit.login and Quests.pickupRange or nil, priority = 1, phase = "verify",
         fallback = true, weeklyPickup = true,
-        reason = "Check the current In Demand offer with " .. weekly.giver .. " in " .. weekly.destination
+        reason = (visit.via and ("Look for a flight to " .. visit.via .. ". ") or "")
+            .. (visit.compass and "Straight-line direction only. " or "")
+            .. "Check the current In Demand offer with " .. weekly.giver .. " in " .. weekly.destination
             .. ". The weekly rewards the " .. weekly.reward.name .. " for collecting three dungeon items.",
         evidence = "Current weekly window and reviewed Forever quest giver",
     }

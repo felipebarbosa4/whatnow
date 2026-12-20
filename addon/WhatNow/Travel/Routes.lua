@@ -1236,6 +1236,10 @@ function Routes.guidance(state, plan, snapshot, home)
         return
     end
     local position = E.value(snapshot, "position")
+    if step.weeklyCompass then
+        Routes.localGuidance(step, step.weeklyCompass)
+        return
+    end
     local ferryTarget, ferryOrigin = ferryCrossing(position, step.point, E.value(snapshot, "faction"))
     local access = moteAccess(step, snapshot, position)
     if not ferryTarget and not access and Routes.localGuidance(step, position) then

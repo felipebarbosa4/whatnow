@@ -55,6 +55,8 @@ Use shared fixtures for the below-cap gate and level-cap transition. Exercise a 
 
 ## 4. First use and login routine
 
+For solo Auto with PvE enabled, prioritize a weekly pickup visit at login or reload ahead of ordinary work. Respect active commitments, pinned work, full logs, reset evidence and completion. The offer remains unconfirmed until observed. After acceptance, add one contextual **Join LFG** button for unfinished dungeons. Prepare the native listing only on player input. The player posts and accepts invitations. [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086)
+
 ### Welcome at the level cap
 
 The character must be at the supported level cap before WhatNow starts. On first use at the cap, let the character finish combat or travel and offer **Start WhatNow** with the saved preferences or the **Auto** and **Both** defaults. Offer alternate focus and PvE/PvP scope through the optional Preferences button. Save the selection per character, then start planning. Completed setup stays saved. At the first safe point of each character login, offer to continue an unfinished session or ask how long the player plans to play. [Login and session resume #607](https://github.com/felipebarbosa4/whatnow/issues/607)

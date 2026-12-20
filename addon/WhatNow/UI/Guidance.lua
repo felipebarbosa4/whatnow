@@ -679,6 +679,9 @@ function Guidance.create(dispatch, prefs)
     hud:SetScript("OnDragStart", startDrag)
     hud:SetScript("OnDragStop", stopDrag)
     Theme.cue(hud)
+    local join = button(hud, "Join LFG", 90, function() dispatch("weeklyLFG") end, true)
+    join:SetPoint("TOPRIGHT", hud, "BOTTOMRIGHT", 0, -2)
+    join:Hide()
     local compass = Theme.compass(hud, 24)
     compass:SetPoint("LEFT", 10, 0)
 
@@ -1042,6 +1045,7 @@ function Guidance.create(dispatch, prefs)
         hud:Show()
         local size = state and state.prefs.scale
         preferredScale = type(size) == "number" and math.max(0.8, math.min(size, 1.6)) or 1
+        if snapshot and snapshot.weeklyListing then join:Show() else join:Hide() end
         minimumCueHeight = model.icon and 52 or 38
         local current = plan.current
         local localAction = current and not current.flightBlocked and not app.Evidence.finite(current.bearing)
@@ -1060,7 +1064,7 @@ function Guidance.create(dispatch, prefs)
         destination:SetPoint("TOPRIGHT", -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = plan.current and plan.current.indoor
-        view.updateDirection(plan.current or plan.status, indoor and indoor.position or app.Evidence.value(snapshot, "position"), state, snapshot)
+        view.updateDirection(plan.current or plan.status, indoor and indoor.position or (plan.current and plan.current.weeklyCompass) or app.Evidence.value(snapshot, "position"), state, snapshot)
         view.reflowCue()
         Icon.render(objective, model.icon)
         local forecastRecheck
