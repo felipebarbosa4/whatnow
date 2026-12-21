@@ -559,6 +559,7 @@ local function dispatch(command, arg, extra)
         refresh()
         local listing = snapshot.weeklyListing
         if listing and previous and listing.id == previous.id and listing.week == previous.week
+            and listing.openOnly == previous.openOnly and listing.posted == previous.posted
             and (listing.search and listing.search.key) == (previous.search and previous.search.key) then
             local ok, message = pcall(app.Forever.openWeeklyListing, listing)
             line(ok and message or "Group Finder is unavailable.")
