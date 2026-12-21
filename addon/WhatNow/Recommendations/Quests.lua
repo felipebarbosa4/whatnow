@@ -978,12 +978,18 @@ end
 local function weeklyGiverCheck(candidates, snapshot, state)
     local visit, window = snapshot.weeklyGiver, snapshot.weeklyWindow
     if not (visit and visit.point and window) then return end
-    if visit.login and (state.pinned or state.finish or (state.flight and state.flight.pending)) then return end
+    if visit.login and (state.pinned or state.finish or (state.flight and state.flight.pending)) then
+        snapshot.weeklyPickupState = "commitment"
+        return
+    end
     local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
     if state.prefs.sessionSeconds and (not remaining or remaining == 0) then return end
     for _, quest in ipairs(weekly.quests) do
         local occurrence = state.accepted[quest.id]
-        if occurrence and occurrence.weeklyWindow == window and occurrence.rewarded then return end
+        if occurrence and occurrence.weeklyWindow == window and occurrence.rewarded then
+            if visit.login then snapshot.weeklyPickupState = "rewarded" end
+            return
+        end
     end
     candidates[#candidates + 1] = {
         key = "weekly-giver:" .. window, goal = "dungeons", progressionGoal = "quests", content = "pve",
@@ -992,13 +998,55 @@ local function weeklyGiverCheck(candidates, snapshot, state)
             or "Check weekly offer", travelLabel = visit.label or "Find Pix Xizzix", point = visit.point,
         weeklyCompass = visit.compass, weeklyLogin = visit.login, flightIntent = visit.login and ("weekly-giver:" .. window),
         localRange = not visit.login and Quests.pickupRange or nil, priority = 1, phase = "verify",
-        fallback = true, weeklyPickup = true,
+        fallback = true, weeklyPickup = true, partyPickup = visit.party,
         reason = (visit.via and ("Look for a flight to " .. visit.via .. ". ") or "")
             .. (visit.compass and "Straight-line direction only. " or "")
             .. "Check the current In Demand offer with " .. weekly.giver .. " in " .. weekly.destination
             .. ". The weekly rewards the " .. weekly.reward.name .. " for collecting three dungeon items.",
         evidence = "Current weekly window and reviewed Forever quest giver",
     }
+end
+
+local weeklyWait = {
+    ["full log"] = {"Quest log full", "In Demand needs one free quest slot. The route to Pix Xizzix will resume when space opens."},
+    ["partial log"] = {"Weekly log incomplete", "The game has not shown the full quest log yet. WhatNow will recheck In Demand automatically."},
+    capacity = {"Quest space unknown", "The game has not confirmed space for In Demand yet."},
+    reset = {"Weekly reset pending", "The current weekly reset is unclear. WhatNow will recheck before sending you to Pix Xizzix."},
+    ["active flag"] = {"Weekly already active", "The game reports In Demand is active. Waiting for its objectives in the quest log."},
+    accepted = {"Weekly in log", "In Demand is in your log. WhatNow will recheck its objectives and the current group before suggesting the next step."},
+    group = {"Weekly pickup pending", "The weekly route needs a confirmed solo player or an outdoor dungeon party."},
+    ["completion flag"] = {"Weekly flagged complete", "The game marks an In Demand quest complete. WhatNow will recheck after reset."},
+    rewarded = {"Weekly reward collected", "You already collected this week's In Demand reward."},
+    ["no offer"] = {"Weekly unavailable", "Pix Xizzix had no In Demand quest for you this week."},
+    map = {"Weekly route pending", "The game has not supplied a direction to Pix Xizzix in Booty Bay from here. WhatNow will recheck as your location updates."},
+}
+
+function Quests.describeWeeklyWait(plan, snapshot, state)
+    local idle = plan.status
+    local wait = weeklyWait[snapshot.weeklyPickupState]
+    if not wait or plan.current or not idle or idle.label ~= "No verified task" or not state
+        or (snapshot.weeklyPickupState == "accepted" and idle.skippedQuest ~= "quest charge")
+        or state.pinned or state.finish or state.prefs.goal or snapshot.questDialogue then return end
+    idle.label, idle.reason, idle.weeklyWait = wait[1], wait[2], true
+end
+
+-- A quest pin identifies the next marker, not the exact boss position.
+-- Keep the indoor approach out of flight planning and reward recognition.
+local function weeklyInside(step, quest, party)
+    local target, where = quest.weeklyTarget, quest.location
+    local item = app.Forever.name(app.Forever.read(C_Item and C_Item.GetItemNameByID, target.item))
+    step.reason = (item or "Weekly item") .. " from " .. target.boss .. " in " .. target.dungeon
+        .. " counts toward the " .. weekly.reward.name .. ".\n" .. step.reason
+    if not (where and where.questWaypoint and where.point and party) then return end
+    for _, other in ipairs(weeklyDungeon[quest.id].targets) do
+        if other.map == target.map and other.item ~= target.item and quest.weeklyObjectives[other.item] ~= true then return end
+    end
+    local position = app.Forever.dungeonPosition(party.map, party.dungeon, where.waypointMap)
+    if not app.Routes.distance(position, where.point) then return end
+    step.indoor = { instance = party.map, listing = party.dungeon, position = position }
+    step.travelLabel = "Follow quest marker"
+    app.Routes.localGuidance(step, position, where.point)
+    if step.direction then step.destination = where.name end
 end
 
 -- Party membership alone says nothing about which dungeon the party agreed to.
@@ -1015,17 +1063,27 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     if not saved or saved.key ~= step.key or saved.weeklyWindow ~= step.weekly or saved.rewarded or saved.removed then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 then return end
-    local target, route
+    local target, route, inside
     for _, quest in ipairs(snapshot.quests) do
         if quest.id == step.quest and quest.weeklyWindow == step.weekly and quest.ready == false
             and quest.weeklyDeadline and quest.weeklyDeadline.boundary == step.weekly
-            and quest.complete == false and quest.weeklyTarget and not quest.weeklyInside then
+            and quest.complete == false and quest.weeklyTarget then
             target, route = quest.weeklyTarget, quest.weeklyApproach
+            if quest.weeklyInside then inside = quest end
             break
         end
     end
     if not target then return end
     local ready = snapshot.groupQuest == step.quest and snapshot.groupOccurrence == step.key
+    if inside then
+        if not plan.current or not step.inDungeon or step.item ~= target.item then return end
+        if ready then
+            if step.phase == "objectives" and not app.Forever.otherWaypoint(state.prefs) then
+                weeklyInside(step, inside, snapshot.weeklyParty)
+            end
+            return
+        end
+    end
     local access = ready and step.entranceTarget == target.item and step.label == "Check dungeon entry"
     if ready and not access then
         if not plan.current and step.phase == "objectives" then
@@ -1038,16 +1096,17 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
         end
         return
     end
-    if step.phase ~= "prepare" or (not access and step.label ~= "Prepare dungeon") then return end
+    if step.phase ~= "prepare" or (not access and step.label ~= (inside and "Confirm group" or "Prepare dungeon")) then return end
     local gate = weeklyEntrances[target.dungeon]
     cue.weeklyPartyButton, cue.title, cue.destination = true, step.title, target.dungeon
-    cue.label = access and "Confirm gate access" or "Confirm party"
+    cue.label = inside and "Confirm group" or access and "Confirm gate access" or "Confirm party"
     cue.reason = (access and ("Confirm only if your party can open the gate with the " .. gate.name .. ".")
         or ("Confirm only if your party agreed to run " .. target.dungeon .. "."))
         .. "\n" .. target.boss .. "  ·  " .. weekly.reward.name
         .. (remaining and "\nYour session limit still applies." or "")
     local loadout = E.value(snapshot, "loadout") or {}
     return { key = step.key, item = target.item, week = step.weekly, size = E.value(snapshot, "groupSize"),
+        instance = inside and snapshot.weeklyParty.map, listing = inside and snapshot.weeklyParty.dungeon,
         group = loadout.group, config = loadout.config, mode = access and "access" or "ready" }
 end
 

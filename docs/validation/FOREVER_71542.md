@@ -4,6 +4,14 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Pickup recovery and indoor directions
+
+The [signed-in alpha.479 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7901998215) was idle in Auto with an unreadable charge. The public ZIP reproduced the symptom with an unrelated hand-in and missing game mode or map projection in separate simulations. Neither establishes the live cause. A party change inside Dire Maul West also left Confirm group without its button. [#1113](https://github.com/felipebarbosa4/whatnow/issues/1113) · [#1112](https://github.com/felipebarbosa4/whatnow/issues/1112)
+
+Reviewed December 20. The [map API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L359-L424) provides a world conversion, a child map rectangle and the player position. The [quest API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L228-L293) distinguishes a quest waypoint, log capacity and the quest count. A marker establishes a direction on the verified floor only. The [charge API](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L563-L584) provides no basis for assuming a free hand-in when the price is unreadable.
+
+Verify the route at login and after changing zones. Check log space, the actual offer, solo listing, group change inside the correct wing, floor transitions, receipt and the return to Pix in game.
+
 ### Weekly party handoff
 
 The public alpha.477 ZIP lost direction in a simulated timed Dire Maul group at Pix. Alpha.478 covers the boat departure, the far shore, a learned flight path, missing projection, a conflicting journal, both time limits and all twelve objectives across the four weekly variants. The approach stays on the deferred status. Check the actual crossing, taxi pane and outdoor meetings in the client. [#1105](https://github.com/felipebarbosa4/whatnow/issues/1105)

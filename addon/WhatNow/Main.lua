@@ -120,6 +120,7 @@ end
 local function idleRecheck()
     local status, now = plan.status, snapshot.observedAt
     local missing = snapshot.positionIssue
+    local pickup = snapshot.weeklyPickupState
     local charge = status and status.chargeState
     local idle = status and not plan.current and (status.label == "No verified task" or status.groupIdle)
     local step = plan.current
@@ -129,6 +130,7 @@ local function idleRecheck()
         and snapshot.worldReads == "enabled" and app.Evidence.finite(now)
         and C_Timer and type(C_Timer.NewTimer) == "function"
         and (missing == "map" or missing == "coordinates" or missing == "map scale"
+            or pickup == "map" or pickup == "partial log" or pickup == "capacity" or pickup == "reset"
             or charge == "unknown" or charge == "balance unknown" or charge == "conflict")) then
         context.idleSince, context.idleMaps = nil, nil
         return
@@ -464,6 +466,8 @@ local waitReasons = {
 local function decisionEvidence(step)
     local cue = step or plan.status
     if cue and cue.weeklyPartyButton then return "weekly party" end
+    if cue and cue.weeklyWait then return "weekly pickup" end
+    if cue and cue.indoor and cue.weekly then return "weekly marker" end
     if cue and cue.weeklyDeadlineAt then return step and "weekly return" or "weekly meeting" end
     if cue and cue.weeklyJoin then return "weekly LFG" end
     if not step then
@@ -544,7 +548,8 @@ local function dispatch(command, arg, extra)
         local action = snapshot.weeklyPartyAction
         if not previous or not action or action.mode ~= previous.mode or action.key ~= previous.key
             or action.item ~= previous.item or action.week ~= previous.week or action.size ~= previous.size
-            or action.group ~= previous.group or action.config ~= previous.config then return end
+            or action.group ~= previous.group or action.config ~= previous.config
+            or action.instance ~= previous.instance or action.listing ~= previous.listing then return end
         return dispatch("group", action.mode, action)
     end
     if command == "weeklyLFG" then
@@ -642,6 +647,7 @@ local function dispatch(command, arg, extra)
             .. " | quest coverage=" .. (snapshot.questCoverage or "unknown")
             .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
+            .. (snapshot.weeklyPickupState and " | weekly pickup=" .. snapshot.weeklyPickupState or "")
             .. (state and state.prefs.sessionSeconds and (" | play window="
                 .. (app.State.sessionRemaining(state, snapshot.serverTime) and "readable" or "unknown")) or "")
             .. (state and state.prefs.content == "pvp" and (" | PvP options="
@@ -1444,6 +1450,7 @@ refresh = function()
     app.Quests.describeWeeklyListing(plan, snapshot.weeklyListing)
     local meetingRecheck
     snapshot.weeklyPartyAction, meetingRecheck = app.Quests.describeWeeklyParty(plan, snapshot, state)
+    app.Quests.describeWeeklyWait(plan, snapshot, state)
     if meetingRecheck then recheck = math.min(recheck or math.huge, meetingRecheck) end
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
