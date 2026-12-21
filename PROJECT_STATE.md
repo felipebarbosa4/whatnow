@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.498 is in verification for locating a stronger carried upgrade before travel. [#1167](https://github.com/felipebarbosa4/whatnow/issues/1167)
+
 - Alpha.497 compares the flight fare with quest coin and the vendor value of a weaker item. Verify live item links, route and receipt. [#1164](https://github.com/felipebarbosa4/whatnow/issues/1164)
 
 - Alpha.496 counts independent role upgrades and their combined payout at one quest destination. Verify worn items, bag space and separate receipts. [#1161](https://github.com/felipebarbosa4/whatnow/issues/1161)

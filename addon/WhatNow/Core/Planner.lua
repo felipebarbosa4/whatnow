@@ -1278,7 +1278,8 @@ end
 -- An item just received may already beat the reward at the next stop.
 local function preferOwnedReward(state, snapshot, eligible, ranks, timing)
     local reward = eligible[1]
-    if not reward or ranks[reward] ~= (timing and 7 or 5) or not reward.gearComparison or reward.gearRewardMoney ~= 0
+    if not reward or ranks[reward] ~= (timing and 7 or 5) or not reward.gearComparison
+        or not Evidence.integer(reward.gearRewardMoney) or (not timing and reward.gearRewardMoney ~= 0)
         or not (reward.soloQuest and reward.oneTimeQuest and reward.shareable and reward.questWaypoint)
         or reward.costs or reward.progressionGoal or reward.attunement or reward.resetKind
         or reward.legacyPoint or reward.tradeFollowUp or reward.chainNext or reward.trivialQuest
@@ -1287,7 +1288,8 @@ local function preferOwnedReward(state, snapshot, eligible, ranks, timing)
     for i = 2, #eligible do
         local step = eligible[i]
         if ranks[step] < 8 then return end
-        if ranks[step] == 8 and step.carriedStatGain and sameQuestSlot(step, reward) then
+        if ranks[step] == 8 and step.carriedStatGain and sameQuestSlot(step, reward)
+            and app.GearPlan.freeCarriedUpgrade(state, snapshot, step) then
             options[#options + 1] = step
         end
     end
@@ -1296,17 +1298,21 @@ local function preferOwnedReward(state, snapshot, eligible, ranks, timing)
         if not singleDeliveryTrip(state, snapshot, eligible, reward) then return end
     elseif not app.Character.emptyQuestExtras(reward.quest) or questBenefit(reward, snapshot) then return end
     local carried = app.GearPlan.bestCarried(options, 1, nil, snapshot)
-    local note = app.GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward, timing)
+    local note, field = app.GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward, timing)
     if note then
         if timing then
             local edge = reward.handInEdge
             local travel = edge.mode == "taxi" and ("flight for " .. edge.fare .. " copper")
                 or (edge.mode == "hearth" and "Hearthstone trip" or "tram ride")
-            note = note .. "\nNo trip needed. The " .. travel .. " took " .. clockText(timing.minimum)
+            note = note .. "\nNo trip needed for this upgrade. The " .. travel .. " took " .. clockText(timing.minimum)
                 .. " at best before the hand-in."
+            if reward.gearRewardMoney > 0 then
+                note = note .. "\nThe quest still pays " .. reward.gearRewardMoney
+                    .. " copper before travel. Auto will recheck the trip after a gear change."
+            end
         end
         promoteStop(eligible, { lead = carried })
-        return note
+        return { step = carried, note = note, field = field }
     end
 end
 
@@ -2801,8 +2807,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         if current == farmFirst then
             plan.priorityNote = "Stay here for the higher estimated return. The nearby hand-in lists no coin or items and can wait."
-        elseif ownedNote and current.autoRoleStats then
-            plan.priorityNote = ownedNote
+        elseif ownedNote and current == ownedNote.step then
+            plan.priorityNote, current.advantageField = ownedNote.note, ownedNote.field
         elseif carriedFirst and current.autoRoleStats then
             plan.priorityNote = "No purchase or travel needed. This item in your bags improves your role stats. You can turn in the quest afterward."
         end
@@ -2811,6 +2817,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 plan.gearRun, current.travelLabel = true, "Claim gear upgrade"
             end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. gearNote) or gearNote
+        end
+        if current.gearCarried and not (current.gearHandPair or current.point or current.destination)
+            and snapshot.carriedByReference then
+            local row = snapshot.carriedByReference[app.Gear.itemReference(current.itemLink)]
+            if row and row.id == current.item and row.link == current.itemLink then
+                current.bagLocation = row.bagKey:gsub("_", " ") .. "  ·  Slot " .. row.slot
+            end
         end
         if gearRuns[current] and current.travelLabel == "Claim gear upgrade"
             and app.Character.emptyQuestExtras(current.quest) then

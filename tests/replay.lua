@@ -11053,7 +11053,98 @@ do
                     event("TAXI_NODE_STATUS_CHANGED")
                     assert(plan.priorityNote:find("42 copper", 1, true))
                     a.reward = 1
-                    flight()
+                    event("QUEST_LOG_UPDATE")
+                    assert(hud() == "Review stat gain", "Expected the better carried cape before paying 42 copper, got " .. hud())
+                    bag()
+                    do
+                        local function located(place)
+                            bag()
+                            local _, destination = hud()
+                            local card = namedFrame("WhatNowStepCard")
+                            assert(destination == place and not plan.current.destination and not plan.current.bearing, tostring(destination))
+                            assert(card:IsShown() and card.tab.text == "Gear" and not card.box:IsShown())
+                            assert(card.count.text:find("+5 " .. app.Gear.statNames[stat], 1, true), card.count.text)
+                            assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == higher)
+                            assert(namedFrame("WhatNowActionArrow"):IsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
+                            assert(not state.progress[key] and not plan.next and state.flight.totalSpent == 0)
+                        end
+                        for i = #roleCases, 1, -1 do
+                            local row = roleCases[i]
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            a.reward = i % 2 == 0 and 500 or 1
+                            event("TRAIT_CONFIG_UPDATED", 98001)
+                            located("Backpack  ·  Slot 1")
+                            command("details")
+                            local summary = namedFrame("WhatNowDetailsSummary"):GetText()
+                            assert(summary:find("Slot 1",1,true) and summary:find("42 copper",1,true)
+                                and summary:find(a.reward .. " copper",1,true) and summary:find("1 min 8 sec",1,true),summary)
+                            command("details")
+                        end
+                        local slots, info = C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo
+                        local bagIndex, locked, variant = Enum.BagIndex.Bag_1, false, higher
+                        Enum.BagIndex.Bag_1 = 1
+                        C_Container.GetContainerNumSlots = function(index) return index == 1 and 4 or 0 end
+                        C_Container.GetContainerItemInfo = function(index, slot)
+                            if index == 1 and slot == 4 then
+                                return {itemID=id(variant), hyperlink=variant, stackCount=1, isLocked=locked}
+                            end
+                        end
+                        event("BAG_UPDATE_DELAYED")
+                        located("Bag 1  ·  Slot 4")
+                        locked = true
+                        event("ITEM_LOCK_CHANGED",1,4)
+                        assert(hud() == "Take flight" and not plan.current.bagLocation, hud())
+                        locked = false
+                        event("ITEM_LOCK_CHANGED",1,4)
+                        located("Bag 1  ·  Slot 4")
+                        variant = higher .. ":7"
+                        event("QUEST_LOG_UPDATE")
+                        assert(hud() == "Take flight" and not plan.current.bagLocation, hud())
+                        C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo = slots, info
+                        Enum.BagIndex.Bag_1 = bagIndex
+                        event("BAG_UPDATE_DELAYED")
+                        located("Backpack  ·  Slot 1")
+                        group, fare = 2, 43
+                        event("GROUP_ROSTER_UPDATE")
+                        located("Backpack  ·  Slot 1")
+                        assert(plan.priorityNote:find("43 copper",1,true))
+                        group, fare, protected = 0, 42, true
+                        flight()
+                        protected, proc = false, higher
+                        flight()
+                        proc = nil
+                        command("pin")
+                        flight()
+                        command("pin")
+                        located("Backpack  ·  Slot 1")
+                        state.flight.intent, state.flight.spent, state.flight.totalSpent = key, 5, 5
+                        flight()
+                        assert(state.flight.totalSpent == 5)
+                        state.flight.spent, state.flight.totalSpent = 0, 0
+                        a.reward = secret
+                        flight()
+                        a.reward, extras = 500, true
+                        flight()
+                        extras, quests = false, {a,coin}
+                        flight()
+                        quests, a.reward = {a}, 1
+                        event("QUEST_LOG_UPDATE")
+                        located("Backpack  ·  Slot 1")
+                        worn, links = higher, {}
+                        event("PLAYER_EQUIPMENT_CHANGED",15,true)
+                        assert(hud() == "Take flight" and not plan.current.bagLocation and not state.progress[key])
+                        worn, links = oldWorn, {higher}
+                        event("BAG_UPDATE_DELAYED")
+                        located("Backpack  ·  Slot 1")
+                        event("TAXIMAP_CLOSED")
+                        hearth = true
+                        event("BAG_UPDATE_DELAYED")
+                        located("Backpack  ·  Slot 1")
+                        assert(plan.priorityNote:find("Hearthstone",1,true) and plan.priorityNote:find("1 copper",1,true))
+                        hearth = false
+                        event("TAXIMAP_OPENED")
+                        print("PASS timed Auto locates a stronger carried upgrade before a gear and coin trip across nine classes")
+                    end
                     a.reward, extras = 0, true
                     flight()
                     extras, quests = false, {a, coin}

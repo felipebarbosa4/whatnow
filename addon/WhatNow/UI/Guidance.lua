@@ -10,7 +10,7 @@ local function destinationText(step, playerRelative)
     if not playerRelative and step.direction and step.destination then
         return app.Locale.direction(step.direction) .. "  " .. app.Locale.text(step.destination)
     end
-    return step.destination
+    return step.destination or step.bagLocation
 end
 
 function Guidance.model(plan)
@@ -104,6 +104,17 @@ local function objectiveCard(plan, snapshot, model)
         have, need = 0, 1
     elseif step.collectionItem and step.collectionItem.id == icon.item then
         have, need = step.collectionItem.count, step.collectionItem.required
+    elseif step.bagLocation and step.item == icon.item then
+        tab = app.Locale.text("Gear")
+        local stats = step.autoRoleStats
+        if stats then
+            for _, field in ipairs(stats.fields) do
+                if stats.deltas[field] > 0 and (not step.advantageField or step.advantageField == field) then
+                    estimate = "|cff83e89b+" .. stats.deltas[field] .. " " .. app.Locale.text(app.Gear.statNames[field]) .. "|r"
+                    break
+                end
+            end
+        end
     elseif plan.upgradeWalk and plan.upgradeWalk.step == step and step.label == "Claim gear upgrade"
         and step.item == icon.item and step.approachPoint == step.point and app.Evidence.finite(step.bearing) then
         walk, tab = plan.upgradeWalk, app.Locale.text("Gear")
@@ -415,7 +426,8 @@ local function detailText(step, plan, marketNote, compactJourney)
     end
     local text = "|cfff2b85eWhy|r\n" .. reason
     if not compactJourney then
-        local action = step.label .. (step.destination and ("  ·  " .. step.destination) or "")
+        local place = step.destination or step.bagLocation
+        local action = step.label .. (place and ("  ·  " .. place) or "")
         if step.recipeCard and step.destination == step.recipeCard.name then action = step.label end
         if step.shopping then action = action .. "\n" .. step.shopping end
         if step.lootPath then action = action .. "\n" .. step.lootPath end
