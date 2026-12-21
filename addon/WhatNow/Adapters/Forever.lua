@@ -1433,6 +1433,12 @@ function Forever.weeklySource(snapshot, state, plan, context)
     local target = app.Quests.nextWeeklyTarget(app.Quests.weeklyDungeon[quest.id], counts)
     if not target then return stop("turn-in") end
     source.counts, source.target = counts, target
+    if counts == quest.weeklyObjectives and quest.weeklyTarget then
+        source.target, source.advantage = quest.weeklyTarget, quest.weeklyAdvantage
+    else
+        source.target, source.advantage = app.Planner.weeklyTarget(snapshot, targets, counts, target,
+            remaining, period.resetIn)
+    end
     source.recovered = idle and solo and not quest.ordinaryFrequency
     return source
 end
@@ -1659,6 +1665,25 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 end
             end
             local nextTarget, inside = app.Quests.nextWeeklyTarget(weekly, currentObjectives, party)
+            local advantage, autoItem
+            if nextTarget and not party and not prefs.goal and prefs.content ~= "pvp" and not prefs.paused
+                and complete == false and periods.guidance.boundary == window then
+                local agreed = snapshot.groupQuest == id and context.weeklyPartyItem
+                if agreed and currentObjectives[agreed] == false then
+                    -- Moving through another dungeon's zone cannot change the agreed wing.
+                    for _, target in ipairs(weekly.targets) do
+                        if target.item == agreed then nextTarget, autoItem = target, agreed break end
+                    end
+                elseif not snapshot.groupQuest then
+                    local remaining, unavailable = app.State.sessionRemaining(
+                        { prefs = prefs, playWindow = context.autoPlayWindow }, snapshot.serverTime)
+                    if not unavailable then
+                        nextTarget, advantage = app.Planner.weeklyTarget(snapshot, weekly.targets,
+                            currentObjectives, nextTarget, remaining, periods.guidance.resetIn)
+                        if advantage then autoItem = nextTarget.item end
+                    end
+                end
+            end
             if weekly and nextTarget and (snapshot.outdoorGroup or inside) and readOne(IsInRaid) == false then
                 snapshot.weeklyPartyQuest = id
             end
@@ -1720,6 +1745,8 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 weeklyObjectives = currentObjectives,
                 weeklyIssue = weeklyIssue, weeklyRows = weeklyRows,
                 weeklyTarget = nextTarget,
+                weeklyAdvantage = advantage,
+                weeklyAutoItem = autoItem,
                 weeklyInside = inside,
                 weeklyApproach = nextTarget and not inside and snapshot.groupQuest == id
                     and weeklyApproach(nextTarget, E.value(snapshot, "position"), context, window) or nil,
@@ -3038,6 +3065,20 @@ local function weeklyDeparture(here, there, faction)
             end
         end
     end
+end
+
+-- Compare the outdoor destinations themselves. Never rank a cross-continent
+-- run by the distance to its first dock or to a nearby flight master.
+function Forever.weeklyWalkPoints(position, target, window)
+    local route = weeklyApproach(target, position, {}, window)
+    local point = route and (route.meetingPoint or route.gate)
+    if not point then return end
+    if position.map == point.map then return point, position, "zone" end
+    local here, there = weeklyWorld(position), weeklyWorld(point)
+    if not E.integer(here) or not E.integer(there) then return end
+    if here ~= there then return nil, nil, "crossing" end
+    local projected, origin = weeklyProjection(position, point, here)
+    return projected, origin, "continent"
 end
 
 function Forever.weeklyTravelLeg(snapshot, state, step, position, route)

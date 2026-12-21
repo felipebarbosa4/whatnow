@@ -20,6 +20,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.483 is in verification for comparing weekly meeting points. [#1122](https://github.com/felipebarbosa4/whatnow/issues/1122)
 - Alpha.482 points to the next dungeon meeting point or departure with the wing and boss identified. Verify the actual route and remaining LFG selection. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 - Alpha.481 keeps weekly LFG available with a verified reset when game mode is absent. Check native access and any active post. [#1116](https://github.com/felipebarbosa4/whatnow/issues/1116)
 - Alpha.480 recovers weekly pickup and indoor guidance. Confirm the actual route, party button and current floor. [#1113](https://github.com/felipebarbosa4/whatnow/issues/1113) · [#1112](https://github.com/felipebarbosa4/whatnow/issues/1112)

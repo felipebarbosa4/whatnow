@@ -792,7 +792,7 @@ local function dispatch(command, arg, extra)
             and (app.Evidence.value(snapshot, "groupSize") or 0) > 1 then
             context.groupQuest = step.quest
             context.groupOccurrence = step.key
-            context.weeklyPartyItem = extra and extra == snapshot.weeklyPartyAction and extra.item or nil
+            context.weeklyPartyItem = extra and extra == snapshot.weeklyPartyAction and extra.item or step.weeklyAutoItem
             context.groupEntrance = arg == "access" and step.entranceTarget or nil
             context.groupLoadout = app.Evidence.value(snapshot, "loadout")
             context.confirmedGroupSize = app.Evidence.value(snapshot, "groupSize")
@@ -1063,6 +1063,7 @@ refresh = function()
     context.fishingSkill = app.Professions.skillChoice(state) == app.Pack.fishingSkill
     context.skillSettings = view.settingsVisible()
     context.savedPvpGiverEmpty = state and state.pvpGiverEmpty
+    context.autoPlayWindow = state and state.playWindow
     context.pinnedQuestOffer = state and tonumber((state.pinned or ""):match("^quest%-offer:(%d+)$"))
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     snapshot.playerMoving = playerMoving

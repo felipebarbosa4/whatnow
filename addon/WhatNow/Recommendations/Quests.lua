@@ -689,6 +689,7 @@ local function candidate(quest, occurrence, snapshot, state)
         conversationHandIn = conversation,
         flightIntent = not (weeklyCheck or conversation) and occurrence.key or nil, fallback = fallback, costs = costs,
         weekly = quest.weeklyWindow, oneTimeQuest = quest.ordinaryFrequency,
+        weeklyAutoItem = quest.weeklyAutoItem,
         weeklyPending = weeklyCheck and not location,
         timingKind = not (journey or weeklyQuest or group) and (quest.calendar and quest.calendar.kind
             or (quest.ordinaryFrequency and entry and entry.chain.rewardItem and "attunement")) or nil,
@@ -1063,13 +1064,14 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     if not saved or saved.key ~= step.key or saved.weeklyWindow ~= step.weekly or saved.rewarded or saved.removed then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 then return end
-    local target, route, inside, meetingLimit
+    local target, route, inside, meetingLimit, advantage
     for _, quest in ipairs(snapshot.quests) do
         if quest.id == step.quest and quest.weeklyWindow == step.weekly and quest.ready == false
             and quest.weeklyGuidance and quest.weeklyGuidance.boundary == step.weekly
             and quest.complete == false and quest.weeklyTarget then
             target, route = quest.weeklyTarget, quest.weeklyApproach
             meetingLimit = quest.weeklyGuidance.resetIn
+            advantage = quest.weeklyAdvantage
             if quest.weeklyInside then inside = quest end
             break
         end
@@ -1104,6 +1106,7 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     cue.reason = (access and ("Confirm only if your party can open the gate with the " .. gate.name .. ".")
         or ("Confirm only if your party agreed to run " .. target.dungeon .. "."))
         .. "\n" .. target.boss .. "  ·  " .. weekly.reward.name
+        .. (advantage and "\n" .. advantage or "")
         .. (remaining and "\nYour session limit still applies." or "")
     local loadout = E.value(snapshot, "loadout") or {}
     return { key = step.key, item = target.item, week = step.weekly, size = E.value(snapshot, "groupSize"),
@@ -1181,7 +1184,11 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     end
     if listing and listing.search then
         for _, entry in ipairs(source.targets) do
-            if listing.search.covered[entry.item] then source.target = entry break end
+            if listing.search.covered[entry.item] then
+                source.target, source.advantage = app.Planner.weeklyTarget(snapshot, source.targets,
+                    source.counts, entry, source.remaining, source.resetIn, listing.search.covered)
+                break
+            end
         end
     end
     local target = source.target
@@ -1196,6 +1203,7 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     cue.title, cue.destination = source.title, target.dungeon
     local why = (source.stock and "Missing item" or "Quest item") .. " from " .. target.boss .. " in "
         .. target.dungeon .. " for the " .. weekly.reward.name .. "."
+    if source.advantage then why = why .. "\n" .. source.advantage end
     local gate = weeklyEntrances[target.dungeon]
     local recheck
     if not app.Forever.otherWaypoint(state.prefs) then

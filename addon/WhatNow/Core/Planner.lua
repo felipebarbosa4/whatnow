@@ -565,6 +565,43 @@ local function weeklyRun(snapshot, point, position, sample, left, remote)
     if run and run < left then return run end
 end
 
+-- All outstanding items count toward the same reward. Compare only
+-- usable approaches, keeping pack order for shared gates and equal costs.
+function Planner.weeklyTarget(snapshot, targets, counts, first, remaining, resetIn, covered)
+    local position = Evidence.value(snapshot, "position")
+    if not position or not resetIn or remaining == 0 then return first end
+    local distinct
+    for _, target in ipairs(targets) do
+        if counts[target.item] == false and target.map ~= first.map and (not covered or covered[target.item]) then
+            distinct = true
+            break
+        end
+    end
+    if not distinct then return first end
+    local left = math.min(remaining or resetIn, resetIn)
+    local seen, best, bestTime, localStop, crossing, comparable = {}, nil, nil, false, false, 0
+    for _, target in ipairs(targets) do
+        if counts[target.item] == false and not seen[target.map] and (not covered or covered[target.item]) then
+            seen[target.map] = true
+            local point, origin, kind = app.Forever.weeklyWalkPoints(position, target, snapshot.weeklyWindow)
+            local nearby = kind == "zone"
+            if kind == "crossing" then crossing = true end
+            local seconds = point and weeklyRun(snapshot, point, origin, snapshot, left, true)
+            if seconds and (nearby or seconds > 0) then
+                comparable = comparable + 1
+                if not best or (nearby and not localStop) or (localStop == nearby and seconds < bestTime) then
+                    best, bestTime, localStop = target, seconds, nearby
+                end
+            end
+        end
+    end
+    if not best then return first end
+    if localStop then return best, "This meeting point is in your current zone." end
+    if crossing then return best, "This stop avoids a boat crossing." end
+    if comparable > 1 then return best, "Shortest straight-line approach among the remaining mapped stops." end
+    return best, "Only this stop has a direct approach within the time left."
+end
+
 local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue, meetingLimit)
     local position = Evidence.value(snapshot, "position")
     local resetIn = step.resetIn or meetingLimit
