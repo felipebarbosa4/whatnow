@@ -1165,6 +1165,7 @@ end
 local function weeklyListingQuest(snapshot, state)
     if not state or not snapshot or snapshot.worldReads ~= "enabled"
         or state.prefs.paused or state.prefs.content == "pvp" or E.value(snapshot, "groupSize") ~= 0 then return end
+    if snapshot.questCoverage == "partial log" and not snapshot.partialWeekly then return nil, "partial log" end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 or state.finish then return end
     if snapshot.weeklySource and snapshot.weeklySource.recovered then return snapshot.weeklySource end
@@ -1383,7 +1384,8 @@ function Forever.weeklySource(snapshot, state, plan, context)
     if not state or snapshot.weeklyPickupState ~= "accepted" or snapshot.worldReads ~= "enabled"
         or state.prefs.goal or state.prefs.paused or state.pinned or state.finish or state.prefs.content == "pvp"
         or (state.flight and state.flight.pending) or snapshot.questDialogue or plan.itinerary
-        or snapshot.questCoverage ~= "visible log" or readOne(IsInInstance) ~= false then return end
+        or (snapshot.questCoverage ~= "visible log" and not snapshot.partialWeekly)
+        or readOne(IsInInstance) ~= false then return end
     local idle = not plan.current and plan.status and plan.status.label == "No verified task"
     local work = plan.current or plan.deferredDungeon
     local solo = E.value(snapshot, "groupSize") == 0
@@ -3181,7 +3183,7 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     local active, returnPoint
     for _, quest in ipairs(snapshot.quests) do
         if app.Quests.weeklyDungeon[quest.id] then
-            active = true
+            active = quest.id
             local location = quest.location
             if quest.ready == true and quest.weeklyWindow and not (location and (location.point
                 or (location.waypointMap and location.waypointMap ~= giver.map))) then
@@ -3192,6 +3194,17 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     end
     if active then
         context.weeklyLogin, snapshot.weeklyPickupState = nil, "accepted"
+        -- A collapsed or missing unrelated row need not hide a visible weekly.
+        -- Confirm this variant and rule out all others without widening log coverage.
+        if snapshot.questCoverage == "partial log" then
+            for id in pairs(app.Quests.weeklyDungeon) do
+                if Forever.questActive(id) ~= (id == active) then
+                    snapshot.weeklyPickupState = "partial log"
+                    return
+                end
+            end
+            snapshot.partialWeekly = active
+        end
         return nil, returnPoint
     end
 
