@@ -558,6 +558,29 @@ function GearPlan.readyRoleGain(state, snapshot, step)
     return weight == 3 and stats ~= nil, stats
 end
 
+-- Each reward already passed readyRoleGain. Its comparison must remain
+-- valid after any other hand-in here, without equipping or selling first.
+function GearPlan.independentRewards(state, snapshot, group, runs, count)
+    if not app.Character.hasGeneralBagSpace(count) or snapshot.savedSetsReadable ~= true then return end
+    local saved, reserved = snapshot.savedSetItems or {}, state.prefs.materialReserve or {}
+    local slots, items = {}, {}
+    for _, step in ipairs(group) do
+        if runs[step] then
+            local item = step.gearComparison
+            local worn = item.worn[1]
+            local slot = app.Character.singleEquipmentSlot(item.slot)
+            local _, prior = Gear.itemReference(worn.link)
+            if not slot or slots[slot] or slot ~= item.inventorySlot or slot ~= worn.inventorySlot
+                or worn.setID ~= false or not prior or not item.id or item.id == prior
+                or items[item.id] or items[prior] or saved[item.id] or saved[prior]
+                or (reserved[item.id] or 0) > 0 or (reserved[prior] or 0) > 0
+                or (snapshot.questHandInItems or {})[item.id] then return end
+            slots[slot], items[item.id], items[prior] = true, true, true
+        end
+    end
+    return true
+end
+
 -- Absence of an upgrade is insufficient. Confirm a role loss with the
 -- same complete stat keys and no compensating gain on the reward.
 function GearPlan.wornBeatsReward(state, snapshot, item)
