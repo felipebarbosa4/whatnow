@@ -1371,7 +1371,7 @@ refresh = function()
     end
     if committed and not routeUnconfirmed and plan.current and plan.current.farmTravel then
         state.farmTravel = plan.current.farmTravel
-    elseif committed and not routeUnconfirmed and plan.runReturn and plan.runReturn.farm then
+    elseif committed and not routeUnconfirmed and ((plan.runReturn and plan.runReturn.farm) or plan.delivery) then
         app.FarmTravel.withdraw(state, snapshot)
     end
     if routeUnconfirmed or (plan.current and plan.current.questCheck) then

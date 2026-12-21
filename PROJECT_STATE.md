@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.495 is in verification for the measured farm and cash delivery comparison. [#1158](https://github.com/felipebarbosa4/whatnow/issues/1158)
+
 - Alpha.494 highlights an affordable flight to an agreed weekly meeting. Verify the live pin, fare, departure and arrival. [#1155](https://github.com/felipebarbosa4/whatnow/issues/1155)
 
 The [alpha.487 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901) shows Titan Relics, a visible log, accepted weekly and `dungeon source=status`. The player had no direction or LFG button. Verify the wing, direction and selection in game as items arrive. The actual classification flag is unknown. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137)

@@ -224,6 +224,12 @@ local function stopAmount(amount, count)
     return coinAmount(amount) .. (count > 1 and (" across " .. count .. " hand-ins") or "")
 end
 
+local function farmTripText(travel, mode, fare)
+    if not travel then return " here" end
+    return " after " .. travel .. " of travel"
+        .. (mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(fare) .. " fare")
+end
+
 local function detailText(step, plan, marketNote, compactJourney)
     local payout = plan.payout and plan.payout.step == step and step.phase == "turnIn" and plan.payout
     local rationale = step.reason or ""
@@ -260,7 +266,12 @@ local function detailText(step, plan, marketNote, compactJourney)
                 .. (trip.net < 0 and ("lose " .. coinAmount(-trip.net)) or ("keep " .. coinAmount(trip.net)))
         end
         local choice
-        if run.low then
+        if run.low and run.journey then
+            local farm = run.journey
+            choice = farm.material .. " over " .. run.time .. " could yield " .. coinAmount(run.low)
+                .. " at the low observed rate" .. farmTripText(farm.travel, farm.mode, farm.fare)
+                .. ". Includes unsold drops at vendor prices. Drops vary."
+        elseif run.low then
             choice = "Stay here. Low estimate for " .. run.time .. " is " .. coinAmount(run.low)
                 .. ", including unsold drops at vendor value. Actual drops vary."
         else
@@ -271,15 +282,15 @@ local function detailText(step, plan, marketNote, compactJourney)
         local other = trip.count > 1 and "Other stop by " or "Other hand-in by "
         if run.farm then
             choice = choice .. "\n" .. run.material .. " over " .. (run.farmTime or run.otherTime)
-                .. " could yield up to " .. coinAmount(run.farm.high) .. " here at the best observed rate."
+                .. " could yield up to " .. coinAmount(run.farm.high) .. farmTripText(run.travelTime, run.mode, run.farm.fare)
+                .. " at the best observed rate."
                 .. " Includes wallet changes and unsold drops at vendor prices. Drops vary. Supplies and return costs are unknown."
         end
         reason = gain .. choice .. "\n" .. other .. mode .. " pays " .. payout .. ". Fastest measured travel " .. comparison.otherTime
             .. ". No hand-in fees. Terrain and hand-ins can add time.\n" .. reason
     elseif run and run.farm then
         local estimate = run.farm
-        local trip = run.travelTime and (" after " .. run.travelTime .. " of travel"
-            .. (run.mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(estimate.fare) .. " fare")) or " here"
+        local trip = farmTripText(run.travelTime, run.mode, estimate.fare)
         local shared = run.count > 1
         reason = gain .. (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
             .. " after about " .. run.time .. " of running. No hand-in fee."
@@ -365,6 +376,17 @@ local function detailText(step, plan, marketNote, compactJourney)
                 or "More gold for your time."
             summary = summary .. "\n" .. (other.title or "The other stop") .. " would leave "
                 .. stopAmount(other.net, other.count) .. " in " .. other.otherTime .. ". " .. choice
+        end
+        local farm = plan.farmTripComparison
+        if farm and farm.step == step then
+            if farm.low and farm.low > 0 then
+                summary = summary .. "\n" .. farm.material .. " over " .. farm.time .. " could yield "
+                    .. coinAmount(farm.low) .. " at the low observed rate" .. farmTripText(farm.travel, farm.mode, farm.fare)
+                    .. ". Including unsold drops at vendor prices, this misses the 50% margin over "
+                    .. (farm.high > net and ("the local farm estimate of " .. coinAmount(farm.high)) or "the quest payout") .. "."
+            else
+                summary = summary .. "\nNo qualifying " .. farm.material .. " return after travel within " .. farm.time .. "."
+            end
         end
         reason = summary .. "\n" .. reason
     end
