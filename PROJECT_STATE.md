@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.489` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** [alpha.481 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
+**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.489` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** alpha.487 on 71542 · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
 
 [Alpha.489](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.489) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.488. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7923900904) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -24,6 +24,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.490 is in verification for the compact item card, colored source and progress indicator. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)
 - Alpha.489 keeps the recovered weekly direction in a party. Verify the floor marker, drop and return to Pix. [#1140](https://github.com/felipebarbosa4/whatnow/issues/1140)
 - Alpha.488 uses live outstanding items for the weekly arrow and LFG. Verify the actual wing, fallback tab and selection. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137) and [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
 - Alpha.487 keeps the weekly direction and LFG through a partial log when exactly one active variant is confirmed. Verify the outdoor arrow and remaining wings. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)

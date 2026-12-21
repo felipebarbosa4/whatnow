@@ -359,6 +359,7 @@ function Sets.candidate(state, snapshot, exact)
     local step = {
         key = key(piece.item), goal = "sets", content = "pve", title = piece.name, item = piece.item,
         itemName = piece.name, itemTexture = piece.icon, setItem = piece.item, setDungeon = route.id,
+        setBoss = piece.boss,
         destination = location.name, gearActivity = location.name, priority = 2, fallback = true, label = "Prepare dungeon group",
         reason = "Agree on the dungeon and wing with your group. " .. why,
         evidence = "Reviewed Forever drop source and current equipment and inventory",

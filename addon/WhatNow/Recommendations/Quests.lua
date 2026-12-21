@@ -927,6 +927,7 @@ function Quests.decorateCollection(step, snapshot, remembered)
         or app.Forever.collectionItem(snapshot, step.quest, observed and observed.key == step.key and observed, step.databaseStop)
     if not item then return end
     if writGoods and item.id == writGoods.item then return end
+    step.collectionItem = item
     step.item, step.itemName, step.itemLink, step.itemTexture = item.id, item.name, item.link, item.texture
     if item.link then step.evidence = "Client quest log and quest giver" end
     if step.label == "Do quest objectives" then

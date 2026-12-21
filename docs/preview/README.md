@@ -1,5 +1,7 @@
 # WhatNow design preview
 
+[Preview the current Hunter card](step-card.svg) for [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143). This simulation uses a stand-in icon, browser fonts and the Beaststalker's Pants objective from the catalog. The game supplies its own fonts and item art. The older interactive demo below focuses on planner behavior.
+
 This English GUI preview uses a simulated session. Its single cue demonstrates the addon's default presentation.
 
 [View the alpha.392 design examples](folio.png) for the cue, Details, play time and Brazilian Portuguese resume prompt. This simulated sheet uses the original texture atlas with illustrative text, a stand-in icon, browser fonts and an invented landscape. The interactive page below demonstrates planning behavior separately.
