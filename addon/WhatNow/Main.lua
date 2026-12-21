@@ -226,7 +226,7 @@ local function watchMovement()
                     end
                 end
             end
-            if not plan.weeklyMeeting then return end
+            if not plan.weeklyBearing then return end
         end
         if position and guideBearing then
             local approach = context.questApproach
@@ -238,7 +238,7 @@ local function watchMovement()
                 end
             end
             if current.weeklyCompass then
-                local mapped = plan.weeklyMeeting and current.weeklyCompass or F.weeklyPosition(position, current.weeklyCompass.map)
+                local mapped = plan.weeklyBearing and current.weeklyCompass or F.weeklyPosition(position, current.weeklyCompass.map)
                 if not mapped then schedule() return end
                 position = mapped
             end
@@ -464,7 +464,7 @@ local waitReasons = {
 local function decisionEvidence(step)
     local cue = step or plan.status
     if cue and cue.weeklyPartyButton then return "weekly party" end
-    if cue and cue.meetingDeadline then return "weekly meeting" end
+    if cue and cue.weeklyDeadlineAt then return step and "weekly return" or "weekly meeting" end
     if cue and cue.weeklyJoin then return "weekly LFG" end
     if not step then
         local label = plan.status and plan.status.label

@@ -16,6 +16,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.479 is in verification for the weekly return to Pix. [#1109](https://github.com/felipebarbosa4/whatnow/issues/1109)
 - Alpha.478 guides the party to the departure or outdoor meeting for all twelve weekly objectives. Verify the crossing and actual entrance. [#1105](https://github.com/felipebarbosa4/whatnow/issues/1105)
 - Alpha.477 points to a nearby weekly entrance after party and access confirmation. Verify the timed approach and arrival. [#1102](https://github.com/felipebarbosa4/whatnow/issues/1102)
 - Alpha.476 guides agreement on the displayed weekly wing and access at a locked gate. Verify the party transition and entrance. [#1099](https://github.com/felipebarbosa4/whatnow/issues/1099)

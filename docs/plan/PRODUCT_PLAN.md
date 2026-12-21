@@ -69,6 +69,8 @@ When only the duration of the visit is missing, the party can still meet at the 
 
 Farther away, give a compass direction to the agreed meeting point only with a common coordinate frame. For the other continent, guide to the departure side of the reviewed Booty Bay / Ratchet crossing. A nearby learned flight path may supply a departure when funds are available. The flight remains unbooked. Apply the same clocks to the straight-line estimate and distinguish it from actual travel time. A meeting landmark is display evidence only. Preserve the existing gates for measured visits and do not infer party access or instance entry. [#1105](https://github.com/felipebarbosa4/whatnow/issues/1105)
 
+For an accepted weekly ready for hand-in, prefer the matching quest marker and ordinary travel plan. If no route qualifies, reuse the weekly compass for the next outdoor leg within the session and reset limits. A conflicting map suspends guidance. Keep the hand-in point and occurrence separate from the compass target. Only the real reward event confirms delivery. [#1109](https://github.com/felipebarbosa4/whatnow/issues/1109)
+
 ### Welcome at the level cap
 
 The character must be at the supported level cap before WhatNow starts. On first use at the cap, let the character finish combat or travel and offer **Start WhatNow** with the saved preferences or the **Auto** and **Both** defaults. Offer alternate focus and PvE/PvP scope through the optional Preferences button. Save the selection per character, then start planning. Completed setup stays saved. At the first safe point of each character login, offer to continue an unfinished session or ask how long the player plans to play. [Login and session resume #607](https://github.com/felipebarbosa4/whatnow/issues/607)

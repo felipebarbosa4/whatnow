@@ -551,8 +551,8 @@ local function farmWalkChanged(snapshot, watch, position, sample, remaining)
     end
 end
 
--- A meeting is a bearing on the deferred status, never a scheduled visit.
-local function meetingRun(snapshot, point, position, sample, left, remote)
+-- A bearing bounds the approach only, never a visit or a crossing.
+local function weeklyRun(snapshot, point, position, sample, left, remote)
     -- The island is separated by water for every character, even when
     -- faction or ferry availability cannot be established.
     if position.map == app.Pack.feathermoonFerry.map then
@@ -565,24 +565,29 @@ local function meetingRun(snapshot, point, position, sample, left, remote)
     if run and run < left then return run end
 end
 
-function Planner.weeklyMeeting(plan, snapshot, remaining, state, route)
-    local step, cue = plan.deferredDungeon, plan.status
+local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue)
     local position = Evidence.value(snapshot, "position")
     if not position or not remaining or not step.resetIn or not snapshot.observedAt
         or step.dungeonAllowance or step.dungeonBudget then return end
-    local leg = app.Forever.meetingLeg(snapshot, state, step, position, route)
+    local leg = app.Forever.weeklyTravelLeg(snapshot, state, step, position, route)
     if not leg then return end
     local origin = leg.compass or position
     local yards = app.Routes.distance(origin, leg.point)
     if not yards then return end
     local remote = leg.compass ~= nil or yards > app.Routes.serviceRange
     local left = math.min(remaining, step.resetIn)
-    local run = meetingRun(snapshot, leg.point, origin, snapshot, left, remote)
+    local run = weeklyRun(snapshot, leg.point, origin, snapshot, left, remote)
     if not run or (run == 0 and leg.compass) then return end
     cue.destination, cue.weeklyCompass, cue.remoteMeeting = leg.destination, leg.compass, remote
     if not remote then cue.localRange = app.Routes.serviceRange end
-    cue.label, cue.travelLabel = "At meeting point", leg.landmark and "Meet outside" or "Meet at entrance"
-    local stop = leg.landmark and "the meeting point" or "the entrance"
+    local stop = app.Pack.weeklyDungeons.giver
+    if cue == step then
+        cue.travelLabel = "Return to Pix"
+    else
+        cue.label, cue.travelLabel = "At meeting point", leg.landmark and "Meet outside" or "Meet at entrance"
+        stop = leg.landmark and "the meeting point" or "the entrance"
+        plan.weeklyMeeting = cue
+    end
     if leg.crossing then
         cue.label, cue.travelLabel, stop = "At the docks", "Reach the docks", "the docks"
         cue.reason = "Boat to " .. leg.crossing .. ". Crossing and onward travel times are unknown.\n" .. cue.reason
@@ -598,9 +603,32 @@ function Planner.weeklyMeeting(plan, snapshot, remaining, state, route)
     elseif run > 0 then
         cue.reason = "About " .. clockText(run) .. " to " .. stop .. " in a straight line.\n" .. cue.reason
     end
-    cue.meetingDeadline = snapshot.serverTime + left
-    plan.weeklyMeeting = cue
+    cue.weeklyDeadlineAt = snapshot.serverTime + left
+    plan.weeklyBearing = cue
     return snapshot.observedAt + left - run
+end
+
+function Planner.weeklyMeeting(plan, snapshot, remaining, state, route)
+    return weeklyBearing(plan, snapshot, remaining, state, route, plan.deferredDungeon, plan.status)
+end
+
+-- Only after ordinary travel failed. Keep the quest point and receipt
+-- separate from the departure or projected point used by the compass.
+function Planner.weeklyReturn(plan, snapshot, state, limit)
+    local step = plan.current
+    if step.phase ~= "turnIn" or not app.Quests.weeklyDungeon[step.quest]
+        or not step.weekly or step.weekly ~= snapshot.weeklyWindow or step.conflict
+        or step.point.map ~= app.Pack.weeklyDungeons.handInMap or state.finish or plan.itinerary
+        or state.prefs.content == "pvp" or (state.flight and state.flight.pending)
+        or app.Forever.otherWaypoint(state.prefs) then return end
+    local saved = state.accepted[step.quest]
+    if not saved or saved.key ~= step.key or saved.weeklyWindow ~= step.weekly or saved.rewarded or saved.removed then return end
+    local recheck = weeklyBearing(plan, snapshot, limit or step.resetIn, state,
+        { gate = step.point, point = step.point }, step, step)
+    if recheck then
+        step.travelRecheckAt = math.min(step.travelRecheckAt or recheck, recheck)
+        return true
+    end
 end
 
 local function gateRun(snapshot, step, position, sample, now)
@@ -647,12 +675,12 @@ end
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position)
-    if plan.weeklyMeeting then
-        local cue, now = plan.weeklyMeeting, app.Forever.read(GetServerTime)
+    if plan.weeklyBearing then
+        local cue, now = plan.weeklyBearing, app.Forever.read(GetServerTime)
         if not position or not Evidence.integer(now) then return true end
         local origin = position
         if cue.weeklyCompass then origin = app.Forever.weeklyPosition(position, cue.weeklyCompass.map) end
-        if not origin or not meetingRun(snapshot, cue.approachPoint, origin, {}, cue.meetingDeadline - now, cue.remoteMeeting) then return true end
+        if not origin or not weeklyRun(snapshot, cue.approachPoint, origin, {}, cue.weeklyDeadlineAt - now, cue.remoteMeeting) then return true end
         if cue.weeklyCompass then cue.weeklyCompass = origin end
         if cue.remoteMeeting and not cue.weeklyCompass
             and app.Routes.distance(origin, cue.approachPoint) <= app.Routes.serviceRange then return true end
