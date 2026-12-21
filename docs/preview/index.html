@@ -40,10 +40,14 @@
     #whatnow-preview .r-cue-destination { color:#f2b85e; font-size:calc(1em * 13 / 17); }
     #whatnow-preview .r-cue-destination:empty { display:none; }
     #whatnow-preview .r-waypoint {
-      width:max-content; min-width:64px; margin:4px auto 18px; text-align:center;
+      width:100%; margin:4px auto 18px; text-align:center; color:#fff;
+      background:radial-gradient(ellipse at 50% 100%, #934123, #492417 64%, #251818);
+      padding:10px 0 14px; line-height:1.15; font:16px/1.16 Georgia,serif;
+      text-shadow:0 1px 2px #000, 1px 1px 2px #000;
     }
     #whatnow-preview .r-waypoint img {
-      display:block; width:64px; height:64px; margin:auto; transform:rotate(32deg);
+      display:block; width:64px; height:64px; margin:auto; transform:rotate(165deg);
+      filter:url(#wn-ruby);
     }
     #whatnow-preview .r-waypoint-distance { display:block; font-variant-numeric:tabular-nums; white-space:nowrap; }
     #whatnow-preview :focus-visible { outline:2px solid light-dark(#135779,#a9e3ff); outline-offset:3px; }
@@ -126,9 +130,13 @@
     <span>Design preview · simulated session</span>
     <label class="whatnow-interactive"><input type="checkbox" id="wn-combat"> Simulate combat</label>
   </div>
-  <div id="wn-waypoint" class="r-waypoint" role="img" aria-label="Simulated waypoint heading northeast, 200 yards" hidden>
+  <div id="wn-waypoint" class="r-waypoint" role="img" aria-label="Simulated approach to Alexandra Constantine for a flight to Stormwind. 125 yards, about 17 seconds to the flight master." hidden>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wn-ruby" color-interpolation-filters="sRGB">
+      <feColorMatrix values="1 0 0 0 0  0 .38 0 0 0  0 0 .41 0 0  0 0 0 1 0" />
+    </filter></svg>
     <img src="waypoint.png" alt="">
-    <span class="r-waypoint-distance" aria-hidden="true">200 yd</span>
+    Talk to Alexandra Constantine<br>Flight to Stormwind
+    <span class="r-waypoint-distance" aria-hidden="true">125 yd &nbsp;<span style="color:#ffcf45">~0:17</span></span>
   </div>
   <button id="wn-cue" class="r-cue whatnow-interactive" type="button" aria-controls="wn-compact">
     <span id="wn-cue-destination" class="r-cue-destination">Booty Bay</span>
@@ -360,8 +368,8 @@
         const [label, destination] = manuallyPaused ? ["Paused"] : inCombat ? ["Waiting"]
           : (cues[queue[0]] || ["Plan complete"]);
         const waypointVisible = !halted && !!destination && showWaypoint && !element("cue").hidden;
-        element("cue-label").textContent = waypointVisible ? "Go to destination" : label;
-        element("cue-destination").textContent = destination || "";
+        element("cue-label").textContent = waypointVisible ? "Check flight" : label;
+        element("cue-destination").textContent = waypointVisible ? "Alexandra Constantine" : destination || "";
         element("cue-destination").hidden = !destination;
         element("waypoint").hidden = !waypointVisible;
         element("active").hidden = halted;

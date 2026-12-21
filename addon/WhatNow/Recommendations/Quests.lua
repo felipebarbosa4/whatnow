@@ -1000,7 +1000,8 @@ local function weeklyGiverCheck(candidates, snapshot, state)
             or "Check weekly offer", travelLabel = visit.label or "Find Pix Xizzix", point = visit.point,
         weeklyCompass = visit.compass, weeklyLogin = visit.login, flightIntent = visit.login and ("weekly-giver:" .. window),
         localRange = not visit.login and Quests.pickupRange or nil, priority = 1, phase = "verify",
-        fallback = true, weeklyPickup = true, partyPickup = visit.party,
+        fallback = true, weeklyPickup = true, partyPickup = visit.party, flightLanding = visit.via,
+        crossingMode = visit.crossing and "Boat", crossingTarget = visit.crossing,
         reason = (visit.via and ("Look for a flight to " .. visit.via .. ". ") or "")
             .. (visit.compass and "Straight-line direction only. " or "")
             .. "Check the current In Demand offer with " .. weekly.giver .. " in " .. weekly.destination

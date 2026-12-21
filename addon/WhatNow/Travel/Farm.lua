@@ -408,11 +408,12 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
                         step.label, step.travelCost = action, offer and offer.fare or 0
                         step.travelDistance = Routes.distance(offer and offer.point or home.point, point)
                     elseif not remaining and not snapshot.taxiOpen then
-                        local origin = departureCheck(state, snapshot, step, point)
+                        local origin, landing = departureCheck(state, snapshot, step, point)
                         if origin then
                             local npcPoint, npcName = app.FlightNetwork.masterApproach(origin)
                             local approach = npcPoint or origin.point
                             step.label, step.destination, step.travelLabel = "Check flight", npcName or origin.name, "Check flight"
+                            step.flightLanding = landing
                             step.point, step.worldPin, step.localRange = approach, approach, Routes.flightMasterRange
                             step.giverFlightNode = nil
                             step.travelCost, step.travelDistance = math.huge, Routes.distance(position, origin.point)

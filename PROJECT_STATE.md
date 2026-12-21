@@ -24,6 +24,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.493 is in verification for the labeled floating arrow and approach clock. [#1151](https://github.com/felipebarbosa4/whatnow/issues/1151)
 - Alpha.492 shows the selected quest, gain over worn gear and estimated direct run. Verify native movement and reward receipts. [#1149](https://github.com/felipebarbosa4/whatnow/issues/1149)
 - Alpha.491 shows farm targets, shortages and measured estimates. Verify the live trip, inventory changes and handoff to crafting. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
 - Alpha.490 shows a compact item card with colored boss, location and progress. Check fonts, icon, counts and LFG placement. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)

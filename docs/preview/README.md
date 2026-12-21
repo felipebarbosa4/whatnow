@@ -12,7 +12,7 @@ Open `index.html` in a modern browser, keeping `waypoint.png` and the `vendor/` 
 
 The example starts after the character's welcome with an illustrative level-60 quest check. Click the cue to open Details and Next. The demo banner and combat switch identify the browser simulation.
 
-Choose **Simulate waypoint** from the open cue to preview the floating arrow and its distance readout. The PNG is a browser copy of WhatNow's game texture. The heading and distance are illustrative.
+Choose **Simulate waypoint** from the open cue to preview a flight master approach. The PNG is a browser copy of WhatNow's game texture. The simulated 125-yard run at 7.5 yards per second takes about 17 seconds. The time applies only to reaching the NPC. This example uses the same fixture as the flight network test and makes no claim about a live flight offer. [#1151](https://github.com/felipebarbosa4/whatnow/issues/1151)
 
 ## Explore the controls
 

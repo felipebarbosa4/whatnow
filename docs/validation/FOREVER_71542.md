@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Floating approach labels [#1151](https://github.com/felipebarbosa4/whatnow/issues/1151)
+
+In a synthetic approach to Alexandra Constantine, Doras or Gryfe, the alpha.492 ZIP displayed only distance below the arrow. The new fixture expects the master and the intended connection. At 125 yards and 7.5 yards per second the estimate rounds up to 0:17. A restricted speed removes the clock. A mismatched node removes the NPC name. No fare or receipt arises from these labels.
+
+For a weekly approach, withdrawing the Stonard landing replaces the Gringer instruction with the outdoor meeting target and **Meet outside**. From Auberdine south pier the arrow identifies Menethil Harbor as the first stop on the simulated passenger route. The next quest stays internal. Test actual fonts, clock changes, edge clamping, drag, nameplate handoff and available flights on a signed-in character. The [browser example](../preview/README.md) is simulated.
+
 ## Ready upgrade card [#1149](https://github.com/felipebarbosa4/whatnow/issues/1149)
 
 On December 21 the public alpha.491 ZIP chose the stronger cape in a simulated tie with a measured farm. Across all nine class profiles the selected item appeared with an empty source and value. For the Hunter fixture the equipped cape gives 3 Ranged Attack Power, the winning cape 8 and the other offer 5. The card should show +5 for the selected cape and an estimated 20-second run. The other offer and the farm have no bearing on the displayed stat delta.

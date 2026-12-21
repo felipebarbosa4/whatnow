@@ -110,10 +110,11 @@ function Routes.find(edges, origin, goal, limits)
     return best
 end
 
-local function flightMasterCue(step, position, master, label, reason, limit, pin)
+local function flightMasterCue(step, position, master, label, reason, limit, pin, landing)
     local npcPoint, npcName = app.FlightNetwork.masterApproach(master)
     local point = npcPoint or master.point
     step.label, step.destination, step.reason = label, npcName or master.name, reason
+    step.flightLanding = label == "Check flight" and landing or nil
     guideApproach(step, position, point, limit)
     if npcPoint or pin or step.journeyReturn or step.battlemasterTravel then step.worldPin = point end
 end
@@ -205,7 +206,8 @@ local function flightVerification(state, step, position, snapshot, protected)
     local departure, arrival = recordedDeparture(state, snapshot, position, step.point)
     if departure then
         flightMasterCue(step, position, departure, "Check flight", "You previously flew from " .. departure.name .. " to " .. arrival.name
-            .. ". Follow local paths to the flight master and check the current offer and fare.\n\n" .. (step.reason or ""))
+            .. ". Follow local paths to the flight master and check the current offer and fare.\n\n" .. (step.reason or ""),
+            nil, nil, arrival.name)
         return state.prefs.sessionSeconds == nil
     end
     local corridor = snapshot.flightCorridor
@@ -223,7 +225,8 @@ local function flightVerification(state, step, position, snapshot, protected)
                 or "Check another way to reach and discover that flight point."
             reason = corridor.destination .. " is undiscovered. " .. (corridor.approach or alternative)
         end
-        flightMasterCue(step, position, origin, label, reason .. "\n\n" .. step.reason)
+        flightMasterCue(step, position, origin, label, reason .. "\n\n" .. step.reason, nil, nil,
+            landing and landing.undiscovered == false and corridor.destination or nil)
         return true
     elseif origin and origin.undiscovered == true and landing and landing.undiscovered == false and not unavailable then
         flightMasterCue(step, position, origin, "Learn flight path",
@@ -233,7 +236,8 @@ local function flightVerification(state, step, position, snapshot, protected)
         local detail = landing and landing.undiscovered == false
             and ("Both flight points are discovered. Check the current offer to " .. corridor.destination .. ".")
             or ("Check discovery, availability and fare for " .. corridor.destination .. ".")
-        flightMasterCue(step, position, origin, "Check flight", detail, Routes.flightMasterRange)
+        flightMasterCue(step, position, origin, "Check flight", detail, Routes.flightMasterRange, nil,
+            landing and landing.undiscovered == false and corridor.destination or nil)
         return true
     end
     local network = snapshot.networkFlight
@@ -249,7 +253,8 @@ local function flightVerification(state, step, position, snapshot, protected)
             reason = reason .. " Continue to " .. crossing.fromStop .. ". "
                 .. crossingDetails(crossing, step.point.map, faction, connections)
         end
-        flightMasterCue(step, position, network.origin, label, reason .. "\n\n" .. step.reason, network.limit, true)
+        flightMasterCue(step, position, network.origin, label, reason .. "\n\n" .. step.reason, network.limit, true,
+            network.landing.name)
         return false
     elseif landing and landing.undiscovered == true then
         step.label = "No confirmed route"
@@ -479,7 +484,7 @@ local function guideMoteTravel(state, plan, snapshot, position, access, protecte
         end)
         if master then
             flightMasterCue(step, position, master, "Check flight",
-                "Check the current flight to " .. flight.name .. ". " .. note, nil, true)
+                "Check the current flight to " .. flight.name .. ". " .. note, nil, true, flight.name)
             return true
         end
     end
@@ -678,8 +683,8 @@ local function checkDirectFlight(state, snapshot, step, position, faction, prote
     if not distance or distance > Routes.flightMasterRange then return end
     local reason = "Check the flight to " .. corridor.destination .. " with this flight master."
     flightMasterCue(step, position, origin, origin.undiscovered and "Learn flight path" or "Check flight",
-        reason .. "\n\n" .. step.reason, nil, true)
-    if distance <= Routes.arrivalRange and not origin.undiscovered then
+        reason .. "\n\n" .. step.reason, nil, true, corridor.landing and corridor.destination)
+    if distance <= Routes.arrivalRange and not origin.undiscovered and not step.direction then
         step.destination = corridor.destination
     end
     return true
@@ -755,6 +760,7 @@ local function transportFallback(state, plan, snapshot, home, returnLabel, prote
         local point = anchor and app.Forever.mapPoint(localCrossing.fromMap, anchor.x, anchor.y)
         step.worldPin = point
         if guideApproach(step, position, point) and step.direction then
+            step.crossingMode, step.crossingTarget = localCrossing.mode:gsub("^%l", string.upper), localCrossing.toStop
             local stop = localCrossing.mode == "portal" and "portal" or "boarding area"
             step.reason = step.reason .. "\nThe straight-line bearing points toward the " .. stop .. "."
         end
@@ -1170,7 +1176,7 @@ local function guideGatheringTravel(state, plan, snapshot, home, protected)
         if not route then return end
         flightMasterCue(step, position, route.origin, route.origin.undiscovered and "Learn flight path" or "Check flight",
             "Check the current connection and fare to " .. route.landing.name .. ". " .. gatheringTravelReason(travel, area),
-            route.limit, true)
+            route.limit, true, route.landing.name)
     end
 end
 

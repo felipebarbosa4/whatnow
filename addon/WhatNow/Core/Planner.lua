@@ -349,12 +349,9 @@ end
 
 -- This is a distance estimate for one local leg. Never treat it as a
 -- measured path, a flight quote, or the time needed to complete a quest.
-local function directRun(snapshot, point, position, sample, limit)
-    position = position or Evidence.value(snapshot, "position")
-    sample = sample or snapshot
-    local yards = app.Routes.distance(position, point)
-    if not yards or (limit and yards > limit) or app.Routes.requiresApproach(position, point, snapshot) then return end
-    if yards <= app.Routes.arrivalRadius(point) then return 0 end
+function Planner.runSeconds(yards, sample)
+    if not Evidence.finite(yards) or yards <= 0 then return end
+    sample = sample or {}
     if sample.questRunSpeed == nil then
         local _, speed = app.Forever.read(GetUnitSpeed, "player")
         sample.questRunSpeed = Evidence.finite(speed) and speed > 0 and speed or false
@@ -363,6 +360,14 @@ local function directRun(snapshot, point, position, sample, limit)
         local seconds = math.ceil(yards / sample.questRunSpeed)
         if Evidence.integer(seconds) then return seconds end
     end
+end
+
+local function directRun(snapshot, point, position, sample, limit)
+    position = position or Evidence.value(snapshot, "position")
+    local yards = app.Routes.distance(position, point)
+    if not yards or (limit and yards > limit) or app.Routes.requiresApproach(position, point, snapshot) then return end
+    if yards <= app.Routes.arrivalRadius(point) then return 0 end
+    return Planner.runSeconds(yards, sample or snapshot)
 end
 
 local function visitFits(visit, walk, now, remaining)
@@ -436,13 +441,13 @@ function Planner.battlemasterVisit(state, snapshot, target, preferred)
     return best
 end
 
-local function queueWalkChanged(state, snapshot, plan, position)
+local function queueWalkChanged(state, snapshot, plan, position, sample)
     local now = app.Forever.read(GetServerTime)
     local left = app.State.sessionRemaining(state, now)
     if not left then return end
     if left == 0 then return true end
     local active = plan.current and plan.current.queueVisit
-    local sample, seconds = {}
+    local seconds
     if active then
         seconds = directRun(snapshot, active.stop.point, position, sample)
         if not seconds then return end
@@ -627,9 +632,11 @@ local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue,
         plan.weeklyMeeting = cue
     end
     if leg.crossing then
+        cue.crossingMode, cue.crossingTarget = "Boat", leg.crossing
         cue.label, cue.travelLabel, stop = "At the docks", "Reach the docks", "the docks"
         cue.reason = "Boat to " .. leg.crossing .. ". Crossing and onward travel times are unknown.\n" .. cue.reason
     elseif leg.via then
+        cue.flightLanding = leg.via
         cue.label, cue.travelLabel, stop = "At flight master", "Reach flight master", "the flight master"
         cue.reason = "Possible flight to " .. leg.via .. ". Availability, fare and travel time are unconfirmed.\n" .. cue.reason
     elseif leg.landmark then
@@ -699,11 +706,11 @@ local function gateRun(snapshot, step, position, sample, now)
     if run and now + run < step.dungeonTiming.expiresAt then return run end
 end
 
-local function gateChanged(state, snapshot, plan, position)
+local function gateChanged(state, snapshot, plan, position, sample)
     local step, now = plan.dungeonApproach, app.Forever.read(GetServerTime)
     local left = app.State.sessionRemaining(state, now)
     if not left then return end
-    local run = gateRun(snapshot, step, position, {}, now)
+    local run = gateRun(snapshot, step, position, sample, now)
     if not run then return step.dungeonRun ~= nil end
     if not step.dungeonRun or run == 0 then return true end
     local reset = step.weekly and step.resetIn and step.resetIn - (now - snapshot.serverTime)
@@ -749,21 +756,22 @@ end
 
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
-function Planner.localRunChanged(state, snapshot, plan, position)
+function Planner.localRunChanged(state, snapshot, plan, position, sample)
+    sample = sample or {}
     if plan.weeklyBearing then
         local cue, now = plan.weeklyBearing, app.Forever.read(GetServerTime)
         if not position or not Evidence.integer(now) then return true end
         local origin = position
         if cue.weeklyCompass then origin = app.Forever.weeklyPosition(position, cue.weeklyCompass.map) end
-        if not origin or not weeklyRun(snapshot, cue.approachPoint, origin, {}, cue.weeklyDeadlineAt - now, cue.remoteMeeting) then return true end
+        if not origin or not weeklyRun(snapshot, cue.approachPoint, origin, sample, cue.weeklyDeadlineAt - now, cue.remoteMeeting) then return true end
         if cue.weeklyCompass then cue.weeklyCompass = origin end
         if cue.remoteMeeting and not cue.weeklyCompass
             and app.Routes.distance(origin, cue.approachPoint) <= app.Routes.serviceRange then return true end
     end
     local step = plan.current
-    if position and plan.dungeonApproach then return gateChanged(state, snapshot, plan, position) end
+    if position and plan.dungeonApproach then return gateChanged(state, snapshot, plan, position, sample) end
     if position and plan.queueWalks and (not step or (step.queueVisit and step.point == step.approachPoint)) then
-        return queueWalkChanged(state, snapshot, plan, position)
+        return queueWalkChanged(state, snapshot, plan, position, sample)
     end
     local active = step and step.timedDirectRun and step.point == step.approachPoint
     local trip = plan.tripWalks
@@ -773,7 +781,6 @@ function Planner.localRunChanged(state, snapshot, plan, position)
     local remaining = app.State.sessionRemaining(state, app.Forever.read(GetServerTime))
     if not remaining then return end
     if remaining == 0 then return true end
-    local sample = {}
     -- Update the cue from the same speed sample as the comparison. Equipment
     -- and bag evidence belongs to the plan, never to the movement ticker.
     if plan.upgradeWalk and plan.upgradeWalk.step == step then
