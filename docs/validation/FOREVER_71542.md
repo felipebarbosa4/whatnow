@@ -4,6 +4,12 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Group Finder after acceptance
+
+On the alpha.480 ZIP a simulated visible weekly showed three outstanding dungeons. Removing only the mode API changed the cue to Check dungeon time and hid the button and local arrow. Restoring the API brought both back. The signed-in alpha.479 report did not establish this condition. [#1116](https://github.com/felipebarbosa4/whatnow/issues/1116)
+
+Reviewed December 21. The pinned UI mirror documents [game mode](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/GameRulesDocumentation.lua#L43-L48), [weekly clocks](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/DateAndTimeDocumentation.lua#L102-L126), [optional frequency](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1489) and [premade group access](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGInfoDocumentation.lua#L63-L68) separately. Check mode-free behavior with explicit frequency, cold item names and a stable reset. Remove the countdown or frequency and verify the shortcut disappears. Deny native access or supply a disjoint post and verify a passive explanation. Restore access and check the arrow, matching selection, search and party meeting point. Live posting still requires the player's role and Post.
+
 ### Pickup recovery and indoor directions
 
 The [signed-in alpha.479 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7901998215) was idle in Auto with an unreadable charge. The public ZIP reproduced the symptom with an unrelated hand-in and missing game mode or map projection in separate simulations. Neither establishes the live cause. A party change inside Dire Maul West also left Confirm group without its button. [#1113](https://github.com/felipebarbosa4/whatnow/issues/1113) · [#1112](https://github.com/felipebarbosa4/whatnow/issues/1112)

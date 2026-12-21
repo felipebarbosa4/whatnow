@@ -395,6 +395,8 @@ If Auto has no other task, it can also show the pickup to an outdoor party. A fu
 
 **Join LFG** appears below the cue while the current weekly has identifiable items left and you are solo outside an instance. Click it to open Group Finder with matching dungeons selected. Confirm your role and use the game's Post button. The tool keeps existing listings and drafts intact. A missing or ambiguous dungeon stays unselected. The button goes away in combat or when you have all the items. [#1086](https://github.com/felipebarbosa4/whatnow/issues/1086)
 
+If the game blocks premade groups, **Group Finder unavailable** replaces the shortcut. **LFG listing unmatched** means WhatNow could not match your post to any remaining dungeon. Details lists the outstanding bosses. The shortcut returns when the game confirms access and a usable listing state. The **weekly LFG** line in `/whatnow diagnose` records which check applied. [#1116](https://github.com/felipebarbosa4/whatnow/issues/1116)
+
 When this weekly is your next step, the local arrow points to **Join LFG**. The count shows the dungeons left, or items when multiple requirements share a dungeon listing. Details names the remaining wings and bosses. The addon requests missing item names automatically and waits for consistent progress before selecting anything. During a timed session this shortcut prepares a listing without assuming the run fits. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 
 Closed Group Finder before posting? Click **Join LFG** again to reopen your draft. Your existing choices stay intact, even if your quest progress has changed. The shortcut requires access to premade groups. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)

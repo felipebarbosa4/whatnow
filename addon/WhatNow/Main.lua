@@ -648,6 +648,7 @@ local function dispatch(command, arg, extra)
             .. " | quest offer=" .. (snapshot.ordinaryOffers and next(snapshot.ordinaryOffers) and "observed" or "unknown")
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
             .. (snapshot.weeklyPickupState and " | weekly pickup=" .. snapshot.weeklyPickupState or "")
+            .. (snapshot.weeklyLFGState and " | weekly LFG=" .. snapshot.weeklyLFGState or "")
             .. (state and state.prefs.sessionSeconds and (" | play window="
                 .. (app.State.sessionRemaining(state, snapshot.serverTime) and "readable" or "unknown")) or "")
             .. (state and state.prefs.content == "pvp" and (" | PvP options="
@@ -1446,8 +1447,10 @@ refresh = function()
         plan.dungeonRemainderNote = app.Planner.dungeonRemainderNote(dungeon)
         if dungeon.recheckAt and (not recheck or dungeon.recheckAt < recheck) then recheck = dungeon.recheckAt end
     end
-    snapshot.weeklyListing = app.Forever.weeklyListing(snapshot, state)
-    app.Quests.describeWeeklyListing(plan, snapshot.weeklyListing)
+    local blockedListing
+    snapshot.weeklyListing, snapshot.weeklyLFGState, blockedListing = app.Forever.weeklyListing(snapshot, state)
+    app.Quests.describeWeeklyListing(plan, snapshot.weeklyListing or blockedListing,
+        blockedListing and snapshot.weeklyLFGState)
     local meetingRecheck
     snapshot.weeklyPartyAction, meetingRecheck = app.Quests.describeWeeklyParty(plan, snapshot, state)
     app.Quests.describeWeeklyWait(plan, snapshot, state)

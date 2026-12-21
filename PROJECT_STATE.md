@@ -18,6 +18,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.481 is in verification for weekly group preparation with missing game mode. [#1116](https://github.com/felipebarbosa4/whatnow/issues/1116)
 - Alpha.480 recovers weekly pickup and indoor guidance. Confirm the actual route, party button and current floor. [#1113](https://github.com/felipebarbosa4/whatnow/issues/1113) · [#1112](https://github.com/felipebarbosa4/whatnow/issues/1112)
 - Alpha.479 guides the ready weekly back to Pix or the departure. Verify the return and reward in game. [#1109](https://github.com/felipebarbosa4/whatnow/issues/1109)
 - Alpha.478 guides the party to the departure or outdoor meeting for all twelve weekly objectives. Verify the crossing and actual entrance. [#1105](https://github.com/felipebarbosa4/whatnow/issues/1105)
