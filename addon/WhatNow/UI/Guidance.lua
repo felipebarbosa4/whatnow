@@ -360,6 +360,10 @@ local function detailText(step, plan, marketNote, compactJourney)
         if delivery.offered ~= delivery.fare then
             summary = summary .. "Skip the " .. coinAmount(delivery.offered) .. " flight. "
         end
+        if delivery.vendor then
+            summary = summary .. "The weaker item has a vendor value of " .. coinAmount(delivery.vendor)
+                .. ", separate from the cash reward. "
+        end
         local other = delivery.comparison
         if delivery.otherSeconds and delivery.fare < delivery.offered then
             local price = delivery.fare == 0 and "No fare." or ("Fare " .. coinAmount(delivery.fare) .. ".")
@@ -392,13 +396,21 @@ local function detailText(step, plan, marketNote, compactJourney)
         end
         reason = summary .. "\n" .. reason
     end
+    local sale = plan.resale
+    if sale then
+        reason = "The flight costs " .. coinAmount(sale.offered) .. " and the quest pays " .. coinAmount(sale.gross)
+            .. ". The reward is weaker than your gear. Selling it to a vendor for " .. coinAmount(sale.vendor)
+            .. " would leave " .. coinAmount(sale.gross + sale.vendor - sale.offered) .. " after the fare.\n" .. reason
+    end
     local skipped = plan.skippedFare
     if skipped then
-        local loss = skipped.offered - skipped.gross
+        local loss = skipped.offered - skipped.gross - (skipped.vendor or 0)
         local name = skipped.count > 1 and (skipped.count .. " hand-ins at the same stop") or skipped.title or "a delivery"
         local note = "Skipped " .. name .. ". Reward " .. coinAmount(skipped.gross)
+            .. (skipped.vendor and (" plus a weaker item worth " .. coinAmount(skipped.vendor) .. " at a vendor") or "")
             .. ", flight " .. coinAmount(skipped.offered) .. ". "
-            .. (loss > 0 and ("You would lose " .. coinAmount(loss) .. ".") or "You would break even.")
+            .. (skipped.vendor and "Even after selling it, you" or "You")
+            .. (loss > 0 and (" would lose " .. coinAmount(loss) .. ".") or " would break even.")
         reason = plan.current and (reason .. "\n" .. note) or (note .. "\n" .. reason)
     end
     local text = "|cfff2b85eWhy|r\n" .. reason

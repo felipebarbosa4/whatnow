@@ -1089,20 +1089,29 @@ end
 
 -- Price the complete native stop before removing anything from eligibility.
 -- One unknown, protected or differently routed member invalidates the sum.
-local function priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining)
+local function priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining, personal)
     local step, ledger = group[1], state.flight
-    local edge, gross = step.handInEdge, 0
+    local edge, gross, vendor = step.handInEdge, 0
     if not edge or not measured[step] or (ledger and (ledger.pending or (ledger.spent or 0) > 0)) then return end
     for _, member in ipairs(group) do
         if not ordinaryDelivery(member) or member.goal ~= "quests" or member.item or member.gearComparison
             or limits[member] ~= limits[step] or not sameJourney(edge, measured[step], member.handInEdge, measured[member])
             or not app.Character.emptyQuestExtras(member.quest) or questBenefit(member, snapshot, true) then return end
         local amount = member.noRewardItems and member.coinReward or (member.noCoinOrItems and not member.questRewards and 0)
+        -- A weaker item can still have resale value. Compare cheaper
+        -- routes on quest coin alone before considering a possible sale.
+        local item = member.fixedReplacement
+        if not amount and personal and #group == 1 and item and item.vendorPrice and member.coinReward
+            and edge.mode == "taxi" and edge.fare >= member.coinReward
+            and not (ledger and ledger.reservation and ledger.intent ~= member.flightIntent)
+            and app.GearPlan.wornBeatsReward(state, snapshot, item) then
+            amount, vendor = member.coinReward, item.vendorPrice
+        end
         if not amount then return end
         gross = gross + amount
     end
     if gross == 0 and edge.mode ~= "taxi" then return end
-    local quote = { title = step.title, count = #group, gross = gross, offered = edge.fare }
+    local quote = { title = step.title, count = #group, gross = gross, offered = edge.fare, vendor = vendor }
     -- Even a profitable fast flight may cost most of the reward. Price
     -- alternatives only after verifying every delivery at this stop.
     if edge.mode == "taxi" and (edge.fare > 0 or gross == 0) then
@@ -1126,6 +1135,10 @@ local function priceDelivery(state, snapshot, group, measured, plan, home, limit
         end
         if not timing then
             if edge.fare < gross then return end
+            if vendor and gross + vendor > edge.fare then
+                step.resale = quote
+                return
+            end
             quote.skipped, plan.skippedFare = true, quote
         else
             if edge.fare < gross and alternative.fare < edge.fare then
@@ -1137,11 +1150,16 @@ local function priceDelivery(state, snapshot, group, measured, plan, home, limit
             end
         end
     end
+    -- A better route still carries an item. Keep it out of cash-only rankings.
+    if vendor and not quote.skipped then
+        step.gearDelivery = quote
+        return
+    end
     plan.deliveryQuotes = plan.deliveryQuotes or {}
     for _, member in ipairs(group) do plan.deliveryQuotes[member] = quote end
 end
 
-local function priceDeliveries(state, snapshot, eligible, measured, plan, home, limits, remaining)
+local function priceDeliveries(state, snapshot, eligible, measured, plan, home, limits, remaining, personal)
     local visited = {}
     local function price(step)
         if visited[step] or not measured[step] or not step.handInEdge
@@ -1151,7 +1169,7 @@ local function priceDeliveries(state, snapshot, eligible, measured, plan, home, 
         local group = column and column[step.point.y]
         if not group then return end
         for _, member in ipairs(group) do visited[member] = true end
-        priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining)
+        priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining, personal)
     end
 
     -- Current unbooked Auto farm and personal delivery quotes can compete
@@ -2256,13 +2274,14 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         and snapshot.questCoverage == "visible log" and (solo or snapshot.outdoorGroup)
     local compareGearTrips = priceTrips and personal
     if priceTrips then
-        priceDeliveries(state, snapshot, eligible, measured, plan, home, handInLimits, remaining)
+        priceDeliveries(state, snapshot, eligible, measured, plan, home, handInLimits, remaining, personal)
         for i = #eligible, 1, -1 do
             local step = eligible[i]
             local quote = plan.deliveryQuotes and plan.deliveryQuotes[step]
             if quote and quote.skipped then
                 table.remove(eligible, i)
-            elseif compareGearTrips and handInLimits[step] and step.fixedReplacement and step.goal == "quests" and not step.item
+            elseif compareGearTrips and handInLimits[step] and step.fixedReplacement and not step.coinReward
+                and step.goal == "quests" and not step.item
                 and singleDeliveryTrip(state, snapshot, eligible, step)
                 and app.GearPlan.wornBeatsReward(state, snapshot, step.fixedReplacement) then
                 table.remove(eligible, i)
@@ -2675,7 +2694,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or "This is a nearby hand-in you can complete now."
         end
         plan.handInTravelLimit = handInLimits[current]
-        plan.delivery = plan.deliveryQuotes and plan.deliveryQuotes[current]
+        plan.delivery = current.gearDelivery or (plan.deliveryQuotes and plan.deliveryQuotes[current])
         if not current.pickupContinuation and pickupTravel[current] then
             plan.pickupTravelLimit = pickupTravel[current].maximum
         end

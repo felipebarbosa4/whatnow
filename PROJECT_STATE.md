@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.497 is in verification for flight costs on weaker equipment rewards. [#1164](https://github.com/felipebarbosa4/whatnow/issues/1164)
+
 - Alpha.496 counts independent role upgrades and their combined payout at one quest destination. Verify worn items, bag space and separate receipts. [#1161](https://github.com/felipebarbosa4/whatnow/issues/1161)
 
 - Alpha.495 compares measured farm and cash delivery trips after travel and fares. Verify the chosen route and actual proceeds. [#1158](https://github.com/felipebarbosa4/whatnow/issues/1158)
