@@ -85,7 +85,7 @@ function MapPins.flightPointer(hud, arrow, tip, label)
         if not step then return end
         arrow:SetPoint("RIGHT", label, "LEFT", -2, 0)
         arrow:Show()
-        if step.label ~= "Take flight" then return end
+        if step.label ~= "Take flight" and not step.weeklyFlight then return end
         local ledger = state and state.flight
         local quote = ledger and ledger.reservation
         local offer = quote and snapshot and F.selectedTaxiOffer(snapshot, snapshot.taxiSession, quote.slot)

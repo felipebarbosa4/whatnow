@@ -397,6 +397,15 @@ local function reserveTaxi(budget, taxi)
     budget.reservation = { id = taxi.id, slot = taxi.slot, point = taxi.point, fare = taxi.fare, name = taxi.name }
 end
 
+function Routes.weeklyQuote(state, snapshot, intent, protected, offer)
+    local ledger = state.flight
+    if not intent or (ledger and (ledger.pending or ledger.reservation)) then return end
+    local budget = app.Budget.preview(state, intent, snapshot, protected)
+    if not app.Budget.canReserve(budget, state.prefs, offer.fare, E.value(snapshot, "cash"), protected) then return end
+    reserveTaxi(app.Budget.open(state, intent, snapshot, protected), offer)
+    return true
+end
+
 local crossingLabels = { boat = "Check boat", zeppelin = "Check zeppelin", skycutter = "Check skycutter", portal = "Use portal" }
 
 local function atMoteSite(access, point, subzone)

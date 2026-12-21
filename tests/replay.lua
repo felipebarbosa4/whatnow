@@ -23715,6 +23715,75 @@ do
                             local target, action = namedFrame("WhatNowArrowTarget"), namedFrame("WhatNowArrowAction")
                             assert(target.text == "Talk to Gringer" and action.text == "Flight to Stonard")
                             assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
+                            do
+                                local oldID, oldCost, oldMap, oldStates = GetTaxiMapID, TaxiNodeCost, FlightMapFrame, Enum.FlightPathState
+                                local states = {Current=0, Reachable=1, Unreachable=2}
+                                Enum.FlightPathState = states
+                                local fare, row = 40, {nodeID=stop.nodeID, name=stop.name, state=states.Reachable,
+                                    slotIndex=6, isMapLayerTransition=false, useSpecialIcon=false}
+                                local rows = {{nodeID=start.nodeID, name=start.name, state=states.Current},row}
+                                C_TaxiMap.GetAllTaxiNodes = function() return rows end
+                                GetTaxiMapID = function() return 1415 end
+                                TaxiNodeCost = function(slot) if slot == 6 then return fare end end
+                                local pin = {IsVisible=function() return true end,taxiNodeData=row}
+                                FlightMapFrame = {IsVisible=pin.IsVisible,GetMapID=GetTaxiMapID,
+                                    EnumeratePinsByTemplate=function()
+                                        local nextPin = pin
+                                        return function() local p = nextPin nextPin = nil return p end
+                                    end}
+                                local pointer = namedFrame("WhatNowActionArrow")
+                                local function offered()
+                                    assert(hud() == "Flight available" and captured.weeklyMeeting.destination == stop.name, hud())
+                                    local shown
+                                    for _, frame in ipairs(frames) do
+                                        if frame.parent == namedFrame("WhatNowGuidance") and frame.text == stop.name then shown = true end
+                                    end
+                                    assert(shown and captured.weeklyMeeting.reason:find(fare .. " copper",1,true))
+                                    assert(not arrow:IsShown() and pointer:IsShown() and pointer.points.BOTTOM[1] == pin)
+                                    local held = WhatNowCharacter.flight.reservation
+                                    assert(held and held.fare == fare and held.id == stop.nodeID and held.slot == 6)
+                                    assert(not captured.current and not WhatNowCharacter.progress[captured.deferredDungeon.key])
+                                end
+                                local function fallback()
+                                    event("TAXI_NODE_STATUS_CHANGED")
+                                    assert(arrow:IsShown() and captured.weeklyMeeting.destination == name, hud())
+                                    assert(not pointer:IsShown() and not WhatNowCharacter.flight.reservation)
+                                end
+                                event("TAXIMAP_OPENED")
+                                offered()
+                                local history = WhatNowCharacter.flightSamples
+                                local sample = {origin=start.nodeID,landing=stop.nodeID,point=WhatNowCharacter.flight.reservation.point,
+                                    faction="Horde",mode=123,build=tonumber(build),seconds=3601,observedAt=GetServerTime()-1}
+                                WhatNowCharacter.flightSamples = {sample}
+                                fallback()
+                                sample.seconds = 48
+                                event("TAXI_NODE_STATUS_CHANGED")
+                                offered()
+                                assert(captured.weeklyMeeting.reason:find("48 sec",1,true))
+                                WhatNowCharacter.flightSamples = history
+                                fare = 10001
+                                fallback()
+                                fare = nil
+                                fallback()
+                                fare, rows[2] = 45, nil
+                                fallback()
+                                rows[2], rows[3] = row, row
+                                fallback()
+                                rows[3], row.state = nil, states.Unreachable
+                                fallback()
+                                row.state = states.Reachable
+                                event("TAXI_NODE_STATUS_CHANGED")
+                                offered()
+                                event("GROUP_ROSTER_UPDATE")
+                                assert(hud() == "Confirm party" and not WhatNowCharacter.flight.reservation, hud())
+                                join.scripts.OnClick()
+                                offered()
+                                event("TAXIMAP_CLOSED")
+                                assert(not pointer:IsShown() and not WhatNowCharacter.flight.reservation)
+                                assert(WhatNowCharacter.flight.totalSpent == 0 and not WhatNowCharacter.flight.pending)
+                                GetTaxiMapID, TaxiNodeCost, FlightMapFrame, Enum.FlightPathState = oldID, oldCost, oldMap, oldStates
+                                print("PASS weekly party map follows the live landing, withdraws blocked fares and preserves the objective")
+                            end
                             stop.isUndiscovered = true
                             event("PLAYER_STOPPED_MOVING")
                             assert(captured.weeklyMeeting.destination == name and arrow:IsShown())

@@ -1263,7 +1263,7 @@ function Guidance.create(dispatch, prefs)
     local actionStep
     local showAction, stopAction = app.MapPins.flightPointer(hud, actionArrow, actionTip, label)
     function view.clearFlight()
-        if actionStep and actionStep.label == "Take flight" then stopAction() end
+        if actionStep and (actionStep.label == "Take flight" or actionStep.weeklyFlight) then stopAction() end
     end
     function view.updateDirection(step, position, state, snapshot, movement)
         if data and data.walk and data.walk.step == step and data.seconds ~= data.walk.seconds then
@@ -1313,7 +1313,7 @@ function Guidance.create(dispatch, prefs)
             join:Show()
         else join:Hide() end
         minimumCueHeight = model.icon and 52 or 38
-        local current = plan.current
+        local current = plan.current or (plan.weeklyMeeting and plan.weeklyMeeting.weeklyFlight and plan.weeklyMeeting)
         local localAction = current and not current.flightBlocked and not app.Evidence.finite(current.bearing)
             and not (current.label == "No confirmed route" or current.label == "Travel time unknown"
                 or current.label == "Fare unknown" or current.label == "Entrance unknown")

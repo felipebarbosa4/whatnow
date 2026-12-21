@@ -3160,7 +3160,35 @@ function Forever.weeklyWalkPoints(position, target, window)
     return projected, origin, "continent"
 end
 
-function Forever.weeklyTravelLeg(snapshot, state, step, position, route)
+-- Recheck the same directed network and the exact live departure. Zone
+-- discovery can locate a landing, but only the open pane supplies a quote.
+local function nearbyWeeklyFlight(snapshot, position, goal)
+    local faction = E.value(snapshot, "faction")
+    if not faction then return end
+    local network = app.FlightNetwork
+    local origins = observedFlightNodes(snapshot, position.map, faction)
+    local continent = network.continentMap(origins, faction)
+    if not continent then return end
+    local flight = network.approach(snapshot, goal, origins, observedFlightNodes(snapshot, goal.map, faction),
+        mapFlightNodes(continent, faction, true), true)
+    if flight and flight.priority == 3 then return flight end
+end
+
+local function weeklyOffer(snapshot, position, goal)
+    local taxi = snapshot.taxi
+    if not (taxi and taxi.origin and snapshot.taxiSession) then return end
+    local flight = nearbyWeeklyFlight(snapshot, position, goal)
+    if not flight or flight.origin.id ~= taxi.origin then return end
+    local offer = matchingFlightNode(taxi.nodes, nil, flight.landing.id)
+    if not (offer and offer.slot) then return end
+    scopeOfferLandings(snapshot, goal.map, E.value(snapshot, "faction"), offer.id)
+    if Forever.selectedTaxiOffer(snapshot, snapshot.taxiSession, offer.slot) == offer
+        and offer.point.map == goal.map and Forever.matchesZoneLanding(snapshot, offer) then
+        return { offer = offer, goal = goal }
+    end
+end
+
+function Forever.weeklyTravelLeg(snapshot, state, step, position, route, agreed)
     local target, name = route.meetingPoint or route.gate, route.meetingName or step.destination
     if not target then return end
     local distance = app.Routes.distance(position, target)
@@ -3177,10 +3205,8 @@ function Forever.weeklyTravelLeg(snapshot, state, step, position, route)
     -- Suggest a nearby learned departure once. No booking, fare deduction
     -- or claim that the live taxi offers this destination.
     if not snapshot.taxiOpen then
-        local probe = setmetatable({}, { __index = snapshot })
-        Forever.captureFlightApproach(probe, leg.point, false, true)
-        local flight = probe.networkFlight
-        if flight and flight.priority == 3 and not (snapshot.flightChecks and snapshot.flightChecks[flight.origin.id]) then
+        local flight = nearbyWeeklyFlight(snapshot, position, leg.point)
+        if flight and not (snapshot.flightChecks and snapshot.flightChecks[flight.origin.id]) then
             local protected = app.Budget.outstandingFare(state.flight)
             local preview = app.Budget.preview(state, step.key, snapshot, protected)
             local cash = E.value(snapshot, "cash")
@@ -3192,8 +3218,9 @@ function Forever.weeklyTravelLeg(snapshot, state, step, position, route)
             end
         end
     end
+    local option = agreed and snapshot.taxiOpen and weeklyOffer(snapshot, position, leg.point)
     leg.point, leg.compass = weeklyProjection(position, leg.point, here)
-    if leg.point then return leg end
+    return leg.point and leg or nil, option
 end
 
 local function weeklyLeg(snapshot, position, goal, prefs)

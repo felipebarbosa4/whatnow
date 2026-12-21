@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.494 is in verification for the agreed weekly flight on the open map. [#1155](https://github.com/felipebarbosa4/whatnow/issues/1155)
+
 The [alpha.487 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901) shows Titan Relics, a visible log, accepted weekly and `dungeon source=status`. The player had no direction or LFG button. Verify the wing, direction and selection in game as items arrive. The actual classification flag is unknown. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137)
 
 The [earlier capture](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) shows Weekly in log with no dungeon name, shortcut or arrow. Three separate omissions reproduced it in simulation. The actual missing field and the build in that screenshot remain unknown. See [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119).
