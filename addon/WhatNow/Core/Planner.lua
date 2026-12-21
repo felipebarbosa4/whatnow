@@ -1292,10 +1292,11 @@ local function preferOwnedReward(state, snapshot, eligible, ranks, timing)
     end
 end
 
--- Every eligible delivery at the exact point must qualify. At most one
--- gear reward may use the verified free slot or replace the worn item.
+-- Every delivery at the exact point must qualify. Keep a second upgrade
+-- separate until all coin companions have been ranked.
 local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
-    local stop = { total = 0, count = #group }
+    local stop = { total = 0, count = #group, gearCount = 0 }
+    local second
     for _, step in ipairs(group) do
         -- A listed point can only stand alone against another destination.
         -- Never pool its rewards or use it to displace a measured farm.
@@ -1307,14 +1308,23 @@ local function rewardStop(state, snapshot, group, ranks, gear, runs, window)
         if not window and runs[step] and questBenefit(step, snapshot, true) then return end
         stop.seconds = seconds
         if gear[step] then
-            if stop.gear or not app.GearPlan.readyRoleGain(state, snapshot, step) then return end
+            if not app.GearPlan.readyRoleGain(state, snapshot, step) then return end
             stop.total = stop.total + step.gearRewardMoney
-            stop.gear, stop.follow, stop.lead = true, stop.lead, step
+            stop.gearCount = stop.gearCount + 1
+            if stop.gear then
+                second = second or step
+            else
+                stop.gear, stop.follow, stop.lead = true, stop.lead, step
+            end
         else
             if stop.priority and stop.priority ~= step.priority then return end
             stop.priority = step.priority
             addCoin(stop, step)
         end
+    end
+    if second then
+        if not app.GearPlan.independentRewards(state, snapshot, group, gear, stop.gearCount) then return end
+        stop.follow = second
     end
     if stop.total > 0 or (stop.gear and not window) then return stop end
 end
@@ -1322,7 +1332,7 @@ end
 local function bestUpgradeStop(state, snapshot, upgrades, gear, stops)
     local base = upgrades[1]
     for _, step in ipairs(upgrades) do
-        if step.priority ~= base.priority
+        if stops[step].gearCount > 1 or step.priority ~= base.priority
             or step.gearComparison.inventorySlot ~= base.gearComparison.inventorySlot then return end
     end
     local index, advantage, other = app.GearPlan.bestReadyReward(state, snapshot, upgrades, gear, stops)
@@ -1402,7 +1412,7 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit,
         if winner then best, note = stops[winner], reason end
     end
     promoteStop(eligible, best)
-    return { step = best.lead, gear = true, amount = best.total, count = best.count, follow = best.follow,
+    return { step = best.lead, gear = true, gearCount = best.gearCount, amount = best.total, count = best.count, follow = best.follow,
         time = clockText(best.seconds), alternative = alternative.total, otherCount = alternative.count,
         otherTime = clockText(alternative.seconds), listedAlternative = alternative.lead.databasePoint,
         statComparison = stat }, note
@@ -1497,7 +1507,7 @@ local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, p
     if not best then return end
     watchTrip(plan, snapshot, remaining, timing)
     promoteStop(eligible, best)
-    return { step = best.lead, gear = best.gear, statComparison = stat, count = best.count, follow = best.follow,
+    return { step = best.lead, gear = best.gear, gearCount = best.gearCount, statComparison = stat, count = best.count, follow = best.follow,
         time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
         farm = estimate, material = farm and farm.itemName, farmTime = estimate and clockText(estimate.window),
         mode = estimate and estimate.mode, travelTime = estimate and estimate.mode and clockText(estimate.travel),
@@ -1545,7 +1555,7 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
         if other.gear then other.tied = other.amount * best.seconds == best.total * other.seconds end
     end
     promoteStop(eligible, best)
-    return { step = best.lead, gear = best.gear, statComparison = stat, amount = best.total, time = clockText(best.seconds),
+    return { step = best.lead, gear = best.gear, gearCount = best.gearCount, statComparison = stat, amount = best.total, time = clockText(best.seconds),
         count = best.count, follow = best.follow,
         farm = estimate, otherTime = clockText(estimate.window), material = farm.itemName, mode = farm.farmTravelMode,
         travelTime = estimate.travel > 0 and clockText(estimate.travel) or nil }

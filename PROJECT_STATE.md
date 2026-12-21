@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.496 is in verification for independent upgrades at one quest stop. [#1161](https://github.com/felipebarbosa4/whatnow/issues/1161)
+
 - Alpha.495 compares measured farm and cash delivery trips after travel and fares. Verify the chosen route and actual proceeds. [#1158](https://github.com/felipebarbosa4/whatnow/issues/1158)
 
 - Alpha.494 highlights an affordable flight to an agreed weekly meeting. Verify the live pin, fare, departure and arrival. [#1155](https://github.com/felipebarbosa4/whatnow/issues/1155)

@@ -1499,6 +1499,10 @@ function Character.compareBankEquipment(id, link, snapshot, slots)
     return (singleEquipment(id, link, snapshot, slots))
 end
 
+function Character.singleEquipmentSlot(kind)
+    return singleSlots[kind]
+end
+
 function Character.isPvPArmorSlot(kind)
     return armorSlots[singleSlots[kind]] == true
 end

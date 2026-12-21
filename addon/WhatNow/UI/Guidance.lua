@@ -254,6 +254,8 @@ local function detailText(step, plan, marketNote, compactJourney)
     if fee then reason = reason .. "\nThe hand-in costs " .. fee .. " copper." end
 
     local gain = run and run.statComparison and (run.statComparison .. " for the same slot.\n") or ""
+    local benefit = run and run.gear and ((run.gearCount or 1) > 1
+        and (run.gearCount .. " role upgrades and ") or "Role upgrade and ") or "Collect "
     -- A local reward can beat the farm after the farm displaced the
     -- trip, or clear both thresholds while the trip still leads.
     local comparison = run and (run.trip and run or (run.farm and plan.localFarmReturn))
@@ -275,7 +277,7 @@ local function detailText(step, plan, marketNote, compactJourney)
             choice = "Stay here. Low estimate for " .. run.time .. " is " .. coinAmount(run.low)
                 .. ", including unsold drops at vendor value. Actual drops vary."
         else
-            choice = (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
+            choice = benefit .. stopAmount(run.amount, run.count)
                 .. " after about " .. run.time .. " of running."
                 .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney or step.coinReward) .. ".") or "")
         end
@@ -292,7 +294,7 @@ local function detailText(step, plan, marketNote, compactJourney)
         local estimate = run.farm
         local trip = farmTripText(run.travelTime, run.mode, estimate.fare)
         local shared = run.count > 1
-        reason = gain .. (run.gear and "Role upgrade and " or "Collect ") .. stopAmount(run.amount, run.count)
+        reason = gain .. benefit .. stopAmount(run.amount, run.count)
             .. " after about " .. run.time .. " of running. No hand-in fee."
             .. (shared and (" This quest pays " .. coinAmount(run.gear and step.gearRewardMoney or step.coinReward) .. ".") or "")
             .. "\n" .. run.material .. " over " .. run.otherTime .. " could yield up to " .. coinAmount(estimate.high)
@@ -300,7 +302,7 @@ local function detailText(step, plan, marketNote, compactJourney)
             .. " Drops vary. Supplies and return costs are unknown. Terrain and the hand-in can add time.\n" .. reason
     elseif run and run.gear then
         local shared = run.count > 1 or run.otherCount > 1
-        reason = gain .. "Role upgrade and " .. stopAmount(run.amount, run.count) .. " in about " .. run.time .. " of running."
+        reason = gain .. benefit .. stopAmount(run.amount, run.count) .. " in about " .. run.time .. " of running."
             .. (run.count > 1 and (" This quest pays " .. coinAmount(step.gearRewardMoney) .. ".") or "")
             .. (shared and "\nThe other stop pays " or " The other hand-in pays ")
             .. stopAmount(run.alternative, run.otherCount) .. " in about " .. run.otherTime

@@ -8852,6 +8852,34 @@ do
         quests, Enum.QuestFrequency = { a, b }, { Default = 0 }
         local room = 1
         C_Container.GetContainerNumFreeSlots = function() return room, 0 end
+        local function withNeck(run)
+            local oldSlot, equipped = GetInventorySlotInfo, GetInventoryItemLink
+            local oldInfo, instant, stats = C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetItemStats
+            local neck = "item:970274:0:0:0"
+            GetInventorySlotInfo = function(slot)
+                if slot == "NeckSlot" then return 2 end
+                return oldSlot(slot)
+            end
+            GetInventoryItemLink = function(unit, slot)
+                if slot == 2 then return neck end
+                return equipped(unit, slot)
+            end
+            C_Item.GetItemInfoInstant = function(link)
+                if link == lower or link == neck then return id(link), nil, nil, "INVTYPE_NECK" end
+                return instant(link)
+            end
+            C_Item.GetItemInfo = function(link)
+                if link == lower or link == neck then
+                    return "Synthetic necklace", link, 2, nil, 10, nil, nil, nil, "INVTYPE_NECK",
+                        nil, nil, nil, nil, nil, nil, 0, false
+                end
+                return oldInfo(link)
+            end
+            C_Item.GetItemStats = function(link) return stats(link == neck and worn or link) end
+            run()
+            C_Item.GetItemInfo, C_Item.GetItemInfoInstant, C_Item.GetItemStats = oldInfo, instant, stats
+            GetInventorySlotInfo, GetInventoryItemLink = oldSlot, equipped
+        end
         C_Item.GetItemUniquenessByID = function() return false end
         C_QuestLog = setmetatable({
             GetInfo = function(index)
@@ -9278,6 +9306,68 @@ do
                     local rewardCount = GetNumQuestLogRewards
                     GetNumQuestLogRewards = function() return 1 end
                     assert(not refresh(), "Two equipment rewards need independent capacity and slot checks")
+                    room = 2
+                    assert(not refresh(), "The two rewards both replace the same cape")
+                    withNeck(function()
+                        local free = C_Container.GetContainerNumFreeSlots
+                        C_Container.GetContainerNumFreeSlots = function(bag)
+                            if bag == 0 then return room, 0 end
+                            return 0, 0
+                        end
+                        GetNumQuestLogRewards = function(q) return questByID(q).link and 1 or 0 end
+                        room = 2
+                        local function both()
+                            local run = refresh()
+                            assert(run and run.farm and run.count == 2 and run.amount == 600 and run.time == "20 sec",
+                                "Expected two independent upgrades at one stop, got " .. hud())
+                            assert(plan.current.gearComparison.inventorySlot ~= plan.next.gearComparison.inventorySlot)
+                            assert(hud() == "Claim gear upgrade" and plan.current.bearing and plan.sharedQuestStop)
+                        end
+                        for i = #roleCases, 1, -1 do
+                            local row = roleCases[i]
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            farmOrGear()
+                            quests = { a, b }
+                            both()
+                        end
+                        SlashCmdList.WHATNOW("details")
+                        local summary = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                        assert(summary:find("2 role upgrades and 6s across 2 hand-ins",1,true),summary)
+                        SlashCmdList.WHATNOW("details")
+                        room = 1
+                        assert(not refresh(), "One general bag slot cannot cover both hand-ins")
+                        room = secret
+                        assert(not refresh())
+                        room, proc = 2, lower
+                        assert(not refresh(), "An unmodeled effect invalidates the comparison")
+                        proc, protected = nil, true
+                        assert(not refresh(), "Do not plan around replacing a protected item")
+                        protected, a.reward = false, 349
+                        assert(not refresh() and hud() == "Gather Felcloth")
+                        local side = { id = 973487, title = "Same pin", ready = true, reward = 1, x = b.x }
+                        quests = {side, b, a}
+                        local mixedStop = refresh()
+                        assert(mixedStop and mixedStop.amount == 600 and mixedStop.count == 3 and mixedStop.gearCount == 2)
+                        assert(plan.next.gearComparison and not plan.runReturn.statComparison)
+                        side.reward, side.x = 750, 0.51
+                        assert(refresh().amount == 750 and plan.current.quest == side.id)
+                        a.reward, quests = 350, {a, b}
+                        both()
+                        local lead = plan.current.quest == a.id and a or b
+                        local follow = lead == a and b or a
+                        local firstKey = WhatNowCharacter.accepted[lead.id].key
+                        local otherKey = WhatNowCharacter.accepted[follow.id].key
+                        assert(not WhatNowCharacter.progress[firstKey] and not WhatNowCharacter.progress[otherKey])
+                        quests = {follow}
+                        event("QUEST_TURNED_IN", lead.id, 0, lead.reward)
+                        assert(WhatNowCharacter.progress[firstKey].client and not WhatNowCharacter.progress[otherKey])
+                        assert(not plan.runReturn or not (plan.runReturn.count > 1))
+                        C_Container.GetContainerNumFreeSlots = free
+                        print("PASS Auto counts independent gear slots, general bag capacity and receipts at one farm alternative across nine classes")
+                    end)
+                    room = 1
+                    farmOrGear()
+                    quests = {a, b}
                     GetNumQuestLogRewards = rewardCount
                     shared(600, 2, b, a)
                     local first, second = WhatNowCharacter.accepted[b.id].key, WhatNowCharacter.accepted[a.id].key
@@ -10537,6 +10627,17 @@ do
                                 and comparison.trip.net == 452 and not ledger.reservation and not plan.next)
                             local competing = {id=973491, title="Local alternative", ready=true, map=origin,
                                 x=0.275, link=lower, reward=600}
+                            withNeck(function()
+                                quests[4], competing.x, competing.reward, near.reward = competing, near.x, 300, 300
+                                event("QUEST_LOG_UPDATE")
+                                local stop = plan.runReturn
+                                assert(stop and stop.gearCount == 2 and stop.amount == 600 and stop.trip.net == 452
+                                    and stop.farm.high == 600 and not ledger.reservation and plan.sharedQuestStop, hud())
+                                assert(ledger.intent == intent and ledger.spent == 0 and not state.progress[slowKey])
+                                near.reward = 299
+                                fly(coin)
+                                competing.x, competing.reward, near.reward = 0.275, 600, 600
+                            end)
                             quests[4], near.x = competing, 0.525
                             event("QUEST_LOG_UPDATE")
                             assert(plan.current.quest == near.id and plan.runReturn.statComparison and plan.runReturn.farm.high == 600)
