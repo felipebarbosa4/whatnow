@@ -465,6 +465,7 @@ local waitReasons = {
 
 local function decisionEvidence(step)
     local cue = step or plan.status
+    if cue and cue.weeklySource then return "dungeon source" end
     if cue and cue.weeklyPartyButton then return "weekly party" end
     if cue and cue.weeklyWait then return "weekly pickup" end
     if cue and cue.indoor and cue.weekly then return "weekly marker" end
@@ -498,7 +499,8 @@ end
 
 local function diagnosticDecision(step)
     local recovery = context.awaitingRecovery and "waiting" or context.combatResult
-    return " | activity=" .. activityKind(step) .. " | decision evidence=" .. decisionEvidence(step)
+    local activity = plan.status and plan.status.weeklySource and "dungeon" or activityKind(step)
+    return " | activity=" .. activity .. " | decision evidence=" .. decisionEvidence(step)
         .. (recovery and " | first after combat=" .. recovery or "")
 end
 
@@ -649,6 +651,7 @@ local function dispatch(command, arg, extra)
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
             .. (snapshot.weeklyPickupState and " | weekly pickup=" .. snapshot.weeklyPickupState or "")
             .. (snapshot.weeklyLFGState and " | weekly LFG=" .. snapshot.weeklyLFGState or "")
+            .. (snapshot.weeklySourceState and " | dungeon source=" .. snapshot.weeklySourceState or "")
             .. (state and state.prefs.sessionSeconds and (" | play window="
                 .. (app.State.sessionRemaining(state, snapshot.serverTime) and "readable" or "unknown")) or "")
             .. (state and state.prefs.content == "pvp" and (" | PvP options="
@@ -1448,11 +1451,15 @@ refresh = function()
         if dungeon.recheckAt and (not recheck or dungeon.recheckAt < recheck) then recheck = dungeon.recheckAt end
     end
     local blockedListing
+    snapshot.weeklySource = app.Forever.weeklySource(snapshot, state, plan, context)
     snapshot.weeklyListing, snapshot.weeklyLFGState, blockedListing = app.Forever.weeklyListing(snapshot, state)
     app.Quests.describeWeeklyListing(plan, snapshot.weeklyListing or blockedListing,
         blockedListing and snapshot.weeklyLFGState)
     local meetingRecheck
     snapshot.weeklyPartyAction, meetingRecheck = app.Quests.describeWeeklyParty(plan, snapshot, state)
+    local sourceRecheck = app.Quests.describeWeeklySource(plan, snapshot, state)
+        or (snapshot.weeklySource and snapshot.weeklySource.recheckAt)
+    if sourceRecheck then recheck = math.min(recheck or math.huge, sourceRecheck) end
     app.Quests.describeWeeklyWait(plan, snapshot, state)
     if meetingRecheck then recheck = math.min(recheck or math.huge, meetingRecheck) end
     local forecastRecheck = view.render(plan, state, snapshot)

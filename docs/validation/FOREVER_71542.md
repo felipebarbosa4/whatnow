@@ -4,6 +4,12 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Active quest with no direction
+
+The December 21 report showed Weekly in log without a direction or dungeon. The [alpha.481 planner marker](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) is separate from the capture. In simulation the .481 ZIP produced this cue beside an unrelated unreadable hand-in when the frequency, objective rows or readiness field was omitted independently. The report does not identify which one applied. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
+
+Reviewed December 21. The pinned client documents [optional frequency and objective rows](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1489-L1521) and [item counts including the bank](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L425-L441). The listed drops and bosses for [Blackrock](https://guide.wow4ever.se/uppdrag/96075), [Dire Maul](https://guide.wow4ever.se/uppdrag/96076), [Plaguelands](https://guide.wow4ever.se/uppdrag/96087) and [Titan Relics](https://guide.wow4ever.se/uppdrag/96088) have separate catalog identities. Text and item names can differ. Never match by row order. Verify the actual remaining boss, outdoor direction, clicked native filters and item changes on a live character.
+
 ### Group Finder after acceptance
 
 On the alpha.480 ZIP a simulated visible weekly showed three outstanding dungeons. Removing only the mode API changed the cue to Check dungeon time and hid the button and local arrow. Restoring the API brought both back. The signed-in alpha.479 report did not establish this condition. [#1116](https://github.com/felipebarbosa4/whatnow/issues/1116)

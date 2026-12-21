@@ -613,6 +613,24 @@ function Planner.weeklyMeeting(plan, snapshot, remaining, state, route, meetingL
     return weeklyBearing(plan, snapshot, remaining, state, route, plan.deferredDungeon, plan.status, meetingLimit)
 end
 
+function Planner.weeklySource(plan, snapshot, state, source, cue)
+    local route = app.Forever.weeklySourceRoute(snapshot, source)
+    if not route then return end
+    source.destination = source.target.dungeon
+    local recheck = weeklyBearing(plan, snapshot, source.remaining or source.resetIn, state, route, source, cue)
+    if not recheck then return end
+    if cue.travelLabel == "Meet outside" or cue.travelLabel == "Meet at entrance" then
+        if cue.destination ~= source.destination then
+            cue.reason = cue.destination .. "\n" .. cue.reason
+        end
+        cue.destination = source.destination
+        if cue.bearing then cue.label = route.meetingPoint and "Reach meeting point" or "Reach entrance" end
+    else
+        cue.destination = cue.destination .. "  ·  " .. source.destination
+    end
+    return recheck
+end
+
 -- Only after ordinary travel failed. Keep the quest point and receipt
 -- separate from the departure or projected point used by the compass.
 function Planner.weeklyReturn(plan, snapshot, state, limit)

@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.481` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** [alpha.479 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7903116664) · **Latest player report:** [0.1.0-alpha.479 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7901998215)
+**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.481` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** [alpha.481 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) · **Latest versioned player report:** [0.1.0-alpha.479 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7901998215)
 
 [Alpha.481](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.481) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.480. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7903093468) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -12,12 +12,15 @@
 
 ## Current changes and evidence
 
+The [latest capture report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) shows Weekly in log with no dungeon name, shortcut or arrow. Three separate omissions reproduced it in simulation. The actual missing field and the build in that screenshot remain unknown. See [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119).
+
 The [alpha.479 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7901998215) confirms a signed-in idle Auto with readable weekly clock, visible log and position. Details showed an unrelated unreadable hand-in charge. The cause of the missing weekly direction remains unconfirmed. Check the new weekly pickup reason and actual native route. [#1113](https://github.com/felipebarbosa4/whatnow/issues/1113)
 
 The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7876178816) confirms Auto on a Hunter with a readable position and weekly clock, yet the weekly lacked a confirmed action or point. The exact missing field is unknown. [#1061](https://github.com/felipebarbosa4/whatnow/issues/1061)
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.482 is in verification for the Weekly in log report and solo dungeon guidance. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 - Alpha.481 keeps weekly LFG available with a verified reset when game mode is absent. Check native access and any active post. [#1116](https://github.com/felipebarbosa4/whatnow/issues/1116)
 - Alpha.480 recovers weekly pickup and indoor guidance. Confirm the actual route, party button and current floor. [#1113](https://github.com/felipebarbosa4/whatnow/issues/1113) · [#1112](https://github.com/felipebarbosa4/whatnow/issues/1112)
 - Alpha.479 guides the ready weekly back to Pix or the departure. Verify the return and reward in game. [#1109](https://github.com/felipebarbosa4/whatnow/issues/1109)

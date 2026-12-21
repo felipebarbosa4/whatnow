@@ -397,7 +397,9 @@ If Auto has no other task, it can also show the pickup to an outdoor party. A fu
 
 If the game blocks premade groups, **Group Finder unavailable** replaces the shortcut. **LFG listing unmatched** means WhatNow could not match your post to any remaining dungeon. Details lists the outstanding bosses. The shortcut returns when the game confirms access and a usable listing state. The **weekly LFG** line in `/whatnow diagnose` records which check applied. [#1116](https://github.com/felipebarbosa4/whatnow/issues/1116)
 
-When this weekly is your next step, the local arrow points to **Join LFG**. The count shows the dungeons left, or items when multiple requirements share a dungeon listing. Details names the remaining wings and bosses. The addon requests missing item names automatically and waits for consistent progress before selecting anything. During a timed session this shortcut prepares a listing without assuming the run fits. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
+When Auto selects the weekly, the cue names a dungeon and the arrow points toward its outdoor meeting spot or the next departure. Details names the boss. For example, the first missing Titan Relics drop can lead to Sunken Temple for Shade of Eranikus. A shared entrance may serve several wings. The button stays available while you travel. If a direction is unavailable the arrow can point to **Join LFG** or **Browse LFG** instead. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
+
+WhatNow requests missing item names automatically. If objectives are unavailable, it can use item counts including your bank to identify a missing drop. This does not confirm a completed objective, an open gate or enough time for a run. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 
 Closed Group Finder before posting? Click **Join LFG** again to reopen your draft. Your existing choices stay intact, even if your quest progress has changed. The shortcut requires access to premade groups. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
 

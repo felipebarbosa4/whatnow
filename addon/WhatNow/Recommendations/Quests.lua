@@ -1158,6 +1158,59 @@ function Quests.describeWeeklyListing(plan, listing, blocked)
         .. "\nGroup search and run times are unknown."
 end
 
+local weeklySourceWait = {
+    ["turn-in"] = "No outstanding drop confirmed. Waiting for the hand-in status.",
+    status = "The game has not confirmed that the quest still needs items.",
+    reset = "Waiting for the weekly reset time.",
+    inventory = "Quest objectives and item counts are unavailable.",
+    objectives = "The item counts do not yet identify a remaining boss.",
+}
+
+function Quests.describeWeeklySource(plan, snapshot, state)
+    local source = snapshot.weeklySource
+    if not source then return end
+    local cue, listing = plan.current or plan.status, snapshot.weeklyListing
+    snapshot.weeklySourceState = source.issue or (source.stock and "stock" or "objectives")
+    if source.issue then
+        if source.idle and cue.skippedQuest == "quest charge" then
+            local lines = { weeklySourceWait[source.issue] }
+            for _, entry in ipairs(source.targets) do lines[#lines + 1] = entry.dungeon .. "  ·  " .. entry.boss end
+            cue.title, cue.label, cue.reason = source.title, "Weekly items pending", table.concat(lines, "\n")
+        end
+        return
+    end
+    if listing and listing.search then
+        for _, entry in ipairs(source.targets) do
+            if listing.search.covered[entry.item] then source.target = entry break end
+        end
+    end
+    local target = source.target
+    if source.idle then
+        cue.label = listing and (listing.search and "Browse LFG" or "Join LFG") or "Dungeon objective"
+        cue.weeklyJoin = listing and true or nil
+        cue.reason = listing and (listing.search and "Browse groups for your posted dungeons."
+            or "Join LFG selects matching dungeons. Choose your role and post in Group Finder.")
+            or (source.solo and "No matching Group Finder shortcut is available." or "Your party has not confirmed this run.")
+        cue.reason = cue.reason .. "\nGroup search and run times are unknown."
+    end
+    cue.title, cue.destination = source.title, target.dungeon
+    local why = (source.stock and "Missing item" or "Quest item") .. " from " .. target.boss .. " in "
+        .. target.dungeon .. " for the " .. weekly.reward.name .. "."
+    local gate = weeklyEntrances[target.dungeon]
+    local recheck
+    if not app.Forever.otherWaypoint(state.prefs) then
+        recheck = app.Planner.weeklySource(plan, snapshot, state, source, cue)
+    end
+    cue.reason = why .. (gate and "\nGate access requires " .. gate.name .. "." or "") .. "\n" .. cue.reason
+    if recheck then
+        cue.weeklySource = true
+        if cue.bearing then cue.weeklyJoin = nil end
+    elseif source.idle and not listing then
+        cue.reason = cue.reason .. "\nNo confirmed direction within the current window."
+    end
+    return recheck
+end
+
 local function pickupKey(id)
     return "quest-offer:" .. id
 end
