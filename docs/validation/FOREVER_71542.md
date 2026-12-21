@@ -365,6 +365,15 @@ after a map change is still open in #11.
 
 ## Gear rewards at separate local stops
 
+For [#1125](https://github.com/felipebarbosa4/whatnow/issues/1125), two synthetic
+25-second walks each paid 465 copper. A flight paid 500 copper before a 48
+copper fare. Public alpha.483 kept the same quest after the two cape rewards
+switched places. Alpha.484 followed the stronger cape in the nine class
+profiles. The Hunter example shows +5 versus +2 ranged attack power.
+Replay also covers three competing upgrades, a stamina trade-off, a shared
+payment, movement, an active farm comparison, a pin and separate receipts.
+In game, verify the actual item links, role, fare, movement and reward event.
+
 For [#901](https://github.com/felipebarbosa4/whatnow/issues/901), a synthetic
 Hunter with 30 minutes on the public alpha.413 ZIP saw a cape with +2
 Ranged Attack Power 80 seconds away. A second free delivery offered +5

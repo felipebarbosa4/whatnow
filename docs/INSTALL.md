@@ -96,6 +96,11 @@ For personal quests outdoors in a party, Auto also compares nearby
 stops. It checks your bags and equipment before sending you after
 a weaker item for the same slot.
 
+If two nearby upgrades pay the same coin per second of running,
+Auto favors the stronger piece for your role when you give up
+no stats or coin and the walk takes no longer. Details shows
+both gains. Moving closer to another reward can change the choice.
+
 Follow the floating arrow to a mapped stop. A small arrow inside
 the cue points at an action you can take here. It has no compass
 direction. A missing route or unresolved travel time appears as a

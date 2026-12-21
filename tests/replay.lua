@@ -10115,6 +10115,92 @@ do
                             near.x, fare = 0.6, 48
                         end
                         class, talent, stat = priorClass, priorTalent, priorStat
+                        do
+                            local oldPos, oldTimer = C_Map.GetPlayerMapPosition, C_Timer
+                            local player, ticker = 0.5
+                            C_Map.GetPlayerMapPosition = function() return {GetXY=function() return player, 0.5 end} end
+                            C_Timer = {NewTicker = function(_, fire)
+                                ticker = {fire=fire, Cancel=function(self) self.cancelled=true end}
+                                return ticker
+                            end}
+                            local rival = {id=973496, title="Matching payout", ready=true, x=0.375, map=origin, reward=465}
+                            local companion = {id=973499, title="Shared payout", ready=true, x=0.625, map=origin, reward=30}
+                            near.x, near.reward = 0.625, 465
+                            for i, row in ipairs(roleCases) do
+                                class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                                group = i % 2 == 0 and 3 or 0
+                                for _, better in ipairs({near, rival}) do
+                                    quests = better == near and {rival, coin, near} or {near, coin, rival}
+                                    near.link = better == near and higher or lower
+                                    rival.link = better == rival and higher or lower
+                                    expect("Claim gear upgrade", "GROUP_ROSTER_UPDATE")
+                                    local run = plan.runReturn
+                                    assert(plan.current.quest == better.id and run.statComparison:find("+5 vs +2", 1, true), class)
+                                    assert(run.trip.net == 452 and run.time == "25 sec" and not plan.next)
+                                end
+                            end
+                            class, talent, stat, group = "HUNTER", 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", 0
+                            near.link, near.reward, rival.link = higher, 435, lower
+                            quests = {rival, coin, near, companion}
+                            expect("Claim gear upgrade", "GROUP_ROSTER_UPDATE")
+                            assert(plan.current.quest == near.id and plan.runReturn.statComparison and plan.runReturn.amount == 465)
+                            assert(plan.next.quest == companion.id)
+                            command("details")
+                            local why = namedFrame("WhatNowDetailsSummary"):GetText()
+                            assert(why:find("+5 vs +2", 1, true) and why:find("48c", 1, true) and why:find("25 sec", 1, true), why)
+                            command("details")
+                            -- Trading stamina for a role stat cannot settle a tie.
+                            local stamina = other
+                            other = 5
+                            expect("Claim gear upgrade")
+                            assert(not plan.runReturn.statComparison)
+                            other = stamina
+                            local previousPoint = C_QuestLog.GetNextWaypoint
+                            local third = {id=973490, title="Third upgrade", ready=true, map=origin, link=higher, reward=465}
+                            C_QuestLog.GetNextWaypoint = function(id)
+                                if id == third.id then return origin, 0.5, 0.625 end
+                                return previousPoint(id)
+                            end
+                            quests, near.reward = {rival, third, coin, near}, 465
+                            expect("Claim gear upgrade")
+                            assert(#plan.tripWalks.tied == 3 and not plan.runReturn.statComparison)
+                            third.link = lower
+                            expect("Claim gear upgrade")
+                            assert(plan.current.quest == near.id and plan.runReturn.statComparison)
+                            C_QuestLog.GetNextWaypoint = previousPoint
+                            quests, near.reward = {near, coin, rival}, 465
+                            expect("Claim gear upgrade")
+                            local rivalKey = state.accepted[rival.id].key
+                            event("PLAYER_STARTED_MOVING")
+                            local function move(px, target, tie, refresh)
+                                local old = plan
+                                player = px
+                                assert(ticker and not ticker.cancelled)
+                                ticker.fire()
+                                assert((old ~= plan) == refresh and plan.current.quest == target.id, tostring(px))
+                                assert((plan.runReturn.statComparison ~= nil) == tie)
+                                assert(not ledger.reservation and not state.progress[nearKey] and not state.progress[rivalKey])
+                            end
+                            move(0.5, near, true, false)
+                            move(0.48, rival, false, true)
+                            move(0.47, rival, false, false)
+                            move(0.5, near, true, true)
+                            move(0.52, near, false, true)
+                            move(0.5, near, true, true)
+                            event("PLAYER_STOPPED_MOVING")
+                            state.pinned = key
+                            expect("Take flight")
+                            state.pinned = nil
+                            expect("Claim gear upgrade")
+                            quests = {near, coin}
+                            event("QUEST_TURNED_IN", rival.id, 0, 465)
+                            assert(state.progress[rivalKey].client and not state.progress[nearKey] and not state.progress[key])
+                            assert(plan.current.quest == near.id and not plan.runReturn.statComparison)
+                            C_Map.GetPlayerMapPosition, C_Timer = oldPos, oldTimer
+                            near.x, near.link, group = 0.6, nil, 3
+                            class, talent, stat = priorClass, priorTalent, priorStat
+                            print("PASS tied gear walks beat a measured trip on confirmed role stats across nine classes and recheck when moving")
+                        end
                         near.link, near.reward = nil, 200
                         local together = {id=973498, title="Second local reward", ready=true, x=near.x, map=origin, reward=252}
                         quests = {near, coin, together}
@@ -10412,6 +10498,15 @@ do
                             assert(hud() == "Claim gear upgrade" and plan.current.quest == near.id, hud())
                             assert(comparison.gear and comparison.farm.high == comparison.amount
                                 and comparison.trip.net == 452 and not ledger.reservation and not plan.next)
+                            local competing = {id=973491, title="Local alternative", ready=true, map=origin,
+                                x=0.275, link=lower, reward=600}
+                            quests[4], near.x = competing, 0.525
+                            event("QUEST_LOG_UPDATE")
+                            assert(plan.current.quest == near.id and plan.runReturn.statComparison and plan.runReturn.farm.high == 600)
+                            near.reward = 599
+                            event("QUEST_LOG_UPDATE")
+                            assert(plan.current.quest == competing.id and not plan.runReturn.statComparison and not ledger.reservation)
+                            quests[4], near.x = nil, 0.6
                             near.reward = 599
                             fly(coin)
                             near.reward, near.link = 600, nil
