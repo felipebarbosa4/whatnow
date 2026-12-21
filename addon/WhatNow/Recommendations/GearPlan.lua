@@ -617,7 +617,7 @@ function GearPlan.carriedRewardAdvantage(state, snapshot, carried, reward, trave
     local field = strongerRoleItem(carried, reward, snapshot, owned, other)
     if field then
         return Gear.statNames[field] .. " +" .. owned.deltas[field] .. " in your bags vs +" .. other.deltas[field]
-            .. (travel and " from the quest. Both replace the same item." or " from the nearby quest. Both replace the same item.")
+            .. (travel and " from the quest. Both replace the same item." or " from the nearby quest. Both replace the same item."), field
     end
 end
 

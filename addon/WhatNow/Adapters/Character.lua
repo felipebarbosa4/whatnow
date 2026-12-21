@@ -1393,7 +1393,8 @@ local function discoverCarriedEquipment(container, indexes)
                 if id and field(row, "itemID", "number") == id then
                     local itemID, _, _, kind = read(C_Item.GetItemInfoInstant, link)
                     if itemID == id and (singleSlots[kind] or pairedSlots[kind] or handModes[kind]) then
-                        entries[#entries + 1] = { bag = bag, slot = slot, link = link, id = id, reference = reference, kind = kind }
+                        entries[#entries + 1] = { bag = bag, bagKey = key, slot = slot, link = link,
+                            id = id, reference = reference, kind = kind }
                     end
                 end
             end
@@ -1416,7 +1417,7 @@ local function captureCarriedEquipment(snapshot, context)
             local quantity = field(row, "stackCount", "number")
             if field(row, "itemID", "number") == entry.id and field(row, "hyperlink", "string") == entry.link
                 and field(row, "isLocked", "boolean") == false and E.integer(quantity) and quantity > 0 then
-                seen[entry.reference] = true
+                seen[entry.reference] = entry
                 local mode = handModes[entry.kind]
                 if mode then
                     local simple, unique = simpleItemLimit(C_Item, entry.link)
@@ -1453,6 +1454,9 @@ local function captureCarriedEquipment(snapshot, context)
             end
         end
     end
+    -- The cached search alone cannot locate an item. Only expose rows
+    -- that matched the unlocked, positive stack on this refresh.
+    snapshot.carriedByReference = seen
     if #items > 0 then snapshot.carriedEquipment = items end
     if #weapons > 0 then snapshot.carriedWeapons = weapons end
     if #layout.main > 0 and #layout.off > 0 then snapshot.carriedHandLayout = layout end
