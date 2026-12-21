@@ -228,7 +228,7 @@ local function watchMovement()
                     end
                 end
             end
-            if not plan.weeklyBearing then return end
+            if not plan.weeklyBearing and not (current and current.indoor) then return end
         end
         if position and guideBearing then
             local approach = context.questApproach

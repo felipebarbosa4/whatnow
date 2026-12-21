@@ -23703,6 +23703,79 @@ do
                         local entries, onQuest = C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest
                         local failed = C_QuestLog.IsFailed
                         do
+                            local original, charge = C_QuestLog.GetInfo, C_QuestLog.GetRequiredMoney
+                            local inside, instance, mapInfo, types = IsInInstance, GetInstanceInfo, C_Map.GetMapInfo, Enum.UIMapType
+                            local index = (id == 96075 or id == 96076) and 3 or 1
+                            local wing = targets[index]
+                            C_QuestLog.GetInfo = function(i)
+                                local row = original(i)
+                                if row.questID == id then
+                                    row.frequency = id == 96087 and 2 or 3
+                                    row.isTask = id == 96087
+                                end
+                                return row
+                            end
+                            missing, progress = "normal", index - 1
+                            event("QUEST_LOG_UPDATE")
+                            assert(arrow:IsShown() and join:IsShown(), hud())
+                            local key = WhatNowCharacter.accepted[id].key
+                            group = 3
+                            event("GROUP_ROSTER_UPDATE")
+                            assert(arrow:IsShown() and not join:IsShown() and not captured.current, hud())
+                            local listing = wing.dungeonID
+                            IsInInstance = function() return true, "party" end
+                            GetInstanceInfo = function() return "Synthetic dungeon", "party", 1, nil, 5, nil, nil, wing.map, 5, listing end
+                            Enum.UIMapType = { Dungeon=4, Micro=5 }
+                            C_Map.GetMapInfo = function() return {name="Synthetic floor",mapType=4} end
+                            map, nativeMap, nativeX = 90022, 90022, 0.88
+                            event("PLAYER_ENTERING_WORLD", false, false)
+                            assert(hud() == "Follow quest marker" and arrow:IsShown() and not join:IsShown(), hud())
+                            assert(captured.status.reason:find(wing.boss, 1, true))
+                            listing = 99999
+                            event("ZONE_CHANGED_NEW_AREA")
+                            assert(not arrow:IsShown())
+                            listing, map = wing.dungeonID, 90023
+                            event("ZONE_CHANGED")
+                            assert(not arrow:IsShown() and captured.status.destination == wing.boss, hud())
+                            map = nativeMap
+                            if id == 96076 then
+                                progress = 1
+                                event("QUEST_LOG_UPDATE")
+                                assert(not arrow:IsShown(), "Two unresolved drops share this floor")
+                                progress = index - 1
+                            end
+                            event("QUEST_LOG_UPDATE")
+                            assert(arrow:IsShown())
+                            progress = index
+                            event("QUEST_LOG_UPDATE")
+                            assert(not arrow:IsShown() and hud() == "Weekly item collected", hud())
+                            IsInInstance, GetInstanceInfo, C_Map.GetMapInfo, Enum.UIMapType = inside, instance, mapInfo, types
+                            map, nativeMap, nativeX = 1455,nil,nil
+                            event("PLAYER_ENTERING_WORLD", false, false)
+                            if index < 3 then
+                                assert(arrow:IsShown() and captured.weeklyBearing.destination ~= wing.dungeon, hud())
+                            end
+                            group, progress, quests[1].ready = 0, 3, true
+                            event("GROUP_ROSTER_UPDATE")
+                            assert(not arrow:IsShown() and not join:IsShown(), "Unreadable charge")
+                            C_QuestLog.GetRequiredMoney = function(other) if other == id then return 0 end return secret end
+                            nativeMap, nativeX = 1444, 0.8
+                            event("QUEST_POI_UPDATE")
+                            assert(not arrow:IsShown(), "Conflicting hand-in marker")
+                            nativeMap, nativeX = nil, nil
+                            progress = 2
+                            event("QUEST_LOG_UPDATE")
+                            assert(not arrow:IsShown(), "A missing item contradicts the ready flag")
+                            progress = 3
+                            event("QUEST_POI_UPDATE")
+                            assert(hud() == "Return to Pix" and arrow:IsShown() and not join:IsShown(), hud())
+                            assert(not WhatNowCharacter.progress[key] and WhatNowCharacter.accepted[id].key == key)
+                            assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
+                            C_QuestLog.GetInfo, C_QuestLog.GetRequiredMoney = original, charge
+                            missing, progress, quests[1].ready = "frequency", 0, false
+                            WhatNowCharacter.accepted[id] = nil
+                        end
+                        do
                             local getInfo, getCount, mode = C_QuestLog.GetInfo, C_Item.GetItemCount
                             C_QuestLog.GetInfo = function(index)
                                 local row = getInfo(index)
@@ -23893,6 +23966,7 @@ do
                     print("PASS partial logs keep the weekly direction and LFG only for one confirmed variant and reject stale clicks")
                     print("PASS direct quest objectives restore a missing weekly row's arrow and matching wings without recording acceptance")
                     print("PASS Titan Relics and all variants separate calendar metadata from live items and open LFG safely on failure")
+                    print("PASS recovered weekly arrows follow the party, exact floor, drop and verified trip back to Pix")
                 end
                 do
                     -- Outdoors, each missing drop advances the very same quest.

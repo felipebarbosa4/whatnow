@@ -414,6 +414,8 @@ WhatNow requests missing item names automatically. If objectives are unavailable
 
 For an active In Demand quest, the boss and dungeon come from the items still needed. A different calendar flag does not change that route. If the game marks the quest failed or cannot identify a drop for a differently classified quest, **Open LFG** opens the listing tab without selecting a dungeon. It does not post or join a group. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137)
 
+After you join a party, the LFG shortcut closes. For a weekly with a different calendar or task flag, Auto can keep the meeting direction. Inside the matching wing, **Follow quest marker** points to a unique quest pin on your floor. Without a reliable pin, the cue names the boss. After a drop, the old arrow clears. Outside, Auto looks for the next dungeon or the route to Pix when all three drops and a free hand-in are confirmed. [#1140](https://github.com/felipebarbosa4/whatnow/issues/1140)
+
 If an unrelated quest is hidden, WhatNow can still guide you to the weekly dungeon. It checks all four In Demand quests and keeps the arrow and LFG shortcut when it can confirm one active quest and the remaining drops. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 
 If the weekly itself drops out of a partial log, solo Auto can still use the game's live quest objectives. With one confirmed active variant, the arrow follows the next missing drop and **Join LFG** selects the remaining dungeons. WhatNow leaves the log alone. If the objectives are unavailable, bag contents alone cannot establish which dungeon you need. [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)

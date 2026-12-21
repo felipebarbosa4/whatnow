@@ -1080,7 +1080,7 @@ function Guidance.create(dispatch, prefs)
         destination:SetPoint("TOPLEFT", textInset, 0)
         destination:SetPoint("TOPRIGHT", -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
-        local indoor = plan.current and plan.current.indoor
+        local indoor = cue and cue.indoor
         view.updateDirection(cue, indoor and indoor.position or (cue and cue.weeklyCompass) or app.Evidence.value(snapshot, "position"), state, snapshot)
         view.reflowCue()
         Icon.render(objective, model.icon)

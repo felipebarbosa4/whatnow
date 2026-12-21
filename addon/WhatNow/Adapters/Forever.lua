@@ -1392,16 +1392,17 @@ end
 -- weekly occurrence. Keep it out of quest progression and group approval.
 function Forever.weeklySource(snapshot, state, plan, context)
     local direct = snapshot.weeklyPickupState == "direct"
+    local party = snapshot.weeklyParty
     if not state or (not direct and snapshot.weeklyPickupState ~= "accepted") or snapshot.worldReads ~= "enabled"
         or state.prefs.goal or state.prefs.paused or state.pinned or state.finish or state.prefs.content == "pvp"
         or (state.flight and state.flight.pending) or snapshot.questDialogue or plan.itinerary
         or (snapshot.questCoverage ~= "visible log" and not snapshot.partialWeekly)
-        or readOne(IsInInstance) ~= false then return end
-    local idle = not plan.current and plan.status and plan.status.label == "No verified task"
+        or (not party and readOne(IsInInstance) ~= false) then return end
+    local idle = not plan.current and plan.status and (plan.status.label == "No verified task" or plan.status.groupIdle)
     local work = plan.current or plan.deferredDungeon
     local solo = E.value(snapshot, "groupSize") == 0
     if not idle and not (solo and work) then return end
-    if not solo and not (snapshot.outdoorGroup and readOne(IsInRaid) == false) then return end
+    if not solo and not ((party or snapshot.outdoorGroup) and readOne(IsInRaid) == false) then return end
     local quest
     for _, row in ipairs(snapshot.quests) do
         if app.Quests.weeklyDungeon[row.id] then
@@ -1417,6 +1418,9 @@ function Forever.weeklySource(snapshot, state, plan, context)
         quest = { id = id, title = name(readOne(C_QuestLog.GetTitleForQuestID, id)) or "In Demand" }
     end
     if not quest then return end
+    -- Preserve the ordinary party confirmation and any established run.
+    local alternate = not direct and (quest.task or not quest.weeklyWindow)
+    if (party or (idle and plan.status.groupIdle)) and (not alternate or snapshot.groupQuest) then return end
     -- Missing log fields can affect the shortcut even while another reward
     -- leads Auto. Leave its bearing and action alone. The usual listing
     -- path already has everything it needs when the weekly row is complete.
@@ -1444,13 +1448,28 @@ function Forever.weeklySource(snapshot, state, plan, context)
             and (reason == "failed" or (unusual and (reason == "inventory" or reason == "objectives")))
         return source
     end
-    if quest.ready == true or quest.complete == true then return stop("turn-in") end
     local period = quest.weeklyGuidance or weeklyGuidance(snapshot,
         calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), snapshot.observedAt))
     source.recheckAt = period.recheckAt
     if not week or period.boundary ~= week or not period.resetIn then return stop("reset") end
     source.resetIn = period.resetIn
     if quest.failed == true then return stop("failed") end
+    if quest.ready == true or quest.complete == true then
+        if alternate and idle and not party and quest.ready == true and quest.complete == true
+            and quest.failed == false and quest.requiredMoney == 0 then
+            local where = quest.location
+            local point = where and where.questWaypoint and where.point or snapshot.weeklyReturn
+            if point and point.map == app.Pack.weeklyDungeons.handInMap then
+                local done = weeklyItems(C_QuestLog, quest.id, targets, context, week, period)
+                for _, entry in ipairs(targets) do
+                    if not done or done[entry.item] ~= true then return stop("turn-in") end
+                end
+                source.returnPoint = point
+                return source
+            end
+        end
+        return stop("turn-in")
+    end
     -- Calendar and task flags control progression. They do not change
     -- which bosses drop the items still needed by this exact active ID.
     local counts, issue, rows = quest.weeklyObjectives, quest.weeklyIssue, quest.weeklyRows
@@ -1464,7 +1483,28 @@ function Forever.weeklySource(snapshot, state, plan, context)
         source.stock = true
     end
     if not counts then return stop("objectives") end
-    local target = app.Quests.nextWeeklyTarget(app.Quests.weeklyDungeon[quest.id], counts)
+    if party then
+        if source.stock or quest.complete ~= false or quest.ready ~= false or quest.failed ~= false then return end
+        local wings = app.Quests.weeklyMaps[party.map]
+        if wings and #wings > 1 and not snapshot.weeklyTargetWatch then
+            snapshot.weeklyTargetWatch = true
+            party.creature = Forever.creatureID("target")
+        end
+    end
+    local target, inside = app.Quests.nextWeeklyTarget(app.Quests.weeklyDungeon[quest.id], counts, party)
+    if party then
+        if not inside then
+            for _, entry in ipairs(targets) do
+                if counts[entry.item] == true and app.Quests.inDungeonWing(entry, party) then
+                    source.collected = entry
+                    return source
+                end
+            end
+            return
+        end
+        source.inside = {id=quest.id, location=quest.location, weeklyTarget=target, weeklyObjectives=counts}
+        return source
+    end
     if not target then return stop("turn-in") end
     source.counts, source.target = counts, target
     source.recovered = (idle or listingOnly) and solo
@@ -3224,7 +3264,7 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
         if app.Quests.weeklyDungeon[quest.id] then
             active = quest.id
             local location = quest.location
-            if quest.ready == true and quest.weeklyWindow and not (location and (location.point
+            if quest.ready == true and not (location and (location.point
                 or (location.waypointMap and location.waypointMap ~= giver.map))) then
                 returnPoint = mapPoint(giver.map, giver.x, giver.y, giver.id)
                 break

@@ -619,7 +619,7 @@ local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue,
     cue.destination, cue.weeklyCompass, cue.remoteMeeting = leg.destination, leg.compass, remote
     if not remote then cue.localRange = app.Routes.serviceRange end
     local stop = app.Pack.weeklyDungeons.giver
-    if cue == step then
+    if cue == step or step.returnPoint then
         cue.travelLabel = "Return to Pix"
     else
         cue.label, cue.travelLabel = "At meeting point", leg.landmark and "Meet outside" or "Meet at entrance"
@@ -651,6 +651,13 @@ function Planner.weeklyMeeting(plan, snapshot, remaining, state, route, meetingL
 end
 
 function Planner.weeklySource(plan, snapshot, state, source, cue)
+    if source.returnPoint then
+        local point = source.returnPoint
+        local recheck = weeklyBearing(plan, snapshot, source.remaining or source.resetIn, state,
+            { gate = point, point = point }, source, cue)
+        if recheck then plan.weeklyMeeting = cue end
+        return recheck
+    end
     local route = app.Forever.weeklySourceRoute(snapshot, source)
     if not route then return end
     source.destination = source.target.dungeon
