@@ -23446,7 +23446,9 @@ do
                 local world, projection, vector = C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos, CreateVector2D
                 CreateVector2D = function(a,b) return {GetXY=function() return a,b end} end
                 C_Map.GetWorldPosFromMapPos = function(_,p) return 0,p end
-                C_Map.GetMapPosFromWorldPos = function(_,p,m) return m,p end
+                -- Equal projected distances exercise the stable order at
+                -- all twelve stops. Distinct region and distance cases follow.
+                C_Map.GetMapPosFromWorldPos = function(_,p,m) return m,CreateVector2D(0.6,0.5) end
                 GetUnitSpeed = function() return 0,5 end
                 map,x,y,group = 1455,0.02,0.06,3
                 for _, id in ipairs({96075, 96076, 96087, 96088}) do
@@ -23575,6 +23577,73 @@ do
                     C_QuestLog.GetInfo, C_QuestLog.GetQuestObjectives, C_Item.GetItemCount = info, objective, count
                     C_QuestLog.GetRequiredMoney, C_QuestLog.ReadyForTurnIn = money, ready
                     print("PASS active dungeon items keep a named solo bearing and LFG through missing frequency, readiness, names or rows")
+                end
+                do
+                    -- Outdoors, each missing drop advances the very same quest.
+                    -- Use the actual meeting maps with synthetic positions and clocks.
+                    C_Map.GetMapPosFromWorldPos = function(_,p,m) return m,p end
+                    C_Map.GetWorldPosFromMapPos = function(m,p)
+                        return (m == 1447 or m == 1449 or m == 1444 or m == 1413) and 1 or 0,p
+                    end
+                    local function visit(id, zone, px, py, expected, why)
+                        questID, map, x, y, group, progress = id, zone, px, py, 0, 0
+                        quests = {{id=id,title="Synthetic local choice",ready=false}}
+                        event("GROUP_ROSTER_UPDATE")
+                        event("ZONE_CHANGED_NEW_AREA")
+                        local cue = captured.weeklyBearing
+                        assert(cue and cue.destination == expected and arrow:IsShown() and join:IsShown(),
+                            (cue and cue.destination or "none") .. " " .. hud())
+                        assert(cue.reason:find(why,1,true), cue.reason)
+                        assert(not WhatNowCharacter.progress[WhatNowCharacter.accepted[id].key])
+                    end
+                    visit(96075,1427,0.25,0.853,"Blackrock Depths","current zone")
+                    visit(96087,1423,0.18,0.104,"Stratholme Undead","current zone")
+                    visit(96087,1455,0.55,0.65,"Scholomance","Shortest straight-line")
+                    visit(96088,1444,0.4,0.46,"Blackmaw Hold","avoids a boat")
+                    visit(96088,1449,0.41,0.057,"The Shaper's Terrace","current zone")
+                    visit(96088,1447,0.32,0.34,"Blackmaw Hold","current zone")
+                    local oldBrowse = LFGBrowseFrame
+                    LFGBrowseFrame = {CategoryDropdown={}, ActivityDropdown={}, SetSelectedSearchActivities=function()
+                        error("A refresh cannot start a search")
+                    end}
+                    active = true
+                    local posted = {111,333}
+                    C_LFGList.GetActiveEntryInfo = function() return {activityIDs=posted} end
+                    event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
+                    assert(join.text == "Browse LFG" and captured.weeklyBearing.destination == "The Shaper's Terrace",
+                        "A nearby unlisted dungeon cannot replace the posted subset")
+                    posted = {111,222,333}
+                    event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
+                    assert(captured.weeklyBearing.destination == "Blackmaw Hold" and join.text == "Browse LFG")
+                    active, LFGBrowseFrame, C_LFGList.GetActiveEntryInfo = false, oldBrowse, nil
+                    event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+                    local clock = C_DateAndTime.GetSecondsUntilWeeklyReset
+                    C_DateAndTime.GetSecondsUntilWeeklyReset = function() return 12 end
+                    event("QUEST_LOG_UPDATE")
+                    assert(not captured.weeklyBearing and not arrow:IsShown(), "No walk fits the remaining reset")
+                    C_DateAndTime.GetSecondsUntilWeeklyReset = clock
+                    group = 3
+                    event("GROUP_ROSTER_UPDATE")
+                    assert(captured.status.destination == "Blackmaw Hold" and join.text == "Party ready")
+                    map, x, y = 1449,0.41,0.057
+                    join.scripts.OnClick()
+                    assert(captured.status.destination == "The Shaper's Terrace" and join:IsShown(),
+                        "A changed destination needs its own confirmation")
+                    join.scripts.OnClick()
+                    assert(captured.weeklyMeeting and captured.weeklyMeeting.destination == "Shaper's Terrace entrance")
+                    map, x, y = 1447,0.32,0.34
+                    event("ZONE_CHANGED_NEW_AREA")
+                    assert(captured.weeklyMeeting and captured.weeklyMeeting.destination == "Shaper's Terrace entrance",
+                        "The agreed wing survives travel through a different meeting zone")
+                    event("GROUP_ROSTER_UPDATE")
+                    assert(join:IsShown() and captured.status.destination == "Blackmaw Hold")
+                    SlashCmdList.WHATNOW("group ready")
+                    assert(captured.weeklyMeeting and captured.weeklyMeeting.destination == "Blackmaw meeting stone")
+                    progress = 2
+                    event("QUEST_LOG_UPDATE")
+                    assert(join:IsShown() and captured.status.destination == "The Shaper's Terrace")
+                    assert(not WhatNowCharacter.progress[WhatNowCharacter.accepted[questID].key])
+                    print("PASS Auto compares outstanding weekly stops and retains only the confirmed party destination")
                 end
                 C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos, CreateVector2D = world, projection, vector
                 app.Planner.plan, GetUnitSpeed, group = previousPlan, previousSpeed, 0

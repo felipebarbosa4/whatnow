@@ -4,6 +4,12 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Several missing drops [#1122](https://github.com/felipebarbosa4/whatnow/issues/1122)
+
+On December 21, simulated positions near Blackmaw Hold or The Shaper's Terrace with all three Titan Relics missing sent alpha.482 toward a boat for Sunken Temple. Near Stratholme with three missing drops, the earlier cue chose Scholomance. The [Titan Relics](https://guide.wow4ever.se/uppdrag/96088) and [other weekly objectives](https://guide.wow4ever.se/uppdrag/96087) identify the drops. Cross-check the zones for [Blackmaw Hold](https://wowbocho.com/forever/dungeon/blackmaw-hold/?ui=en), [The Shaper's Terrace](https://wowbocho.com/forever/dungeon/shapers-terrace/) and [Stratholme](https://wowbocho.com/forever/dungeon/strat-main/). The ordering is an Auto decision.
+
+Alpha.483 replay checks the named local destination, visible arrow and LFG, projected distances, a restricted post, shared entrances, a short reset, stale clicks, roster changes and confirmed progress. In game, verify the bearing from a real zone, the matching LFG activities and the agreed wing after a zone change. Arrival alone grants no credit.
+
 ### Active quest with no direction
 
 The December 21 report showed Weekly in log without a direction or dungeon. The [alpha.481 planner marker](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) is separate from the capture. In simulation the .481 ZIP produced this cue beside an unrelated unreadable hand-in when the frequency, objective rows or readiness field was omitted independently. The report does not identify which one applied. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)

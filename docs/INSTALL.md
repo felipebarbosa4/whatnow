@@ -399,6 +399,8 @@ If the game blocks premade groups, **Group Finder unavailable** replaces the sho
 
 When Auto selects the weekly, the cue names a dungeon and the arrow points toward its outdoor meeting spot or the next departure. Details names the boss. For example, the first missing Titan Relics drop can lead to Sunken Temple for Shade of Eranikus. A shared entrance may serve several wings. The button stays available while you travel. If a direction is unavailable the arrow can point to **Join LFG** or **Browse LFG** instead. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 
+When several drops are missing, Auto favors a meeting spot in your zone, then the shortest comparable approach on your continent. Details explains the choice. The distance estimate covers travel in a straight line. Terrain, forming a group and finishing the dungeon can take longer. Browse LFG respects your posted wings. Passing another entrance keeps the wing your party confirmed. [#1122](https://github.com/felipebarbosa4/whatnow/issues/1122)
+
 WhatNow requests missing item names automatically. If objectives are unavailable, it can use item counts including your bank to identify a missing drop. This does not confirm a completed objective, an open gate or enough time for a run. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 
 Closed Group Finder before posting? Click **Join LFG** again to reopen your draft. Your existing choices stay intact, even if your quest progress has changed. The shortcut requires access to premade groups. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
