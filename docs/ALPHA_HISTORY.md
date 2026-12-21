@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.484**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.485**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **479 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.484 are the published updates after project recovery.
+GitHub lists **480 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.485 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.484
+## Alpha.271–alpha.485
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -524,3 +524,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.482](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.482) | Names the next weekly dungeon | Points to its meeting spot or departure and keeps LFG available while traveling. |
 | [alpha.483](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.483) | Prefers nearby weekly objectives | Avoids unnecessary crossings and keeps the agreed wing during travel. |
 | [alpha.484](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.484) | Compares tied gear rewards | Picks the stronger upgrade at equal time and payout before a measured trip. |
+| [alpha.485](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.485) | Keeps weekly LFG available | Recovers missing objectives while the arrow stays on your current reward. |
