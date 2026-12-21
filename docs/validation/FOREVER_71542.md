@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Delayed login [#1131](https://github.com/felipebarbosa4/whatnow/issues/1131)
+
+The build's [world entry flags](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemDocumentation.lua) distinguish login from UI reload. The [level event](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua) identifies the affected unit. Neither establishes when a particular character's level becomes readable.
+
+On December 21 the packaged replay started a 30-minute window, logged out after ten minutes, advanced the clock two hours and withheld the player level until after world entry. Public alpha.485 offered more time with zero remaining. Alpha.486 offered the original 20 minutes. The regression covers all nine classes distributed over the three supported builds. It also reloads the pending choice, waits before continuing and checks a nine-second reload during the active window. Verify login and reload timing separately in a real client.
+
 ## Weekly login and Group Finder
 
 ### Another reward is selected [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)

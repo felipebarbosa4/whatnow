@@ -37923,6 +37923,97 @@ do
 end
 
 do
+    local oldSave, oldClass, oldBuild, oldCombat = WhatNowCharacter, class, build, combat
+    local oldTime, oldLocale, oldTimer, oldLevel = GetServerTime, GetLocale, C_Timer, UnitLevel
+    local now, level = 1800003000, 60
+    GetServerTime, GetLocale = function() return now end, function() return "enUS" end
+    UnitLevel = function() return level end
+    local function delayedEntry(login)
+        local retry
+        level = nil
+        C_Timer = { After = function(delay, callback)
+            assert(delay == 0 and not retry)
+            retry = callback
+        end }
+        local saved, window = WhatNowCharacter, WhatNowCharacter.playWindow
+        local event = boot(nil, nil, true, nil, {login, not login})
+        level = 60
+        event("UNIT_LEVEL", "target")
+        assert(not namedFrame("WhatNowGuidance") and WhatNowCharacter == saved and saved.playWindow == window)
+        C_Timer = nil
+        return event, assert(retry)
+    end
+    for index, token in ipairs(app.Pack.classes) do
+        class, build = token, ({"71346", "71427", "71542"})[(index - 1) % 3 + 1]
+        WhatNowCharacter, combat, C_Timer = nil, false, nil
+        local event = boot()
+        SlashCmdList.WHATNOW("session 30")
+        now = now + 600
+        event("PLAYER_LEAVING_WORLD")
+        event("PLAYER_LOGOUT")
+        local saved = WhatNowCharacter
+        saved.flight = { intent = "quest:901827:1", allowance = 35, spent = 7, totalSpent = 15 }
+        saved.progress["quest:901826:1"] = { client = true }
+        saved.finish = { kind = "bind", key = "finish:1" }
+        saved.progress["finish:1"] = { client = true }
+        saved.prefs.paused = index == 1
+        local exit = now
+        now = now + 7200
+        local retry
+        event, retry = delayedEntry(true)
+        assert(saved.playWindow.stoppedAt == exit and saved.finish)
+        if index == 1 then
+            level = 59
+            retry()
+            assert(saved.playWindow.stoppedAt == exit and saved.finish and not namedFrame("WhatNowGuidance"))
+            level = 60
+            event("UNIT_LEVEL", "player")
+        elseif index == 2 then
+            combat = true
+            event("UNIT_LEVEL", "player")
+            assert(not namedFrame("WhatNowPlayTime"))
+            combat = false
+            event("PLAYER_REGEN_ENABLED")
+            retry()
+        else
+            retry()
+        end
+        saved = WhatNowCharacter
+        assert(not saved.finish and saved.prefs.paused == (index == 1))
+        assert(app.State.sessionToResume(saved) == 1200 and not app.State.sessionRemaining(saved, now))
+        assert(not app.State.resumeSession(saved, exit - 1))
+        assert(namedFrame("WhatNowPlayTime"):IsShown())
+        event("PLAYER_LEAVING_WORLD")
+        event("PLAYER_LOGOUT")
+        now = now + 60
+        event, retry = delayedEntry(false)
+        event("UNIT_LEVEL", "player")
+        local prompt = assert(namedFrame("WhatNowPlayTime"))
+        local resume
+        for _, control in ipairs(frames) do
+            if control.parent == prompt and control.text == "Continue" and control:IsShown() then resume = control end
+        end
+        now = now + 120
+        assert(resume).scripts.OnClick()
+        retry()
+        event("PLAYER_LEAVING_WORLD")
+        event("PLAYER_ENTERING_WORLD", false, false)
+        assert(not prompt:IsShown() and app.State.sessionRemaining(WhatNowCharacter, now) == 1200)
+        event("PLAYER_LEAVING_WORLD")
+        event("PLAYER_LOGOUT")
+        now = now + 9
+        event, retry = delayedEntry(false)
+        retry()
+        saved = WhatNowCharacter
+        assert(not namedFrame("WhatNowPlayTime") and app.State.sessionRemaining(saved, now) == 1191)
+        assert(saved.flight.totalSpent == 15 and saved.progress["quest:901826:1"].client)
+    end
+    WhatNowCharacter, class, build, combat = oldSave, oldClass, oldBuild, oldCombat
+    GetServerTime, GetLocale, C_Timer, UnitLevel = oldTime, oldLocale, oldTimer, oldLevel
+    print("PASS delayed level reads preserve login minutes, pending choices and live reload deadlines across classes")
+end
+
+do
     local oldApp, oldFrames, oldSlash = app, frames, SlashCmdList.WHATNOW
     local oldSave, oldTime, oldLocale, oldTimer, oldQuests = WhatNowCharacter, GetServerTime, GetLocale, C_Timer, quests
     local oldCombat, oldTaxi = combat, onTaxi

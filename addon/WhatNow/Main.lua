@@ -4,7 +4,7 @@ local state, view, snapshot, plan
 local revision, scheduled, inWorld = 0, false, false
 local level, welcome, welcomeOffered
 local playTimePrompt, playTimePending, activePlayWindow
-local worldExitClock
+local worldExitClock, pendingEntry
 local context = {}
 local home
 -- These three events can also change the active Mage teleport cue.
@@ -1633,9 +1633,7 @@ local function startIfEligible()
         watchRecheck(nil)
         return
     end
-    if view then return true end
-
-    if not state and app.Forever.compatibility() then
+    if not view and not state and app.Forever.compatibility() then
         local writable
         state, writable = app.State.open(WhatNowCharacter)
         if writable then
@@ -1643,6 +1641,14 @@ local function startIfEligible()
             app.Locale.use(app.Forever.read(GetLocale), state.prefs.language)
         end
     end
+    -- The level may first become readable after the world entry event.
+    if state and pendingEntry then
+        app.State.prepareSessionEntry(state, pendingEntry.login)
+        if app.State.sessionToResume(state) then playTimePending = true end
+        if pendingEntry.login and app.Finish.completed(state) then state.finish = nil end
+        pendingEntry = nil
+    end
+    if view then return true end
     if state and state.onboardingComplete ~= true then
         if not welcomeOffered and app.Forever.travelState() == false then
             welcome = welcome or app.Guidance.createWelcome(function(draft)
@@ -1714,13 +1720,9 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         worldExitClock = nil
         local initialLogin, reload = app.Forever.plain(value), app.Forever.plain(...)
         if initialLogin == true and reload == false then playTimePending = true end
-        if initialLogin == true or reload == true then context.weeklyLogin = true end
-        local ready = startIfEligible()
-        if state and (initialLogin == true or reload == true) then
-            app.State.prepareSessionEntry(state, initialLogin == true and reload == false)
-            if app.State.sessionToResume(state) then playTimePending = true end
-        end
         if initialLogin == true or reload == true then
+            pendingEntry = { login = initialLogin == true and reload == false }
+            context.weeklyLogin = true
             context.lastSafeKey, context.combatKey, context.awaitingRecovery, context.combatResult = nil, nil, nil, nil
             context.hearthTiming, context.hearthResult = nil, nil
             context.tramTiming = nil
@@ -1729,8 +1731,16 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             context.questTiming, context.attunementHandoff = nil, nil
             if home and home.origin == "arrival" then home = nil end
         end
-        if initialLogin == true and app.Finish.completed(state) then state.finish = nil end
-        if not ready then return end
+        if not startIfEligible() then
+            if not level and pendingEntry and (initialLogin == true or reload == true)
+                and C_Timer and type(C_Timer.After) == "function" then
+                local entry = pendingEntry
+                C_Timer.After(0, function()
+                    if inWorld and pendingEntry == entry and startIfEligible() then refresh() end
+                end)
+            end
+            return
+        end
         context.carriedGearLocations, context.writBags = nil, nil
         app.Timing.observeBattlegroundEntry(context, true)
         local speed = app.Forever.read(GetUnitSpeed, "player")
