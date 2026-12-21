@@ -23755,7 +23755,7 @@ do
                             if index < 3 then
                                 assert(arrow:IsShown() and captured.weeklyBearing.destination ~= wing.dungeon, hud())
                             end
-                            group, progress, quests[1].ready = 0, 3, true
+                            group, progress, quests[1].ready, quests[1].complete = 0, 3, true, true
                             event("GROUP_ROSTER_UPDATE")
                             assert(not arrow:IsShown() and not join:IsShown(), "Unreadable charge")
                             C_QuestLog.GetRequiredMoney = function(other) if other == id then return 0 end return secret end
@@ -23772,7 +23772,7 @@ do
                             assert(not WhatNowCharacter.progress[key] and WhatNowCharacter.accepted[id].key == key)
                             assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
                             C_QuestLog.GetInfo, C_QuestLog.GetRequiredMoney = original, charge
-                            missing, progress, quests[1].ready = "frequency", 0, false
+                            missing, progress, quests[1].ready, quests[1].complete = "frequency", 0, false, nil
                             WhatNowCharacter.accepted[id] = nil
                         end
                         do
