@@ -565,9 +565,10 @@ local function weeklyRun(snapshot, point, position, sample, left, remote)
     if run and run < left then return run end
 end
 
-local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue)
+local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue, meetingLimit)
     local position = Evidence.value(snapshot, "position")
-    if not position or not remaining or not step.resetIn or not snapshot.observedAt
+    local resetIn = step.resetIn or meetingLimit
+    if not position or not remaining or not resetIn or not snapshot.observedAt
         or step.dungeonAllowance or step.dungeonBudget then return end
     local leg = app.Forever.weeklyTravelLeg(snapshot, state, step, position, route)
     if not leg then return end
@@ -575,7 +576,7 @@ local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue)
     local yards = app.Routes.distance(origin, leg.point)
     if not yards then return end
     local remote = leg.compass ~= nil or yards > app.Routes.serviceRange
-    local left = math.min(remaining, step.resetIn)
+    local left = math.min(remaining, resetIn)
     local run = weeklyRun(snapshot, leg.point, origin, snapshot, left, remote)
     if not run or (run == 0 and leg.compass) then return end
     cue.destination, cue.weeklyCompass, cue.remoteMeeting = leg.destination, leg.compass, remote
@@ -608,8 +609,8 @@ local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue)
     return snapshot.observedAt + left - run
 end
 
-function Planner.weeklyMeeting(plan, snapshot, remaining, state, route)
-    return weeklyBearing(plan, snapshot, remaining, state, route, plan.deferredDungeon, plan.status)
+function Planner.weeklyMeeting(plan, snapshot, remaining, state, route, meetingLimit)
+    return weeklyBearing(plan, snapshot, remaining, state, route, plan.deferredDungeon, plan.status, meetingLimit)
 end
 
 -- Only after ordinary travel failed. Keep the quest point and receipt

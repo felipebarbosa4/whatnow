@@ -22954,6 +22954,8 @@ do
         for _, widget in ipairs(frames) do if widget.text == "Join LFG" then join = widget end end
         assert(join and not join:IsShown())
         local requests, cached, nameFor = 0, {}, C_Item.GetItemNameByID
+        local activeMode = C_GameRules.GetActiveGameMode
+        C_GameRules.GetActiveGameMode = nil
         C_Item.GetItemNameByID = function(id) if cached[id] then return nameFor(id) end end
         C_Item.IsItemDataCachedByID = function(id) return cached[id] == true end
         C_Item.RequestLoadItemDataByID = function(id) requests = requests + 1 end
@@ -22974,6 +22976,29 @@ do
         C_Item.GetItemNameByID, C_Item.IsItemDataCachedByID, C_Item.RequestLoadItemDataByID = nameFor, nil, nil
         assert(hud() == "3 dungeons left" and action:IsShown() and action.points.RIGHT[1] == join, hud())
         assert(not arrow:IsShown() and not WhatNowCharacter.progress[WhatNowCharacter.accepted[questID].key])
+        do
+            local clock, info = C_DateAndTime.GetSecondsUntilWeeklyReset, C_QuestLog.GetInfo
+            assert(readDiagnostic():find("weekly LFG=join",1,true))
+            C_DateAndTime.GetSecondsUntilWeeklyReset = function() return 1 end
+            join.scripts.OnClick()
+            assert(not join:IsShown() and not action:IsShown() and opens == 0)
+            assert(readDiagnostic():find("weekly LFG=reset",1,true))
+            C_DateAndTime.GetSecondsUntilWeeklyReset = nil
+            event("QUEST_LOG_UPDATE")
+            assert(not join:IsShown())
+            C_DateAndTime.GetSecondsUntilWeeklyReset = clock
+            C_QuestLog.GetInfo = function(index)
+                local row = info(index)
+                row.frequency = nil
+                return row
+            end
+            event("QUEST_LOG_UPDATE")
+            assert(not join:IsShown())
+            C_QuestLog.GetInfo = info
+            event("QUEST_LOG_UPDATE")
+            assert(join:IsShown() and action:IsShown() and requests == 2)
+            C_GameRules.GetActiveGameMode = activeMode
+        end
         local readable = C_QuestLog.GetQuestObjectives
         C_QuestLog.GetQuestObjectives = function(id)
             local rows = readable(id)
@@ -23021,7 +23046,9 @@ do
             local unit = id == 96087 and " items left" or " dungeons left"
             assert(join:IsShown() and opens == updates and hud() == "3" .. unit, hud())
             progress = 1
+            C_GameRules.GetActiveGameMode = nil
             join.scripts.OnClick()
+            C_GameRules.GetActiveGameMode = activeMode
             assert(hud() == "2" .. unit and action.points.RIGHT[1] == join, hud())
             assert(frame.activities[111] == false and frame.activities[222] and frame.activities[333])
             assert(messages[#messages]:find("Weekly dungeons selected", 1, true))
@@ -23041,6 +23068,7 @@ do
         permitted = false
         join.scripts.OnClick()
         assert(not join:IsShown() and opens == 6 and updates == 5)
+        assert(hud() == "Group Finder unavailable" and readDiagnostic():find("weekly LFG=locked",1,true), hud())
         permitted = nil
         event("LFG_LIST_AVAILABILITY_UPDATE")
         assert(not join:IsShown())
@@ -23094,9 +23122,12 @@ do
             event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
             listed()
             assert(calls == 0)
+            C_GameRules.GetActiveGameMode = nil
             join.scripts.OnClick()
             assert(calls == 1 and filter == "222,333" and posted[1] == 333)
             assert(messages[#messages]:find("Choose a group", 1, true))
+            assert(readDiagnostic():find("weekly LFG=browse",1,true))
+            C_GameRules.GetActiveGameMode = activeMode
             progress = 2
             join.scripts.OnClick()
             listed()
@@ -23111,6 +23142,9 @@ do
                 posted = ids
                 event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
                 assert(not join:IsShown() and hud() ~= "Listed in LFG" and calls == 2)
+                if type(ids) == "table" and ids[1] == 555 then
+                    assert(hud() == "LFG listing unmatched" and not action:IsShown(), hud())
+                end
             end
             progress, posted = 1, {222,444}
             event("QUEST_LOG_UPDATE")
@@ -23190,8 +23224,11 @@ do
                 assert(not WhatNowCharacter.progress[occurrence])
             end
             group = 2
+            C_GameRules.GetActiveGameMode = nil
             join.scripts.OnClick()
             confirm("Confirm party", "Party ready")
+            C_GameRules.GetActiveGameMode = activeMode
+            print("PASS weekly preparation without a mode needs fresh objective and reset evidence and explains blocked LFG")
             group = 3
             join.scripts.OnClick()
             confirm("Confirm party", "Party ready")
@@ -23261,6 +23298,11 @@ do
             GetUnitSpeed = function() return 0, speed end
             event("PLAYER_STOPPED_MOVING")
             assert(hud() == "Meet at entrance" and arrow:IsShown() and not join:IsShown(), hud())
+            C_GameRules.GetActiveGameMode = nil
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Meet at entrance" and arrow:IsShown() and not WhatNowCharacter.progress[occurrence], hud())
+            C_GameRules.GetActiveGameMode = activeMode
+            event("QUEST_LOG_UPDATE")
             do
                 local faction, vector = UnitFactionGroup, CreateVector2D
                 local world, projection = C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos
@@ -23600,7 +23642,7 @@ do
     event("GOSSIP_CLOSED")
     event("QUEST_ACCEPTED", questID)
     local accepted = WhatNowCharacter.accepted[questID].key
-    assert(hud() == "Check dungeon time" and not WhatNowCharacter.progress[accepted],
+    assert(hud() == "Group Finder unavailable" and not arrow:IsShown() and not WhatNowCharacter.progress[accepted],
         "The offer check cannot make a new dungeon fit the session")
     weekly.ready, x, nativeMap, nativeX = true, 0.18, 90002, 0.6
     event("QUEST_LOG_UPDATE")

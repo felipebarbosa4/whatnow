@@ -1102,6 +1102,23 @@ end
 
 -- Request the full missing set together. The game may deliver a result
 -- synchronously, so mark each ID before calling it. Never cache progress.
+-- A current visit or preparation shortcut does not establish a persistent
+-- calendar identity. Never pass the mode-free observation to the scheduler.
+local function weeklyGuidance(snapshot, period)
+    local week = snapshot.weeklyWindow
+    if period.mode ~= nil or not week then return period end
+    local now = readOne(GetServerTime)
+    local left = readOne(C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset)
+    local current = {}
+    if E.integer(now) and now >= week and Forever.weeklyWindow() == week
+        and E.integer(left) and left > 0 and readOne(GetServerTime) == now then
+        local margin = app.QuestCalendar.dailyClockMargin
+        if left > margin then current.boundary, current.resetIn = week, left end
+        if E.finite(snapshot.observedAt) then current.recheckAt = snapshot.observedAt + left + margin + 1 end
+    end
+    return current
+end
+
 local function weeklyItems(api, id, targets, context, week, period)
     local counts = countedQuestItems(api, id, targets, nil, nil, true)
     local items = C_Item
@@ -1129,10 +1146,12 @@ end
 local function weeklyPostActive()
     local api = C_LFGList
     local style = Enum and field(Enum.PremadeGroupFinderStyle, "Vanilla", "number")
-    if not style or not api or readOne(api.GetPremadeGroupFinderStyle) ~= style
-        or readOne(C_LFGInfo and C_LFGInfo.CanPlayerUsePremadeGroup) ~= true then return end
+    if not style or not api or readOne(api.GetPremadeGroupFinderStyle) ~= style then return nil, "style" end
+    local allowed = readOne(C_LFGInfo and C_LFGInfo.CanPlayerUsePremadeGroup)
+    if allowed ~= true then return nil, allowed == false and "locked" or "access unknown" end
     local posted = readOne(api.HasActiveEntryInfo)
     if type(posted) == "boolean" then return posted end
+    return nil, "entry unknown"
 end
 
 local function weeklyListingQuest(snapshot, state)
@@ -1147,8 +1166,9 @@ local function weeklyListingQuest(snapshot, state)
             local saved = state.accepted[quest.id]
             if listing or not saved or saved.rewarded or saved.removed or not quest.weeklyWindow
                 or quest.weeklyWindow ~= snapshot.weeklyWindow or saved.weeklyWindow ~= quest.weeklyWindow
-                or not quest.weeklyDeadline or quest.weeklyDeadline.boundary ~= quest.weeklyWindow
-                or quest.ready ~= false or quest.complete ~= false or not quest.weeklyTarget then return end
+                or quest.ready ~= false or quest.complete ~= false then return end
+            if not quest.weeklyGuidance or quest.weeklyGuidance.boundary ~= quest.weeklyWindow then return nil, "reset" end
+            if not quest.weeklyTarget then return nil, "objectives" end
             listing = { id = quest.id, week = quest.weeklyWindow, targets = definition.targets,
                 counts = quest.weeklyObjectives }
         end
@@ -1200,7 +1220,7 @@ local function weeklySearch(listing)
         activities[id] = true
     end
     local selected, _, covered = weeklyActivities(activities, listing)
-    if not next(selected) then return end
+    if not next(selected) then return nil, next(activities) and "no match" or "entry unknown" end
     local filter = {}
     for id in pairs(selected) do filter[#filter + 1] = id end
     table.sort(filter)
@@ -1213,18 +1233,18 @@ local function weeklyBrowserReady(frame)
 end
 
 function Forever.weeklyListing(snapshot, state)
-    local listing = weeklyListingQuest(snapshot, state)
-    if not listing then return end
-    local posted = weeklyPostActive()
-    if posted == nil then return end
+    local listing, reason = weeklyListingQuest(snapshot, state)
+    if not listing then return nil, reason end
+    local posted, access = weeklyPostActive()
+    if posted == nil then return nil, access, listing end
     if posted then
         if LFGBrowseFrame then
-            if not weeklyBrowserReady(LFGBrowseFrame) then return end
-        elseif type(GroupFinderVanillaStyle_LoadUI) ~= "function" then return end
-        listing.search = weeklySearch(listing)
-        if not listing.search then return end
+            if not weeklyBrowserReady(LFGBrowseFrame) then return nil, "browser", listing end
+        elseif type(GroupFinderVanillaStyle_LoadUI) ~= "function" then return nil, "browser", listing end
+        listing.search, reason = weeklySearch(listing)
+        if not listing.search then return nil, reason or "entry unknown", listing end
     end
-    return listing
+    return listing, posted and "browse" or "join"
 end
 
 local function browseWeeklyListing(listing)
@@ -1508,8 +1528,12 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
             local ready = readOne(api.ReadyForTurnIn, id)
             local complete = readOne(api.IsComplete, id)
             local requiredMoney, chargeRead = questCharge(api, id, ready)
+            if window and not periods.guidance then
+                periods.guidance = weeklyGuidance(snapshot, periods.weekly)
+                snapshot.weeklyGiverRecheck = periods.guidance.recheckAt
+            end
             local currentObjectives = window and ready == false and weeklyItems(api, id, weekly.targets,
-                context, window, periods.weekly) or nil
+                context, window, periods.guidance) or nil
             local party = snapshot.weeklyParty
             local wings = party and app.Quests.weeklyMaps[party.map]
             if currentObjectives and wings and #wings > 1 and not snapshot.weeklyTargetWatch then
@@ -1577,6 +1601,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
                 calendar = not weekly and calendar and periods[calendar] or nil,
                 weeklyDeadline = window and periods.weekly or nil,
+                weeklyGuidance = window and periods.guidance or nil,
                 weeklyWindow = window,
                 weeklyObjectives = currentObjectives,
                 weeklyTarget = nextTarget,
@@ -3022,18 +3047,7 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
     if not login and (not distance or distance > app.Quests.pickupRange) then return end
     local mode = E.value(snapshot, "gameMode")
     local period = calendarPeriod("weekly", snapshot.build, mode, snapshot.observedAt)
-    -- A visit needs a current reset, not a persistent game-mode identity.
-    -- Never reuse this limited observation for acceptance, timing or credit.
-    if login and mode == nil and snapshot.weeklyWindow then
-        local now = readOne(GetServerTime)
-        local left = readOne(C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset)
-        if E.integer(now) and now >= snapshot.weeklyWindow and Forever.weeklyWindow() == snapshot.weeklyWindow
-            and E.integer(left) and left > 0 and readOne(GetServerTime) == now then
-            local margin = app.QuestCalendar.dailyClockMargin
-            if left > margin then period.boundary = snapshot.weeklyWindow end
-            if E.finite(snapshot.observedAt) then period.recheckAt = snapshot.observedAt + left + margin + 1 end
-        end
-    end
+    if login then period = weeklyGuidance(snapshot, period) end
     snapshot.weeklyGiverRecheck = period.recheckAt
     local window = period.boundary
     if not window or window ~= snapshot.weeklyWindow then return unavailable("reset") end

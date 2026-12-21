@@ -1063,12 +1063,13 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     if not saved or saved.key ~= step.key or saved.weeklyWindow ~= step.weekly or saved.rewarded or saved.removed then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 then return end
-    local target, route, inside
+    local target, route, inside, meetingLimit
     for _, quest in ipairs(snapshot.quests) do
         if quest.id == step.quest and quest.weeklyWindow == step.weekly and quest.ready == false
-            and quest.weeklyDeadline and quest.weeklyDeadline.boundary == step.weekly
+            and quest.weeklyGuidance and quest.weeklyGuidance.boundary == step.weekly
             and quest.complete == false and quest.weeklyTarget then
             target, route = quest.weeklyTarget, quest.weeklyApproach
+            meetingLimit = quest.weeklyGuidance.resetIn
             if quest.weeklyInside then inside = quest end
             break
         end
@@ -1091,7 +1092,7 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
             cue.reason = "Your party agreed to " .. target.dungeon .. ". The run has no confirmed time for this session.\n"
                 .. target.boss .. "  ·  " .. weekly.reward.name
             if route and not app.Forever.otherWaypoint(state.prefs) then
-                return nil, app.Planner.weeklyMeeting(plan, snapshot, remaining, state, route)
+                return nil, app.Planner.weeklyMeeting(plan, snapshot, remaining, state, route, meetingLimit)
             end
         end
         return
@@ -1111,7 +1112,7 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
 end
 
 -- Listing is preparation only. Keep the timed run deferred and never grant credit.
-function Quests.describeWeeklyListing(plan, listing)
+function Quests.describeWeeklyListing(plan, listing, blocked)
     if not listing then return end
     local work = plan.current or plan.deferredDungeon
     local cue = plan.current or plan.status
@@ -1133,6 +1134,15 @@ function Quests.describeWeeklyListing(plan, listing)
         end
     end
     if #outstanding == 0 then return end
+    if blocked then
+        cue.title, cue.destination = work.title, weekly.reward.name
+        cue.label = blocked == "no match" and "LFG listing unmatched" or "Group Finder unavailable"
+        local why = blocked == "no match" and "Your post has no confirmed match for the remaining dungeons."
+            or blocked == "locked" and "The game has disabled premade groups for now."
+            or "Group Finder is not ready. WhatNow will retry automatically."
+        cue.reason = why .. "\nRemaining for the " .. weekly.reward.name .. "\n" .. table.concat(outstanding, "\n")
+        return
+    end
     cue.weeklyJoin, cue.title, cue.destination = true, work.title, weekly.reward.name
     if listing.search then
         cue.label = "Listed in LFG"
