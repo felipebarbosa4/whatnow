@@ -607,18 +607,46 @@ function Planner.weeklyTarget(snapshot, targets, counts, first, remaining, reset
     return best, "Only this stop has a direct approach within the time left."
 end
 
+-- Highlight a real connection for the agreed meeting. The clock here
+-- covers only the ride and the straight run from the landing, never entry.
+local function weeklyFlight(plan, snapshot, state, step, cue, option, left)
+    local offer = option.offer
+    local run = weeklyRun(snapshot, option.goal, offer.point, snapshot, left, true)
+    if not run then return end
+    local timing = app.Timing.flightEstimate(state, snapshot, snapshot.taxi.origin, offer.id, offer.point)
+    local seconds, note = run, "Flight time unknown."
+    local recheck = left
+    if timing then
+        seconds = seconds + timing.maximum
+        recheck = math.min(left, timing.expiresAt - snapshot.serverTime)
+        if seconds >= recheck then return end
+        note = "Longest observed flight: " .. clockText(timing.maximum) .. "."
+    end
+    if not app.Routes.weeklyQuote(state, snapshot, step.flightIntent or step.key,
+        (plan.reservations and plan.reservations.cash or 0) + (step.destinationCash or 0), offer) then return end
+    cue.weeklyFlight, cue.label, cue.destination = true, "Flight available", offer.name
+    cue.reason = "Fare: " .. offer.fare .. " copper. " .. note .. "\n" .. cue.reason
+    plan.weeklyMeeting = cue
+    return snapshot.observedAt + recheck - seconds
+end
+
 local function weeklyBearing(plan, snapshot, remaining, state, route, step, cue, meetingLimit)
     local position = Evidence.value(snapshot, "position")
     local resetIn = step.resetIn or meetingLimit
     if not position or not remaining or not resetIn or not snapshot.observedAt
         or step.dungeonAllowance or step.dungeonBudget then return end
-    local leg = app.Forever.weeklyTravelLeg(snapshot, state, step, position, route)
+    local left = math.min(remaining, resetIn)
+    local agreed = not plan.current and step == plan.deferredDungeon and cue == plan.status
+    local leg, option = app.Forever.weeklyTravelLeg(snapshot, state, step, position, route, agreed)
+    if option then
+        local recheck = weeklyFlight(plan, snapshot, state, step, cue, option, left)
+        if recheck then return recheck end
+    end
     if not leg then return end
     local origin = leg.compass or position
     local yards = app.Routes.distance(origin, leg.point)
     if not yards then return end
     local remote = leg.compass ~= nil or yards > app.Routes.serviceRange
-    local left = math.min(remaining, resetIn)
     local run = weeklyRun(snapshot, leg.point, origin, snapshot, left, remote)
     if not run or (run == 0 and leg.compass) then return end
     cue.destination, cue.weeklyCompass, cue.remoteMeeting = leg.destination, leg.compass, remote
