@@ -20,6 +20,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.485 is in verification for the weekly LFG shortcut during another reward. [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)
 - Alpha.484 compares the role gains of tied ready rewards before a measured trip. Verify real item links, fares and movement. [#1125](https://github.com/felipebarbosa4/whatnow/issues/1125)
 - Alpha.483 compares missing weekly drops, prefers a local meeting spot and respects the agreed wing during travel. Verify the actual bearing and LFG selection. [#1122](https://github.com/felipebarbosa4/whatnow/issues/1122)
 - Alpha.482 points to the next dungeon meeting point or departure with the wing and boss identified. Verify the actual route and remaining LFG selection. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)

@@ -4,6 +4,12 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Weekly login and Group Finder
 
+### Another reward is selected [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)
+
+On December 21, a simulated ready hand-in on public alpha.484 kept its action arrow but lost the weekly shortcut when the weekly readiness field or objective rows were withheld. Alpha.485 replay checks the independent cue at the NPC and on approach, recovered inventory totals, contradictory counts, stale searches and a last outstanding item. Check the actual selection and arrow in game after a log or bag change.
+
+Review the pinned native [listing](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua) and [browser](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Browse.lua) methods separately from player posting. This change reuses the existing click handlers.
+
 ### Several missing drops [#1122](https://github.com/felipebarbosa4/whatnow/issues/1122)
 
 On December 21, simulated positions near Blackmaw Hold or The Shaper's Terrace with all three Titan Relics missing sent alpha.482 toward a boat for Sunken Temple. Near Stratholme with three missing drops, the earlier cue chose Scholomance. The [Titan Relics](https://guide.wow4ever.se/uppdrag/96088) and [other weekly objectives](https://guide.wow4ever.se/uppdrag/96087) identify the drops. Cross-check the zones for [Blackmaw Hold](https://wowbocho.com/forever/dungeon/blackmaw-hold/?ui=en), [The Shaper's Terrace](https://wowbocho.com/forever/dungeon/shapers-terrace/) and [Stratholme](https://wowbocho.com/forever/dungeon/strat-main/). The ordering is an Auto decision.
