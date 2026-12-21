@@ -19200,12 +19200,26 @@ do
         if globals.UnitGUID then return globals.UnitGUID(unit) end
     end
     local marker = namedFrame("WhatNowNpcMarker")
-    local function approach(node, master, npc, x, y)
+    local function approach(node, master, npc, x, y, landing)
         local previousPosition = node.position
         node.position = vectorAt(x + 0.002, y)
+        local savedSpeed = GetUnitSpeed
+        local speed, reads = 7.5, 0
+        GetUnitSpeed = function() reads = reads + 1 return 0, speed end
+        local title, action = namedFrame("WhatNowArrowTarget"), namedFrame("WhatNowArrowAction")
+        local distance = namedFrame("WhatNowArrowDistance")
+        playerX, playerY = x - 0.125, y
+        event("PLAYER_STOPPED_MOVING")
+        assert(checking(master) and title.text == "Talk to " .. master and action.text == "Flight to " .. landing)
+        assert(distance.text == "125 yd  |cffffcf45~0:17|r", distance.text)
+        local prior = reads
+        arrow.scripts.OnUpdate(arrow, 0.2)
+        assert(reads == prior, "Facing updates must not query speed")
+        speed = secret
         playerX, playerY = x - 0.002, y
         event("PLAYER_STOPPED_MOVING")
         assert(checking(master), "Keep the flight-master arrow at two yards: " .. master)
+        assert(distance.text == "2 yd" and action.text == "Flight to " .. landing)
         assert(not marker:IsShown(), "Only the selected flight-master NPC can be marked")
         creature = npc
         event("NAME_PLATE_UNIT_ADDED", "nameplate4")
@@ -19213,14 +19227,20 @@ do
         playerX = x
         event("PLAYER_STOPPED_MOVING")
         assert(hud() == "Check flight" and not arrow:IsShown() and marker:IsShown() and not ledger.reservation)
+        assert(title.text == "" and action.text == "" and distance.text == "")
+        GetUnitSpeed = savedSpeed
         node.position = previousPosition
         playerX, playerY = 0.2, 0.5
         event("PLAYER_STOPPED_MOVING")
     end
-    approach(keep, "Alexandra Constantine", 8609, 0.6554, 0.2434)
+    approach(keep, "Alexandra Constantine", 8609, 0.6554, 0.2434, "Stormwind")
     keep.position, playerX, playerY = vectorAt(0.680, 0.2434), 0.6534, 0.2434
     event("PLAYER_STOPPED_MOVING")
     assert(select(2, hud()) == keep.name and not marker:IsShown(), "A displaced live node keeps generic map guidance")
+    assert(not arrow:IsShown() and namedFrame("WhatNowArrowTarget").text == "")
+    playerX = 0.55
+    event("PLAYER_STOPPED_MOVING")
+    assert(arrow:IsShown() and namedFrame("WhatNowArrowTarget").text == keep.name)
     keep.position, playerX, playerY = vectorAt(0.76), 0.2, 0.5
     event("PLAYER_STOPPED_MOVING")
     SlashCmdList.WHATNOW("session 15")
@@ -19246,7 +19266,7 @@ do
     zoneNodes[1414] = {crossroads}
     event("QUEST_POI_UPDATE")
     assert(checking(orgrimmar.name), "Current intermediate discovery supports the wider approach")
-    approach(orgrimmar, "Doras", 3310, 0.4512, 0.6389)
+    approach(orgrimmar, "Doras", 3310, 0.4512, 0.6389, "Camp Mojache")
     local inactiveOrigin = flightNode(23, "Orgrimmar", 1, 0.76, true)
     zoneNodes[1414] = {crossroads, inactiveOrigin}
     event("QUEST_POI_UPDATE")
@@ -19260,6 +19280,7 @@ do
     camp.faction, playerX, orgrimmar.isUndiscovered = 1, 0.60, true
     event("PLAYER_STOPPED_MOVING")
     assert(hud() == "Learn flight path" and select(2, hud()) == orgrimmar.name and arrow:IsShown())
+    assert(namedFrame("WhatNowArrowAction").text == "Learn flight path")
     assert(not ledger.reservation and ledger.totalSpent == 0)
 
     playerMap, playerX, zoneNodes[1413] = 1413, 0.2, {crossroads, taurajo}
@@ -19275,7 +19296,8 @@ do
     local refuge = flightNode(79, "Marshal's Refuge", 0, 0.7, false)
     zoneNodes[1449], zoneNodes[1446] = {refuge}, {flightNode(40, "Gadgetzan", 1, 0.6, false)}
     event("ZONE_CHANGED_NEW_AREA")
-    approach(refuge, "Gryfe", 10583, 0.4523, 0.0583)
+    approach(refuge, "Gryfe", 10583, 0.4523, 0.0583, "Gadgetzan")
+    print("PASS floating arrow names three flight masters and intended landings with an independent approach clock")
 
     faction, playerMap, goalMap, playerX = "Alliance", 1453, 1445, 0.2
     stormwind.position = vectorAt(0.75)
@@ -23690,10 +23712,13 @@ do
                             event("ZONE_CHANGED_NEW_AREA")
                             assert(hud() == "Reach flight master" and arrow:IsShown(), hud())
                             assert(captured.weeklyMeeting.destination == "Gringer")
+                            local target, action = namedFrame("WhatNowArrowTarget"), namedFrame("WhatNowArrowAction")
+                            assert(target.text == "Talk to Gringer" and action.text == "Flight to Stonard")
                             assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
                             stop.isUndiscovered = true
                             event("PLAYER_STOPPED_MOVING")
                             assert(captured.weeklyMeeting.destination == name and arrow:IsShown())
+                            assert(target.text == name and action.text == "Meet outside", action.text)
                             UnitFactionGroup, C_TaxiMap, Enum.FlightPathFaction, cash = side, taxi, types, funds
                             map,x,y = 1455,0.02,0.06
                         elseif id == 96088 and i == 2 then
@@ -38891,10 +38916,9 @@ do
     WhatNowCharacter, quests = nil, {{ id = 953011, title = "Synthetic map target", map = mapID, ready = false }}
     local event = boot()
     local arrow = assert(namedFrame("WhatNowDirectionArrow"))
-    local distance
-    for _, object in ipairs(frames) do
-        if object.parent == arrow and object.kind == "FontString" then distance = object end
-    end
+    local distance = namedFrame("WhatNowArrowDistance")
+    local title, action = namedFrame("WhatNowArrowTarget"), namedFrame("WhatNowArrowAction")
+    assert(title.text == "Synthetic waypoint zone" and action.text == "Synthetic map target", action.text)
     assert(distance and distance.text == "200 yd", "Show the verified distance below the floating arrow")
     assert(distance.points.TOP[1] == arrow and distance.points.TOP[2] == "BOTTOM" and arrow.clampInsets[4] < 0)
     local miniPin = assert(namedFrame("WhatNowMinimapWaypoint"), "Plot the active approach on the minimap")
@@ -38975,6 +38999,14 @@ do
     sample()
     assert(at(miniPin, minimap, "CENTER", 37.5, 0), "Movement along the same bearing changes the pin distance")
     assert(distance.text == "150 yd", "Movement on a fixed bearing updates the yard reading")
+    local savedSpeed, savedWidth = GetUnitSpeed, UIParent.GetWidth
+    GetUnitSpeed = function() return 0, 2 end
+    UIParent.GetWidth = function() return 240 end
+    sample()
+    assert(distance.text == "150 yd  |cffffcf45~1:15|r", distance.text)
+    assert(title.width <= 224 and action.width == title.width and arrow.clampInsets[4] < -35)
+    GetUnitSpeed, UIParent.GetWidth = savedSpeed, savedWidth
+    sample()
     hover(miniPin)
     assert(tooltip.text == "Synthetic waypoint zone" and tooltip.lines[2] == "Synthetic map target")
     radius = 120
@@ -38998,6 +39030,7 @@ do
     event("QUEST_LOG_UPDATE")
     assert(at(worldPin, canvas, "TOPLEFT", 260, -125) and at(miniPin, minimap, "CENTER", 160 / 3, 0))
     assert(distance.text == "200 yd" and tooltip.lines[2] == "Synthetic replacement objective")
+    assert(action.text == quests[1].title)
     x = targetX
     sample()
     assert(not worldPin:IsShown() and not miniPin:IsShown() and not driver:IsShown() and not arrow:IsShown(),
@@ -39011,6 +39044,7 @@ do
     x = secret
     sample()
     assert(not arrow:IsShown() and distance.text == "", "Restricted position cannot keep a stale distance")
+    assert(title.text == "" and action.text == "")
     x = 0.45
     event("QUEST_LOG_UPDATE")
     hover(worldPin)
@@ -39616,6 +39650,8 @@ do
     objective.map = 1424
     move(1439, 0.50, 0.40)
     check("Check boat", "Auberdine south pier")
+    assert(namedFrame("WhatNowArrowTarget").text == "Auberdine south pier")
+    assert(namedFrame("WhatNowArrowAction").text == "Boat to Menethil Harbor")
     details("Stay aboard at Menethil Harbor for Southshore docks")
     local crossingKey = plan.current.key
     app.Locale.use("ptBR")

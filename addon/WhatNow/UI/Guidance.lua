@@ -789,6 +789,77 @@ function Guidance.createWelcome(onStart)
     }
 end
 
+-- Describe the current leg only. A later queue entry can change before arrival.
+local function arrowLines(step)
+    local target = app.Locale.text(step.destination)
+    local action = step.approachAction or step.label
+    if step.label == "Check flight" or step.label == "Learn flight path" or step.label == "Reach flight master" then
+        if step.approachPoint and step.approachPoint.npc then target = "Talk to " .. target end
+        if step.flightLanding and step.label ~= "Learn flight path" then
+            -- The landing is the intended connection. Only the open map can confirm the offer.
+            return target, "Flight to " .. app.Locale.text(step.flightLanding)
+        end
+        action = step.label
+    elseif step.crossingTarget and step.crossingMode then
+        return target, step.crossingMode .. " to " .. app.Locale.text(step.crossingTarget)
+    elseif step.label == "Claim gear upgrade" or step.label == "Collect quest gold"
+        or action == "At meeting point" or action == "At the docks" then
+        action = step.label
+    elseif step.quest and step.title and step.title ~= step.destination
+        and (action == "Do quest objectives" or action == "Continue quest" or action == "Finish objective") then
+        return target, step.title
+    end
+    local line = app.Locale.cue(action)
+    if line == target or action == "Go to destination" then line = "" end
+    return target, line
+end
+
+local function arrowCaption(arrow, pointer)
+    if pointer.SetVertexColor then pointer:SetVertexColor(1, .38, .41) end
+    local function line(name)
+        local text = arrow:CreateFontString(name, "OVERLAY", "GameFontHighlight")
+        text:SetJustifyH("CENTER")
+        text:SetWordWrap(true)
+        if text.SetShadowOffset and text.SetShadowColor then
+            text:SetShadowOffset(1, -1)
+            text:SetShadowColor(0, 0, 0, 1)
+        end
+        return text
+    end
+    local target = line("WhatNowArrowTarget")
+    local action = line("WhatNowArrowAction")
+    local distance = line("WhatNowArrowDistance")
+    target:SetPoint("TOP", arrow, "BOTTOM", 0, 2)
+    local lastTarget, lastAction, lastWidth, lastDistance
+    return function(step, yards, sample)
+        local title, nextAction = "", ""
+        if step then title, nextAction = arrowLines(step) end
+        local width = math.min(300, math.max(64, UIParent:GetWidth() - 16))
+        if title ~= lastTarget or nextAction ~= lastAction or width ~= lastWidth then
+            target:SetWidth(width)
+            action:SetWidth(width)
+            target:SetText(title)
+            action:SetText(nextAction)
+            local offset = math.ceil(target:GetStringHeight())
+            action:SetPoint("TOP", arrow, "BOTTOM", 0, 1 - offset)
+            if nextAction ~= "" then offset = offset + math.ceil(action:GetStringHeight()) + 1 end
+            distance:SetPoint("TOP", arrow, "BOTTOM", 0, -offset - 1)
+            local margin = (width - 64) / 2
+            arrow:SetClampRectInsets(-margin, margin, 0, -offset - 22)
+            lastTarget, lastAction, lastWidth = title, nextAction, width
+        end
+        local value = ""
+        if step and app.Evidence.finite(yards) then
+            value = app.Locale.text(string.format("%.0f yd", yards))
+            local seconds = app.Planner.runSeconds(yards, sample)
+            if seconds then
+                value = value .. string.format("  |cffffcf45~%d:%02d|r", math.floor(seconds / 60), seconds % 60)
+            end
+        end
+        if lastDistance ~= value then distance:SetText(value) lastDistance = value end
+    end
+end
+
 function Guidance.create(dispatch, prefs)
     local view = {}
     local timeline, preferences, rewards, journal
@@ -862,8 +933,7 @@ function Guidance.create(dispatch, prefs)
     actionTip:SetTexture("Interface\\AddOns\\WhatNow\\Media\\Waypoint.tga")
     actionTip:SetRotation(-math.pi / 2)
     actionArrow:Hide()
-    local distanceText = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    distanceText:SetPoint("TOP", arrow, "BOTTOM", 0, 2)
+    local caption = arrowCaption(arrow, pointer)
     local updatePins = app.MapPins.create()
     local npcMarker = app.NpcMarker.create(actionArrow)
     view.nameplateChanged = npcMarker.changed
@@ -1195,7 +1265,7 @@ function Guidance.create(dispatch, prefs)
     function view.clearFlight()
         if actionStep and actionStep.label == "Take flight" then stopAction() end
     end
-    function view.updateDirection(step, position, state, snapshot)
+    function view.updateDirection(step, position, state, snapshot, movement)
         if data and data.walk and data.walk.step == step and data.seconds ~= data.walk.seconds then
             data.seconds = data.walk.seconds
             card.count:SetText(rewardValue(data.gain, data.seconds))
@@ -1218,7 +1288,7 @@ function Guidance.create(dispatch, prefs)
             directedStep = nil
             showDestination(step)
         end
-        distanceText:SetText(app.Locale.text(directedStep and app.Evidence.finite(distance) and string.format("%.0f yd", distance) or ""))
+        caption(directedStep, distance, movement or snapshot)
         updatePins(step, distance)
         local approach = step and step.label ~= "Take flight" and not step.interacting and step.approachPoint
         npcMarker.update(approach, position, localStep)

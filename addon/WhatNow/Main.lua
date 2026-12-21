@@ -212,7 +212,8 @@ local function watchMovement()
             end
             if not approachPoint then return end
         end
-        if app.Planner.localRunChanged(state, snapshot, plan, position) then
+        local movement = {}
+        if app.Planner.localRunChanged(state, snapshot, plan, position, movement) then
             schedule()
             return
         end
@@ -249,7 +250,7 @@ local function watchMovement()
         if changed == nil then
             schedule()
         else
-            view.updateDirection(current, position)
+            view.updateDirection(current, position, nil, nil, movement)
         end
     end)
     movementTicker = ticker

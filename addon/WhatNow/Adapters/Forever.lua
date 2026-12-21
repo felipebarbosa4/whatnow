@@ -521,7 +521,7 @@ function Forever.checkFarmFlight(snapshot, point, nodeID, range, fareFits)
     if not continent then return end
     local option = network.approach(snapshot, point, nodes, observedFlightNodes(snapshot, point.map, faction),
         mapFlightNodes(continent, faction, true), true, nodeID, fareFits)
-    if option and option.priority == 3 then return option.origin end
+    if option and option.priority == 3 then return option.origin, option.landing.name end
 end
 
 function Forever.captureFlightApproach(snapshot, goal, journeyReturn, sessionLimited)
@@ -3211,7 +3211,7 @@ local function weeklyLeg(snapshot, position, goal, prefs)
         return mapPoint(boat.fromMap, boat.fromPoint.x, boat.fromPoint.y)
     end
     if boat and position.map == boat.fromMap then
-        return { point = pier(), login = true, destination = destination, label = label }
+        return { point = pier(), login = true, destination = destination, label = label, crossing = boat.toStop }
     end
     local here = weeklyWorld(position)
     local there = weeklyWorld(goal)
@@ -3237,6 +3237,7 @@ local function weeklyLeg(snapshot, position, goal, prefs)
     local point, origin = weeklyProjection(position, target, here)
     if not point then return taxi end
     local leg = { point = point, compass = origin, login = true, destination = destination, label = label }
+    if boat and label == "Reach Ratchet docks" then leg.crossing = boat.toStop end
     if taxi then taxi.alternative = leg end
     return taxi or leg
 end
