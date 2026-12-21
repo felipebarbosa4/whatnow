@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.479**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.480**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **474 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.479 are the published updates after project recovery.
+GitHub lists **475 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.480 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.479
+## Alpha.271–alpha.480
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -519,3 +519,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.477](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.477) | Points to the nearby weekly meeting point | Estimates travel to the entrance separately from the dungeon run. |
 | [alpha.478](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.478) | Guides weekly groups across zones | Shows the departure or meeting direction for all twelve objectives. |
 | [alpha.479](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.479) | Guides the return to Pix | Points to the next departure or the hand-in after the last weekly item. |
+| [alpha.480](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.480) | Recovers the weekly route at login | Explains blocked pickups and restores the party button and matching floor markers inside dungeons. |
