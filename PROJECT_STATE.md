@@ -22,6 +22,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.488 is in verification for an active weekly missing from the indexed log. [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
 - Alpha.487 keeps the weekly direction and LFG through a partial log when exactly one active variant is confirmed. Verify the outdoor arrow and remaining wings. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 - Alpha.486 restores unused play time after a delayed level read. Verify actual login, Continue and reload timing. [#1131](https://github.com/felipebarbosa4/whatnow/issues/1131)
 - Alpha.485 keeps weekly LFG beside another reward when confirmed missing drops can be recovered. Verify actual selection and the active bearing. [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)

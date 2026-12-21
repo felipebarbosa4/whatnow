@@ -23698,19 +23698,86 @@ do
                         WhatNowCharacter.accepted[id] = nil
                         local targets = app.Quests.weeklyDungeon[id].targets
                         missing, progress = "frequency", 0
+                        -- The total still includes In Demand, but only the unrelated
+                        -- quest appears in the indexed view. ID reads remain independent.
+                        local entries, onQuest = C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest
+                        local failed = C_QuestLog.IsFailed
+                        quests[1], quests[2] = quests[2], quests[1]
+                        C_QuestLog.GetNumQuestLogEntries = function() return 1, 2 end
                         event("GROUP_ROSTER_UPDATE")
                         event("QUEST_LOG_UPDATE")
-                        local saved = WhatNowCharacter.accepted[id]
-                        assert(not saved.weeklyWindow, "A source is not recurrence proof")
+                        local saved
                         local function check(i)
                             local cue = captured.weeklyBearing
                             assert(cue and cue.weeklySource and cue.destination == targets[i].dungeon, hud())
                             assert(cue.reason:find(targets[i].boss,1,true) and cue.reason:find("Undermine Satchel",1,true))
                             assert(arrow:IsShown() and not action:IsShown() and join:IsShown() and join.text == "Join LFG")
-                            assert(not WhatNowCharacter.progress[saved.key] and not WhatNowCharacter.flight.reservation)
+                            assert(not WhatNowCharacter.flight.reservation)
+                            if saved then assert(not WhatNowCharacter.progress[saved.key])
+                            else assert(not WhatNowCharacter.accepted[id], "A direction cannot accept a quest") end
                         end
                         check(1)
-                        local entries, onQuest = C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest
+                        assert(readDiagnostic():find("weekly pickup=direct", 1, true))
+                        progress = 1
+                        event("QUEST_LOG_UPDATE")
+                        check(2)
+                        frame.activities, frame.dirty, frame.refused, frame.visible = {}, false, nil, false
+                        join.scripts.OnClick()
+                        assert(frame.visible and not frame.activities[111] and frame.activities[222] and frame.activities[333])
+                        frame.activities, frame.dirty, frame.visible = {}, false, false
+                        first = opens
+                        C_QuestLog.IsOnQuest = function(other)
+                            if other == id then return true end
+                            if app.Quests.weeklyDungeon[other] then return secret end
+                            return onQuest(other)
+                        end
+                        join.scripts.OnClick()
+                        assert(opens == first and not join:IsShown() and not arrow:IsShown())
+                        C_QuestLog.IsOnQuest = onQuest
+                        C_QuestLog.IsFailed = function(other) return other == id end
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown())
+                        C_QuestLog.IsFailed = failed
+                        C_DateAndTime.GetSecondsUntilWeeklyReset = function() return 1 end
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown())
+                        C_DateAndTime.GetSecondsUntilWeeklyReset = timer
+                        missing = "rows"
+                        for _, target in ipairs(targets) do bank[target.item] = 0 end
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown(), "Stock alone cannot recover an absent quest")
+                        missing, progress = "frequency", 3
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown() and not WhatNowCharacter.accepted[id])
+                        progress = 0
+                        quests[2].ready = true
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown())
+                        quests[2].ready = false
+                        C_QuestLog.GetNumQuestLogEntries = entries
+                        local visibleInfo = C_QuestLog.GetInfo
+                        C_QuestLog.GetInfo = function(index)
+                            local row = visibleInfo(index)
+                            if row.questID == id then row.isHidden = true end
+                            return row
+                        end
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown() and not WhatNowCharacter.accepted[id])
+                        C_QuestLog.GetInfo = visibleInfo
+                        quests[1], quests[2] = quests[2], quests[1]
+                        event("QUEST_LOG_UPDATE")
+                        saved = WhatNowCharacter.accepted[id]
+                        assert(not saved.weeklyWindow, "A source is not recurrence proof")
+                        check(1)
+                        quests[1], quests[2] = quests[2], quests[1]
+                        C_QuestLog.GetNumQuestLogEntries = function() return 1, 2 end
+                        WhatNowCharacter.later[saved.key] = true
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown() and WhatNowCharacter.accepted[id] == saved)
+                        WhatNowCharacter.later[saved.key] = nil
+                        event("QUEST_LOG_UPDATE")
+                        check(1)
+                        quests[1], quests[2] = quests[2], quests[1]
                         local hidden, otherVariant = false, id == 96075 and 96076 or 96075
                         local function partialLog()
                             local shown, total = entries()
@@ -23773,6 +23840,7 @@ do
                     C_QuestLog.GetRequiredMoney, C_QuestLog.ReadyForTurnIn = money, ready
                     print("PASS active dungeon items keep a named solo bearing and LFG through missing frequency, readiness, names or rows")
                     print("PASS partial logs keep the weekly direction and LFG only for one confirmed variant and reject stale clicks")
+                    print("PASS direct quest objectives restore a missing weekly row's arrow and matching wings without recording acceptance")
                 end
                 do
                     -- Outdoors, each missing drop advances the very same quest.

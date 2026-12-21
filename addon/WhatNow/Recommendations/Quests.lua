@@ -1176,7 +1176,7 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     snapshot.weeklySourceState = source.issue or (source.stock and "stock" or "objectives")
     if source.listingOnly then return end
     if source.issue then
-        if source.idle and cue.skippedQuest == "quest charge" then
+        if source.idle and (source.direct or cue.skippedQuest == "quest charge") then
             local lines = { weeklySourceWait[source.issue] }
             for _, entry in ipairs(source.targets) do lines[#lines + 1] = entry.dungeon .. "  ·  " .. entry.boss end
             cue.title, cue.label, cue.reason = source.title, "Weekly items pending", table.concat(lines, "\n")

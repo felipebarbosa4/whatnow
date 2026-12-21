@@ -1381,7 +1381,8 @@ end
 -- A source for an item in the active log is useful even without a saved
 -- weekly occurrence. Keep it out of quest progression and group approval.
 function Forever.weeklySource(snapshot, state, plan, context)
-    if not state or snapshot.weeklyPickupState ~= "accepted" or snapshot.worldReads ~= "enabled"
+    local direct = snapshot.weeklyPickupState == "direct"
+    if not state or (not direct and snapshot.weeklyPickupState ~= "accepted") or snapshot.worldReads ~= "enabled"
         or state.prefs.goal or state.prefs.paused or state.pinned or state.finish or state.prefs.content == "pvp"
         or (state.flight and state.flight.pending) or snapshot.questDialogue or plan.itinerary
         or (snapshot.questCoverage ~= "visible log" and not snapshot.partialWeekly)
@@ -1398,6 +1399,13 @@ function Forever.weeklySource(snapshot, state, plan, context)
             quest = row
         end
     end
+    if direct then
+        -- Keep the direct read out of the journal, calendar and reward planner.
+        local id = snapshot.partialWeekly
+        if quest or not id or not solo or readOne(C_QuestLog.IsFailed, id) ~= false
+            or readOne(C_QuestLog.IsComplete, id) ~= false or readOne(C_QuestLog.ReadyForTurnIn, id) == true then return end
+        quest = { id = id, title = name(readOne(C_QuestLog.GetTitleForQuestID, id)) or "In Demand" }
+    end
     if not quest then return end
     -- Missing log fields can affect the shortcut even while another reward
     -- leads Auto. Leave its bearing and action alone. The usual listing
@@ -1409,19 +1417,20 @@ function Forever.weeklySource(snapshot, state, plan, context)
         or work.conflict or work.dungeonBudget
         or not (plan.current or (plan.status and plan.status.label == "Check dungeon time"))) then return end
     local saved, week = state.accepted[quest.id], snapshot.weeklyWindow
-    if not saved or saved.rewarded or saved.removed or state.progress[saved.key] or state.later[saved.key]
-        or (week and saved.weeklyWindow and saved.weeklyWindow ~= week) then return end
+    if not saved and not direct then return end
+    if saved and (saved.rewarded or saved.removed or state.progress[saved.key] or state.later[saved.key]
+        or (week and saved.weeklyWindow and saved.weeklyWindow ~= week)) then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 then return end
     local targets = app.Quests.weeklyDungeon[quest.id].targets
-    local source = { id = quest.id, targets = targets, key = saved.key, week = week, idle = idle,
+    local source = { id = quest.id, targets = targets, key = saved and saved.key, week = week, idle = idle, direct = direct,
         title = quest.title, remaining = remaining, solo = solo, listingOnly = listingOnly }
     local function stop(reason)
         source.issue = reason
         return source
     end
     if quest.ready == true or quest.complete == true then return stop("turn-in") end
-    if quest.failed == true or quest.task == true or (not quest.weeklyWindow and not quest.weeklyFrequencyMissing
+    if quest.failed == true or quest.task == true or (not direct and not quest.weeklyWindow and not quest.weeklyFrequencyMissing
         and not quest.ordinaryFrequency) then return stop("status") end
     local period = quest.weeklyGuidance or weeklyGuidance(snapshot,
         calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), snapshot.observedAt))
@@ -1432,7 +1441,7 @@ function Forever.weeklySource(snapshot, state, plan, context)
     if not quest.weeklyWindow or quest.ready ~= false then
         counts, issue, rows = weeklyItems(C_QuestLog, quest.id, targets, context, week, period)
     end
-    if not counts and (issue == "missing" or issue == "names") and not quest.ordinaryFrequency
+    if not direct and not counts and (issue == "missing" or issue == "names") and not quest.ordinaryFrequency
         and (quest.ready == false or quest.complete == false) then
         counts, issue = weeklyStock(targets, rows)
         if not counts then return stop(issue) end
@@ -1799,9 +1808,13 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 quest.trackerItem = questTrackerItem(api, index, quest)
             end
             result[#result + 1] = quest
+        elseif id and app.Quests.weeklyDungeon[id] then
+            -- Never recover an explicitly hidden or rejected row by ID.
+            snapshot.rejectedWeekly = true
         end
     end
     local coverage = #result == total and shown <= 300 and "visible log" or "partial log"
+    snapshot.missingQuestRows = #result < total and shown <= 300
     if next(pickupPoints) then
         local label = mapLabel(playerMap, maps)
         snapshot.ordinaryStarts = {}
@@ -3172,6 +3185,16 @@ local function weeklyLeg(snapshot, position, goal, prefs)
     return taxi or leg
 end
 
+local function singleActiveWeekly()
+    local active
+    for id in pairs(app.Quests.weeklyDungeon) do
+        local present = Forever.questActive(id)
+        if present == true and not active then active = id
+        elseif present ~= false then return end
+    end
+    return active
+end
+
 local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows)
     local weekly = app.Pack.weeklyDungeons
     local giver = weekly.giverApproach
@@ -3197,15 +3220,22 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
         -- A collapsed or missing unrelated row need not hide a visible weekly.
         -- Confirm this variant and rule out all others without widening log coverage.
         if snapshot.questCoverage == "partial log" then
-            for id in pairs(app.Quests.weeklyDungeon) do
-                if Forever.questActive(id) ~= (id == active) then
-                    snapshot.weeklyPickupState = "partial log"
-                    return
-                end
+            if singleActiveWeekly() ~= active then
+                snapshot.weeklyPickupState = "partial log"
+                return
             end
             snapshot.partialWeekly = active
         end
         return nil, returnPoint
+    end
+
+    if snapshot.missingQuestRows and not snapshot.rejectedWeekly and not prefs.goal and not prefs.paused
+        and not snapshot.questDialogue and E.value(snapshot, "groupSize") == 0 and readOne(IsInInstance) == false then
+        snapshot.partialWeekly = singleActiveWeekly()
+        if snapshot.partialWeekly then
+            context.weeklyLogin, snapshot.weeklyPickupState = nil, "direct"
+            return
+        end
     end
 
     local position = E.value(snapshot, "position")

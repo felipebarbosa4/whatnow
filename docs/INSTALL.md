@@ -414,6 +414,8 @@ WhatNow requests missing item names automatically. If objectives are unavailable
 
 If an unrelated quest is hidden, WhatNow can still guide you to the weekly dungeon. It checks all four In Demand quests and keeps the arrow and LFG shortcut when it can confirm one active quest and the remaining drops. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 
+If the weekly itself drops out of a partial log, solo Auto can still use the game's live quest objectives. With one confirmed active variant, the arrow follows the next missing drop and **Join LFG** selects the remaining dungeons. WhatNow leaves the log alone. If the objectives are unavailable, bag contents alone cannot establish which dungeon you need. [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
+
 If Auto is guiding you to a different reward, **Join LFG** or **Browse LFG** can still appear for In Demand. The arrow stays on your current task. When quest text is unavailable, WhatNow can use confirmed item counts including the bank. Conflicting counts hide the shortcut until they agree. [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)
 
 Closed Group Finder before posting? Click **Join LFG** again to reopen your draft. Your existing choices stay intact, even if your quest progress has changed. The shortcut requires access to premade groups. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
