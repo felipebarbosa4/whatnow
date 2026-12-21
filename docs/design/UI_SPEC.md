@@ -8,7 +8,7 @@ Include English and Brazilian Portuguese whenever a change adds or revises playe
 
 ## Visual direction
 
-Use one dark, lightly textured surface with a fine brass edge. The destination is gold, the action is larger and ivory, and a single line sits vertically centered. Keep native objective art when available. The small compass on plain status cues is decorative and never indicates a bearing. The directional arrow remains separate.
+Use a compact indigo cue with a fine blue rim. Show the action in ivory, the boss in orange and the location in gold. A named item has a cyan line with native art. A read-only checkbox and count appear only for confirmed quantities. A weekly step number counts completed drops plus the current one when all objectives are readable. This number can change as the log updates. The route can choose any outstanding wing. Keep the floating arrow independent and the LFG button accessible. The compass on a plain status is decorative. [Simulated Hunter card](../preview/step-card.svg) · [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)
 
 Details measures the heading, cards and text, leaving space for one row of controls until More opens. Long content scrolls within a bounded window. The time picker puts equal emphasis on the three durations. The shorter return prompt emphasizes Continue. See [the simulated examples](../preview/folio.png) and [#838](https://github.com/felipebarbosa4/whatnow/issues/838).
 

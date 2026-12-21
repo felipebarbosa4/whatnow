@@ -66,6 +66,7 @@ function widget:IsShown() return self.shown end
 function widget:Enable() self.enabled = true end
 function widget:Disable() self.enabled = false end
 function widget:SetText(text) self.text = text end
+function widget:SetTextColor(...) self.textColor = {...} end
 function widget:SetFontHeight(height) self.fontHeight = height end
 function widget:SetSpacing(spacing) self.spacing = spacing end
 function widget:GetText() return self.text end
@@ -1932,15 +1933,19 @@ do
     SlashCmdList.WHATNOW("goal auto")
     refresh()
     assert(plan.current.collectionItem.id == 910642 and plan.current.item == 910642)
+    local tracker = namedFrame("WhatNowStepCard")
+    assert(tracker:IsShown() and tracker.item.text == "Blue shard" and tracker.count.text == "0/1")
     blue.finished, blue.numFulfilled, blue.text, x = true, 1, "Blue shard: 1/1", 0.101
     refresh()
     assert(plan.current.collectionItem.id == 910641 and icon.target.item == 910641)
+    assert(tracker.item.text == "Amber shard" and not tracker.tick:IsShown())
     SlashCmdList.WHATNOW("goal quests")
     ids, quest.id, quest.title, x = {910641}, 910644, "Mixed targets", 0.411
     quest.rows = {amber, {type="monster", text="Synthetic target: 1/3", numFulfilled=1, numRequired=3, finished=false}}
     refresh()
     readPane()
     assert(plan.current.destination == "Synthetic target" and not plan.current.item and not plan.current.collectionItem)
+    assert(not tracker:IsShown())
     assert(not plan.current.reason:find("Amber shard", 1, true))
     QuestFrameProgressPanel, GetQuestID, C_QuestOffer, IsQuestItemHidden = oldPanel, oldID, oldOffer, oldHidden
     GetNumQuestItems, GetQuestItemInfo, GetQuestItemLink = oldCount, oldInfo, oldLink
@@ -12054,6 +12059,14 @@ do
         SlashCmdList.WHATNOW("goal auto")
         assert(hud() == "Find set boss" and WhatNowCharacter.current == "set:" .. pants,
             "PvE Auto should use the next same-wing source when it fits the current instance")
+        do
+            local card, icon = namedFrame("WhatNowStepCard"), namedFrame("WhatNowObjectiveIcon")
+            local _, boss = hud()
+            assert(card:IsShown() and boss == "Baron Rivendare" and card.extra.text == "Stratholme Undead")
+            assert(card.item.text == "Beaststalker's Pants" and icon.target.item == pants and icon.art.texture == 134583)
+            assert(card.count.text == "0/1" and card.box:IsShown() and not card.tick:IsShown())
+            assert(card.item.textColor[3] > card.item.textColor[1] and card.extra.textColor[1] > card.extra.textColor[3])
+        end
         carried[boots] = 1
         event("BAG_UPDATE_DELAYED")
         assert(WhatNowCharacter.progress[bootReceipt].clientJournal.item == boots,
@@ -23731,6 +23744,16 @@ do
                             event("PLAYER_ENTERING_WORLD", false, false)
                             assert(hud() == "Follow quest marker" and arrow:IsShown() and not join:IsShown(), hud())
                             assert(captured.status.reason:find(wing.boss, 1, true))
+                            local card = namedFrame("WhatNowStepCard")
+                            assert(card:IsShown() and card.tab.text == "Step " .. index and card.count.text == "0/1")
+                            assert(card.extra.text:find(wing.boss,1,true) and card.extra.text:find(wing.dungeon,1,true))
+                            assert(namedFrame("WhatNowObjectiveIcon").target.item == wing.item and not card.tick:IsShown())
+                            local width, height = UIParent.GetWidth, UIParent.GetHeight
+                            UIParent.GetWidth, UIParent.GetHeight = function() return 280 end, function() return 100 end
+                            event("DISPLAY_SIZE_CHANGED")
+                            local panel = namedFrame("WhatNowGuidance")
+                            assert(panel.width * panel.scale <= 280 and panel.height * panel.scale <= 100)
+                            UIParent.GetWidth, UIParent.GetHeight = width, height
                             listing = 99999
                             event("ZONE_CHANGED_NEW_AREA")
                             assert(not arrow:IsShown())
@@ -23749,11 +23772,13 @@ do
                             progress = index
                             event("QUEST_LOG_UPDATE")
                             assert(not arrow:IsShown() and hud() == "Weekly item collected", hud())
+                            assert(card.tick:IsShown() and card.count.text == "1/1" and not WhatNowCharacter.progress[key])
                             IsInInstance, GetInstanceInfo, C_Map.GetMapInfo, Enum.UIMapType = inside, instance, mapInfo, types
                             map, nativeMap, nativeX = 1455,nil,nil
                             event("PLAYER_ENTERING_WORLD", false, false)
                             if index < 3 then
                                 assert(arrow:IsShown() and captured.weeklyBearing.destination ~= wing.dungeon, hud())
+                                assert(not card.tick:IsShown() and card.count.text == "0/1" and card.tab.text == "Step 2")
                             end
                             group, progress, quests[1].ready, quests[1].complete = 0, 3, true, true
                             event("GROUP_ROSTER_UPDATE")
@@ -23769,6 +23794,7 @@ do
                             progress = 3
                             event("QUEST_POI_UPDATE")
                             assert(hud() == "Return to Pix" and arrow:IsShown() and not join:IsShown(), hud())
+                            assert(not card:IsShown(), "Do not carry a boss item into the return trip")
                             assert(not WhatNowCharacter.progress[key] and WhatNowCharacter.accepted[id].key == key)
                             assert(not WhatNowCharacter.flight or not WhatNowCharacter.flight.reservation)
                             C_QuestLog.GetInfo, C_QuestLog.GetRequiredMoney = original, charge
@@ -23967,6 +23993,7 @@ do
                     print("PASS direct quest objectives restore a missing weekly row's arrow and matching wings without recording acceptance")
                     print("PASS Titan Relics and all variants separate calendar metadata from live items and open LFG safely on failure")
                     print("PASS recovered weekly arrows follow the party, exact floor, drop and verified trip back to Pix")
+                    print("PASS compact weekly card tracks the boss, item, checkbox and location through floor and party changes")
                 end
                 do
                     -- Outdoors, each missing drop advances the very same quest.

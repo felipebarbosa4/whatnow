@@ -34,6 +34,109 @@ function Guidance.model(plan)
     }
 end
 
+-- A listing beside a different reward must never replace that reward's item.
+local function weeklyDrop(plan, snapshot)
+    if not snapshot then return end
+    local source = snapshot.weeklySource
+    if source and not source.issue and not source.listingOnly then
+        local inside = source.inside
+        local target = source.collected or (inside and inside.weeklyTarget) or source.target
+        if target then
+            return target, not source.stock and (source.counts or (inside and inside.weeklyObjectives)),
+                source.targets, source.collected ~= nil
+        end
+    end
+    local work = plan.current or plan.deferredDungeon
+    local weekly = work and app.Quests.weeklyDungeon[work.quest]
+    if not weekly or not (plan.current or snapshot.weeklyPartyAction or plan.weeklyMeeting) then return end
+    for _, quest in ipairs(snapshot.quests or {}) do
+        local target = quest.weeklyTarget
+        if quest.id == work.quest and target and target.item == work.item then
+            return target, quest.weeklyObjectives, weekly.targets
+        end
+    end
+end
+
+local function objectiveCard(plan, snapshot, model)
+    local step, icon = plan.current or plan.status, model.icon
+    local drop, counts, targets, collected = weeklyDrop(plan, snapshot)
+    local tab, mob, zone, have, need = app.Locale.text("Now")
+    if drop then
+        mob, zone = drop.boss, drop.dungeon
+        if not icon or icon.item ~= drop.item then
+            icon = {item=drop.item, title=step.title, description=mob}
+            model.icon = icon
+        end
+        if collected then
+            have, need = 1, 1
+        elseif counts and counts[drop.item] == false then
+            have, need = 0, 1
+            local index = 1
+            for _, entry in ipairs(targets) do
+                if counts[entry.item] == true then index = index + 1
+                elseif counts[entry.item] ~= false then index = nil break end
+            end
+            if index then tab = "Step " .. index end
+        end
+    elseif not icon or not icon.item then
+        return
+    elseif step.setItem == icon.item then
+        tab, mob, zone = app.Locale.text("Gear"), step.setBoss, step.gearActivity
+        have, need = 0, 1
+    elseif step.collectionItem and step.collectionItem.id == icon.item then
+        have, need = step.collectionItem.count, step.collectionItem.required
+    end
+    local F = app.Forever
+    local title = F.name(icon.itemName) or F.name(F.read(C_Item and C_Item.GetItemNameByID, icon.item))
+        or (drop and "Weekly item")
+    if not title then return end
+    local progress = app.Evidence.integer(have) and app.Evidence.integer(need) and need > 0 and have <= need
+    return {title=title, tab=tab, mob=mob, zone=zone, bossFirst=mob and step.destination == mob,
+        count=progress and (have .. "/" .. need), checked=progress and have == need}
+end
+
+-- The checkbox is an indicator. Only the game can confirm a receipt.
+local function createCard(hud)
+    local card = CreateFrame("Frame", "WhatNowStepCard", hud)
+    card:SetAllPoints()
+    card:EnableMouse(false)
+    local function text(name, r, g, b)
+        local line = card:CreateFontString(name, "OVERLAY", "GameFontHighlight")
+        line:SetJustifyH("LEFT")
+        line:SetWordWrap(true)
+        line:SetTextColor(r, g, b)
+        return line
+    end
+    local function fill(top, left, width, height, r, g, b, layer)
+        local block = card:CreateTexture(nil, layer or "BACKGROUND")
+        block:SetPoint("TOPLEFT", left, -top)
+        block:SetSize(width, height)
+        block:SetColorTexture(r, g, b, 1)
+        return block
+    end
+    fill(0, 9, 62, 20, .32,.42,.63)
+    fill(1, 10, 60, 18, .10,.15,.30, "ARTWORK")
+    card.tab = text("WhatNowStepTab", .20,.90,1)
+    card.tab:SetPoint("TOPLEFT", 10, -3)
+    card.tab:SetWidth(60)
+    card.tab:SetJustifyH("CENTER")
+    card.extra = text("WhatNowStepSource", 1,.47,.20)
+    card.extra:SetWidth(302)
+    card.item = text("WhatNowStepItem", .30,.87,1)
+    card.count = text("WhatNowStepCount", .96,.97,1)
+    card.count:SetJustifyH("RIGHT")
+    card.count:SetWidth(70)
+    card.rule = fill(0, 0, 302, 1, .29,.34,.51)
+    card.box = fill(0, 0, 14, 14, .45,.55,.77)
+    card.inset = fill(0, 0, 12, 12, .034,.05,.14, "ARTWORK")
+    card.tick = card:CreateTexture(nil, "OVERLAY")
+    card.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    card.tick:SetPoint("CENTER", card.box, "CENTER", 0, 0)
+    card.tick:SetSize(21, 21)
+    card:Hide()
+    return card
+end
+
 local function button(parent, label, width, action, primary)
     local control = CreateFrame("Button", nil, parent)
     Theme.button(control, primary)
@@ -679,6 +782,7 @@ function Guidance.create(dispatch, prefs)
     hud:SetScript("OnDragStart", startDrag)
     hud:SetScript("OnDragStop", stopDrag)
     Theme.cue(hud)
+    local card, data = createCard(hud)
     local partyAction
     local join = button(hud, "Join LFG", 90, function() dispatch(partyAction and "weeklyParty" or "weeklyLFG") end, true)
     join:SetPoint("TOPRIGHT", hud, "BOTTOMRIGHT", 0, -2)
@@ -772,6 +876,42 @@ function Guidance.create(dispatch, prefs)
     function view.reflowCue()
         local width = hud:GetSize()
         local hasDestination = displayedDestination and displayedDestination ~= ""
+        if data then
+            local top = math.max(24, 9 + math.ceil(label:GetStringHeight()))
+            local extra = data.bossFirst and data.zone or data.mob
+            if extra and not data.bossFirst and data.zone and displayedDestination
+                and not displayedDestination:find(data.zone, 1, true) then
+                extra = extra .. "  |cffffcc52" .. data.zone .. "|r"
+            end
+            card.extra:SetText(extra or "")
+            card.extra:SetTextColor(1, data.bossFirst and .80 or .47, data.bossFirst and .32 or .20)
+            destination:SetTextColor(1, data.bossFirst and .47 or .80, data.bossFirst and .20 or .32)
+            if extra and not data.bossFirst then
+                card.extra:SetPoint("TOPLEFT", 13, -top)
+                top = top + math.ceil(card.extra:GetStringHeight()) + 2
+            end
+            destination:SetPoint("TOPLEFT", 13, -top)
+            destination:SetPoint("TOPRIGHT", -13, -top)
+            if hasDestination then top = top + math.ceil(destination:GetStringHeight()) + 2 end
+            if data.bossFirst then
+                card.extra:SetPoint("TOPLEFT", 13, -top)
+                top = top + math.ceil(card.extra:GetStringHeight()) + 2
+            end
+            card.rule:SetPoint("TOPLEFT", 13, -top-3)
+            local rows = math.ceil(math.max(18, card.item:GetStringHeight(), card.count:GetStringHeight()))
+            local center = math.floor(top + 9 + rows / 2)
+            card.box:SetPoint("TOPLEFT", 13, 7-center)
+            card.inset:SetPoint("TOPLEFT", 14, 6-center)
+            objective:SetPoint("LEFT", hud, "TOPLEFT", data.count and 33 or 13, -center)
+            card.item:SetPoint("LEFT", hud, "TOPLEFT", data.count and 58 or 38, -center)
+            card.count:SetPoint("RIGHT", hud, "TOPRIGHT", -13, -center)
+            local height = top + rows + 17
+            hud:SetHeight(height)
+            local available = math.max(1, UIParent:GetHeight() - 16)
+            hud:SetScale(math.min(preferredScale, math.max(1, UIParent:GetWidth()-16) / width,
+                available / (height + (join:IsShown() and 26 or 0))))
+            return
+        end
         local rows = label:GetStringHeight()
         if hasDestination then rows = rows + destination:GetStringHeight() + 4 end
         local height = math.max(minimumCueHeight, math.ceil(rows + 16))
@@ -1046,6 +1186,7 @@ function Guidance.create(dispatch, prefs)
 
     function view.render(plan, state, snapshot)
         local model = Guidance.model(plan)
+        data = objectiveCard(plan, snapshot, model)
         choosePlayTime = not plan.current and plan.status and plan.status.choosePlayTime
         hud:Show()
         local size = state and state.prefs.scale
@@ -1070,15 +1211,36 @@ function Guidance.create(dispatch, prefs)
         local shortcut = cue and (cue.weeklyJoin or cue.weeklyPartyButton)
         actionStep = shortcut and cue or (localAction and current or nil)
         local arrowInset = localAction and not shortcut and model.icon and 22 or 0
-        hud:SetWidth(model.icon and 276 + arrowInset or 250)
+        hud:SetWidth(data and 328 or model.icon and 276 + arrowInset or 250)
         if model.icon or localAction then compass:Hide() else compass:Show() end
         textInset = model.icon and 56 + arrowInset or 42
         -- Establish both wrapping widths before measuring either line.
-        label:SetPoint("BOTTOMLEFT", textInset, 0)
-        label:SetPoint("BOTTOMRIGHT", -26, 0)
+        label:ClearAllPoints()
+        objective:ClearAllPoints()
+        if data then
+            card.tab:SetText(data.tab)
+            card.item:SetWidth(data.count and 195 or 277)
+            card.item:SetText(data.title)
+            card.count:SetText(data.count or "")
+            if data.count then card.box:Show() card.inset:Show() else card.box:Hide() card.inset:Hide() end
+            if data.checked then card.tick:Show() else card.tick:Hide() end
+            card:Show()
+            objective:SetSize(19, 19)
+            label:SetFontObject(GameFontHighlight)
+            label:SetPoint("TOPLEFT", 80 + arrowInset, -5)
+            label:SetPoint("TOPRIGHT", -13, -5)
+        else
+            card:Hide()
+            objective:SetSize(36, 36)
+            objective:SetPoint("LEFT", 10, 0)
+            destination:SetTextColor(unpack(Theme.gold))
+            label:SetFontObject(GameFontNormalLarge)
+            label:SetPoint("BOTTOMLEFT", textInset, 0)
+            label:SetPoint("BOTTOMRIGHT", -26, 0)
+        end
         label:SetText(app.Locale.cue(model.label))
-        destination:SetPoint("TOPLEFT", textInset, 0)
-        destination:SetPoint("TOPRIGHT", -26, 0)
+        destination:SetPoint("TOPLEFT", data and 13 or textInset, 0)
+        destination:SetPoint("TOPRIGHT", data and -13 or -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = cue and cue.indoor
         view.updateDirection(cue, indoor and indoor.position or (cue and cue.weeklyCompass) or app.Evidence.value(snapshot, "position"), state, snapshot)

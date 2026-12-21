@@ -6,6 +6,8 @@ interface 16001. The release notes identify the exact archive and test scope.
 [Build 71542](validation/FOREVER_71542.md) · [Build 71427](validation/FOREVER_71427.md) · [Build 71346](validation/FOREVER_71346.md#supported-scope) ·
 [Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+The [compact item card](preview/step-card.svg) shows the action, boss in orange, location in gold and item in cyan when known. Its box follows game progress automatically. A confirmed pickup can advance immediately to the next target. Hover the icon for the item tooltip. Right-click the card for Details. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)
+
 QuestieDB for Forever is optional. If enabled, WhatNow reads quest stops
 by ID from the installed provider. Native waypoints take precedence.
 For matching objectives, the cue can name the item still needed and
