@@ -8,6 +8,8 @@ interface 16001. The release notes identify the exact archive and test scope.
 
 The [compact item card](preview/step-card.svg) shows the action, boss in orange, location in gold and item in cyan when known. Its box follows game progress automatically. A confirmed pickup can advance immediately to the next target. Hover the icon for the item tooltip. Right-click the card for Details. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)
 
+On a farm, orange identifies the enemy or resource node. **Stock** shows how many more units you need for the current craft after reserves. A timed collection target tracks new units gained since the start. **Vendor est.** shows the conservative value Auto compared over the displayed time, including travel and fare where applicable. It includes vendor value for unsold drops. Only actual transactions change your balance. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
+
 QuestieDB for Forever is optional. If enabled, WhatNow reads quest stops
 by ID from the installed provider. Native waypoints take precedence.
 For matching objectives, the cue can name the item still needed and

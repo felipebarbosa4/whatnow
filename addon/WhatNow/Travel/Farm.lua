@@ -280,6 +280,8 @@ local function autoDeparture(options, snapshot, remaining)
     step.travelRecheckAt = snapshot.observedAt + expires - snapshot.serverTime
     step.measuredAutoFarm, step.farmTravelMode = true, winner.mode
     step.farmEstimate = Economy.farmEstimate(winner.remote, window, winner.fastest, winner.fare)
+    -- The lower bound uses the full trip. The high estimate above uses the fastest observed trip.
+    step.farmEstimate.low = net
     step.label, step.travelCost, step.travelDistance = winner.label, winner.fare, winner.distance
     step.reason = step.reason .. "\n" .. string.format(
         "Over %d seconds, the vendor estimate after travel is at least %d copper versus up to %d here.",
@@ -357,6 +359,7 @@ function FarmTravel.candidate(state, snapshot, home, localFarm)
             local step = {
                 key = key, goal = "gold", content = "pve", item = profile.item, itemName = profile.name,
                 title = area.destination, destination = area.destination, label = "Find " .. profile.term, priority = -0.5,
+                materialSource = area,
                 fallback = true, point = point, flightIntent = travel.intent, farmTravel = travel, farmApproachRange = range,
                 reason = "Reach " .. area.destination .. " in " .. area.zone .. " to gather " .. profile.name .. "."
                     .. " The current yield and sale proceeds are unknown.",

@@ -57,10 +57,23 @@ local function weeklyDrop(plan, snapshot)
     end
 end
 
+-- Display the winning comparison, never the wallet balance or an hourly extrapolation.
+local function farmValue(estimate)
+    if not estimate or not app.Evidence.integer(estimate.low) or estimate.low == 0
+        or not app.Evidence.integer(estimate.window) or estimate.window == 0 then return end
+    local coins, seconds = estimate.low, estimate.window
+    local gold, silver, copper = math.floor(coins / 10000), math.floor(coins / 100) % 100, coins % 100
+    local amount = (gold > 0 and gold .. "g " or "") .. (silver > 0 and silver .. "s " or "")
+        .. (copper > 0 and copper .. "c" or "")
+    local window = seconds % 60 == 0 and (seconds / 60) .. " min" or seconds .. " sec"
+    return "Vendor est.\n" .. amount:gsub(" $", "") .. " / " .. window
+end
+
 local function objectiveCard(plan, snapshot, model)
     local step, icon = plan.current or plan.status, model.icon
     local drop, counts, targets, collected = weeklyDrop(plan, snapshot)
     local tab, mob, zone, have, need = app.Locale.text("Now")
+    local shortage, estimate
     if drop then
         mob, zone = drop.boss, drop.dungeon
         if not icon or icon.item ~= drop.item then
@@ -85,6 +98,16 @@ local function objectiveCard(plan, snapshot, model)
         have, need = 0, 1
     elseif step.collectionItem and step.collectionItem.id == icon.item then
         have, need = step.collectionItem.count, step.collectionItem.required
+    elseif not step.farmReview and not step.flightBlocked and step.label ~= "Check farm route"
+        and (step.materialSource or step.materialNeed) then
+        local area = step.materialSource
+        if area then mob, zone = area.targets, area.destination end
+        if app.Evidence.integer(step.materialNeed) and step.materialNeed > 0 then
+            tab, shortage = "Stock", step.materialNeed .. " left"
+        else
+            tab, have, need = "Farm", step.farmGain, step.farmGoal
+            if step.measuredAutoFarm then estimate = farmValue(step.farmEstimate) end
+        end
     end
     local F = app.Forever
     local title = F.name(icon.itemName) or F.name(F.read(C_Item and C_Item.GetItemNameByID, icon.item))
@@ -92,7 +115,8 @@ local function objectiveCard(plan, snapshot, model)
     if not title then return end
     local progress = app.Evidence.integer(have) and app.Evidence.integer(need) and need > 0 and have <= need
     return {title=title, tab=tab, mob=mob, zone=zone, bossFirst=mob and step.destination == mob,
-        count=progress and (have .. "/" .. need), checked=progress and have == need}
+        count=shortage or (progress and (have .. "/" .. need)), checked=progress and have == need,
+        estimate=estimate}
 end
 
 -- The checkbox is an indicator. Only the game can confirm a receipt.
@@ -125,7 +149,6 @@ local function createCard(hud)
     card.item = text("WhatNowStepItem", .30,.87,1)
     card.count = text("WhatNowStepCount", .96,.97,1)
     card.count:SetJustifyH("RIGHT")
-    card.count:SetWidth(70)
     card.rule = fill(0, 0, 302, 1, .29,.34,.51)
     card.box = fill(0, 0, 14, 14, .45,.55,.77)
     card.inset = fill(0, 0, 12, 12, .034,.05,.14, "ARTWORK")
@@ -1219,9 +1242,12 @@ function Guidance.create(dispatch, prefs)
         objective:ClearAllPoints()
         if data then
             card.tab:SetText(data.tab)
-            card.item:SetWidth(data.count and 195 or 277)
+            local valueWidth = data.estimate and 134 or 70
+            card.count:SetWidth(valueWidth)
+            -- Leave a gap even when the count or value wraps on a narrow card.
+            card.item:SetWidth((data.count and 257 or 277) - ((data.count or data.estimate) and valueWidth + 6 or 0))
             card.item:SetText(data.title)
-            card.count:SetText(data.count or "")
+            card.count:SetText(data.count or data.estimate or "")
             if data.count then card.box:Show() card.inset:Show() else card.box:Hide() card.inset:Hide() end
             if data.checked then card.tick:Show() else card.tick:Hide() end
             card:Show()

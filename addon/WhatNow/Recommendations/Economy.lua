@@ -142,6 +142,7 @@ function Economy.farmSiteReady(snapshot, area)
 end
 
 function Economy.guideSource(step, snapshot, area)
+    step.materialSource = area
     local landmark = area.point
     local position = landmark and E.value(snapshot, "position")
     if not position or position.map ~= landmark.map
@@ -1189,6 +1190,10 @@ function Economy.candidate(state, snapshot)
     end
     if run and run.site == area.id then
         step.priority = 7
+        if run.item == profile.item then
+            step.materialSource = area
+            step.farmGain, step.farmGoal = snapshot.farmGain, run.target
+        end
         step.reason = step.reason .. " You have " .. snapshot.farmGain .. " of " .. run.target .. " additional " .. units .. "."
         return step
     end
@@ -1254,6 +1259,7 @@ function Economy.candidate(state, snapshot)
             step.exceptionalLocalFarm = not step.point or (distance and distance <= app.Routes.arrivalRange)
             if step.exceptionalLocalFarm then
                 step.farmEstimate = Economy.farmEstimate(betterRange, autoValue.seconds, 0, 0)
+                step.farmEstimate.low = autoValue.low
                 step.farmEstimate.lowRate = betterRange.vendorLow
             end
         end

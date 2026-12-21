@@ -16,6 +16,8 @@ Details measures the heading, cards and text, leaving space for one row of contr
 
 ## Default display: one guidance cue
 
+On material steps, reuse the source line for a mob or node. A search point marks an area where the material was observed. Preserve the immediate destination on a flight or Hearthstone trip. Use the count position for the remaining batch shortage, a live collection target or a measured vendor estimate. Show the estimate over the same bounded window used to select the farm. Omit it on unmeasured suggestions. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
+
 Show only the current direction/action cue, its destination and **one benefit or action phrase of at most three words in the displayed language**. Examples of intended copy are **Earn gold**, **Learn recipe**, **Seek upgrade**, **Gain reputation**, **Unlock dungeon**, **Use Hearthstone** and **Turn in quest**. Use each label when the underlying step is applicable.
 
 Long destination names wrap inside the card. The card grows to keep the
