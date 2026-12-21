@@ -1116,7 +1116,7 @@ end
 
 -- Listing is preparation only. Keep the timed run deferred and never grant credit.
 function Quests.describeWeeklyListing(plan, listing, blocked)
-    if not listing then return end
+    if not listing or listing.openOnly then return end
     local work = plan.current or plan.deferredDungeon
     local cue = plan.current or plan.status
     if not work or work.quest ~= listing.id or work.weekly ~= listing.week or work.conflict
@@ -1163,7 +1163,7 @@ end
 
 local weeklySourceWait = {
     ["turn-in"] = "No outstanding drop confirmed. Waiting for the hand-in status.",
-    status = "The game has not confirmed that the quest still needs items.",
+    failed = "The game marks this quest as failed. No dungeon credit is confirmed.",
     reset = "Waiting for the weekly reset time.",
     inventory = "Quest objectives and item counts are unavailable.",
     objectives = "The item counts do not yet identify a remaining boss.",
@@ -1176,10 +1176,19 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     snapshot.weeklySourceState = source.issue or (source.stock and "stock" or "objectives")
     if source.listingOnly then return end
     if source.issue then
-        if source.idle and (source.direct or cue.skippedQuest == "quest charge") then
+        if source.idle and (source.direct or source.openOnly or cue.skippedQuest == "quest charge") then
             local lines = { weeklySourceWait[source.issue] }
+            if listing and listing.openOnly then
+                cue.weeklyJoin = true
+                lines[#lines + 1] = "Open LFG leaves your dungeon choices unchanged."
+            end
             for _, entry in ipairs(source.targets) do lines[#lines + 1] = entry.dungeon .. "  ·  " .. entry.boss end
-            cue.title, cue.label, cue.reason = source.title, "Weekly items pending", table.concat(lines, "\n")
+            cue.title, cue.reason = source.title, table.concat(lines, "\n")
+            cue.label = source.issue == "failed" and "Weekly failed" or "Weekly items pending"
+            if cue.weeklyJoin then
+                cue.destination = source.issue == "failed" and "Weekly failed" or source.title
+                cue.label = "Open LFG"
+            end
         end
         return
     end

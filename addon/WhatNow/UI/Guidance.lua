@@ -1058,7 +1058,7 @@ function Guidance.create(dispatch, prefs)
             join:Show()
         elseif listing then
             join:SetWidth(listing.search and 112 or 90)
-            join:SetText(app.Locale.text(listing.search and "Browse LFG" or "Join LFG"))
+            join:SetText(app.Locale.text(listing.openOnly and "Open LFG" or listing.search and "Browse LFG" or "Join LFG"))
             join:Show()
         else join:Hide() end
         minimumCueHeight = model.icon and 52 or 38

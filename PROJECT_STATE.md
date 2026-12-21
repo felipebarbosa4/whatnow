@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.487` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** [alpha.481 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) · **Latest versioned player report:** [0.1.0-alpha.479 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7901998215)
+**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.487` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** [alpha.481 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
 
 [Alpha.487](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.487) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.486. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922056243) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -14,7 +14,9 @@
 
 ## Current changes and evidence
 
-The [latest capture report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) shows Weekly in log with no dungeon name, shortcut or arrow. Three separate omissions reproduced it in simulation. The actual missing field and the build in that screenshot remain unknown. See [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119).
+The [alpha.487 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901) shows Titan Relics, a visible log, accepted weekly and `dungeon source=status`. The player had no direction or LFG button. Verify the wing, direction and selection in game as items arrive. The actual classification flag is unknown. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137)
+
+The [earlier capture](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7917649392) shows Weekly in log with no dungeon name, shortcut or arrow. Three separate omissions reproduced it in simulation. The actual missing field and the build in that screenshot remain unknown. See [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119).
 
 The [alpha.479 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7901998215) confirms a signed-in idle Auto with readable weekly clock, visible log and position. Details showed an unrelated unreadable hand-in charge. The cause of the missing weekly direction remains unconfirmed. Check the new weekly pickup reason and actual native route. [#1113](https://github.com/felipebarbosa4/whatnow/issues/1113)
 
@@ -22,7 +24,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
-- Alpha.488 is in verification for an active weekly missing from the indexed log. [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
+- Alpha.488 is in verification for weekly status and missing rows. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137) · [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
 - Alpha.487 keeps the weekly direction and LFG through a partial log when exactly one active variant is confirmed. Verify the outdoor arrow and remaining wings. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 - Alpha.486 restores unused play time after a delayed level read. Verify actual login, Continue and reload timing. [#1131](https://github.com/felipebarbosa4/whatnow/issues/1131)
 - Alpha.485 keeps weekly LFG beside another reward when confirmed missing drops can be recovered. Verify actual selection and the active bearing. [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)

@@ -10,6 +10,12 @@ On December 21 the packaged replay started a 30-minute window, logged out after 
 
 ## Weekly login and Group Finder
 
+### Accepted weekly with status but no direction [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137)
+
+The [alpha.487 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901) showed [Titan Relics](https://guide.wow4ever.se/uppdrag/96088), a visible log and `dungeon source=status`. Replays with scheduler frequency, daily frequency, a task flag or a positive failure each reproduced the same message. The report does not distinguish those cases. The pinned [frequency enum](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1417-L1428) includes ResetByScheduler. [QuestInfo](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1478-L1496) identifies a task separately. Neither field alone proves the boss, the current reset or completion.
+
+Test each active variant with readable objective counts, a drop and native selection. Keep calendar identity and weekly completion separate. With a reported failure or unresolved drops for a differently classified quest, verify the local pointer and **Open LFG**. It only shows the [native listing tab](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_ParentFrame.lua#L107-L118) on click. Do not change a draft, select an activity, search or post in this mode. Change the mode between display and click and check that the stale click is ignored. Native opening and the player's exact remaining items need live confirmation.
+
 ### The weekly row itself is missing [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
 
 On December 21, a packaged replay on alpha.487 reported two quests but exposed only an unrelated unpriced hand-in by index. Auto lost the direction and shortcut even with one active In Demand ID and readable item objectives. Restoring the row brought back the Upper Blackrock Spire approach. This reproduces a missing cue in simulation. It does not establish how the player's client populated the log.

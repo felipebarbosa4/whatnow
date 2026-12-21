@@ -23702,6 +23702,57 @@ do
                         -- quest appears in the indexed view. ID reads remain independent.
                         local entries, onQuest = C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest
                         local failed = C_QuestLog.IsFailed
+                        do
+                            local getInfo, getCount, mode = C_QuestLog.GetInfo, C_Item.GetItemCount
+                            C_QuestLog.GetInfo = function(index)
+                                local row = getInfo(index)
+                                if row.questID == id then
+                                    row.frequency = mode == "task" and 2 or mode
+                                    row.isTask = mode == "task"
+                                end
+                                return row
+                            end
+                            missing = "normal"
+                            for _, kind in ipairs({3, 1, 0, "task"}) do
+                                mode = kind
+                                event("GROUP_ROSTER_UPDATE")
+                                event("QUEST_LOG_UPDATE")
+                                local cue = assert(captured.weeklyBearing, hud())
+                                assert(arrow:IsShown() and cue.destination == targets[1].dungeon, hud())
+                                assert(join:IsShown() and join.text == "Join LFG" and not action:IsShown())
+                                local current = WhatNowCharacter.accepted[id]
+                                if kind ~= "task" then assert(not current.weeklyWindow) end
+                                assert(not WhatNowCharacter.progress[current.key])
+                            end
+                            mode, progress = 3, 1
+                            event("QUEST_LOG_UPDATE")
+                            assert(captured.weeklyBearing.destination == targets[2].dungeon and arrow:IsShown())
+                            frame.activities, frame.dirty, frame.refused, frame.visible = {}, false, nil, false
+                            join.scripts.OnClick()
+                            assert(frame.visible and not frame.activities[111] and frame.activities[222] and frame.activities[333])
+                            frame.visible = false
+                            local prior = opens
+                            C_QuestLog.IsFailed = function(other) return other == id end
+                            join.scripts.OnClick()
+                            assert(opens == prior and not arrow:IsShown(), "A stale selection must not open a different mode")
+                            assert(hud() == "Open LFG" and join:IsShown() and join.text == "Open LFG", hud())
+                            assert(action:IsShown() and action.points.RIGHT[1] == join)
+                            assert(readDiagnostic():find("dungeon source=failed", 1, true))
+                            join.scripts.OnClick()
+                            assert(frame.visible and opens == prior + 1 and frame.activities[222] and frame.activities[333])
+                            frame.activities, frame.dirty, frame.visible = {}, false, false
+                            C_QuestLog.IsFailed = failed
+                            missing = "rows"
+                            C_Item.GetItemCount = function() end
+                            event("QUEST_LOG_UPDATE")
+                            assert(join.text == "Open LFG" and join:IsShown() and action:IsShown() and not arrow:IsShown())
+                            join.scripts.OnClick()
+                            assert(frame.visible and not next(frame.activities) and not frame.dirty)
+                            frame.visible, first = false, opens
+                            C_Item.GetItemCount, C_QuestLog.GetInfo = getCount, getInfo
+                            missing, progress = "frequency", 0
+                            WhatNowCharacter.accepted[id] = nil
+                        end
                         quests[1], quests[2] = quests[2], quests[1]
                         C_QuestLog.GetNumQuestLogEntries = function() return 1, 2 end
                         event("GROUP_ROSTER_UPDATE")
@@ -23841,6 +23892,7 @@ do
                     print("PASS active dungeon items keep a named solo bearing and LFG through missing frequency, readiness, names or rows")
                     print("PASS partial logs keep the weekly direction and LFG only for one confirmed variant and reject stale clicks")
                     print("PASS direct quest objectives restore a missing weekly row's arrow and matching wings without recording acceptance")
+                    print("PASS Titan Relics and all variants separate calendar metadata from live items and open LFG safely on failure")
                 end
                 do
                     -- Outdoors, each missing drop advances the very same quest.
