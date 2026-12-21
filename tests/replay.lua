@@ -22954,6 +22954,10 @@ do
         for _, widget in ipairs(frames) do if widget.text == "Join LFG" then join = widget end end
         assert(join and not join:IsShown())
         local requests, cached, nameFor = 0, {}, C_Item.GetItemNameByID
+        -- The outer client may return zero for every item. This cold-cache
+        -- case must lack both names and independent stock evidence.
+        local countFor = C_Item.GetItemCount
+        C_Item.GetItemCount = function() end
         local activeMode = C_GameRules.GetActiveGameMode
         C_GameRules.GetActiveGameMode = nil
         C_Item.GetItemNameByID = function(id) if cached[id] then return nameFor(id) end end
@@ -22974,6 +22978,7 @@ do
             assert(requests == 2 and join:IsShown() == (index == 3))
         end
         C_Item.GetItemNameByID, C_Item.IsItemDataCachedByID, C_Item.RequestLoadItemDataByID = nameFor, nil, nil
+        C_Item.GetItemCount = countFor
         assert(hud() == "3 dungeons left" and action:IsShown() and action.points.RIGHT[1] == join, hud())
         assert(not arrow:IsShown() and not WhatNowCharacter.progress[WhatNowCharacter.accepted[questID].key])
         do
