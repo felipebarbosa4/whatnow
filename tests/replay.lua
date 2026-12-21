@@ -22831,7 +22831,8 @@ do
             event("QUEST_LOG_UPDATE")
             assert(hud() == "Weekly reset pending" and not arrow:IsShown(), hud())
             week, C_GameRules.GetActiveGameMode = prior, mode
-            C_Map.GetMapPosFromWorldPos = nil
+            -- Shadow any map provider inherited from the outer client.
+            C_Map.GetMapPosFromWorldPos = function() end
             event("PLAYER_STOPPED_MOVING")
             local report = readDiagnostic()
             assert(hud() == "Weekly route pending" and not arrow:IsShown(), hud())
@@ -22847,7 +22848,7 @@ do
                 if id == 1434 then return .31,.51,.71,.92 end
             end
             C_Map.GetPlayerMapPosition = function(id) if id == map then return player(id) end end
-            C_Map.GetWorldPosFromMapPos = nil
+            C_Map.GetWorldPosFromMapPos = function() end
             local retry = wake
             retry.callback()
             pix()
