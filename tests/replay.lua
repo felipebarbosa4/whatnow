@@ -23642,7 +23642,7 @@ do
     event("GOSSIP_CLOSED")
     event("QUEST_ACCEPTED", questID)
     local accepted = WhatNowCharacter.accepted[questID].key
-    assert(hud() == "Group Finder unavailable" and not arrow:IsShown() and not WhatNowCharacter.progress[accepted],
+    assert(hud() == "Check dungeon time" and not WhatNowCharacter.progress[accepted],
         "The offer check cannot make a new dungeon fit the session")
     weekly.ready, x, nativeMap, nativeX = true, 0.18, 90002, 0.6
     event("QUEST_LOG_UPDATE")

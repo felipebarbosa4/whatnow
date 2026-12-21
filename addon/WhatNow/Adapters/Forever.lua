@@ -1236,6 +1236,9 @@ function Forever.weeklyListing(snapshot, state)
     local listing, reason = weeklyListingQuest(snapshot, state)
     if not listing then return nil, reason end
     local posted, access = weeklyPostActive()
+    -- The optional Vanilla shortcut cannot displace ordinary preparation
+    -- on a client without this Group Finder interface.
+    if access == "style" then return nil, access end
     if posted == nil then return nil, access, listing end
     if posted then
         if LFGBrowseFrame then
