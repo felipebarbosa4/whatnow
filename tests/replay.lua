@@ -22804,6 +22804,81 @@ do
         end
         transit(false)
         transit(true)
+        do
+            local getMoney, getPoint = C_QuestLog.GetRequiredMoney, C_QuestLog.GetNextWaypoint
+            local info, project, world = C_Map.GetMapInfo, C_Map.GetMapPosFromWorldPos, C_Map.GetWorldPosFromMapPos
+            local mode, raidState, rect = C_GameRules.GetActiveGameMode, IsInRaid, C_Map.GetMapRectOnMap
+            local player, limit = C_Map.GetPlayerMapPosition, C_QuestLog.GetMaxNumQuestsCanAccept
+            quests = {{id=3371, title="Dwarven Justice", ready=true}}
+            C_QuestLog.GetRequiredMoney = function() return secret end
+            C_QuestLog.GetNextWaypoint = function() return 1427, 0.41, 0.26 end
+            IsInRaid = function() return false end
+            map = 1423
+            event("ZONE_CHANGED_NEW_AREA")
+            local function pix()
+                assert(hud() == "Find Pix Xizzix" and arrow:IsShown(), hud())
+                assert(not WhatNowCharacter.progress[WhatNowCharacter.accepted[3371].key])
+            end
+            pix()
+            group = 3
+            event("GROUP_ROSTER_UPDATE")
+            pix()
+            group, C_GameRules.GetActiveGameMode = 0, nil
+            event("GROUP_ROSTER_UPDATE")
+            pix()
+            local prior = week
+            week = server + now + 1 - reset
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Weekly reset pending" and not arrow:IsShown(), hud())
+            week, C_GameRules.GetActiveGameMode = prior, mode
+            C_Map.GetMapPosFromWorldPos = nil
+            event("PLAYER_STOPPED_MOVING")
+            local report = readDiagnostic()
+            assert(hud() == "Weekly route pending" and not arrow:IsShown(), hud())
+            assert(report:find("weekly pickup=map",1,true) and report:find("charge read=unreadable",1,true)
+                and not report:find("Dwarven Justice",1,true), report)
+            assert(wake and wake.delay <= 5)
+            C_Map.GetMapInfo = function(id)
+                return {mapID=id, name="Synthetic area",parentMapID=1415}
+            end
+            C_Map.GetMapRectOnMap = function(id,parent)
+                assert(parent == 1415)
+                if id == 1423 then return .72,.90,.11,.22 end
+                if id == 1434 then return .31,.51,.71,.92 end
+            end
+            C_Map.GetPlayerMapPosition = function(id) if id == map then return player(id) end end
+            C_Map.GetWorldPosFromMapPos = nil
+            local retry = wake
+            retry.callback()
+            pix()
+            local facing = GetPlayerFacing
+            GetPlayerFacing = nil
+            event("QUEST_POI_UPDATE")
+            assert(hud() == "Find Pix Xizzix" and select(2,hud()):match("^SW "), select(2,hud()))
+            GetPlayerFacing = facing
+            event("PLAYER_STOPPED_MOVING")
+            pix()
+            C_Map.GetMapPosFromWorldPos = function() return 1414, CreateVector2D(.4,.6) end
+            C_Map.GetWorldPosFromMapPos = world
+            event("QUEST_POI_UPDATE")
+            assert(hud() == "Weekly route pending" and not arrow:IsShown(), hud())
+            C_Map.GetPlayerMapPosition, C_Map.GetMapInfo, C_Map.GetMapRectOnMap = player, info, rect
+            C_Map.GetMapPosFromWorldPos = project
+            C_QuestLog.GetMaxNumQuestsCanAccept = function() return 1 end
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Quest log full" and not arrow:IsShown(), hud())
+            C_QuestLog.GetMaxNumQuestsCanAccept = limit
+            event("QUEST_LOG_UPDATE")
+            pix()
+            C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == questID end
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Weekly flagged complete" and not arrow:IsShown(), hud())
+            C_QuestLog.IsQuestFlaggedCompleted, IsInRaid = nil, raidState
+            quests, map = {}, 1455
+            C_QuestLog.GetRequiredMoney, C_QuestLog.GetNextWaypoint = getMoney, getPoint
+            event("ZONE_CHANGED_NEW_AREA")
+            print("PASS idle Auto recovers weekly guidance with a blocked hand-in and explains actual pickup exclusions")
+        end
         print("PASS weekly flight refusals recover a pier or Pix bearing and fresh affordable offers on both continents")
         C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == questID end
         event("QUEST_LOG_UPDATE")
@@ -23128,6 +23203,59 @@ do
             confirm("Confirm gate access", "We have access")
             join.scripts.OnClick()
             assert(hud() == "Party ready" and not join:IsShown() and not arrow:IsShown(), hud())
+            do
+                local savedInside, savedInstance, savedInfo, types = IsInInstance, GetInstanceInfo, C_Map.GetMapInfo, Enum.UIMapType
+                local floor, listing = 90022, 35
+                IsInInstance = function() return true, "party" end
+                GetInstanceInfo = function() return "Synthetic dungeon", "party", 1, nil, 5, nil, nil, 429, 5, listing end
+                Enum.UIMapType = { Dungeon=4, Micro=5 }
+                C_Map.GetMapInfo = function() return {name="Synthetic floor",mapType=4} end
+                map, nativeMap, nativeX = floor, floor, 0.88
+                event("PLAYER_ENTERING_WORLD")
+                local function marked()
+                    assert(hud() == "Follow quest marker" and arrow:IsShown() and not join:IsShown(), hud())
+                    assert(not WhatNowCharacter.progress[occurrence])
+                end
+                marked()
+                event("GROUP_ROSTER_UPDATE")
+                confirm("Confirm group", "Party ready")
+                listing = 37
+                join.scripts.OnClick()
+                assert(not join:IsShown() and not arrow:IsShown(), hud())
+                listing = 35
+                event("ZONE_CHANGED_NEW_AREA")
+                confirm("Confirm group", "Party ready")
+                join.scripts.OnClick()
+                marked()
+                map = floor + 1
+                event("ZONE_CHANGED")
+                assert(hud() == "Collect quest item" and not arrow:IsShown() and not join:IsShown(), hud())
+                map = floor
+                event("ZONE_CHANGED")
+                marked()
+                progress = 1
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Collect quest item" and not arrow:IsShown(), "Two outstanding wings share this map")
+                progress = 2
+                event("QUEST_LOG_UPDATE")
+                marked()
+                combat = true
+                event("PLAYER_REGEN_DISABLED")
+                assert(not join:IsShown() and not arrow:IsShown())
+                combat = false
+                event("PLAYER_REGEN_ENABLED")
+                marked()
+                event("GROUP_ROSTER_UPDATE")
+                confirm("Confirm group", "Party ready")
+                IsInInstance, GetInstanceInfo, C_Map.GetMapInfo, Enum.UIMapType = savedInside, savedInstance, savedInfo, types
+                map, nativeMap, nativeX = 1444,nil,nil
+                join.scripts.OnClick()
+                confirm("Confirm party", "Party ready")
+                join.scripts.OnClick()
+                confirm("Confirm gate access", "We have access")
+                join.scripts.OnClick()
+                print("PASS weekly party changes inside an exact wing retain a button and only follow matching indoor markers")
+            end
             local speed, previousSpeed, ticker = 5, GetUnitSpeed
             GetUnitSpeed = function() return 0, speed end
             event("PLAYER_STOPPED_MOVING")

@@ -1522,7 +1522,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 end
             end
             local nextTarget, inside = app.Quests.nextWeeklyTarget(weekly, currentObjectives, party)
-            if weekly and nextTarget and snapshot.outdoorGroup and readOne(IsInRaid) == false then
+            if weekly and nextTarget and (snapshot.outdoorGroup or inside) and readOne(IsInRaid) == false then
                 snapshot.weeklyPartyQuest = id
             end
             if snapshot.groupQuest == id and context.weeklyPartyItem and nextTarget
@@ -2778,16 +2778,44 @@ local function noQuestOffer(rows, known)
     if not unreadable then return true end
 end
 
+-- On clients without a world projection, identify the continent through
+-- the native map hierarchy. Never mix a rectangle from another continent.
+local function weeklyParent(map)
+    for _ = 1, 5 do
+        for _, frame in ipairs(app.Pack.flightNetwork.continents) do
+            if frame.map == map then return frame.world end
+        end
+        local info = readOne(C_Map.GetMapInfo, map)
+        if field(info, "mapID", "number") ~= map then return end
+        map = field(info, "parentMapID", "number")
+        if not E.integer(map) or map == 0 then return end
+    end
+end
+
+local function weeklyRectangle(point, map)
+    if not point or not C_Map.GetMapRectOnMap then return end
+    local parent = weeklyParent(point.map)
+    if not parent or parent ~= weeklyParent(map) then return end
+    local x1, x2, y1, y2 = read(C_Map.GetMapRectOnMap, point.map, map)
+    if not (E.finite(x1) and E.finite(x2) and E.finite(y1) and E.finite(y2))
+        or x1 < 0 or y1 < 0 or x2 > 1 or y2 > 1 or x2 <= x1 or y2 <= y1 then return end
+    return mapPoint(map, x1 + (x2 - x1) * point.x, y1 + (y2 - y1) * point.y, point.npc)
+end
+
 -- Use one coordinate frame for both ends. Never subtract two different zone coordinates.
 function Forever.weeklyPosition(position, map)
     local origin = Forever.playerPosition(map)
     if origin then return origin end
     local value = read(CreateVector2D, position.x, position.y)
-    if not value then return end
-    local world, at = read(C_Map.GetWorldPosFromMapPos, position.map, value)
-    if not E.integer(world) or not at then return end
-    local current, p = read(C_Map.GetMapPosFromWorldPos, world, at, map)
-    if current == map then return mapPoint(map, vector(p)) end
+    if value then
+        local world, at = read(C_Map.GetWorldPosFromMapPos, position.map, value)
+        if E.integer(world) and at then
+            local current, p = read(C_Map.GetMapPosFromWorldPos, world, at, map)
+            if current == map then return mapPoint(map, vector(p)) end
+            if current then return end
+        end
+    end
+    return weeklyRectangle(position, map)
 end
 
 -- Attach a refusal only to this observed map. A new live map replaces
@@ -2824,19 +2852,28 @@ end
 
 local function weeklyWorld(point)
     local vector2 = read(CreateVector2D, point.x, point.y)
-    if vector2 then return read(C_Map.GetWorldPosFromMapPos, point.map, vector2) end
+    if vector2 then
+        local world, at = read(C_Map.GetWorldPosFromMapPos, point.map, vector2)
+        if world ~= nil then return world, at end
+    end
+    return weeklyParent(point.map)
 end
 
 local function weeklyProjection(position, target, here)
     for _, frame in ipairs(app.Pack.flightNetwork.continents) do
         if frame.world == here then
             local world, at = weeklyWorld(target)
-            if world ~= here or not at then return end
-            local map, projected = read(C_Map.GetMapPosFromWorldPos, here, at, frame.map)
-            if map ~= frame.map then return end
-            local x, y = vector(projected)
-            local point = mapPoint(map, x, y, target.npc)
-            local origin = Forever.weeklyPosition(position, map)
+            if world ~= here then return end
+            local map, projected, point
+            if at then map, projected = read(C_Map.GetMapPosFromWorldPos, here, at, frame.map) end
+            if map == nil and projected == nil then
+                point = weeklyRectangle(target, frame.map)
+            elseif map == frame.map then
+                local x, y = vector(projected)
+                point = mapPoint(map, x, y, target.npc)
+            end
+            if not point then return end
+            local origin = Forever.weeklyPosition(position, frame.map)
             if app.Routes.direction(origin, point) then return point, origin end
         end
     end
@@ -2964,30 +3001,61 @@ local function weeklyGiverSnapshot(snapshot, prefs, context, gossipVisible, rows
             end
         end
     end
-    if active then context.weeklyLogin = nil return nil, returnPoint end
+    if active then
+        context.weeklyLogin, snapshot.weeklyPickupState = nil, "accepted"
+        return nil, returnPoint
+    end
 
     local position = E.value(snapshot, "position")
     local slots = E.value(snapshot, "questSlots")
-    if not position or (not login and position.map ~= giver.map) or snapshot.questCoverage ~= "visible log"
-        or not E.integer(slots) or slots == 0 or E.value(snapshot, "groupSize") ~= 0
+    local function unavailable(reason)
+        if login then snapshot.weeklyPickupState = reason end
+    end
+    if not position then return unavailable("position") end
+    if (not login and position.map ~= giver.map)
         or (prefs.goal and prefs.goal ~= "quests" and prefs.goal ~= "dungeons") then return end
+    if snapshot.questCoverage ~= "visible log" then return unavailable("partial log") end
+    local party = login and snapshot.outdoorGroup and readOne(IsInRaid) == false
+    if not party and E.value(snapshot, "groupSize") ~= 0 then return unavailable("group") end
     local point = mapPoint(giver.map, giver.x, giver.y, giver.id)
     local distance = app.Routes.distance(position, point)
     if not login and (not distance or distance > app.Quests.pickupRange) then return end
-    local period = calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), snapshot.observedAt)
+    local mode = E.value(snapshot, "gameMode")
+    local period = calendarPeriod("weekly", snapshot.build, mode, snapshot.observedAt)
+    -- A visit needs a current reset, not a persistent game-mode identity.
+    -- Never reuse this limited observation for acceptance, timing or credit.
+    if login and mode == nil and snapshot.weeklyWindow then
+        local now = readOne(GetServerTime)
+        local left = readOne(C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset)
+        if E.integer(now) and now >= snapshot.weeklyWindow and Forever.weeklyWindow() == snapshot.weeklyWindow
+            and E.integer(left) and left > 0 and readOne(GetServerTime) == now then
+            local margin = app.QuestCalendar.dailyClockMargin
+            if left > margin then period.boundary = snapshot.weeklyWindow end
+            if E.finite(snapshot.observedAt) then period.recheckAt = snapshot.observedAt + left + margin + 1 end
+        end
+    end
     snapshot.weeklyGiverRecheck = period.recheckAt
     local window = period.boundary
-    if not window or window ~= snapshot.weeklyWindow then return end
+    if not window or window ~= snapshot.weeklyWindow then return unavailable("reset") end
     if gossipVisible and creatureID("npc") == giver.id then
         context.emptyWeeklyGiver = noQuestOffer(rows, app.Quests.weeklyDungeon) and window or nil
     end
-    if snapshot.questDialogue or context.emptyWeeklyGiver == window then return end
+    if context.emptyWeeklyGiver == window then return unavailable("no offer") end
+    if snapshot.questDialogue then return unavailable("dialogue") end
     if login then
         for _, variant in ipairs(weekly.quests) do
-            if readOne(C_QuestLog.IsOnQuest, variant.id) == true
-                or readOne(C_QuestLog.IsQuestFlaggedCompleted, variant.id) == true then return end
+            if readOne(C_QuestLog.IsOnQuest, variant.id) == true then return unavailable("active flag") end
+            if readOne(C_QuestLog.IsQuestFlaggedCompleted, variant.id) == true then return unavailable("completion flag") end
         end
-        return weeklyLeg(snapshot, position, point, prefs)
+    end
+    if not E.integer(slots) then return unavailable("capacity") end
+    if slots == 0 then return unavailable("full log") end
+    if login then
+        local visit = weeklyLeg(snapshot, position, point, prefs)
+        if not visit then return unavailable("map") end
+        visit.party = party
+        snapshot.weeklyPickupState = "available"
+        return visit
     end
     return { point = point }
 end
