@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Ready upgrade card [#1149](https://github.com/felipebarbosa4/whatnow/issues/1149)
+
+On December 21 the public alpha.491 ZIP chose the stronger cape in a simulated tie with a measured farm. Across all nine class profiles the selected item appeared with an empty source and value. For the Hunter fixture the equipped cape gives 3 Ranged Attack Power, the winning cape 8 and the other offer 5. The card should show +5 for the selected cape and an estimated 20-second run. The other offer and the farm have no bearing on the displayed stat delta.
+
+Check the actual card at a distance and after moving. Compare the green gain with the equipped item, inspect the tooltip and verify arrival clears the running time. Confirm each hand-in and the item receipt separately. Native wrapping, speed, positioning, item evidence and receipt handling still need signed-in observation.
+
 ## Material guidance [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
 
 On December 21 the public alpha.490 replay identified Rugged Leather and Eastwall Tower but left the target line empty. The existing catalog names the mob. The Forever community observations for [Noxious Plaguebats](https://wowfah.com/npc/noxious-plaguebat-8601) and [Un'Goro Thunderers](https://wowfah.com/npc/ungoro-thunderer-6516) list both Rugged Leather and Rugged Hide from Skinning. These records establish possible materials only. The card does not use online prices, drop rates or spawn coordinates.

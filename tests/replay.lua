@@ -9120,10 +9120,18 @@ do
                         local row = roleCases[i]
                         class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
                         upgrade(compare({a, b}), b)
+                        local card = namedFrame("WhatNowStepCard")
+                        local gain = (class == "WARRIOR" or class == "PALADIN") and "+2 Stamina"
+                            or ("+5 " .. app.Gear.statNames[stat])
+                        assert(card:IsShown() and card.tab.text == "Gear" and card.extra.text == b.title, class)
+                        assert(card.count.text == "|cff83e89b" .. gain .. "|r\n~20s run", card.count.text)
+                        assert(not card.box:IsShown() and namedFrame("WhatNowObjectiveIcon").target.itemLink == higher)
                         assert(not plan.next)
                         upgrade(compare({b, a}), b)
                         a.link, b.link = higher, lower
                         upgrade(refresh({b, a}), a)
+                        card = namedFrame("WhatNowStepCard")
+                        assert(card.extra.text == a.title and card.count.text:find(gain, 1, true))
                         a.link, b.link = lower, higher
                     end
                     local side = {id = 973483, title = "With stronger cape", ready = true, reward = 250, x = b.x}
@@ -9132,6 +9140,8 @@ do
                     local both = {a, b, second, side}
                     upgrade(compare(both), b)
                     assert(plan.sharedQuestStop and plan.next.quest == side.id)
+                    local card = namedFrame("WhatNowStepCard")
+                    assert(card.extra.text == b.title and card.count.text == "|cff83e89b+5 Ranged Attack Power|r\n~20s run")
                     SlashCmdList.WHATNOW("details")
                     local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
                     assert(why:find("Ranged Attack Power +5 vs +2", 1, true) and why:find("6s across 2 hand-ins", 1, true)
@@ -9197,6 +9207,7 @@ do
                 proc = higher
                 event("QUEST_LOG_UPDATE")
                 assert(hud() == "Gather Felcloth", hud())
+                assert(namedFrame("WhatNowStepCard").count.text == "Vendor est.\n5s / 2 min")
                 proc, b.reward = nil, 599
                 event("QUEST_LOG_UPDATE")
                 assert(hud() == "Gather Felcloth", hud())
@@ -9273,6 +9284,7 @@ do
                     local oldPosition = C_Map.GetPlayerMapPosition
                     C_Map.GetPlayerMapPosition = function() return { GetXY = function() return b.x, 0.5 end } end
                     assert(not refresh() and not WhatNowCharacter.progress[first] and not WhatNowCharacter.progress[second])
+                    assert(not plan.upgradeWalk and not namedFrame("WhatNowStepCard").count.text:find("run", 1, true))
                     quests = { a }
                     event("QUEST_TURNED_IN", b.id, 0, b.reward)
                     assert(WhatNowCharacter.progress[first].client and not WhatNowCharacter.progress[second])
@@ -9341,9 +9353,11 @@ do
                         assert(not plan.runReturn and not plan.gearRun and offer.amount == 700 and offer.time == "1 min 15 sec")
                         assert(offer.alternative == 1000 and offer.otherCount == 2 and offer.otherTime == "2 min 30 sec")
                         assert(hud() == "Claim gear upgrade" and not detailsShown())
+                        local card = namedFrame("WhatNowStepCard")
+                        assert(card.count.text:find("~1m 15s run", 1, true), card.count.text)
                         stable = plan
                         move(0.15)
-                        assert(plan == stable)
+                        assert(plan == stable and card.count.text:find("~1m 10s run", 1, true), card.count.text)
                         move(0.25)
                         assert(plan.gearRun and not plan.gearOffer and plan.runReturn.alternative == 600)
                         move(0.125)
@@ -9379,11 +9393,21 @@ do
                         timed()
                         assert(hud() == "Claim gear upgrade" and plan.current.bearing and not plan.gearRun, class)
                         assert(plan.gearOffer and plan.gearOffer.amount == 0 and not plan.gearOffer.alternative)
+                        local width, height = UIParent.GetWidth, UIParent.GetHeight
+                        UIParent.GetWidth, UIParent.GetHeight = function() return 280 end, function() return 100 end
+                        event("DISPLAY_SIZE_CHANGED")
+                        local card, cue = namedFrame("WhatNowStepCard"), namedFrame("WhatNowGuidance")
+                        assert(card:IsShown() and card.extra.text == b.title and card.count.text:find("~25s run", 1, true))
+                        assert(cue.width * cue.scale <= 280 and cue.height * cue.scale <= 100)
+                        assert(card.item.width + card.count.width + 38 + 13 + 6 <= cue.width)
+                        UIParent.GetWidth, UIParent.GetHeight = width, height
                     end
                     local key = plan.current.key
                     local function uncertain()
                         event("QUEST_LOG_UPDATE")
                         assert(not plan.gearOffer and hud() ~= "Claim gear upgrade" and not WhatNowCharacter.progress[key])
+                        local card = namedFrame("WhatNowStepCard")
+                        assert(not card:IsShown() or not card.count.text:find("run", 1, true))
                     end
                     fee = secret
                     uncertain()
@@ -9399,6 +9423,8 @@ do
                     quests = {}
                     event("QUEST_TURNED_IN", b.id, 0, 700)
                     assert(WhatNowCharacter.progress[key].client and not plan.gearOffer)
+                    assert(not plan.upgradeWalk)
+                    print("PASS ready gear cards follow the worn gain and running time through movement and reward changes across nine classes")
                     a.x = 0.75
                     print("PASS a single verified upgrade walk names the gain without inventing a comparison or a receipt")
                 end
