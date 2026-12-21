@@ -29747,6 +29747,120 @@ do
                 assert(why:find("over 5 min", 1, true) and why:find(high, 1, true) and why:find(trip, 1, true), why)
                 SlashCmdList.WHATNOW("details")
             end
+            do
+                local originalNodes, originalCost = C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost
+                local originalPoint, originalMoney = C_QuestLog.GetNextWaypoint, GetQuestLogRewardMoney
+                local oldID, info = GetTaxiMapID, C_Map.GetMapInfoAtPosition
+                GetTaxiMapID = function() return 1446 end
+                C_Map.GetMapInfoAtPosition = function(id, px) if px == 0.516 then return {mapID=1446,mapType=3} end end
+                local payout, fare = 24, 10
+                local delivery = { id=973486, title="Measured cash trip", ready=true, map=1446 }
+                local function journey(seconds)
+                    local sample = flight(seconds)
+                    sample.build, sample.landing = tonumber(build), 40
+                    sample.point = app.Forever.mapPoint(1446, 0.516, 0.2544)
+                    return sample
+                end
+                flights[3], flights[4] = journey(270), journey(280)
+                C_TaxiMap.GetAllTaxiNodes = function()
+                    local rows = originalNodes()
+                    rows[3] = offer(7)
+                    rows[3].position = vector(0.516,0.2544)
+                    rows[3].nodeID, rows[3].name = 40, "Gadgetzan"
+                    return rows
+                end
+                TaxiNodeCost = function(slot) if slot == 7 then return fare end return originalCost(slot) end
+                C_QuestLog.GetNextWaypoint = function(id)
+                    if id == delivery.id then return 1446, 0.516, 0.2544 end
+                    return originalPoint(id)
+                end
+                GetQuestLogRewardMoney = function(id) if id == delivery.id then return payout end return reward end
+                quests[1].ready, quests[2] = false, delivery
+                event("QUEST_LOG_UPDATE")
+                local ledger, priorClass = auto.flight, class
+                local key, intent, allowance = auto.accepted[delivery.id].key, ledger.intent, ledger.allowance
+                local function verifyFarm()
+                    assert(hud() == "Take flight" and ledger.reservation and ledger.reservation.id == offered,
+                        "Expected farm, got " .. hud() .. " " .. tostring(ledger.reservation and ledger.reservation.id))
+                    assert(ledger.reservation.fare == price and auto.farmTravel.site == "farm:runecloth:winterfall-village")
+                end
+                local function detail()
+                    SlashCmdList.WHATNOW("details")
+                    local text = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                    SlashCmdList.WHATNOW("details")
+                    return text
+                end
+                local function verifyQuest()
+                    local quote = ledger.reservation
+                    assert(quote and quote.id == 40 and quote.fare == fare and quote.deliveryIntent == key, hud())
+                    assert(not auto.farmTravel.site and not auto.progress[key])
+                end
+                verifyFarm()
+                local why = detail()
+                assert(why:find("4 min 30 sec",1,true) and why:find("22c",1,true) and why:find("1 min 50 sec",1,true)
+                    and why:find("14c",1,true) and not why:find("Stay here",1,true), why)
+                event("PLAYER_MONEY")
+                verifyFarm()
+                payout = 25
+                event("QUEST_LOG_UPDATE")
+                verifyQuest()
+                why = detail()
+                assert(why:find("50% margin",1,true) and why:find("15c",1,true),why)
+                for _, token in ipairs(app.Pack.classes) do
+                    class, fare = token, 11
+                    event("TAXI_NODE_STATUS_CHANGED")
+                    verifyFarm()
+                    price = 12
+                    event("TAXI_NODE_STATUS_CHANGED")
+                    verifyQuest()
+                    fare, price = 10, 10
+                end
+                -- At 250 seconds the net 18 beats the delivery by 50% but
+                -- not the upper local farm estimate of 13 in that window.
+                class, payout, flights[3].seconds = priorClass, 22, 250
+                event("QUEST_LOG_UPDATE")
+                verifyQuest()
+                assert(detail():find("local farm estimate of 13c",1,true))
+                -- A very high rate still needs more than 60 seconds of work.
+                local lowValue, highValue = runs[3].unsoldVendorValue, runs[4].unsoldVendorValue
+                runs[3].unsoldVendorValue, runs[4].unsoldVendorValue = 600, 700
+                flights[3].seconds = 170
+                event("QUEST_LOG_UPDATE")
+                verifyQuest()
+                flights[3].seconds = 171
+                event("QUEST_LOG_UPDATE")
+                verifyFarm()
+                runs[3].unsoldVendorValue, runs[4].unsoldVendorValue = lowValue, highValue
+                flights[3].seconds, payout = 270, 24
+                event("QUEST_LOG_UPDATE")
+                verifyFarm()
+                quests[1].ready, reward = true, 38
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Collect quest gold" and not ledger.reservation and not auto.farmTravel.site, hud())
+                why = detail()
+                assert(why:find("37c",1,true) and why:find("1 min 40 sec of travel",1,true)
+                    and why:find("14c",1,true) and not why:find("here at the best",1,true), why)
+                quests[1].ready, reward, payout = false, 10000, 25
+                event("QUEST_LOG_UPDATE")
+                verifyQuest()
+                hearth, auto.hearthSamples = true, hearths
+                event("BAG_UPDATE_DELAYED")
+                assert(hud() == "Use Hearthstone" and not ledger.reservation and auto.farmTravel.site, hud())
+                why = detail()
+                assert(why:find("by Hearthstone",1,true) and why:find("15c",1,true),why)
+                auto.prefs.saveHearth = true
+                event("BAG_UPDATE_DELAYED")
+                verifyQuest()
+                assert(auto.flight == ledger and ledger.intent == intent and ledger.allowance == allowance)
+                assert(ledger.spent == 0 and ledger.totalSpent == 0 and not ledger.pending and not auto.progress[key])
+                auto.prefs.saveHearth, hearth, auto.hearthSamples = nil, false, nil
+                GetTaxiMapID, C_Map.GetMapInfoAtPosition = oldID, info
+                C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost = originalNodes, originalCost
+                C_QuestLog.GetNextWaypoint, GetQuestLogRewardMoney = originalPoint, originalMoney
+                flights[3], flights[4], quests[2], quests[1].ready = nil, nil, nil, true
+                event("QUEST_LOG_UPDATE")
+                print("PASS timed Auto compares two measured journeys, current fares, local payout and ready Hearthstone for nine classes")
+            end
             verifyTravel("37c", "1 min 40 sec of travel and a 10c fare")
             do
                 local ticker

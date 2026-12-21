@@ -1154,10 +1154,11 @@ local function priceDeliveries(state, snapshot, eligible, measured, plan, home, 
         priceDelivery(state, snapshot, group, measured, plan, home, limits, remaining)
     end
 
-    -- A personal delivery quote is provisional. Keep other commitments
-    -- unless the original stop just split and no longer covers the flight.
+    -- Current unbooked Auto farm and personal delivery quotes can compete
+    -- again. Keep unrelated commitments unless their stop split.
     local ledger = state.flight
-    if ledger and ledger.reservation and not app.Budget.deliveryOffer(state, snapshot) then
+    if ledger and ledger.reservation and not app.Budget.deliveryOffer(state, snapshot)
+        and not (snapshot.taxiOpen and app.Economy.farmQuote(state)) then
         for _, step in ipairs(eligible) do
             if step.flightIntent == ledger.intent then
                 price(step)
@@ -1424,20 +1425,37 @@ local function compareFarmTrip(snapshot, eligible, ranks, plan, timing, remainin
     if not quote or not plan.sessionRecheckAt then return end
     local index = quote.count + 1
     local remote, farm = eligible[1], eligible[index]
-    if not (farm and ranks[farm] == 8 and farm.measuredAutoFarm and farm.exceptionalLocalFarm
-        and farm.farmEstimate) or farm.costs or farm.farmTravel then return end
+    if not (farm and ranks[farm] == 8 and farm.measuredAutoFarm and farm.farmEstimate)
+        or farm.costs or not (farm.exceptionalLocalFarm or farm.farmTravel) then return end
     for i = index + 1, #eligible do
         if ranks[eligible[i]] < 10 then return end
     end
     local edge = remote.handInEdge
     local net = quote.gross - edge.fare
-    local low, seconds = app.Economy.localFarmPremium(farm.farmEstimate, timing.minimum, net)
+    local estimate = farm.farmEstimate
+    local low, seconds
+    if farm.farmTravel then
+        -- Only compare distinct destination maps. A shared landing
+        -- may support both objectives with a single fare.
+        if not estimate.longest or not snapshot.autoFarmBaseline or remote.point.map == farm.point.map then return end
+        seconds = math.floor(math.min(timing.minimum, estimate.window))
+        local high
+        low, high = app.Economy.autoTripValue(snapshot.autoFarmBaseline, { vendorLow = estimate.lowRate },
+            estimate.longest, estimate.fare, seconds)
+        plan.farmTripComparison = { step = remote, material = farm.itemName, time = clockText(seconds), high = high,
+            low = low, travel = clockText(estimate.longest), fare = estimate.fare, mode = estimate.mode }
+        plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, farm.travelRecheckAt)
+        if not low or low <= 0 or low < math.max(net, high) * 1.5 then low = nil end
+    else
+        low, seconds = app.Economy.localFarmPremium(estimate, timing.minimum, net)
+    end
     -- A farm that loses to the trip is still a benchmark for a walk.
     -- Only pass through the one fully qualified alternative checked above.
     if not low then return farm end
     watchTrip(plan, snapshot, remaining, timing)
     eligible[1], eligible[index] = farm, remote
     plan.localFarmReturn = { step = farm, low = low, time = clockText(seconds), otherTime = clockText(timing.minimum),
+        journey = plan.farmTripComparison,
         trip = { mode = edge.mode, fare = edge.fare, gross = quote.gross, count = quote.count, net = net } }
 end
 
@@ -1482,6 +1500,7 @@ local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, p
     return { step = best.lead, gear = best.gear, statComparison = stat, count = best.count, follow = best.follow,
         time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
         farm = estimate, material = farm and farm.itemName, farmTime = estimate and clockText(estimate.window),
+        mode = estimate and estimate.mode, travelTime = estimate and estimate.mode and clockText(estimate.travel),
         trip = { mode = edge.mode, fare = edge.fare, gross = quote.gross, count = quote.count, net = watch.net } }
 end
 
@@ -2381,7 +2400,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and personal and (solo or not eligible[1].farmEstimate)
         and not (state.flight and ((state.flight.spent or 0) > 0 or (state.flight.reservation
-            and not (eligible[1].farmEstimate and (plan.localFarmReturn or app.Economy.farmQuote(state)))))) then
+            and not (eligible[1].farmEstimate and (plan.localFarmReturn or app.Economy.farmQuote(state)
+                or app.Budget.deliveryOffer(state, snapshot)))))) then
         local limit, routine
         if emptyRuns then limit, routine = preferRewardedRun(state, snapshot, eligible, ranks, emptyRuns, gearRuns, runs) end
         if eligible[1].farmEstimate then

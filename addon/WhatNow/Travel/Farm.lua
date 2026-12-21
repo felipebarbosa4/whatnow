@@ -36,7 +36,8 @@ function FarmTravel.withdraw(state, snapshot)
     local flight = state.flight
     if not travel or not travel.autoDeadline or not position or position.map ~= travel.sourceMap
         or state.prefs.goal or state.pinned or state.finish
-        or (flight and (flight.pending or flight.reservation or (flight.spent or 0) > 0)) then return end
+        or (flight and (flight.pending or (flight.spent or 0) > 0
+            or (flight.reservation and not app.Budget.deliveryOffer(state, snapshot)))) then return end
     state.farmTravel = { intent = travel.intent, serial = travel.serial,
         build = travel.build, mode = travel.mode, faction = travel.faction }
 end
@@ -282,6 +283,8 @@ local function autoDeparture(options, snapshot, remaining)
     step.farmEstimate = Economy.farmEstimate(winner.remote, window, winner.fastest, winner.fare)
     -- The lower bound uses the full trip. The high estimate above uses the fastest observed trip.
     step.farmEstimate.low = net
+    step.farmEstimate.lowRate, step.farmEstimate.longest = winner.remote.vendorLow, winner.seconds
+    step.farmEstimate.mode = winner.mode
     step.label, step.travelCost, step.travelDistance = winner.label, winner.fare, winner.distance
     step.reason = step.reason .. "\n" .. string.format(
         "Over %d seconds, the vendor estimate after travel is at least %d copper versus up to %d here.",
