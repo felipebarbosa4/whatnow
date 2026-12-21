@@ -23299,6 +23299,76 @@ do
             join.scripts.OnClick()
             listed()
             assert(calls == 4)
+            do
+                local ready, rows, count = C_QuestLog.ReadyForTurnIn, C_QuestLog.GetQuestObjectives, C_Item.GetItemCount
+                local point, trivial, speed = C_QuestLog.GetNextWaypoint, C_QuestLog.IsQuestTrivial, GetUnitSpeed
+                local saved = WhatNowCharacter.accepted[questID]
+                local missing, held = "ready", 1
+                local targets = app.Quests.weeklyDungeon[questID].targets
+                quests[2] = {id=953199, title="Independent ready reward", ready=true, map=map}
+                C_QuestLog.ReadyForTurnIn = function(id)
+                    if id == questID and missing == "ready" then return end
+                    return ready(id)
+                end
+                C_QuestLog.GetQuestObjectives = function(id)
+                    if id == questID and missing == "rows" then return end
+                    local result = rows(id)
+                    if id == questID and missing == "labels" then
+                        for i, row in ipairs(result) do row.text = "Uncached item " .. i end
+                    end
+                    return result
+                end
+                C_Item.GetItemCount = function(id, bank)
+                    if bank then
+                        for i, target in ipairs(targets) do
+                            if target.item == id then return i <= held and 1 or 0 end
+                        end
+                    end
+                    if count then return count(id, bank) end
+                end
+                LFGBrowseFrame.refused, posted = false, {111,222,333,555}
+                event("QUEST_LOG_UPDATE")
+                assert(join:IsShown() and join.text == "Browse LFG" and calls == 4, hud())
+                assert(hud() == "Turn in quest" and action:IsShown() and action.points.RIGHT[1] ~= join)
+                join.scripts.OnClick()
+                assert(calls == 5 and filter == "222,333")
+                C_QuestLog.GetNextWaypoint = function(id)
+                    if id == 953199 then return map, x + 0.08, y end
+                    return point(id)
+                end
+                C_QuestLog.IsQuestTrivial = function() return false end
+                GetUnitSpeed = function() return 0,5 end
+                missing = "rows"
+                event("BAG_UPDATE_DELAYED")
+                assert(hud() == "Go to destination" and arrow:IsShown() and not action:IsShown() and join:IsShown(), hud())
+                assert(readDiagnostic():find("dungeon source=stock",1,true))
+                held = 2
+                join.scripts.OnClick()
+                assert(calls == 5 and join:IsShown(), "A changed posted subset requires a fresh click")
+                join.scripts.OnClick()
+                assert(calls == 6 and filter == "333" and arrow:IsShown())
+                missing = "labels"
+                event("QUEST_LOG_UPDATE")
+                assert(not join:IsShown() and arrow:IsShown(), "Conflicting totals must hide the shortcut only")
+                progress = 2
+                event("QUEST_LOG_UPDATE")
+                assert(join:IsShown() and calls == 6 and arrow:IsShown())
+                active = false
+                event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+                frame.visible, frame.dirty, frame.activities, frame.refused = false, false, {}, nil
+                assert(join.text == "Join LFG" and opens == priorOpens and updates == oldUpdates)
+                join.scripts.OnClick()
+                assert(updates == oldUpdates + 1 and frame.activities[333] and not frame.activities[111]
+                    and not frame.activities[222] and arrow:IsShown())
+                held = 3
+                join.scripts.OnClick()
+                assert(not join:IsShown() and updates == oldUpdates + 1 and frame.activities[333])
+                assert(not WhatNowCharacter.progress[saved.key] and not WhatNowCharacter.flight.reservation)
+                C_QuestLog.ReadyForTurnIn, C_QuestLog.GetQuestObjectives, C_Item.GetItemCount = ready, rows, count
+                C_QuestLog.GetNextWaypoint, C_QuestLog.IsQuestTrivial, GetUnitSpeed = point, trivial, speed
+                quests[2], progress = nil, 1
+                print("PASS weekly Join and Browse recover missing fields beside another reward without taking its arrow")
+            end
             active, LFGBrowseFrame = false, oldBrowser
             C_LFGList.GetActiveEntryInfo = nil
             SlashCmdList.WHATNOW("session 60")

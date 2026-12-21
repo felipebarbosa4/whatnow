@@ -1173,7 +1173,7 @@ local function weeklyListingQuest(snapshot, state)
         local definition = app.Quests.weeklyDungeon[quest.id]
         if definition then
             local saved = state.accepted[quest.id]
-            if listing or not saved or saved.rewarded or saved.removed or not quest.weeklyWindow
+            if listing or not saved or saved.rewarded or saved.removed or quest.failed or quest.task or not quest.weeklyWindow
                 or quest.weeklyWindow ~= snapshot.weeklyWindow or saved.weeklyWindow ~= quest.weeklyWindow
                 or quest.ready ~= false or quest.complete ~= false then return end
             if not quest.weeklyGuidance or quest.weeklyGuidance.boundary ~= quest.weeklyWindow then return nil, "reset" end
@@ -1387,9 +1387,7 @@ function Forever.weeklySource(snapshot, state, plan, context)
     local idle = not plan.current and plan.status and plan.status.label == "No verified task"
     local work = plan.current or plan.deferredDungeon
     local solo = E.value(snapshot, "groupSize") == 0
-    if not idle and not (solo and work and work.phase == "prepare" and work.label == "Prepare dungeon"
-        and not work.conflict and not work.dungeonBudget
-        and (plan.current or (plan.status and plan.status.label == "Check dungeon time"))) then return end
+    if not idle and not (solo and work) then return end
     if not solo and not (snapshot.outdoorGroup and readOne(IsInRaid) == false) then return end
     local quest
     for _, row in ipairs(snapshot.quests) do
@@ -1398,7 +1396,16 @@ function Forever.weeklySource(snapshot, state, plan, context)
             quest = row
         end
     end
-    if not quest or (not idle and work.quest ~= quest.id) then return end
+    if not quest then return end
+    -- Missing log fields can affect the shortcut even while another reward
+    -- leads Auto. Leave its bearing and action alone. The usual listing
+    -- path already has everything it needs when the weekly row is complete.
+    local listingOnly = not idle and work.quest ~= quest.id
+    if listingOnly then
+        if not plan.current or quest.ordinaryFrequency or (quest.weeklyTarget and quest.complete == false) then return end
+    elseif not idle and (work.phase ~= "prepare" or work.label ~= "Prepare dungeon"
+        or work.conflict or work.dungeonBudget
+        or not (plan.current or (plan.status and plan.status.label == "Check dungeon time"))) then return end
     local saved, week = state.accepted[quest.id], snapshot.weeklyWindow
     if not saved or saved.rewarded or saved.removed or state.progress[saved.key] or state.later[saved.key]
         or (week and saved.weeklyWindow and saved.weeklyWindow ~= week) then return end
@@ -1406,7 +1413,7 @@ function Forever.weeklySource(snapshot, state, plan, context)
     if unavailable or remaining == 0 then return end
     local targets = app.Quests.weeklyDungeon[quest.id].targets
     local source = { id = quest.id, targets = targets, key = saved.key, week = week, idle = idle,
-        title = quest.title, remaining = remaining, solo = solo }
+        title = quest.title, remaining = remaining, solo = solo, listingOnly = listingOnly }
     local function stop(reason)
         source.issue = reason
         return source
@@ -1433,13 +1440,14 @@ function Forever.weeklySource(snapshot, state, plan, context)
     local target = app.Quests.nextWeeklyTarget(app.Quests.weeklyDungeon[quest.id], counts)
     if not target then return stop("turn-in") end
     source.counts, source.target = counts, target
+    source.recovered = (idle or listingOnly) and solo and not quest.ordinaryFrequency
+    if listingOnly then return source end
     if counts == quest.weeklyObjectives and quest.weeklyTarget then
         source.target, source.advantage = quest.weeklyTarget, quest.weeklyAdvantage
     else
         source.target, source.advantage = app.Planner.weeklyTarget(snapshot, targets, counts, target,
             remaining, period.resetIn)
     end
-    source.recovered = idle and solo and not quest.ordinaryFrequency
     return source
 end
 

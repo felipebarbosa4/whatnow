@@ -1174,6 +1174,7 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     if not source then return end
     local cue, listing = plan.current or plan.status, snapshot.weeklyListing
     snapshot.weeklySourceState = source.issue or (source.stock and "stock" or "objectives")
+    if source.listingOnly then return end
     if source.issue then
         if source.idle and cue.skippedQuest == "quest charge" then
             local lines = { weeklySourceWait[source.issue] }
