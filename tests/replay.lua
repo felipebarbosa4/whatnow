@@ -44858,10 +44858,12 @@ do
     expect("Find exit portal", "Ironforge")
     assert(arrow:IsShown() and not worldPin:IsShown() and not miniPin:IsShown())
     local function yards()
-        for _, object in ipairs(frames) do
-            if object.parent == arrow and object.kind == "FontString" then return object.text end
-        end
+        local distance = assert(namedFrame("WhatNowArrowDistance"))
+        assert(distance.parent == arrow)
+        return distance.text
     end
+    assert(namedFrame("WhatNowArrowTarget").text == "Ironforge")
+    assert(namedFrame("WhatNowArrowAction").text == "Find exit portal")
     assert(yards() == "60 yd")
     height = 100
     update("ZONE_CHANGED_INDOORS")
