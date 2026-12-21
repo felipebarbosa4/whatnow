@@ -24,6 +24,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.489 is in verification for weekly direction in a party, on the current dungeon floor and back to Pix. [#1140](https://github.com/felipebarbosa4/whatnow/issues/1140)
 - Alpha.488 uses live outstanding items for the weekly arrow and LFG. Verify the actual wing, fallback tab and selection. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137) and [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
 - Alpha.487 keeps the weekly direction and LFG through a partial log when exactly one active variant is confirmed. Verify the outdoor arrow and remaining wings. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 - Alpha.486 restores unused play time after a delayed level read. Verify actual login, Continue and reload timing. [#1131](https://github.com/felipebarbosa4/whatnow/issues/1131)

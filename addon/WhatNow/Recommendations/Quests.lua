@@ -1175,6 +1175,38 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     local cue, listing = plan.current or plan.status, snapshot.weeklyListing
     snapshot.weeklySourceState = source.issue or (source.stock and "stock" or "objectives")
     if source.listingOnly then return end
+    if source.collected then
+        snapshot.weeklySourceState = "collected"
+        cue.title, cue.label, cue.destination = source.title, "Weekly item collected", source.collected.dungeon
+        cue.reason = "You have the item from " .. source.collected.boss .. ". Your route updates outside the dungeon."
+        return
+    end
+    if source.inside then
+        local target = source.inside.weeklyTarget
+        snapshot.weeklySourceState = "inside"
+        cue.title, cue.label, cue.destination = source.title, "Weekly boss", target.boss
+        cue.reason = target.dungeon .. "  ·  " .. weekly.reward.name
+        if app.Forever.otherWaypoint(state.prefs) then return end
+        cue.reason = ""
+        weeklyInside(cue, source.inside, snapshot.weeklyParty)
+        if cue.indoor then
+            plan.weeklyMeeting, cue.weeklySource = cue, true
+            cue.reason = cue.reason .. "The marker is on your current floor."
+        else
+            cue.reason = cue.reason .. "No unique quest marker on this floor."
+        end
+        return
+    end
+    if source.returnPoint then
+        snapshot.weeklySourceState = "return"
+        cue.title, cue.label, cue.destination = source.title, "Weekly ready", weekly.giver
+        cue.reason = "Your weekly is ready at " .. weekly.giver .. " for the " .. weekly.reward.name .. "."
+        if app.Forever.otherWaypoint(state.prefs) then return end
+        source.destination = weekly.giver
+        local recheck = app.Planner.weeklySource(plan, snapshot, state, source, cue)
+        if recheck then cue.weeklySource, cue.groupIdle = true, nil end
+        return recheck
+    end
     if source.issue then
         if source.idle and (source.direct or source.openOnly or cue.skippedQuest == "quest charge") then
             local lines = { weeklySourceWait[source.issue] }
@@ -1221,7 +1253,7 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     end
     cue.reason = why .. (gate and "\nGate access requires " .. gate.name .. "." or "") .. "\n" .. cue.reason
     if recheck then
-        cue.weeklySource = true
+        cue.weeklySource, cue.groupIdle = true, nil
         if cue.bearing then cue.weeklyJoin = nil end
     elseif source.idle and not listing then
         cue.reason = cue.reason .. "\nNo confirmed direction within the current window."

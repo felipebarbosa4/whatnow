@@ -2,6 +2,14 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Weekly navigation after joining a party [#1140](https://github.com/felipebarbosa4/whatnow/issues/1140)
+
+On December 21, a simulation against published alpha.488 with a scheduler-classified Titan Relics row lost its Sunken Temple arrow on grouping. Inside, even a matching floor pin left only “Weekly in log”. This extends the outdoor report in [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137) with a synthetic case.
+
+The pinned [quest API](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua) allows an absent next waypoint. Check the [player map and position](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua) on the same floor, the instance, the wing and which items remain. A quest pin cannot prove the boss's exact location. Keep the recovered direction separate from consent to a timed run and from reward credit.
+
+Repeat with all four variants, including two unfinished Dire Maul wings, a mismatched listing and a floor change. Check that the old arrow disappears on the drop. Outside, require a ready and complete weekly, all three items, zero confirmed cost and no conflicting marker for the recovered trip to Pix. Verify live map availability, movement, drops and turn-in separately under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Delayed login [#1131](https://github.com/felipebarbosa4/whatnow/issues/1131)
 
 The build's [world entry flags](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemDocumentation.lua) distinguish login from UI reload. The [level event](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua) identifies the affected unit. Neither establishes when a particular character's level becomes readable.
