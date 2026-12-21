@@ -10,6 +10,12 @@ On December 21 the packaged replay started a 30-minute window, logged out after 
 
 ## Weekly login and Group Finder
 
+### One visible weekly in a partial log [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
+
+The build reports [log counts](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L286-L295) and [active membership by ID](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L782-L794) separately. Only use a partial view for weekly directions and LFG when a visible variant is active and the other three return false. This does not establish pickup availability, reset, progress, or completion.
+
+On December 21, public alpha.485 lost the Upper Blackrock Spire arrow and Join LFG when the simulated total exceeded the visible count by one, frequency was absent and another hand-in lacked a readable price. Restoring frequency brought back the button alone. Test all four variants with a partial log, a drop, an unreadable competing ID, a second active ID and a stale click. Confirm the real log, direction and selected activities separately. The screenshot did not establish which field was missing.
+
 ### Another reward is selected [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)
 
 On December 21, a simulated ready hand-in on public alpha.484 kept its action arrow but lost the weekly shortcut when the weekly readiness field or objective rows were withheld. Alpha.485 replay checks the independent cue at the NPC and on approach, recovered inventory totals, contradictory counts, stale searches and a last outstanding item. Check the actual selection and arrow in game after a log or bag change.

@@ -23710,9 +23710,32 @@ do
                             assert(not WhatNowCharacter.progress[saved.key] and not WhatNowCharacter.flight.reservation)
                         end
                         check(1)
+                        local entries, onQuest = C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest
+                        local hidden, otherVariant = false, id == 96075 and 96076 or 96075
+                        local function partialLog()
+                            local shown, total = entries()
+                            return shown, total + 1
+                        end
+                        local function active(other)
+                            if other == otherVariant then return hidden end
+                            return onQuest(other)
+                        end
+                        C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest = partialLog, active
+                        event("QUEST_LOG_UPDATE")
+                        check(1)
+                        assert(readDiagnostic():find("quest coverage=partial log", 1, true))
+                        hidden = true
+                        join.scripts.OnClick()
+                        assert(not arrow:IsShown() and not join:IsShown() and opens == first)
+                        hidden = nil
+                        event("QUEST_LOG_UPDATE")
+                        assert(hud() == "Weekly log incomplete" and not arrow:IsShown() and not join:IsShown(), hud())
+                        hidden = false
                         progress = 1
                         event("QUEST_LOG_UPDATE")
                         check(2)
+                        assert(not saved.weeklyWindow and not WhatNowCharacter.progress[saved.key])
+                        C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest = entries, onQuest
                         missing = "ready"
                         event("QUEST_LOG_UPDATE")
                         check(2)
@@ -23738,10 +23761,18 @@ do
                         missing = "normal"
                         event("QUEST_LOG_UPDATE")
                         check(2)
+                        C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest = partialLog, active
+                        event("QUEST_LOG_UPDATE")
+                        check(2)
+                        hidden = secret
+                        join.scripts.OnClick()
+                        assert(not arrow:IsShown() and not join:IsShown() and opens == first)
+                        C_QuestLog.GetNumQuestLogEntries, C_QuestLog.IsOnQuest = entries, onQuest
                     end
                     C_QuestLog.GetInfo, C_QuestLog.GetQuestObjectives, C_Item.GetItemCount = info, objective, count
                     C_QuestLog.GetRequiredMoney, C_QuestLog.ReadyForTurnIn = money, ready
                     print("PASS active dungeon items keep a named solo bearing and LFG through missing frequency, readiness, names or rows")
+                    print("PASS partial logs keep the weekly direction and LFG only for one confirmed variant and reject stale clicks")
                 end
                 do
                     -- Outdoors, each missing drop advances the very same quest.

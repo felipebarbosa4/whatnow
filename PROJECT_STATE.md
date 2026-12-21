@@ -20,6 +20,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.487 is in verification for weekly directions with an incomplete quest log. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
 - Alpha.486 restores unused play time after a delayed level read. Verify actual login, Continue and reload timing. [#1131](https://github.com/felipebarbosa4/whatnow/issues/1131)
 - Alpha.485 keeps weekly LFG beside another reward when confirmed missing drops can be recovered. Verify actual selection and the active bearing. [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)
 - Alpha.484 compares the role gains of tied ready rewards before a measured trip. Verify real item links, fares and movement. [#1125](https://github.com/felipebarbosa4/whatnow/issues/1125)

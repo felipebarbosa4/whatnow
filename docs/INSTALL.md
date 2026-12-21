@@ -412,6 +412,8 @@ When several drops are missing, Auto favors a meeting spot in your zone, then th
 
 WhatNow requests missing item names automatically. If objectives are unavailable, it can use item counts including your bank to identify a missing drop. This does not confirm a completed objective, an open gate or enough time for a run. [#1089](https://github.com/felipebarbosa4/whatnow/issues/1089)
 
+If an unrelated quest is hidden, WhatNow can still guide you to the weekly dungeon. It checks all four In Demand quests and keeps the arrow and LFG shortcut when it can confirm one active quest and the remaining drops. [#1119](https://github.com/felipebarbosa4/whatnow/issues/1119)
+
 If Auto is guiding you to a different reward, **Join LFG** or **Browse LFG** can still appear for In Demand. The arrow stays on your current task. When quest text is unavailable, WhatNow can use confirmed item counts including the bank. Conflicting counts hide the shortcut until they agree. [#1128](https://github.com/felipebarbosa4/whatnow/issues/1128)
 
 Closed Group Finder before posting? Click **Join LFG** again to reopen your draft. Your existing choices stay intact, even if your quest progress has changed. The shortcut requires access to premade groups. [#1094](https://github.com/felipebarbosa4/whatnow/issues/1094)
