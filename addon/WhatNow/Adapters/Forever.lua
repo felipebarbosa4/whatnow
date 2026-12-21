@@ -1065,6 +1065,7 @@ end
 
 local function countedQuestItems(api, id, targets, token, quantities, checkCounts)
     local rows = readOne(api.GetQuestObjectives, id)
+    if checkCounts and (not rows or (type(rows) == "table" and #rows == 0)) then return nil, "missing" end
     if type(rows) ~= "table" then return end
     local includesToken = token and #rows == #targets + 1
     if #rows ~= #targets and not includesToken then return end
@@ -1077,7 +1078,12 @@ local function countedQuestItems(api, id, targets, token, quantities, checkCount
         names[itemName] = target
         return true
     end
-    for _, target in ipairs(targets) do if not addName(target) then return end end
+    for _, target in ipairs(targets) do
+        if not addName(target) then
+            if checkCounts then return nil, "names", rows end
+            return
+        end
+    end
     if includesToken and not addName(token) then return end
     local completion = {}
     for index = 1, #rows do
@@ -1087,6 +1093,7 @@ local function countedQuestItems(api, id, targets, token, quantities, checkCount
         local item = target and target.item
         local required = quantities and target and target.quantity or 1
         local count = field(row, "numFulfilled", "number")
+        if checkCounts and not item then return nil, "names", rows end
         if not item or completion[item] ~= nil or field(row, "type", "string") ~= "item"
             or field(row, "numRequired", "number") ~= required or not E.integer(count) or count > required
             or ((token or quantities or checkCounts) and textCount and (textCount ~= count or textRequired ~= required))
@@ -1120,10 +1127,10 @@ local function weeklyGuidance(snapshot, period)
 end
 
 local function weeklyItems(api, id, targets, context, week, period)
-    local counts = countedQuestItems(api, id, targets, nil, nil, true)
+    local counts, issue, rows = countedQuestItems(api, id, targets, nil, nil, true)
     local items = C_Item
     if counts or not items or not period or period.boundary ~= week
-        or type(items.RequestLoadItemDataByID) ~= "function" then return counts end
+        or type(items.RequestLoadItemDataByID) ~= "function" then return counts, issue, rows end
     local batch = context.weeklyItems
     if not batch or batch.week ~= week then
         batch = { week = week }
@@ -1137,6 +1144,7 @@ local function weeklyItems(api, id, targets, context, week, period)
             readOne(items.RequestLoadItemDataByID, item)
         end
     end
+    return nil, issue, rows
 end
 
 -- Use the client's own listing, filters and Post button. The dungeon catalog
@@ -1159,6 +1167,7 @@ local function weeklyListingQuest(snapshot, state)
         or state.prefs.paused or state.prefs.content == "pvp" or E.value(snapshot, "groupSize") ~= 0 then return end
     local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
     if unavailable or remaining == 0 or state.finish then return end
+    if snapshot.weeklySource and snapshot.weeklySource.recovered then return snapshot.weeklySource end
     local listing
     for _, quest in ipairs(snapshot.quests or {}) do
         local definition = app.Quests.weeklyDungeon[quest.id]
@@ -1333,6 +1342,104 @@ local function weeklyApproach(target, position, context, window)
             return { meetingPoint = mapPoint(site.map, site.x, site.y), meetingName = site.name }
         end
     end
+end
+
+-- Names can be unavailable on login. Never infer item identity from row
+-- order. Check the totals and every name we can resolve against stock.
+local function weeklyStock(targets, rows)
+    local counts, known, needed = {}, {}, 0
+    for _, target in ipairs(targets) do
+        local stock = Forever.itemCount(target.item, true)
+        if not stock then return nil, "inventory" end
+        if stock == 0 then
+            counts[target.item] = false
+            needed = needed + 1
+        end
+        local label = rows and name(readOne(C_Item.GetItemNameByID, target.item))
+        if label then known[label] = stock == 0 end
+    end
+    if rows then
+        local seen = {}
+        for _, row in ipairs(rows) do
+            row = plain(row)
+            local label, have, need = itemObjectiveLabel(field(row, "text", "string"))
+            local count = field(row, "numFulfilled", "number")
+            if not label or seen[label] or field(row, "type", "string") ~= "item"
+                or field(row, "numRequired", "number") ~= 1 or (count ~= 0 and count ~= 1)
+                or (have and (have ~= count or need ~= 1))
+                or field(row, "finished", "boolean") ~= (count == 1)
+                or (known[label] ~= nil and known[label] ~= (count == 0)) then return nil, "objectives" end
+            seen[label] = true
+            if count == 0 then needed = needed - 1 end
+        end
+        if needed ~= 0 then return nil, "objectives" end
+    end
+    return counts
+end
+
+-- A source for an item in the active log is useful even without a saved
+-- weekly occurrence. Keep it out of quest progression and group approval.
+function Forever.weeklySource(snapshot, state, plan, context)
+    if not state or snapshot.weeklyPickupState ~= "accepted" or snapshot.worldReads ~= "enabled"
+        or state.prefs.goal or state.prefs.paused or state.pinned or state.finish or state.prefs.content == "pvp"
+        or (state.flight and state.flight.pending) or snapshot.questDialogue or plan.itinerary
+        or snapshot.questCoverage ~= "visible log" or readOne(IsInInstance) ~= false then return end
+    local idle = not plan.current and plan.status and plan.status.label == "No verified task"
+    local work = plan.current or plan.deferredDungeon
+    local solo = E.value(snapshot, "groupSize") == 0
+    if not idle and not (solo and work and work.phase == "prepare" and work.label == "Prepare dungeon"
+        and not work.conflict and not work.dungeonBudget
+        and (plan.current or (plan.status and plan.status.label == "Check dungeon time"))) then return end
+    if not solo and not (snapshot.outdoorGroup and readOne(IsInRaid) == false) then return end
+    local quest
+    for _, row in ipairs(snapshot.quests) do
+        if app.Quests.weeklyDungeon[row.id] then
+            if quest then return end
+            quest = row
+        end
+    end
+    if not quest or (not idle and work.quest ~= quest.id) then return end
+    local saved, week = state.accepted[quest.id], snapshot.weeklyWindow
+    if not saved or saved.rewarded or saved.removed or state.progress[saved.key] or state.later[saved.key]
+        or (week and saved.weeklyWindow and saved.weeklyWindow ~= week) then return end
+    local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
+    if unavailable or remaining == 0 then return end
+    local targets = app.Quests.weeklyDungeon[quest.id].targets
+    local source = { id = quest.id, targets = targets, key = saved.key, week = week, idle = idle,
+        title = quest.title, remaining = remaining, solo = solo }
+    local function stop(reason)
+        source.issue = reason
+        return source
+    end
+    if quest.ready == true or quest.complete == true then return stop("turn-in") end
+    if quest.failed == true or quest.task == true or (not quest.weeklyWindow and not quest.weeklyFrequencyMissing
+        and not quest.ordinaryFrequency) then return stop("status") end
+    local period = quest.weeklyGuidance or weeklyGuidance(snapshot,
+        calendarPeriod("weekly", snapshot.build, E.value(snapshot, "gameMode"), snapshot.observedAt))
+    source.recheckAt = period.recheckAt
+    if not week or period.boundary ~= week or not period.resetIn then return stop("reset") end
+    source.resetIn = period.resetIn
+    local counts, issue, rows = quest.weeklyObjectives, quest.weeklyIssue, quest.weeklyRows
+    if not quest.weeklyWindow or quest.ready ~= false then
+        counts, issue, rows = weeklyItems(C_QuestLog, quest.id, targets, context, week, period)
+    end
+    if not counts and (issue == "missing" or issue == "names") and not quest.ordinaryFrequency
+        and (quest.ready == false or quest.complete == false) then
+        counts, issue = weeklyStock(targets, rows)
+        if not counts then return stop(issue) end
+        source.stock = true
+    end
+    if not counts then return stop("objectives") end
+    local target = app.Quests.nextWeeklyTarget(app.Quests.weeklyDungeon[quest.id], counts)
+    if not target then return stop("turn-in") end
+    source.counts, source.target = counts, target
+    source.recovered = idle and solo and not quest.ordinaryFrequency
+    return source
+end
+
+function Forever.weeklySourceRoute(snapshot, source)
+    -- A solo approach must never mark a party's gate reached.
+    return weeklyApproach(source.target, E.value(snapshot, "position"), {}, source.week)
 end
 
 local function currentPvpObjective(api, id, preferFinished)
@@ -1535,8 +1642,11 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 periods.guidance = weeklyGuidance(snapshot, periods.weekly)
                 snapshot.weeklyGiverRecheck = periods.guidance.recheckAt
             end
-            local currentObjectives = window and ready == false and weeklyItems(api, id, weekly.targets,
-                context, window, periods.guidance) or nil
+            local currentObjectives, weeklyIssue, weeklyRows
+            if window and ready == false then
+                currentObjectives, weeklyIssue, weeklyRows = weeklyItems(api, id, weekly.targets,
+                    context, window, periods.guidance)
+            end
             local party = snapshot.weeklyParty
             local wings = party and app.Quests.weeklyMaps[party.map]
             if currentObjectives and wings and #wings > 1 and not snapshot.weeklyTargetWatch then
@@ -1604,9 +1714,11 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 ordinaryFrequency = E.integer(ordinary) and recurs == ordinary or nil,
                 calendar = not weekly and calendar and periods[calendar] or nil,
                 weeklyDeadline = window and periods.weekly or nil,
+                weeklyFrequencyMissing = weekly and type(info.frequency) == "nil" or nil,
                 weeklyGuidance = window and periods.guidance or nil,
                 weeklyWindow = window,
                 weeklyObjectives = currentObjectives,
+                weeklyIssue = weeklyIssue, weeklyRows = weeklyRows,
                 weeklyTarget = nextTarget,
                 weeklyInside = inside,
                 weeklyApproach = nextTarget and not inside and snapshot.groupQuest == id

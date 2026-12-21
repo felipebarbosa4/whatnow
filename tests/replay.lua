@@ -22993,7 +22993,12 @@ do
                 return row
             end
             event("QUEST_LOG_UPDATE")
-            assert(not join:IsShown())
+            assert(join:IsShown() and not WhatNowCharacter.progress[WhatNowCharacter.accepted[questID].key],
+                "Current item sources can open LFG without asserting a new weekly occurrence")
+            C_DateAndTime.GetSecondsUntilWeeklyReset = nil
+            event("QUEST_LOG_UPDATE")
+            assert(not join:IsShown() and not arrow:IsShown())
+            C_DateAndTime.GetSecondsUntilWeeklyReset = clock
             C_QuestLog.GetInfo = info
             event("QUEST_LOG_UPDATE")
             assert(join:IsShown() and action:IsShown() and requests == 2)
@@ -23488,6 +23493,83 @@ do
                             C_EncounterJournal = journal
                         end
                     end
+                end
+                do
+                    local info, objective, count = C_QuestLog.GetInfo, C_QuestLog.GetQuestObjectives, C_Item.GetItemCount
+                    local money, ready, timer = C_QuestLog.GetRequiredMoney, C_QuestLog.ReadyForTurnIn, C_DateAndTime.GetSecondsUntilWeeklyReset
+                    local missing, bank, first = "frequency", {}, opens
+                    C_QuestLog.GetInfo = function(index)
+                        local row = info(index)
+                        if row.questID == questID and missing == "frequency" then row.frequency = nil end
+                        return row
+                    end
+                    C_QuestLog.GetRequiredMoney = function() return secret end
+                    C_QuestLog.ReadyForTurnIn = function(id)
+                        if id ~= questID or missing ~= "ready" then return ready(id) end
+                    end
+                    C_QuestLog.GetQuestObjectives = function(id)
+                        if missing == "rows" then return end
+                        local observed = objective(id)
+                        if observed and missing == "labels" then
+                            for i, row in ipairs(observed) do row.text = "Uncached item " .. i end
+                        end
+                        return observed
+                    end
+                    C_Item.GetItemCount = function(id, includeBank)
+                        if includeBank and bank[id] ~= nil then return bank[id] end
+                        if count and not bank[id] then return count(id, includeBank) end
+                    end
+                    map, x, y, group, progress = 1455, 0.02, 0.06, 0, 0
+                    for _, id in ipairs({96075, 96076, 96087, 96088}) do
+                        questID, quests = id, {{id=id,title="Synthetic active weekly",ready=false},
+                            {id=3371,title="Synthetic unpriced hand-in",ready=true}}
+                        WhatNowCharacter.accepted[id] = nil
+                        local targets = app.Quests.weeklyDungeon[id].targets
+                        missing, progress = "frequency", 0
+                        event("GROUP_ROSTER_UPDATE")
+                        event("QUEST_LOG_UPDATE")
+                        local saved = WhatNowCharacter.accepted[id]
+                        assert(not saved.weeklyWindow, "A source is not recurrence proof")
+                        local function check(i)
+                            local cue = captured.weeklyBearing
+                            assert(cue and cue.weeklySource and cue.destination == targets[i].dungeon, hud())
+                            assert(cue.reason:find(targets[i].boss,1,true) and cue.reason:find("Undermine Satchel",1,true))
+                            assert(arrow:IsShown() and not action:IsShown() and join:IsShown() and join.text == "Join LFG")
+                            assert(not WhatNowCharacter.progress[saved.key] and not WhatNowCharacter.flight.reservation)
+                        end
+                        check(1)
+                        progress = 1
+                        event("QUEST_LOG_UPDATE")
+                        check(2)
+                        missing = "ready"
+                        event("QUEST_LOG_UPDATE")
+                        check(2)
+                        missing = "rows"
+                        for i,target in ipairs(targets) do bank[target.item] = i < 3 and 1 or 0 end
+                        event("BAG_UPDATE_DELAYED")
+                        check(3)
+                        assert(readDiagnostic():find("dungeon source=stock",1,true))
+                        missing = "labels"
+                        event("QUEST_LOG_UPDATE")
+                        assert(not join:IsShown() and not arrow:IsShown(), "Stock and objective totals disagree")
+                        progress = 2
+                        event("QUEST_LOG_UPDATE")
+                        check(3)
+                        missing, progress = "rows", 1
+                        C_DateAndTime.GetSecondsUntilWeeklyReset = function() return 1 end
+                        join.scripts.OnClick()
+                        assert(not arrow:IsShown() and not join:IsShown() and opens == first)
+                        C_DateAndTime.GetSecondsUntilWeeklyReset = timer
+                        bank[targets[3].item] = 1
+                        event("QUEST_LOG_UPDATE")
+                        assert(not arrow:IsShown() and not join:IsShown() and not WhatNowCharacter.progress[saved.key])
+                        missing = "normal"
+                        event("QUEST_LOG_UPDATE")
+                        check(2)
+                    end
+                    C_QuestLog.GetInfo, C_QuestLog.GetQuestObjectives, C_Item.GetItemCount = info, objective, count
+                    C_QuestLog.GetRequiredMoney, C_QuestLog.ReadyForTurnIn = money, ready
+                    print("PASS active dungeon items keep a named solo bearing and LFG through missing frequency, readiness, names or rows")
                 end
                 C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos, CreateVector2D = world, projection, vector
                 app.Planner.plan, GetUnitSpeed, group = previousPlan, previousSpeed, 0
