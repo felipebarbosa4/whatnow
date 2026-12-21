@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Material guidance [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
+
+On December 21 the public alpha.490 replay identified Rugged Leather and Eastwall Tower but left the target line empty. The existing catalog names the mob. The Forever community observations for [Noxious Plaguebats](https://wowfah.com/npc/noxious-plaguebat-8601) and [Un'Goro Thunderers](https://wowfah.com/npc/ungoro-thunderer-6516) list both Rugged Leather and Rugged Hide from Skinning. These records establish possible materials only. The card does not use online prices, drop rates or spawn coordinates.
+
+Compare a local measured choice with a ready payout and a carried upgrade. Check that an increased fare removes the losing flight estimate, that a free return shows the actual comparison window and that the wallet stays unchanged. For a batch, verify the shortage through a reserve change and the handoff from gathering to crafting. Record native rendering, travel and receipt observations separately in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Weekly navigation after joining a party [#1140](https://github.com/felipebarbosa4/whatnow/issues/1140)
 
 On December 21, a simulation against published alpha.488 with a scheduler-classified Titan Relics row lost its Sunken Temple arrow on grouping. Inside, even a matching floor pin left only “Weekly in log”. This extends the outdoor report in [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137) with a synthetic case.

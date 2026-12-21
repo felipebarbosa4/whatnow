@@ -3413,6 +3413,11 @@ do
     assert(hud() == "Do quest objectives")
     SlashCmdList.WHATNOW("session 30")
     assert(hud() == "Gather Felcloth", "A confirmed superior local return should take priority over incidental quest work")
+    do
+        local card = namedFrame("WhatNowStepCard")
+        assert(card:IsShown() and card.extra.text == "Synthetic enemies" and card.item.text == "Felcloth")
+        assert(card.count.text == "Vendor est.\n5s / 2 min" and not card.box:IsShown(), card.count.text)
+    end
     assert(not detailsShown() and not next(state.progress) and not (state.flight and state.flight.reservation))
     SlashCmdList.WHATNOW("details")
     local body = namedFrame("WhatNowDetailsSummary"):GetText()
@@ -3627,6 +3632,7 @@ do
     end
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Review upgrade", "A verified free carried improvement keeps priority over the measured farm")
+    assert(not namedFrame("WhatNowStepCard"):IsShown(), "A farm estimate cannot follow a gear decision")
     app.Planner.plan = compute
     free = 0
     update("BAG_UPDATE_DELAYED")
@@ -28854,8 +28860,12 @@ do
         SlashCmdList.WHATNOW("goal gold")
         assert(hud() == "Find rugged leather" and select(2, hud()) == "Eastwall Tower"
             and namedFrame("WhatNowDirectionArrow"):IsShown())
+        local card = namedFrame("WhatNowStepCard")
+        assert(card:IsShown() and card.extra.text == "Noxious Plaguebats" and card.item.text == "Rugged Leather")
+        assert(card.count.text == "" and not card.box:IsShown(), "No stock target or measured return")
         SlashCmdList.WHATNOW("goal auto")
         noDetour()
+        assert(not card:IsShown())
         assert(not namedFrame("WhatNowDirectionArrow"):IsShown())
         quests = {{ id = 910630, title = "Synthetic nearby reward", map = map, x = x, y = y, ready = true, complete = true, fee = 0 }}
         update("QUEST_LOG_UPDATE")
@@ -29722,6 +29732,11 @@ do
         event("TAXIMAP_OPENED")
         assert(hud() == "Take flight" and auto.flight.reservation.fare == 10,
             "Timed Auto should choose 28 copper after travel over up to 15 here, ahead of an ordinary quest")
+        do
+            local card = namedFrame("WhatNowStepCard")
+            assert(card.item.text == "Runecloth" and card.extra.text:find("Winterfall Village", 1, true), card.extra.text)
+            assert(card.count.text == "Vendor est.\n28c / 5 min" and not card.box:IsShown(), card.count.text)
+        end
         assert(not detailsShown() and auto.farmTravel.autoDeadline == GetServerTime() + 300)
         local travelReport = readDiagnostic()
         assert(travelReport:find("activity=gold", 1, true) and travelReport:find("decision evidence=measured farm trip", 1, true)
@@ -29740,6 +29755,8 @@ do
         price = 16
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() ~= "Take flight" and not auto.flight.reservation, "A small net advantage must release the quote")
+        local changed = namedFrame("WhatNowStepCard")
+        assert(not changed:IsShown() or changed.count.text ~= "Vendor est.\n28c / 5 min")
         price = 15
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Take flight" and wake.at == clock + 1)
@@ -29971,6 +29988,8 @@ do
             advance(12)
             freeTrip()
             assert(details():find("Over 288 seconds", 1, true) and details():find("18 copper versus up to 12 here", 1, true))
+            local card = namedFrame("WhatNowStepCard")
+            assert(card.extra.text:find("Rich Thorium Veins", 1, true) and card.count.text == "Vendor est.\n18c / 288 sec")
             advance(9)
             stay()
             rates(25, 20)
@@ -40120,7 +40139,12 @@ do
     update("ZONE_CHANGED")
     assert(hud() == "Coletar couro")
     SlashCmdList.WHATNOW("farm start 2 5")
-    stock[leather], now = 2, now + 30
+    local farmCard = namedFrame("WhatNowStepCard")
+    assert(farmCard.box:IsShown() and farmCard.count.text == "0/2" and not farmCard.tick:IsShown())
+    stock[leather], now = 1, now + 10
+    update("BAG_UPDATE_DELAYED")
+    assert(farmCard.count.text == "1/2" and not WhatNowCharacter.ruggedLeatherSamples)
+    stock[leather], now = 2, now + 20
     update("BAG_UPDATE_DELAYED")
     local sample = WhatNowCharacter.ruggedLeatherSamples[1]
     assert(hud() == "Ver coleta" and sample.ruggedLeatherDelta == 2 and sample.purseDelta == 0
@@ -40175,12 +40199,15 @@ do
     local key = WhatNowCharacter.craft.key
     update("TRADE_SKILL_SHOW")
     assert(hud() == "Coletar pele" and not WhatNowCharacter.progress[key])
+    assert(farmCard.extra.text == "Un'Goro Stompers and Thunderers" and farmCard.count.text == "1 left")
+    assert(farmCard.box:IsShown() and not farmCard.tick:IsShown())
     SlashCmdList.WHATNOW("details")
     assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Esfole Un'Goro", 1, true))
     SlashCmdList.WHATNOW("details")
     stock[hide] = 4
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Curtir pele grossa" and not WhatNowCharacter.progress[key])
+    assert(not farmCard:IsShown() or (not farmCard.box:IsShown() and farmCard.extra.text == ""))
     stock[cured], stock[hide], stock[salt] = 2, 3, 0
     update("BAG_UPDATE_DELAYED")
     assert(WhatNowCharacter.progress[key].client)
@@ -41708,6 +41735,8 @@ do
     SlashCmdList.WHATNOW("craft 17187 1")
     update("TRADE_SKILL_SHOW")
     assert(hud() == "Find Arcane Crystal" and select(2, hud()) == "Winterspring")
+    local crystalCard = namedFrame("WhatNowStepCard")
+    assert(crystalCard.extra.text == "Rich Thorium Veins" and crystalCard.count.text == "1 left")
     local arcaniteKey = WhatNowCharacter.craft.key
     update("TRADE_SKILL_CLOSE")
     assert(hud() == "Find Arcane Crystal", "A recently verified learned stock recipe can still use outdoor gathering")
@@ -41723,9 +41752,12 @@ do
     linked = false
     update("TRADE_SKILL_DATA_SOURCE_CHANGED")
     assert(hud() == "Find heavy thorium" and not WhatNowCharacter.progress[wanted.key])
+    assert(crystalCard.extra.text == "Heavy Thorium Veins" and crystalCard.count.text == "1 left")
     stock[heavy] = 2
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Check requirements" and select(2, hud()) == "Molten Foundry")
+    assert(not crystalCard:IsShown() or (crystalCard.extra.text == "" and crystalCard.count.text == ""))
+    print("PASS gathering cards follow the current node and shortage and clear at the crafting step")
     foundry = true
     update("TRADE_SKILL_DETAILS_UPDATE")
     assert(hud() == "Smelt heavy thorium" and not WhatNowCharacter.progress[wanted.key])

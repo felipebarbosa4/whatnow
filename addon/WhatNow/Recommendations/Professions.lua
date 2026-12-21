@@ -1938,6 +1938,7 @@ local function gatherHerb(step, missing, option)
     end
     step.destination, step.point, step.localRange = option.name, option.point, app.Routes.serviceRange
     step.gatherHerb = herb.item
+    step.materialNeed = missing.count
     step.label, step.travelLabel = "Gather " .. herb.name, "Find " .. herb.name
     step.reason = "Collect " .. missing.count .. " more " .. herb.name .. " for your stock target. "
         .. "Your Herbalism is " .. option.rank .. " and this herb requires " .. herb.minimumSkill .. ". "
@@ -1999,6 +2000,7 @@ local function acquireMaterials(step, state, snapshot, options, first, bankBlock
         local material = profile.term
         step.itemName = step.itemName or profile.name
         step.label, step.destination = "Gather " .. material, source.destination
+        step.materialNeed = first.count
         step.reason = "Collect " .. first.count .. " more " .. material .. ". " .. source.targets .. " in " .. source.zone
             .. " can drop it. The next step uses your updated bag count."
         if profile.mining then

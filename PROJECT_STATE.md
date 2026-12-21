@@ -24,6 +24,7 @@ The [alpha.462 report](https://github.com/felipebarbosa4/whatnow/issues/11#issue
 
 The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7872956076) confirmed Auto after combat with a readable position, unknown hand-in charge and event-based rechecks. Details showed a skipped quest with no confirmed route. Check why no alternative qualified. [#828](https://github.com/felipebarbosa4/whatnow/issues/828) [#895](https://github.com/felipebarbosa4/whatnow/issues/895)
 
+- Alpha.491 is in verification for farm targets, gathering progress and Auto vendor estimates. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
 - Alpha.490 shows a compact item card with colored boss, location and progress. Check fonts, icon, counts and LFG placement. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)
 - Alpha.489 keeps the recovered weekly direction in a party. Verify the floor marker, drop and return to Pix. [#1140](https://github.com/felipebarbosa4/whatnow/issues/1140)
 - Alpha.488 uses live outstanding items for the weekly arrow and LFG. Verify the actual wing, fallback tab and selection. [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137) and [#1136](https://github.com/felipebarbosa4/whatnow/issues/1136)
