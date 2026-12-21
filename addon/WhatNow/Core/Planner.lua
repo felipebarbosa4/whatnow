@@ -706,8 +706,23 @@ end
 
 -- Never turn a stat into coin. A walk must match both trip bounds and
 -- improve at least one of time, net coin or equipment.
+-- Both trip and farm comparisons rank the whole stop by coin per
+-- running second. Keep the complete top gear tie for the role check.
+local function rankWalk(stop, seconds, best, duration, tied)
+    if not best then return stop, seconds end
+    local payout, leader = stop.total * duration, best.total * seconds
+    if payout > leader or (payout == leader and stop.gear and not best.gear) then
+        return stop, seconds
+    end
+    if payout == leader and stop.gear then
+        tied = tied or { best }
+        tied[#tied + 1] = stop
+    end
+    return best, duration, tied
+end
+
 local function bestTripWalk(watch, snapshot, position, sample)
-    local best, duration
+    local best, duration, tied
     for _, stop in ipairs(watch) do
         local seconds = stop.seconds
         if position then
@@ -719,13 +734,10 @@ local function bestTripWalk(watch, snapshot, position, sample)
         if stop.total >= watch.net and seconds and seconds > 0 and seconds <= watch.minimum
             and (not watch.farmWindow or seconds < watch.farmWindow)
             and (seconds < watch.minimum or stop.total > watch.net or stop.gear) then
-            if not best or stop.total * duration > best.total * seconds
-                or (stop.total * duration == best.total * seconds and stop.gear and not best.gear) then
-                best, duration = stop, seconds
-            end
+            best, duration, tied = rankWalk(stop, seconds, best, duration, tied)
         end
     end
-    return best
+    return best, false, tied
 end
 
 -- Movement can cross a time boundary without crossing the search or
@@ -756,8 +768,16 @@ function Planner.localRunChanged(state, snapshot, plan, position)
     if remaining == 0 then return true end
     local sample = {}
     if trip and trip.step == step then
-        local best, arrived = bestTripWalk(trip, snapshot, position, sample)
-        if arrived or best ~= trip.winner then return true end
+        local best, arrived, tied = bestTripWalk(trip, snapshot, position, sample)
+        if arrived or best ~= trip.rateLeader then return true end
+        -- A stronger item may join or leave a tie without changing the
+        -- first stop. No item or inventory reads on the movement ticker.
+        if tied or trip.tied then
+            if not tied or not trip.tied or #tied ~= #trip.tied then return true end
+            for i, stop in ipairs(tied) do
+                if stop ~= trip.tied[i] then return true end
+            end
+        end
         if trip.missed then
             for _, missed in ipairs(trip.missed) do
                 local seconds = directRun(snapshot, missed.point, position, sample, missed.localRange)
@@ -1340,6 +1360,18 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit,
         statComparison = stat }, note
 end
 
+local function resolveWalkTie(state, snapshot, gear, best, tied)
+    if tied then
+        local upgrades, stops = {}, {}
+        for i, stop in ipairs(tied) do
+            upgrades[i], stops[stop.lead] = stop.lead, stop
+        end
+        local winner, advantage = bestUpgradeStop(state, snapshot, upgrades, gear, stops)
+        if winner then return winner, advantage end
+    end
+    return best
+end
+
 local function compareFarmTrip(snapshot, eligible, ranks, plan, timing, remaining)
     local quote = leadingDelivery(eligible, ranks, plan)
     if not quote or not plan.sessionRecheckAt then return end
@@ -1393,13 +1425,14 @@ local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, p
         end
     end
     if #watch == 0 and not watch.missed then return end
-    local best = bestTripWalk(watch)
-    watch.step, watch.winner = best and best.lead or remote, best
+    local leader, _, tied = bestTripWalk(watch)
+    local best, stat = resolveWalkTie(state, snapshot, gear, leader, tied)
+    watch.step, watch.rateLeader, watch.tied = best and best.lead or remote, leader, tied
     plan.tripWalks = watch
     if not best then return end
     watchTrip(plan, snapshot, remaining, timing)
     promoteStop(eligible, best)
-    return { step = best.lead, gear = best.gear, count = best.count, follow = best.follow,
+    return { step = best.lead, gear = best.gear, statComparison = stat, count = best.count, follow = best.follow,
         time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
         farm = estimate, material = farm and farm.itemName, farmTime = estimate and clockText(estimate.window),
         trip = { mode = edge.mode, fare = edge.fare, gross = quote.gross, count = quote.count, net = watch.net } }
@@ -1416,7 +1449,7 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
     end
     local _, groups = groupHandIns(eligible, Evidence.value(snapshot, "position"))
     if not groups then return end
-    local best, tied, stops, stat
+    local best, duration, tied, stat
     local watch = { window = estimate.window, stops = {} }
     for _, missed in ipairs(missedRuns or {}) do
         if missed.handIn then
@@ -1431,15 +1464,7 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
             watch.stops[#watch.stops + 1] = stop.walk
         end
         if stop and stop.walk and stop.walk.fits then
-            local equalRate = best and stop.total * best.seconds == best.total * stop.seconds
-            if not best or stop.total * best.seconds > best.total * stop.seconds
-                or (equalRate and stop.gear and not best.gear) then
-                best, tied, stops = stop, nil, nil
-            elseif equalRate and stop.gear then
-                tied = tied or { best.lead }
-                stops = stops or { [best.lead] = best }
-                tied[#tied + 1], stops[stop.lead] = stop.lead, stop
-            end
+            best, duration, tied = rankWalk(stop, stop.seconds, best, duration, tied)
         end
     end
     if #watch.stops > 0 then
@@ -1448,10 +1473,7 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
     if not best then return end
     -- Resolve only the best rate. Equal rates can still trade more
     -- travel for more coin, so require dominance on both as well.
-    if tied then
-        local winner, advantage = bestUpgradeStop(state, snapshot, tied, gear, stops)
-        if winner then best, stat = winner, advantage end
-    end
+    best, stat = resolveWalkTie(state, snapshot, gear, best, tied)
     watch.step, watch.lead = best.lead, best.walk
     for _, other in ipairs(watch.stops) do
         if other.gear then other.tied = other.amount * best.seconds == best.total * other.seconds end
