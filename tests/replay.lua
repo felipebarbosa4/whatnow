@@ -11088,6 +11088,113 @@ do
                     flight()
                     proc, a.reward = nil, 10
                     flight()
+                    do
+                        local info, sell, different = C_Item.GetItemInfo, 32, false
+                        C_Item.GetItemInfo = function(link)
+                            if link == lower then
+                                return "Synthetic cape", different and (link .. ":7") or link, 2, nil, 10, nil, nil,
+                                    nil, "INVTYPE_CLOAK", nil, sell, nil, nil, nil, nil, 0, false
+                            end
+                            return info(link)
+                        end
+                        local function declined()
+                            event("QUEST_LOG_UPDATE")
+                            assert(plan.skippedFare and hud() == "No verified task",
+                                "Expected a weaker reward to yield to the flight cost, got " .. hud())
+                            assert(not state.flight.reservation and state.flight.spent == 0 and not state.progress[key])
+                        end
+                        for i = #roleCases, 1, -1 do
+                            local row = roleCases[i]
+                            class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                            sell = 32
+                            declined()
+                            sell = 33
+                            flight()
+                        end
+                        sell = 31
+                        declined()
+                        command("details")
+                        local function detailsText()
+                            return namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                        end
+                        local summary = detailsText()
+                        assert(summary:find("Reward 10c", 1, true) and summary:find("31c at a vendor", 1, true)
+                            and summary:find("flight 42c", 1, true) and summary:find("lose 1c", 1, true), summary)
+                        command("details")
+                        fare = 40
+                        event("TAXI_NODE_STATUS_CHANGED")
+                        assert(hud() == "Take flight" and state.flight.reservation.fare == 40)
+                        command("details")
+                        summary = detailsText()
+                        assert(summary:find("Selling it to a vendor for 31c would leave 1c",1,true), summary)
+                        command("details")
+                        fare, sell = 42, 0
+                        declined()
+                        different = true
+                        flight()
+                        different, sell = false, secret
+                        flight()
+                        sell = -1
+                        flight()
+                        sell, protected = 10, true
+                        flight()
+                        protected, proc = false, lower
+                        flight()
+                        proc, extras = nil, true
+                        flight()
+                        extras, quests = false, {a, coin}
+                        flight()
+                        quests, worn = {a}, oldWorn
+                        flight()
+                        worn, group = higher, 2
+                        event("GROUP_ROSTER_UPDATE")
+                        assert(plan.skippedFare and hud() == "Stay with group" and not state.flight.reservation, hud())
+                        group, hearth = 0, true
+                        event("BAG_UPDATE_DELAYED")
+                        assert(hud() == "Use Hearthstone" and not state.flight.reservation and plan.delivery
+                            and plan.delivery.gross == 10 and plan.delivery.fare == 0 and plan.delivery.vendor == 10, hud())
+                        command("details")
+                        summary = detailsText()
+                        assert(summary:find("Skip the 42c flight",1,true) and summary:find("No fare on this route",1,true)
+                            and summary:find("separate from the cash reward",1,true), summary)
+                        command("details")
+                        sell = 33
+                        event("QUEST_LOG_UPDATE")
+                        assert(hud() == "Use Hearthstone" and not plan.resale and plan.delivery.gross == 10, hud())
+                        sell = 10
+                        state.prefs.saveHearth = true
+                        declined()
+                        do
+                            local nodes, price, alternate = C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost, 9
+                            C_TaxiMap.GetAllTaxiNodes = function()
+                                local rows = nodes()
+                                rows[3] = {nodeID=940022, name="Alternate", state=1, slotIndex=3, useSpecialIcon=false,
+                                    isMapLayerTransition=false, position={GetXY=function() return 0.4, 0.5 end}}
+                                return rows
+                            end
+                            TaxiNodeCost = function(index) return index == 3 and alternate or fare end
+                            local m, n = sample(81), sample(90)
+                            m.landing, n.landing, m.fare, n.fare = 940022, 940022, 9, 9
+                            state.flightSamples[3] = m
+                            declined()
+                            state.flightSamples[4] = n
+                            event("TAXI_NODE_STATUS_CHANGED")
+                            assert(state.flight.reservation and state.flight.reservation.id == 940022 and plan.delivery
+                                and plan.delivery.fare == 9 and plan.delivery.gross == 10, hud())
+                            alternate = 10
+                            declined()
+                            C_TaxiMap.GetAllTaxiNodes, TaxiNodeCost = nodes, price
+                            state.flightSamples[3], state.flightSamples[4] = nil, nil
+                        end
+                        state.prefs.saveHearth, hearth, quests, coin.map = nil, false, {a, coin}, origin
+                        event("QUEST_LOG_UPDATE")
+                        assert(plan.current.quest == coin.id and not state.flight.reservation and not state.progress[key])
+                        quests, coin.map = {a}, nil
+                        declined()
+                        assert(state.flight.totalSpent == 0 and not state.flight.pending and not state.progress[key])
+                        print("PASS timed Auto rechecks a weaker item and cash against the fare, exact vendor estimate and Hearthstone across nine classes")
+                        C_Item.GetItemInfo = info
+                    end
                     a.reward, extras = 0, true
                     flight()
                     extras, other = false, 5

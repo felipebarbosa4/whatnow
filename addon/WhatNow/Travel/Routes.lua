@@ -1398,6 +1398,7 @@ function Routes.guidance(state, plan, snapshot, home)
     elseif route and taxi then
         step.label, step.destination = "Take flight", taxi.name
         step.reason = "This flight is offered here and fits the remaining fare allowance."
+        if step.resale and step.resale.offered == taxi.fare then plan.resale = step.resale end
         if chosen and plan.itinerary.second then
             step.reason = step.reason .. " This keeps Hearthstone available for later."
         end

@@ -982,15 +982,17 @@ end
 
 local function equipmentInfo(api, link)
     return read(function()
-        local title, returned, quality, _, level, _, _, _, kind, _, _, _, _, _, _, set, reagent = api.GetItemInfo(link)
+        local title, returned, quality, _, level, _, _, _, kind, _, sell, _, _, _, _, set, reagent = api.GetItemInfo(link)
         local setID, reagentFlag = F.plain(set), F.plain(reagent)
-        local _, expectedID = app.Gear.itemReference(link)
-        local _, returnedID = app.Gear.itemReference(F.plain(returned))
+        local expected, expectedID = app.Gear.itemReference(link)
+        local actual, returnedID = app.Gear.itemReference(F.plain(returned))
         if expectedID and returnedID == expectedID then
             if E.integer(setID) and setID > 0 then return title, level, kind, setID, quality end
             if (type(set) == "nil" or setID == 0) and type(reagentFlag) == "boolean"
                 and not (issecretvalue and issecretvalue(set)) then
-                return title, level, kind, false, quality
+                -- A base ID match alone cannot price a particular reward.
+                local price = expected == actual and F.plain(sell)
+                return title, level, kind, false, quality, E.integer(price) and price or nil
             end
         end
         return title, level, kind
@@ -1169,7 +1171,7 @@ end
 local function compareEquipment(link, snapshot, slotCache, useOffHand, allowTrinketReview)
     local api = C_Item
     if not api then return end
-    local title, required, slot, setID, quality = equipmentInfo(api, link)
+    local title, required, slot, setID, quality, vendorPrice = equipmentInfo(api, link)
     local level = E.value(snapshot, "level")
     local mode = handModes[slot]
     local nativeSlots = pairedSlots[slot] or (singleSlots[slot] and {{ key = singleSlots[slot] }})
@@ -1187,7 +1189,8 @@ local function compareEquipment(link, snapshot, slotCache, useOffHand, allowTrin
     end
     local reference, id = app.Gear.itemReference(link)
     local item = { title = F.name(title), stats = stats, slot = slot, inventorySlot = singleSlots[slot],
-        id = id, link = reference and link or nil, setID = setID, quality = quality, requiredLevel = required }
+        id = id, link = reference and link or nil, setID = setID, quality = quality, requiredLevel = required,
+        vendorPrice = vendorPrice }
     local category, limit = read(api.GetItemUniqueness, link)
     item.limited = E.integer(category) and category > 0
     if not E.integer(category) or category < 1 or limit ~= 1 then category = nil end

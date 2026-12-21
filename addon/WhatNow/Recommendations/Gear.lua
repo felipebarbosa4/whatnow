@@ -416,7 +416,7 @@ function Gear.decorateQuest(step, quest, snapshot, prefs)
     local fixed, fixedReward = rewardGains(quest.fixedGear, snapshot, prefs)
     local choice, choiceReward, multipleChoices = rewardGains(quest.choiceGear, snapshot, prefs)
     if not (fixed or choice) then
-        if not goal and step.phase == "turnIn" and quest.requiredMoney == 0 and quest.money == 0
+        if not goal and step.phase == "turnIn" and quest.requiredMoney == 0 and E.integer(quest.money)
             and quest.gearRewardSlots == 1 and quest.gearRewardChoices == 0
             and quest.fixedGear and #quest.fixedGear == 1 then
             step.fixedReplacement = quest.fixedGear[1]
