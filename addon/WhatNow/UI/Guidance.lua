@@ -69,11 +69,17 @@ local function farmValue(estimate)
     return "Vendor est.\n" .. amount:gsub(" $", "") .. " / " .. window
 end
 
+local function rewardValue(gain, seconds)
+    if not seconds or seconds <= 0 then return gain end
+    local time = seconds < 60 and (seconds .. "s") or string.format("%dm %02ds", math.floor(seconds / 60), seconds % 60)
+    return gain .. "\n~" .. time .. " run"
+end
+
 local function objectiveCard(plan, snapshot, model)
     local step, icon = plan.current or plan.status, model.icon
     local drop, counts, targets, collected = weeklyDrop(plan, snapshot)
     local tab, mob, zone, have, need = app.Locale.text("Now")
-    local shortage, estimate
+    local shortage, estimate, walk, gain
     if drop then
         mob, zone = drop.boss, drop.dungeon
         if not icon or icon.item ~= drop.item then
@@ -98,6 +104,12 @@ local function objectiveCard(plan, snapshot, model)
         have, need = 0, 1
     elseif step.collectionItem and step.collectionItem.id == icon.item then
         have, need = step.collectionItem.count, step.collectionItem.required
+    elseif plan.upgradeWalk and plan.upgradeWalk.step == step and step.label == "Claim gear upgrade"
+        and step.item == icon.item and step.approachPoint == step.point and app.Evidence.finite(step.bearing) then
+        walk, tab = plan.upgradeWalk, app.Locale.text("Gear")
+        if step.gearActivity ~= step.destination then mob = step.gearActivity end
+        gain = "|cff83e89b+" .. walk.gain .. " " .. app.Locale.text(walk.stat) .. "|r"
+        estimate = rewardValue(gain, walk.seconds)
     elseif not step.farmReview and not step.flightBlocked and step.label ~= "Check farm route"
         and (step.materialSource or step.materialNeed) then
         local area = step.materialSource
@@ -116,7 +128,7 @@ local function objectiveCard(plan, snapshot, model)
     local progress = app.Evidence.integer(have) and app.Evidence.integer(need) and need > 0 and have <= need
     return {title=title, tab=tab, mob=mob, zone=zone, bossFirst=mob and step.destination == mob,
         count=shortage or (progress and (have .. "/" .. need)), checked=progress and have == need,
-        estimate=estimate}
+        estimate=estimate, walk=walk, gain=gain, seconds=walk and walk.seconds}
 end
 
 -- The checkbox is an indicator. Only the game can confirm a receipt.
@@ -1184,6 +1196,11 @@ function Guidance.create(dispatch, prefs)
         if actionStep and actionStep.label == "Take flight" then stopAction() end
     end
     function view.updateDirection(step, position, state, snapshot)
+        if data and data.walk and data.walk.step == step and data.seconds ~= data.walk.seconds then
+            data.seconds = data.walk.seconds
+            card.count:SetText(rewardValue(data.gain, data.seconds))
+            view.reflowCue()
+        end
         local localStep = step and step == actionStep and not app.Evidence.finite(step.bearing) and step
         showAction(localStep, state, snapshot)
         if localStep and (localStep.weeklyJoin or localStep.weeklyPartyButton) then

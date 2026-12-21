@@ -774,6 +774,11 @@ function Planner.localRunChanged(state, snapshot, plan, position)
     if not remaining then return end
     if remaining == 0 then return true end
     local sample = {}
+    -- Update the cue from the same speed sample as the comparison. Equipment
+    -- and bag evidence belongs to the plan, never to the movement ticker.
+    if plan.upgradeWalk and plan.upgradeWalk.step == step then
+        plan.upgradeWalk.seconds = active and directRun(snapshot, step.point, position, sample) or nil
+    end
     if trip and trip.step == step then
         local best, arrived, tied = bestTripWalk(trip, snapshot, position, sample)
         if arrived or best ~= trip.rateLeader then return true end
@@ -2722,6 +2727,21 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 plan.gearRun, current.travelLabel = true, "Claim gear upgrade"
             end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. gearNote) or gearNote
+        end
+        if gearRuns[current] and current.travelLabel == "Claim gear upgrade"
+            and app.Character.emptyQuestExtras(current.quest) then
+            -- A winning comparison may describe the runner-up. Only show
+            -- the selected item's gain against the actual worn variant.
+            local valid, stats = app.GearPlan.readyRoleGain(state, snapshot, current)
+            if valid then
+                for _, field in ipairs(stats.fields) do
+                    if stats.deltas[field] > 0 then
+                        plan.upgradeWalk = { step = current, seconds = gearRuns[current],
+                            stat = app.Gear.statNames[field], gain = stats.deltas[field] }
+                        break
+                    end
+                end
+            end
         end
     else
         if remaining == 0 then

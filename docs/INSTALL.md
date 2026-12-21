@@ -6,6 +6,8 @@ interface 16001. The release notes identify the exact archive and test scope.
 [Build 71542](validation/FOREVER_71542.md) · [Build 71427](validation/FOREVER_71427.md) · [Build 71346](validation/FOREVER_71346.md#supported-scope) ·
 [Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+On a **Claim gear upgrade** walk, the **Gear** card can show the quest in orange and one stat increase in green. The increase is relative to what you wear. The run estimate follows your distance to the turn-in and excludes detours and time with the NPC. Right-click for the full reward comparison. [#1149](https://github.com/felipebarbosa4/whatnow/issues/1149)
+
 The [compact item card](preview/step-card.svg) shows the action, boss in orange, location in gold and item in cyan when known. Its box follows game progress automatically. A confirmed pickup can advance immediately to the next target. Hover the icon for the item tooltip. Right-click the card for Details. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)
 
 On a farm, orange identifies the enemy or resource node. **Stock** shows how many more units you need for the current craft after reserves. A timed collection target tracks new units gained since the start. **Vendor est.** shows the conservative value Auto compared over the displayed time, including travel and fare where applicable. It includes vendor value for unsold drops. Only actual transactions change your balance. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
