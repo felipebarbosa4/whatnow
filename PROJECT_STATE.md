@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.493` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** alpha.489 on 71542 · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
+**Checkpoint:** 2026-12-21 · **Current release:** `0.1.0-alpha.493` · **Pack:** `forever-71542.159` · **Last recorded planner refresh:** alpha.491 on 71542 · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
 
 [Alpha.493](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.493) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.492. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7926718517) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
