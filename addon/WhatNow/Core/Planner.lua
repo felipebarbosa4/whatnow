@@ -3271,7 +3271,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     -- This is an idle cue only. Keep movement watches, accepted quests and
     -- flight intent intact so a real alternative can take over immediately.
     local idle = plan.status
-    if not plan.current and idle and snapshot.outdoorGroup
+    if not plan.current and idle and snapshot.outdoorGroup and not idle.deferredCharge
         and (idle.chargeState == "unknown" or idle.skippedQuest == "flight cost" or idle.skippedQuest == "weaker quest gear")
         and position and not (preference or state.pinned or state.finish or committedTravel or itemGoal or selectedKey
             or snapshot.questDialogue or heldFare) then

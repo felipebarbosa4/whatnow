@@ -2,7 +2,7 @@
 
 **54 synthetic cases passed** for 0.1.0-alpha.514 on WoW Forever with pack `forever-71542.160` and interface 16001.
 
-ZIP SHA-256 `020c304b20d3cbcfe0c1d654395b1406f5c1bb833505e266737f0c6b549d2c29`
+ZIP SHA-256 `287ce99afc14d04e081bf70e1331dc900401a508c25f7d87af7c0b8f1d86e3ea`
 
 A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These inputs test class handling independently of faction. They make no claim about playable combinations, regional availability or live results. Region is unspecified.
 
