@@ -6,6 +6,13 @@ The matrix specifies acceptance through the full delivery sequence. The
 [71346 candidate evidence](../validation/FOREVER_71346.md#candidate-evidence)
 lists the exercised portions and their environments. [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
 records the reviewed head and current verification status.
+
+The [alpha.522 class report](../validation/RELEASE_COVERAGE.md) adds a second
+isolated scenario for each build, class and synthetic faction input under
+[#1235](https://github.com/felipebarbosa4/whatnow/issues/1235). It traces
+equipment, local gathering, protected crafting stock, Hearthstone, flight
+quotes and quest credit. WN-C03 still requires the live class matrix.
+
 The [alpha.270 checkpoint](../validation/ALPHA_270_ACCEPTANCE.md) indexes the
 recovered checks and the remaining release acceptance.
 The [alpha.282 trace](../validation/ALPHA_282_ACCEPTANCE.md) records the result

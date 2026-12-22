@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Release coverage #1235](https://github.com/felipebarbosa4/whatnow/issues/1235) expands the [class report](docs/validation/RELEASE_COVERAGE.md) on the unchanged public alpha.522 ZIP. All 54 profiles passed both isolated scenarios (108 simulations) and the validator rejected 13 invalid inputs. The second scenario covers a carried upgrade, faction-specific linen gathering, protected crafting stock, Hearthstone readiness, changing flight quotes and quest credit. WN-C03 still requires signed-in evidence.
+
 - Alpha.522 shows the stat that decided a bag comparison. Verify the exact item and gain after changing worn gear in the client. [#1232](https://github.com/felipebarbosa4/whatnow/issues/1232)
 - Alpha.521 keeps an interrupted task visible across missing combat or taxi updates while alive. Verify the next fresh direction in the client. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 - Alpha.520 compares carried armor without assigning a role. Verify bag targets and the updated task after equipping in the client. [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
@@ -159,7 +161,7 @@ The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
-- Alpha.522 passed 643 local packaged checks, 54 synthetic class scenarios, eight rejection checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.521 rollback files were verified. Its ZIP SHA-256 is `d1601930e4c712a6a4d91aa4d90428e7a8457650fa05ecf28723c3bdbcab5413`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7964707601)
+- At publication, alpha.522 passed 643 local packaged checks, 54 synthetic class scenarios, eight rejection checks and both exact CI runs. The public ZIP, all 79 installed files and all 79 alpha.521 rollback files were verified. Its ZIP SHA-256 is `d1601930e4c712a6a4d91aa4d90428e7a8457650fa05ecf28723c3bdbcab5413`. [#11](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7964707601)
 - The packaged replay covers startup and quest flow for all nine classes. A signed-in level-60 Hunter on alpha.347 confirmed automatic enUS. The 24 refreshes averaged 8.89 ms and peaked at 14.66 ms with up to 34 visible quests, 32 candidates and one queued step. Native tick average and peak were 0.285 and 20.476 ms, with 32751.6 KB reported. The refresh peak leaves little headroom at 60 FPS. [WN-S08 sample and limits](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7703881575)
 
 ## Known bugs and pending checks
