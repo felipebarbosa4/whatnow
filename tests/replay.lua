@@ -2130,18 +2130,20 @@ do
         assert(saved.current == pin and saved.pinned == pin and saved.progress[completed].cashAward == 27
             and saved.flight.spent == 12 and saved.flight.totalSpent == 29
             and app.State.sessionRemaining(saved, now) == 1200, token .. " lost progress during the client update")
-        build, messages = "71542", {}
-        event = boot()
-        assert(app.Forever.compatibility() and hud() == "Do quest objectives" and not detailsShown(),
-            token .. " must resume on 71542")
-        report = readDiagnostic()
-        assert(report:find("build=71542\npack=" .. app.Pack.revision, 1, true)
-            and report:find("\nclass=" .. token .. "\n", 1, true))
-        saved = WhatNowCharacter
-        assert(saved.pinned == pin and saved.current == pin and saved.progress[completed].cashAward == 27
-            and saved.flight.spent == 12 and saved.flight.totalSpent == 29
-            and app.State.sessionRemaining(saved, now) == 1200)
-        build = "71543"
+        for _, patch in ipairs({"71542", "71619"}) do
+            build, messages = patch, {}
+            event = boot()
+            assert(app.Forever.compatibility() and hud() == "Do quest objectives" and not detailsShown(),
+                token .. " must resume on " .. patch)
+            report = readDiagnostic()
+            assert(report:find("build=" .. patch .. "\npack=" .. app.Pack.revision, 1, true)
+                and report:find("\nclass=" .. token .. "\n", 1, true))
+            saved = WhatNowCharacter
+            assert(saved.pinned == pin and saved.current == pin and saved.progress[completed].cashAward == 27
+                and saved.flight.spent == 12 and saved.flight.totalSpent == 29
+                and app.State.sessionRemaining(saved, now) == 1200)
+        end
+        build = "71620"
         event = boot()
         event("QUEST_TURNED_IN", oldQuests[2].id, 0, 0)
         assert(hud() == "Unsupported client" and saved == WhatNowCharacter and not saved.progress[pin])
@@ -2153,7 +2155,7 @@ do
     class, build, WhatNowCharacter, GetServerTime = oldClass, oldBuild, oldSave, oldTime
     app, frames, SlashCmdList.WHATNOW = oldApp, oldFrames, oldSlash
     messages, quests = oldMessages, oldQuests
-    print("PASS Forever 71427 and 71542 resume all nine classes with progress, time and fares intact and reject unknown builds")
+    print("PASS Forever 71427, 71542 and 71619 resume all nine classes with progress, time and fares intact and reject unknown builds")
 end
 
 do
@@ -3062,7 +3064,7 @@ do
     end
     do
         local oldBuild, oldTimer, oldTime, oldClass = build, C_Timer, GetTime, class
-        build, locale, first.ready = "71542", "enUS", false
+        build, locale, first.ready = "71619", "enUS", false
         local now, nextTimer = 247
         GetTime = function() return now end
         C_Timer = {NewTimer=function(delay, callback)
@@ -5663,7 +5665,9 @@ do
     assert(estimate().count == 1 and estimate().mean == 75, "Only the matching build can contribute timing")
     snapshot.build = 71542
     assert(not estimate(), "71542 cannot reuse the previous client build's quest durations")
-    snapshot.build = 71346
+    current.build, snapshot.build = 71542, 71619
+    assert(not estimate(), "71619 cannot reuse the previous client build's quest durations")
+    current.build, snapshot.build = 71427, 71346
     assert(estimate().count == 3 and estimate().mean == 50)
     snapshot.facts.class = E.observed("MAGE", "synthetic different class", 1)
     assert(not estimate(), "Pack compatibility cannot override class matching")
@@ -20338,6 +20342,12 @@ do
             local observed = saved.accepted[first.id].calendar
             assert(observed.build == 71542 and hud() == "Turn in quest" and saved.accepted[first.id].key == prior.key
                 and saved.pinned == prior.key and saved.flight.spent == 21 and not saved.progress[prior.key])
+            build, epoch = "71619", epoch + 10
+            update = boot()
+            saved = WhatNowCharacter
+            observed = saved.accepted[first.id].calendar
+            assert(observed.build == 71619 and hud() == "Turn in quest" and saved.accepted[first.id].key == prior.key
+                and saved.pinned == prior.key and saved.flight.spent == 21 and not saved.progress[prior.key])
             build, epoch = "71346", epoch + 10
             update = boot()
             saved = WhatNowCharacter
@@ -20348,12 +20358,12 @@ do
             update("QUEST_TURNED_IN", first.id, 0, 72)
             update("QUEST_TURNED_IN", first.id, 0, 99)
             assert(saved.progress[prior.key].cashAward == 72)
-            build, quests, epoch = "71542", { first }, epoch + 604800
+            build, quests, epoch = "71619", { first }, epoch + 604800
             dailyBoundary, weekStart, nextWeek = epoch + 300, nextWeek, nextWeek + 604800
             update = boot()
             saved = WhatNowCharacter
             local fresh = saved.accepted[first.id]
-            assert(fresh.key ~= prior.key and fresh.calendar.build == 71542 and hud() == "Turn in quest"
+            assert(fresh.key ~= prior.key and fresh.calendar.build == 71619 and hud() == "Turn in quest"
                 and not saved.progress[fresh.key] and saved.progress[prior.key].cashAward == 72)
             local window = fresh.calendar
             local function uncertain(kind, patch, clock, boundary, ruleset)

@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.523` · **Pack:** `forever-71542.160` · **Last saved planner marker:** [alpha.519 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7963011670) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
+**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.523` · **Pack:** `forever-71542.160` · **Last saved planner marker:** [alpha.522 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969971356) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
 
-[Alpha.523](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.523) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.522. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969275148) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.523](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.523) remains installed after Forever updated to 71619. That version supports builds through 71542 only. The verified rollback is alpha.522. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969275148) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -14,11 +14,12 @@
 
 ## Current changes and evidence
 
-- [Alpha.524 candidate](https://github.com/felipebarbosa4/whatnow/issues/1241) keeps the local task while a measured return cools down and rechecks both pickup and delivery when the item may be ready. The focused .523 replay waited 143 and 360 seconds for a 20-second cooldown. Verify both packaged runs and the rollback before installation.
+- [Alpha.525 candidate](https://github.com/felipebarbosa4/whatnow/issues/1243) targets 71619. The installer left .523 untouched when the client updated during .524 verification. Both earlier versions refuse 71619. Verify CI and install the new package before updating the release marker.
+- [Alpha.524 timed returns](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7970451753) keeps the current task while Hearthstone cools down and rechecks a measured quest trip at readiness. The ZIP was published for builds through 71542. Installation stopped when the active build changed. The fix carries forward in .525.
 
 - [Alpha.523 recovery](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the current task visible and retries delayed combat or taxi readings after 1, 2 and 5 seconds. Verify the new direction after landing and after combat on a signed-in character.
 
-- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.523 the reviewed input is alpha.522. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
+- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.525 the reviewed input is alpha.524. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
 
 - [Release coverage #1235](https://github.com/felipebarbosa4/whatnow/issues/1235) expands the [class report](docs/validation/RELEASE_COVERAGE.md) on the unchanged public alpha.522 ZIP. All 54 profiles passed both isolated scenarios (108 simulations) and the validator rejected 13 invalid inputs. The second scenario covers a carried upgrade, faction-specific linen gathering, protected crafting stock, Hearthstone readiness, changing flight quotes and quest credit. WN-C03 still requires signed-in evidence.
 

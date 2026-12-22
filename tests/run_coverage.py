@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from build_addon import verify
 
-BUILDS = (71346, 71427, 71542)
+BUILDS = (71346, 71427, 71542, 71619)
 CLASSES = "DRUID HUNTER MAGE PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR".split()
 FACTIONS = ("Alliance", "Horde")
 CASES = list(product(BUILDS, CLASSES, FACTIONS))

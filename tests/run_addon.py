@@ -165,6 +165,11 @@ def check_route_pack_update(stage, manifest):
                 def change_pair(claim, encounters):
                     next(row for row in encounters if row["id"] == 450)["pairedObjective"][key] = value
                 reject_timing_change(change_pair, "Paired timing")
+            for field in ("addedUnlockCaptions", "addedMeetingLandmarks"):
+                if any(field in link for link in pack["timingPredecessor"]["earlier"]):
+                    def disable_addition(claim, encounters):
+                        next(link for link in claim["earlier"] if field in link)[field] = False
+                    reject_timing_change(disable_addition, "Timing compatibility history")
             prior_encounter = next(link["addedEncounters"] for link in pack["timingPredecessor"]["earlier"] if "addedEncounters" in link)
             other_encounter = [2910] if prior_encounter == [450] else [450]
             for key, value in (("revision", "forever-71542.153"), ("addedEncounters", other_encounter),
