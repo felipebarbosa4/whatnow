@@ -33342,8 +33342,11 @@ do
     assert(button and button.enabled, "The reviewed Hunter target must be selectable in Goals")
     button.scripts.OnClick(button)
     local key = WhatNowCharacter.gearLoot.key
-    assert(hud() == "Check quest pickup")
+    assert(hud() == "Ask about" and namedFrame("WhatNowObjectiveIcon").target.item == seal)
     SlashCmdList.WHATNOW("details")
+    local preview = namedFrame("WhatNowDetailsSummary").text
+    assert(preview:find("Opens Upper Blackrock Spire", 1, true) and not preview:find("Gemstone", 1, true))
+    SlashCmdList.WHATNOW("detailmore")
     assert(detailContains("Seal of Ascension > Upper Blackrock Spire > General Drakkisath > Beaststalker's Tunic"))
     assert(detailContains("Gemstone of Spirestone  0/1"))
     SlashCmdList.WHATNOW("details")
