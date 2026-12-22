@@ -75,6 +75,7 @@ local function expert(step, state, snapshot, skill)
     local count = F.handInStock(snapshot, state.prefs, book.item)
     if count and count > 0 then
         step.label, step.destination = "Read fishing book", book.bookName
+        step.bagAction = book.item
     elseif count == 0 and F.itemCount(book.item) == 0 then
         step.reason = step.reason .. " Check the book's current price and stock in Booty Bay."
         guideStop(step, state, snapshot, book, "Check book stock", "Find book seller")

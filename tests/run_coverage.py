@@ -105,7 +105,7 @@ def run(archive):
         return dict(addon=manifest["addon_version"], pack=pack["revision"], edition=pack["edition"],
                     interface=manifest["interface"], sha256=hashlib.sha256(candidate.read_bytes()).hexdigest(),
                     evidence="Synthetic Lua 5.1", region="unspecified", levels=[59, 60],
-                    domains=["onboarding", "session", "equipment roles", "quests", "class books",
+                    domains=["onboarding", "session", "equipment roles", "quests", "class books", "bag pointer",
                              "navigation", "pause and reload", "compatibility"], cases=rows)
 
 
@@ -159,6 +159,8 @@ def markdown(report):
         "Advance on quest receipt, ignore a duplicate receipt, pause, reload, resume and abandon without credit.",
         "- Reject eight other books. Hold the matching quest when its book, charge, readiness, "
         "Crescent Key or timed route is unconfirmed. Switch to a local reward and preserve manual review.",
+        "- Locate the book in a bag and backpack. Check scaled pointer placement and fallback on a "
+        "closed bag, changed button, hidden geometry, lock, link change, pause, combat and open offer.",
         "- On confirmed access, show the North "
         "entrance arrow and the reward item, reject the wrong wing and NPC, and use an indoor arrow "
         "only with a waypoint. Withdraw it when the marker disappears. Require the turn-in event for progress.",

@@ -832,6 +832,57 @@ local handModes = {
 }
 local carriedBags = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
 
+-- A location can decorate an existing action. It never proves that action
+-- is eligible. Match the original hyperlink too, including gear variants.
+local function unlockedLink(api, bag, slot, item)
+    local row = read(api.GetContainerItemInfo, bag, slot)
+    local quantity = field(row, "stackCount", "number")
+    if not E.integer(quantity) or quantity < 1 or field(row, "isLocked", "boolean") ~= false
+        or field(row, "itemID", "number") ~= item then return end
+    local link = field(row, "hyperlink", "string")
+    local _, id = app.Gear.itemReference(link)
+    if id == item then return link end
+end
+
+function Character.matchesBagSlot(target)
+    local api = C_Container
+    local indexes = Enum and F.plain(Enum.BagIndex)
+    return api and target and target.link and field(indexes, target.bagKey, "number") == target.bag
+        and unlockedLink(api, target.bag, target.slot, target.id) == target.link
+end
+
+local function findBagSlot(item)
+    local api, indexes = C_Container, Enum and F.plain(Enum.BagIndex)
+    if not (api and indexes and api.GetContainerItemInfo) then return end
+    for _, key in ipairs(carriedBags) do
+        local bag = field(indexes, key, "number")
+        local slots = E.integer(bag) and read(api.GetContainerNumSlots, bag)
+        if E.integer(slots) and slots <= 100 then
+            for slot = 1, slots do
+                if not api.GetContainerItemID or read(api.GetContainerItemID, bag, slot) == item then
+                    local link = unlockedLink(api, bag, slot, item)
+                    if link then return { bag = bag, bagKey = key, slot = slot, id = item, link = link } end
+                end
+            end
+        end
+    end
+end
+
+function Character.locateBagAction(step, context)
+    if not step or not step.bagAction or step.bagAction ~= step.item or step.point or step.bearing
+        or step.flightBlocked or step.conflict then return end
+    -- Cache hits and misses until bag, item or lock evidence changes.
+    local cached = context.localItemSlot
+    if not cached or cached.id ~= step.item then
+        cached = findBagSlot(step.item) or { id = step.item }
+        context.localItemSlot = cached
+    end
+    if Character.matchesBagSlot(cached) and (not step.itemLink or step.itemLink == cached.link) then
+        step.bagTarget = cached
+        step.bagLocation = cached.bagKey:gsub("_", " ") .. "  ·  Slot " .. cached.slot
+    end
+end
+
 function Character.isCarriedBag(bag)
     local indexes = Enum and F.plain(Enum.BagIndex)
     if E.integer(bag) and indexes then

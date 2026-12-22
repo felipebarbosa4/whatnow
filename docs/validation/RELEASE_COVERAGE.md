@@ -1,8 +1,8 @@
 # WhatNow class coverage
 
-**54 synthetic cases passed** for 0.1.0-alpha.506 on WoW Forever with pack `forever-71542.160` and interface 16001.
+**54 synthetic cases passed** for 0.1.0-alpha.507 on WoW Forever with pack `forever-71542.160` and interface 16001.
 
-ZIP SHA-256 `ae93aaa1ab3067b65f65125bba0884be09595cba92899f9525c6b5ba1d004deb`
+ZIP SHA-256 `ce9bdaf803a22e9d61061951ba53a5e29302a50c0c68e6af48f04a85aaf98252`
 
 A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These inputs test class handling independently of faction. They make no claim about playable combinations, regional availability or live results. Region is unspecified.
 
@@ -24,6 +24,7 @@ A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These i
 - Check three committed talent groups separately. Mixed or staged talents leave the role unassigned. A chosen Tank override stays on its original loadout across reload.
 - Ignore a cosmetic class and withhold class work when the base class is hidden. Advance on quest receipt, ignore a duplicate receipt, pause, reload, resume and abandon without credit.
 - Reject eight other books. Hold the matching quest when its book, charge, readiness, Crescent Key or timed route is unconfirmed. Switch to a local reward and preserve manual review.
+- Locate the book in a bag and backpack. Check scaled pointer placement and fallback on a closed bag, changed button, hidden geometry, lock, link change, pause, combat and open offer.
 - On confirmed access, show the North entrance arrow and the reward item, reject the wrong wing and NPC, and use an indoor arrow only with a waypoint. Withdraw it when the marker disappears. Require the turn-in event for progress.
 - Preserve progress on a simulated unsupported build.
 

@@ -804,6 +804,9 @@ local function candidate(quest, occurrence, snapshot, state)
     end
     if requiredItem and not conflict then
         step.item, step.itemName, step.itemLink = requiredItem, requiredName, nil
+        if authored.objectiveSupplies and requiredItem == authored.objectiveSupplies.container then
+            step.bagAction = requiredItem
+        end
     end
     local trackerItem = quest.trackerItem
     if trackerItem and not step.item and not conflict

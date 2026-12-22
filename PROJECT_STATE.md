@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.507 is in verification for local bag directions. [#1196](https://github.com/felipebarbosa4/whatnow/issues/1196)
+
 - Alpha.506 skips blocked unlock checks. Verify the Seal and Scholomance hand-ins after inventory changes. [#1193](https://github.com/felipebarbosa4/whatnow/issues/1193)
 
 - Alpha.505 skips blocked class book checks in Auto. Verify the North bearing, floor marker and matching Lorekeeper. [#1190](https://github.com/felipebarbosa4/whatnow/issues/1190)

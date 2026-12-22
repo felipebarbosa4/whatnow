@@ -204,9 +204,96 @@ class = token
 event("BAG_UPDATE_DELAYED")
 expect("Open class book")
 assert(namedFrame("WhatNowObjectiveIcon").target.item == book)
+-- Only a live carried copy is a local target. No native control is moved.
+local panel, pointer = namedFrame("WhatNowGuidance"), namedFrame("WhatNowActionArrow")
+local bag, slot, locked, link = 1, 3, false, "item:" .. book
+local shown, buttonBag, buttonSlot, top, forbidden = false, 1, 3, 60, false
+local scans = 0
+local box = { IsVisible=function() return shown end }
+local button = {
+    containerFrame=box, GetBagID=function() return buttonBag end, GetID=function() return buttonSlot end,
+    IsVisible=function() return true end, IsForbidden=function() return forbidden end,
+    GetRect=function() return 100,top,40,40 end, GetEffectiveScale=function() return 1 end,
+}
+UIParent.GetEffectiveScale = function() return 1 end
+pointer.GetEffectiveScale = function() return 0.8 end
+Enum.BagIndex = {Backpack=0, Bag_1=1}
+C_Container = {
+    GetContainerNumSlots = function() scans = scans + 1 return 6 end,
+    GetContainerItemID = function(b,s) if b == bag and s == slot then return book end end,
+    GetContainerItemInfo = function(b,s)
+        if b == bag and s == slot then return {itemID=book,stackCount=1,isLocked=locked,hyperlink=link} end
+    end,
+}
+ContainerFrameUtil_GetItemButtonAndContainer = function() return button, box end
+event("BAG_UPDATE_DELAYED")
+local function located(expected)
+    expect("Open class book")
+    assert(select(2,hud()) == expected, "Incorrect bag location")
+    assert(pointer:IsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
+end
+local function update()
+    local before = scans
+    assert(panel.scripts.OnUpdate)(panel,0.21)
+    assert(before == scans, "Pointer updates must not rescan all bags")
+end
+located("Bag 1  ·  Slot 3")
+assert(pointer.points.RIGHT and pointer.width == 22)
+shown = true
+update()
+local pos = assert(pointer.points.BOTTOM)
+assert(pos[1] == UIParent and pos[2] == "BOTTOMLEFT" and pos[3] == 150 and pos[4] == 125)
+top = 560
+update()
+assert(pointer.points.TOP[4] == 700 and not pointer.points.BOTTOM)
+buttonSlot = 4
+update()
+assert(pointer.points.RIGHT and pointer.width == 22)
+buttonSlot, forbidden = slot, true
+update()
+assert(pointer.points.RIGHT)
+forbidden, top = false, secret
+update()
+assert(pointer.points.RIGHT)
+top = 60
+update()
+assert(pointer.points.BOTTOM)
+shown = false
+update()
+assert(pointer.points.RIGHT)
+shown, locked = true, true
+update()
+located(nil)
+assert(pointer.points.RIGHT and not panel.scripts.OnUpdate)
+locked, bag, slot, buttonBag, buttonSlot = false, 0, 2, 0, 2
+event("BAG_UPDATE_DELAYED")
+located("Backpack  ·  Slot 2")
+assert(pointer.points.BOTTOM)
+link = "item:" .. book .. ":1"
+update()
+located(nil)
+link = "item:" .. reward
+event("BAG_UPDATE_DELAYED")
+located(nil)
+link = "item:" .. book
+event("BAG_UPDATE_DELAYED")
+located("Backpack  ·  Slot 2")
+SlashCmdList.WHATNOW("pause")
+assert(not pointer:IsShown() and not panel.scripts.OnUpdate)
+SlashCmdList.WHATNOW("pause")
+located("Backpack  ·  Slot 2")
+combat = true
+update()
+assert(not pointer:IsShown() and not panel.scripts.OnUpdate)
+combat = false
+event("PLAYER_REGEN_ENABLED")
+located("Backpack  ·  Slot 2")
 offer = id
 event("QUEST_DETAIL")
 expect("Accept book quest")
+assert(not panel.scripts.OnUpdate and not pointer.points.BOTTOM and not select(2,hud()))
+ContainerFrameUtil_GetItemButtonAndContainer, C_Container, Enum.BagIndex = nil, nil, nil
+UIParent.GetEffectiveScale, pointer.GetEffectiveScale = nil, nil
 assert(not state.accepted[id])
 offer, quests = nil, {{id=id,title="Synthetic class book",ready=true}}
 event("QUEST_FINISHED")

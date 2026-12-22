@@ -917,6 +917,7 @@ function Professions.guideRecipeLearning(step, context, snapshot, refresh)
                 step.destination = offer.source or offer.patternName
                 step.label = offer.channel == "bags" and "Learn pattern"
                     or (offer.channel == "vendor" and "Check pattern stock" or "Check auction listings")
+                if offer.channel == "bags" and not (offer.live or offer.pending) then step.bagAction = offer.pattern end
                 step.travelLabel = offer.channel == "vendor" and "Find pattern vendor" or "Find auction house"
                 step.shopping = "Learn " .. offer.name .. " for skill gains. Check price and availability."
                 if offer.pending then
@@ -1335,6 +1336,7 @@ local function guideLeatherPattern(step, stage, recipe, state, snapshot, context
     step.destination = step.itemName
     if available and available > 0 then
         step.label = "Learn pattern"
+        step.bagAction = stage.pattern
         step.reason = step.reason .. " Use the pattern in your bags, then open Leatherworking."
     elseif count ~= 0 then
         step.label = "Check pattern"
@@ -1868,6 +1870,7 @@ end
 
 local function guideSalt(step, costs)
     step.item, step.itemName, step.destination = shaker.item, shaker.name, shaker.name
+    step.bagAction = shaker.item
     step.label, step.costs = "Refine rock salt", costs
     step.reason = "Use the Salt Shaker in your bags. " .. saltTerms()
     step.evidence = "Carried Salt Shaker, current skill, cooldown and bag stock"

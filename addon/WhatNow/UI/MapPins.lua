@@ -57,7 +57,30 @@ local function flightTarget(offer, mapID)
         and F.name(F.read(TaxiNodeName, offer.slot)) == offer.name then return button end
 end
 
-function MapPins.flightPointer(hud, arrow, tip, label)
+-- Never anchor a guide frame to a protected inventory button. Convert the
+-- visible button's rectangle into offsets in the arrow's own scale instead.
+local function bagPosition(target, arrow)
+    local button, container = F.read(ContainerFrameUtil_GetItemButtonAndContainer, target.bag, target.slot)
+    if not visible(button) or not visible(container) or F.plain(button.containerFrame) ~= container
+        or F.read(button.GetBagID, button) ~= target.bag or F.read(button.GetID, button) ~= target.slot then return end
+    local x, y, width, height = F.read(button.GetRect, button)
+    local scale = F.read(button.GetEffectiveScale, button)
+    local screen = F.read(UIParent.GetEffectiveScale, UIParent)
+    local own = F.read(arrow.GetEffectiveScale, arrow)
+    local right, top = F.read(UIParent.GetWidth, UIParent), F.read(UIParent.GetHeight, UIParent)
+    if not E.finite(x) or not E.finite(y) or not E.finite(width) or not E.finite(height)
+        or not E.finite(scale) or not E.finite(screen) or not E.finite(own)
+        or not E.finite(right) or not E.finite(top) or width <= 0 or height <= 0
+        or scale <= 0 or screen <= 0 or own <= 0 or x < 0 or y < 0
+        or (x + width) * scale > right * screen or (y + height) * scale > top * screen then return end
+    local center = (x + width / 2) * scale / own
+    if center < 16 or center + 16 > right * screen / own then return end
+    local above = (y + height) * scale / own
+    if above + 32 <= top * screen / own then return center, above, "BOTTOM" end
+    if y * scale / own >= 32 then return center, y * scale / own, "TOP" end
+end
+
+function MapPins.flightPointer(hud, arrow, tip, label, showDestination)
     local anchor
     local function point(target)
         if anchor == target then return end
@@ -85,6 +108,39 @@ function MapPins.flightPointer(hud, arrow, tip, label)
         if not step then return end
         arrow:SetPoint("RIGHT", label, "LEFT", -2, 0)
         arrow:Show()
+        if step.bagTarget and not step.weeklyJoin and not step.weeklyPartyButton then
+            local target, elapsed = step.bagTarget, 0
+            local lastX, lastY, lastSide
+            local function follow(_, delta)
+                elapsed = elapsed + delta
+                if elapsed < 0.2 then return end
+                elapsed = 0
+                if F.travelState() ~= false then return stop() end
+                if not app.Character.matchesBagSlot(target) then
+                    point(nil)
+                    hud:SetScript("OnUpdate", nil)
+                    step.bagTarget, step.bagLocation = nil, nil
+                    showDestination(step)
+                    return
+                end
+                local x, y, side = F.read(bagPosition, target, arrow)
+                if not side then
+                    point(nil)
+                elseif anchor ~= target or x ~= lastX or y ~= lastY or side ~= lastSide then
+                    arrow:ClearAllPoints()
+                    arrow:SetPoint(side, UIParent, "BOTTOMLEFT", x, y)
+                    arrow:SetFrameStrata("DIALOG")
+                    arrow:SetSize(32, 32)
+                    tip:SetRotation(side == "BOTTOM" and math.pi or 0)
+                    anchor, lastX, lastY, lastSide = target, x, y, side
+                end
+            end
+            if type(ContainerFrameUtil_GetItemButtonAndContainer) == "function" then
+                hud:SetScript("OnUpdate", follow)
+                follow(nil, 0.2)
+            end
+            return
+        end
         if step.label ~= "Take flight" and not step.weeklyFlight then return end
         local ledger = state and state.flight
         local quote = ledger and ledger.reservation
