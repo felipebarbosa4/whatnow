@@ -1117,8 +1117,10 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
 end
 
 -- Listing is preparation only. Keep the timed run deferred and never grant credit.
+local weeklyReview = "Your post has no matching dungeon left. Open LFG to review it. WhatNow leaves your choices unchanged."
+
 function Quests.describeWeeklyListing(plan, listing, blocked)
-    if not listing or listing.openOnly then return end
+    if not listing or (listing.openOnly and not listing.reviewKey) then return end
     local work = plan.current or plan.deferredDungeon
     local cue = plan.current or plan.status
     if not work or work.quest ~= listing.id or work.weekly ~= listing.week or work.conflict
@@ -1149,6 +1151,11 @@ function Quests.describeWeeklyListing(plan, listing, blocked)
         return
     end
     cue.weeklyJoin, cue.title, cue.destination = true, work.title, weekly.reward.name
+    if listing.reviewKey then
+        cue.label, cue.destination = "Review LFG post", listing.target and listing.target.dungeon or weekly.reward.name
+        cue.reason = weeklyReview .. "\nRemaining for the " .. weekly.reward.name .. "\n" .. table.concat(outstanding, "\n")
+        return
+    end
     if listing.search then
         cue.label = "Listed in LFG"
         cue.reason = "Browse LFG searches your posted dungeons for the " .. weekly.reward.name .. ".\n"
@@ -1237,9 +1244,10 @@ function Quests.describeWeeklySource(plan, snapshot, state)
     end
     local target = source.target
     if source.idle then
-        cue.label = listing and (listing.search and "Browse LFG" or "Join LFG") or "Dungeon objective"
+        cue.label = listing and (listing.reviewKey and "Review LFG post" or listing.search and "Browse LFG" or "Join LFG")
+            or "Dungeon objective"
         cue.weeklyJoin = listing and true or nil
-        cue.reason = listing and (listing.search and "Browse groups for your posted dungeons."
+        cue.reason = listing and (listing.reviewKey and weeklyReview or listing.search and "Browse groups for your posted dungeons."
             or "Join LFG selects matching dungeons. Choose your role and post in Group Finder.")
             or (source.solo and "No matching Group Finder shortcut is available." or "Your party has not confirmed this run.")
         cue.reason = cue.reason .. "\nGroup search and run times are unknown."

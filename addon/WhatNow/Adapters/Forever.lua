@@ -1181,7 +1181,7 @@ local function weeklyListingQuest(snapshot, state)
             if not quest.weeklyGuidance or quest.weeklyGuidance.boundary ~= quest.weeklyWindow then return nil, "reset" end
             if not quest.weeklyTarget then return nil, "objectives" end
             listing = { id = quest.id, week = quest.weeklyWindow, targets = definition.targets,
-                counts = quest.weeklyObjectives }
+                counts = quest.weeklyObjectives, target = quest.weeklyTarget }
         end
     end
     if listing and readOne(IsInInstance) == false then return listing end
@@ -1193,6 +1193,7 @@ end
 
 local function weeklyActivities(activities, listing)
     local selected, missing, covered = {}, {}, {}
+    local uncertain = false
     for _, target in ipairs(listing.targets) do
         if listing.counts[target.item] == false then
             local exact, whole
@@ -1202,7 +1203,11 @@ local function weeklyActivities(activities, listing)
                 local row = readOne(C_LFGList.GetActivityInfoTable, id)
                 local map = field(row, "mapID", "number")
                 local title = listingName(field(row, "fullName", "string"))
-                if field(row, "categoryID", "number") == 2 and title and (map == target.map or map == 0)
+                local category = field(row, "categoryID", "number")
+                if not E.integer(map) or not title or title == "" or not E.integer(category) or category == 0 then
+                    uncertain = true
+                end
+                if category == 2 and title and (map == target.map or map == 0)
                     and field(row, "isHeroicActivity", "boolean") ~= true
                     and field(row, "isMythicActivity", "boolean") ~= true then
                     if title == expected then exact = exact and -1 or id
@@ -1212,11 +1217,12 @@ local function weeklyActivities(activities, listing)
                 end
             end
             local match = exact or whole
+            if match == -1 then uncertain = true end
             if match and match > 0 then selected[match], covered[target.item] = true, true
             else missing[#missing + 1] = target.dungeon end
         end
     end
-    return selected, missing, covered
+    return selected, missing, covered, uncertain
 end
 
 -- Read only the activity IDs. The native post can contain unrelated dungeons
@@ -1224,14 +1230,27 @@ end
 local function weeklySearch(listing)
     local ids = field(readOne(C_LFGList.GetActiveEntryInfo), "activityIDs", "table")
     if not ids then return end
-    local activities = {}
-    for _, value in ipairs(ids) do
+    local activities, posted = {}, {}
+    for key, value in pairs(ids) do
         local id = plain(value)
-        if not E.integer(id) or id == 0 then return end
+        local index = plain(key)
+        if not E.integer(index) or index == 0 or index > #ids
+            or not E.integer(id) or id == 0 or activities[id] then return end
         activities[id] = true
+        posted[#posted + 1] = id
     end
-    local selected, _, covered = weeklyActivities(activities, listing)
-    if not next(selected) then return nil, next(activities) and "no match" or "entry unknown" end
+    if #posted == 0 or #posted ~= #ids then return end
+    local selected, _, covered, uncertain = weeklyActivities(activities, listing)
+    if not next(selected) then
+        if uncertain then return nil, "no match" end
+        local remaining = {}
+        for _, target in ipairs(listing.targets) do
+            if listing.counts[target.item] == false then remaining[#remaining + 1] = target.item end
+        end
+        if #remaining == 0 then return end
+        table.sort(posted)
+        return nil, "no match", table.concat(posted, ",") .. "/" .. table.concat(remaining, ",")
+    end
     local filter = {}
     for id in pairs(selected) do filter[#filter + 1] = id end
     table.sort(filter)
@@ -1243,6 +1262,13 @@ local function weeklyBrowserReady(frame)
         and frame.CategoryDropdown and frame.ActivityDropdown and type(LFGVanilla_ShowFrame) == "function"
 end
 
+-- OnShow loads the current post into the native editor. Preserve hidden edits.
+local function canViewWeeklyPost(frame)
+    return (not frame and type(GroupFinderVanillaStyle_LoadUI) == "function")
+        or (frame and type(frame.IsVisible) == "function" and type(LFGVanilla_ShowFrame) == "function"
+            and (not frame.dirty or readOne(frame.IsVisible, frame) == true))
+end
+
 function Forever.weeklyListing(snapshot, state)
     local listing, reason = weeklyListingQuest(snapshot, state)
     if not listing then return nil, reason end
@@ -1252,14 +1278,19 @@ function Forever.weeklyListing(snapshot, state)
     if access == "style" then return nil, access end
     if posted == nil then return nil, access, listing end
     if listing.openOnly then
+        if posted and not canViewWeeklyPost(LFGListingFrame) then return nil, "browser", listing end
         listing.posted = posted
         return listing, "open"
     end
     if posted then
+        listing.search, reason, listing.reviewKey = weeklySearch(listing)
+        if listing.reviewKey and canViewWeeklyPost(LFGListingFrame) then
+            listing.openOnly, listing.posted = true, true
+            return listing, reason
+        end
         if LFGBrowseFrame then
             if not weeklyBrowserReady(LFGBrowseFrame) then return nil, "browser", listing end
         elseif type(GroupFinderVanillaStyle_LoadUI) ~= "function" then return nil, "browser", listing end
-        listing.search, reason = weeklySearch(listing)
         if not listing.search then return nil, reason or "entry unknown", listing end
     end
     return listing, posted and "browse" or "join"
@@ -1292,6 +1323,11 @@ function Forever.openWeeklyListing(listing)
     local frame = LFGListingFrame
     if not frame or type(LFGVanilla_ShowFrame) ~= "function" then return end
     if listing.openOnly then
+        if listing.posted and (not canViewWeeklyPost(frame) or weeklyPostActive() ~= true) then return end
+        if listing.reviewKey then
+            local _, _, key = weeklySearch(listing)
+            if key ~= listing.reviewKey then return end
+        end
         if not frame:IsVisible() then LFGVanilla_ShowFrame(1) end
         if frame:IsVisible() then return "Group Finder opened. Your selections are unchanged." end
         return
