@@ -107,7 +107,7 @@ def benchmark(package, objectives, build):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--objectives", action="store_true", help="Include monster counters behind a ready hand-in")
-    parser.add_argument("--build", default="71346", choices=("71346", "71427", "71542"))
+    parser.add_argument("--build", default="71346", choices=("71346", "71427", "71542", "71619"))
     parser.add_argument("packages", type=Path, nargs="+")
     args = parser.parse_args()
     for package in args.packages:

@@ -1,22 +1,22 @@
 # WhatNow class coverage
 
-**54 synthetic profiles passed** for 0.1.0-alpha.524 on WoW Forever with pack `forever-71542.160` and interface 16001.
+**72 synthetic profiles passed** for 0.1.0-alpha.525 on WoW Forever with pack `forever-71619.161` and interface 16001.
 
-ZIP SHA-256 `792afa95cdcb715153d92d56e3e00ca2732113930537fd133560428f08159aae`
+ZIP SHA-256 `752057de40253699523caf7d63d4bc80e7a9b024062b0fbdbada5432c57285e8`
 
 A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These inputs test class handling independently of faction. They make no claim about playable combinations, regional availability or live results. Region is unspecified.
 
-| Class | 71346 | 71427 | 71542 | Talent skill → comparison role | Book → quest → reward |
-| --- |  --- | --- | --- | --- | --- |
-| Druid | A + H | A + H | A + H | 574 → Caster, 134 → Unassigned, 573 → Healer | 18364 → 7506 → 18470 |
-| Hunter | A + H | A + H | A + H | 50 → Unassigned, 163 → Ranged, 51 → Unassigned | 18361 → 7503 → 18473 |
-| Mage | A + H | A + H | A + H | 237 → Caster, 8 → Caster, 6 → Caster | 18358 → 7500 → 18468 |
-| Paladin | A + H | A + H | A + H | 594 → Unassigned, 267 → Tank, 184 → Melee | 18359 → 7501 → 18472 |
-| Priest | A + H | A + H | A + H | 613 → Unassigned, 56 → Healer, 78 → Caster | 18362 → 7504 → 18469 |
-| Rogue | A + H | A + H | A + H | 253 → Melee, 38 → Melee, 39 → Melee | 18356 → 7498 → 18465 |
-| Shaman | A + H | A + H | A + H | 375 → Caster, 373 → Melee, 374 → Healer | 18363 → 7505 → 18471 |
-| Warlock | A + H | A + H | A + H | 355 → Caster, 354 → Caster, 593 → Caster | 18360 → 7502 → 18467 |
-| Warrior | A + H | A + H | A + H | 26 → Melee, 256 → Melee, 257 → Tank | 18357 → 7499 → 18466 |
+| Class | 71346 | 71427 | 71542 | 71619 | Talent skill → comparison role | Book → quest → reward |
+| --- |  --- | --- | --- | --- | --- | --- |
+| Druid | A + H | A + H | A + H | A + H | 574 → Caster, 134 → Unassigned, 573 → Healer | 18364 → 7506 → 18470 |
+| Hunter | A + H | A + H | A + H | A + H | 50 → Unassigned, 163 → Ranged, 51 → Unassigned | 18361 → 7503 → 18473 |
+| Mage | A + H | A + H | A + H | A + H | 237 → Caster, 8 → Caster, 6 → Caster | 18358 → 7500 → 18468 |
+| Paladin | A + H | A + H | A + H | A + H | 594 → Unassigned, 267 → Tank, 184 → Melee | 18359 → 7501 → 18472 |
+| Priest | A + H | A + H | A + H | A + H | 613 → Unassigned, 56 → Healer, 78 → Caster | 18362 → 7504 → 18469 |
+| Rogue | A + H | A + H | A + H | A + H | 253 → Melee, 38 → Melee, 39 → Melee | 18356 → 7498 → 18465 |
+| Shaman | A + H | A + H | A + H | A + H | 375 → Caster, 373 → Melee, 374 → Healer | 18363 → 7505 → 18471 |
+| Warlock | A + H | A + H | A + H | A + H | 355 → Caster, 354 → Caster, 593 → Caster | 18360 → 7502 → 18467 |
+| Warrior | A + H | A + H | A + H | A + H | 26 → Melee, 256 → Melee, 257 → Tank | 18357 → 7499 → 18466 |
 
 Each profile runs two separate Lua clients. The routine starts from a new character state with setup complete. Each JSON case includes the observed routine values.
 

@@ -1,9 +1,9 @@
 # Install the WhatNow candidate
 
-Download the candidate ZIP for WoW: Forever 1.60.1 builds 71346, 71427 and 71542,
+Download the candidate ZIP for WoW: Forever 1.60.1 builds 71346, 71427, 71542 and 71619,
 interface 16001. The release notes identify the exact archive and test scope.
 [Download](https://github.com/felipebarbosa4/whatnow/releases) ·
-[Build 71542](validation/FOREVER_71542.md) · [Build 71427](validation/FOREVER_71427.md) · [Build 71346](validation/FOREVER_71346.md#supported-scope) ·
+[Build 71619](validation/FOREVER_71619.md) · [Build 71542](validation/FOREVER_71542.md) · [Build 71427](validation/FOREVER_71427.md) · [Build 71346](validation/FOREVER_71346.md#supported-scope) ·
 [Live-client acceptance](https://github.com/felipebarbosa4/whatnow/issues/11)
 
 The floating red arrow names your current destination and what to do there. At a known flight master it names the NPC and the intended landing. The flight map still confirms the fare and availability. The gold clock next to the yards estimates a straight run to the pointer. It excludes waiting, rides and detours. Drag the arrow to move the labels with it. [#1151](https://github.com/felipebarbosa4/whatnow/issues/1151)
@@ -276,6 +276,10 @@ Details explains a longer run. You still collect each reward yourself.
 For an update to an existing enabled WhatNow installation, you can keep
 Forever open. Back up and replace the addon folder as described below, then
 use `/reload` and verify the new version with `/whatnow diagnose`.
+
+Build 71619 requires alpha.525 or a later release that lists this build.
+Restoring .524 or .523 restores the previous files but leaves guidance
+unavailable on 71619. Keep the character save when changing versions.
 
 Build 71542 requires alpha.386 or a later release that lists this build.
 Restoring alpha.385 on 71542 brings back **Unsupported client**. Keep your

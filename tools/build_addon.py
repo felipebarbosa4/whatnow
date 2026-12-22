@@ -108,8 +108,11 @@ def validate_timing_predecessor(pack):
 
     # Reconstruct each earlier release against its own reviewed inputs.
     earlier = claim.get("earlier", [])
-    if not isinstance(earlier, list) or len(earlier) > 4 or (earlier and (added or builds or not (encounters or landmarks or captions))):
-        raise ValueError("Timing compatibility history requires consecutive encounter additions.")
+    if not isinstance(earlier, list) or len(earlier) > 4 or (earlier and (added or not (builds or encounters or landmarks or captions))):
+        raise ValueError("Timing compatibility history requires consecutive reviewed additions.")
+    if earlier and builds:
+        # Reconstruct the previous build set for every older digest too.
+        pack = {**pack, "builds": [build for build in pack["builds"] if build not in builds]}
     removed = set(encounters)
     revision = claim["revision"]
     for link in earlier:
@@ -119,7 +122,9 @@ def validate_timing_predecessor(pack):
                 or link["revision"] != f"{prefix}.{int(version) - 1}" or link["revision"] == pack["revision"]):
             raise ValueError("Timing compatibility history needs distinct, consecutive reviewed additions.")
         fields = set(link) - {"revision", "digest", "addedCreatures"}
-        if fields == {"addedMeetingLandmarks"} and link["addedMeetingLandmarks"] is True and pack.get("weeklyMeetingLandmarks"):
+        if fields == {"addedUnlockCaptions"} and link["addedUnlockCaptions"] is True and pack.get("unlockCaptions"):
+            pack = {key: value for key, value in pack.items() if key != "unlockCaptions"}
+        elif fields == {"addedMeetingLandmarks"} and link["addedMeetingLandmarks"] is True and pack.get("weeklyMeetingLandmarks"):
             pack = {key: value for key, value in pack.items() if key != "weeklyMeetingLandmarks"}
         elif (fields == {"addedEncounters"} and valid_item_ids(link["addedEncounters"])
               and set(link["addedEncounters"]) <= ids - removed):

@@ -1,0 +1,17 @@
+# Forever 1.60.1 build 71619
+
+Reviewed December 22 for [#1243](https://github.com/felipebarbosa4/whatnow/issues/1243).
+
+The active wowf installation record and the Blizzard-signed Forever executable both reported 1.60.1.71619. This changed during the alpha.524 rollout. Installation stopped before swapping the existing .523 directory. In simulated startup with build 71619, both published packages showed **Unsupported client**.
+
+## Compatibility
+
+The [71619 UI export](https://github.com/Gethe/wow-ui-source/commit/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac) adds an optional TCP checkbox in Network settings and updates the version marker. The comparison with 71542 contains no generated API changes. WhatNow does not use this checkbox. [Blizzard's hotfix list](https://worldofwarcraft.blizzard.com/en-gb/news/24315281/wow-forever-hotfixes-november-23-2026) provides gameplay context. The review concerns startup only. All catalog facts retain their existing evidence scope.
+
+Alpha.525 pack `forever-71619.161` adds 71619 to the existing list of 71346, 71427 and 71542. The project, version and interface 16001 checks remain in place. Visible recurring quests can retain their identity within the same reset window. Old durations remain scoped to the build where they were measured. The compiler reconstructs the prior build list before checking the four older timing digests.
+
+## Verification
+
+The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.
+
+Signed-in checks remain under [#11](https://github.com/felipebarbosa4/whatnow/issues/11). Verify the normal level-cap cue, session time, task continuity through a fight and flight, and current direction after recovery. [Installation and rollback](../INSTALL.md).

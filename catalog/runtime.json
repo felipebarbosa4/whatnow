@@ -1,13 +1,15 @@
 {
   "contract": 1,
-  "revision": "forever-71542.160",
-  "predecessor": "forever-71542.159",
+  "revision": "forever-71619.161",
+  "predecessor": "forever-71542.160",
   "timingPredecessor": {
-    "revision": "forever-71542.159",
-    "digest": "e5221b1c3dbd2f42e08ee66aec31b894541694202f6dd98cd6b68d6ac4269865",
+    "revision": "forever-71542.160",
+    "digest": "2d06fd4ca51eb572c973aaf04e093ccba96505a43a5d20e3d2304942e72a6893",
     "addedCreatures": [],
-    "addedUnlockCaptions": true,
+    "addedBuilds": [71619],
     "earlier": [
+      {"revision": "forever-71542.159", "digest": "e5221b1c3dbd2f42e08ee66aec31b894541694202f6dd98cd6b68d6ac4269865",
+        "addedCreatures": [], "addedUnlockCaptions": true},
       {"revision": "forever-71542.158", "digest": "1ba1ad367cebdd0861b47bc28b5258ed67c2cc7916728bc2a862df9de4d203bc",
         "addedCreatures": [], "addedMeetingLandmarks": true},
       {"revision": "forever-71542.157", "digest": "87b275b65a595dba6a2d9ee47cbcc9f76289c396b19de5ff748dc9e94b64ad19",
@@ -18,7 +20,7 @@
   },
   "edition": "Forever",
   "interface": 16001,
-  "builds": [71346, 71427, 71542],
+  "builds": [71346, 71427, 71542, 71619],
   "levelCap": 60,
   "levelCapSource": "https://worldofwarcraft.blizzard.com/en-us/news/24315820/world-of-warcraft-forever-goes-live-globally-november-4",
   "classes": [
