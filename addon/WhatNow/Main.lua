@@ -1372,6 +1372,9 @@ refresh = function()
         end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
+        -- Route selection can replace the objective with a temporary boarding instruction.
+        plan.objectiveLabel, plan.objectiveDestination = plan.current.label, plan.current.destination
+        plan.objectiveKey = plan.current.key
         if not plan.current.giverFlightNode then
             app.FlightNetwork.priceApproaches(state, plan, snapshot)
             app.Forever.captureFlightApproach(snapshot, plan.current.point, plan.current.journeyReturn,
@@ -1627,6 +1630,7 @@ local function startRuntime()
             local cash = app.Evidence.value(snapshot, "cash")
             app.Timing.beginFlight(context, snapshot, offer, app.Forever.read(GetTime), plan and plan.current)
             if app.Budget.book(flight, offer, cash) then
+                view.boardFlight()
                 context.flightAttempt = { trip = flight.pending, session = context.taxiSession }
             else
                 context.taxiRefusal = nil
@@ -1940,6 +1944,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
                 app.State.record(state, "offer:" .. id, "client")
             end
         elseif id and event == "QUEST_REMOVED" then
+            view.forgetQuest(id)
             app.State.removeQuest(state, id, app.Forever.questActive(id))
             app.Timing.removeQuest(context, id)
             if context.attunementHandoff and context.attunementHandoff.fromQuest ~= id then context.attunementHandoff = nil end
@@ -1947,6 +1952,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         elseif event == "QUEST_LOG_UPDATE" then
             app.State.recheckQuestRemovals(state, app.Forever.questActive)
         elseif id and event == "QUEST_TURNED_IN" then
+            view.forgetQuest(id)
             app.TierSets.observeQuest(state, snapshot, id, true)
             local _, money = ...
             local cashAward = app.Forever.eventCash(money)

@@ -95,4 +95,5 @@ function GoalIcon.render(button, target)
     end
     button:Show()
     if ownedTooltip(button) then showTooltip(button) end
+    return icon
 end

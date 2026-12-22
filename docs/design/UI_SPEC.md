@@ -327,6 +327,8 @@ At the cap, Auto considers eligible endgame work within the supported coverage. 
 
 When completion is confirmed, promote the next feasible step without asking whether to continue. Do not flip the arrow for small score fluctuations. Replan at meaningful changes: a blocked route, actual completion, changed group, changed bind, death, missed transport or an expired prerequisite. During a flight/loading transition, preserve the locked leg until the next meaningful observation. Combat suspension cannot clear a manual pause.
 
+[Task continuity #1220](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the last confirmed objective in the same cue during combat and taxi travel. A booked ride keeps the task behind the flight even if the taxi map closes before takeoff. Hide bearings, live estimates, markers, group actions and balance information. Details may explain why updates are suspended. Keep the planner inactive until fresh evidence is available. An interruption without a prior task can still show a short status.
+
 **Later** defers a step; it does not complete it. **Skip** changes the plan; it does not remove prerequisites. Automatic completion and manual completion keep distinct evidence.
 
 ## Details only on request

@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.517 is in verification for keeping tasks visible in combat and on taxis. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
+
 - Alpha.516 checks recent fares before guiding a flight approach. Verify departure changes and actual booking in the client. [#1217](https://github.com/felipebarbosa4/whatnow/issues/1217)
 
 - Alpha.515 keeps measured local rates after Skip timer. Verify live rendering, site changes and observed yields. [#1214](https://github.com/felipebarbosa4/whatnow/issues/1214)
