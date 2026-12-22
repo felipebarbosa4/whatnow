@@ -1,8 +1,8 @@
 # WhatNow class coverage
 
-**72 synthetic profiles passed** for 0.1.0-alpha.525 on WoW Forever with pack `forever-71619.161` and interface 16001.
+**72 synthetic profiles passed** for 0.1.0-alpha.526 on WoW Forever with pack `forever-71619.161` and interface 16001.
 
-ZIP SHA-256 `752057de40253699523caf7d63d4bc80e7a9b024062b0fbdbada5432c57285e8`
+ZIP SHA-256 `b577b45ab20cc63a15f7214f1b22409c04668531f5f4e72171732a9fe6091cd5`
 
 A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These inputs test class handling independently of faction. They make no claim about playable combinations, regional availability or live results. Region is unspecified.
 
