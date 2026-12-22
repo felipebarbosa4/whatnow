@@ -78,7 +78,7 @@ local function click(parent, label)
     assert(parent and parent:IsShown(), label)
     for _, button in ipairs(frames) do
         local owner = button.parent
-        if button.text == label and button.scripts.OnClick and owner
+        if button.text == label and button.scripts.OnClick and button:IsShown() and owner
             and (owner == parent or (owner.parent == parent and owner:IsShown())) then
             button.scripts.OnClick(button)
             return
@@ -99,7 +99,12 @@ event("UNIT_LEVEL","player")
 click(namedFrame("WhatNowWelcome"), "Start WhatNow")
 local state = WhatNowCharacter
 assert(state.onboardingComplete and not state.prefs.goal and not state.prefs.content)
-click(namedFrame("WhatNowPlayTime"), "30 min")
+local timer = namedFrame("WhatNowPlayTime")
+click(timer, "Skip timer")
+assert(not timer:IsShown() and not state.playWindow and not state.prefs.sessionSeconds)
+expect("Turn in quest")
+SlashCmdList.WHATNOW("session")
+click(timer, "30 min")
 assert(app.State.sessionRemaining(state,clock) == 1800)
 local function snapshot()
     local input = app.Forever.capture(12, state.prefs, {})
@@ -150,7 +155,17 @@ event = boot(nil,nil,true,nil,{false,true})
 state = WhatNowCharacter
 assert(app.State.sessionRemaining(state,clock) == 1740)
 expect("Turn in quest")
-SlashCmdList.WHATNOW("session auto")
+event("PLAYER_LEAVING_WORLD")
+event("PLAYER_LOGOUT")
+clock = clock + 30
+event = boot(nil,nil,true,nil,{true,false})
+state = WhatNowCharacter
+assert(app.State.sessionToResume(state) == 1740)
+click(namedFrame("WhatNowPlayTime"), "Skip timer")
+assert(not state.playWindow and not state.prefs.sessionSeconds)
+event = boot(nil,nil,true,nil,{false,true})
+state = WhatNowCharacter
+assert(not namedFrame("WhatNowPlayTime") and not state.playWindow)
 expect("Turn in quest")
 local key = assert(state.current)
 quests = {second}

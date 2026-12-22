@@ -151,8 +151,8 @@ def markdown(report):
         "",
         "## What each case covers",
         "",
-        "- No guide at 59. At 60, complete the welcome, start Auto for 30 minutes, open settings, "
-        "switch to Quests and back, then reload with 29 minutes left.",
+        "- No guide at 59. At 60, complete the welcome, skip the timer, start Auto for 30 minutes, open settings, "
+        "switch to Quests and back, reload with 29 minutes left, skip on return and reload without a timer.",
         "- Check three committed talent groups separately. Mixed or staged talents leave the role "
         "unassigned. A chosen Tank override stays on its original loadout across reload.",
         "- Ignore a cosmetic class and withhold class work when the base class is hidden. "

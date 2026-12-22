@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.509 is in verification for optional play time. [#1202](https://github.com/felipebarbosa4/whatnow/issues/1202)
+
 - Alpha.508 offers a daily dungeon search after weekly completion in idle solo Auto. Verify the boss, LFG selection and separate loot receipt. [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
 
 - Alpha.507 shows the bag and slot for ready local actions. Verify the pointer with open and closed bags, an item move and a lock change. [#1196](https://github.com/felipebarbosa4/whatnow/issues/1196)
