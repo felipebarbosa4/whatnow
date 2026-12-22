@@ -883,6 +883,12 @@ appear in separate sections. Hover an icon for the exact item tooltip and
 scroll to compare readable stat changes, slots and set bonuses. You choose
 the actual reward in the quest window.
 
+When Auto shows **Review stat gain** without a gear role, it can point
+to the stronger of two pieces for the same occupied armor slot. For
+example, if one cloak gives more Agility and all other stats match,
+Details names Agility. A tradeoff keeps the existing selection.
+You choose whether to equip it. [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
+
 **Review carried gear** can appear when a usable item in your bags fits an
 empty equipment slot or offers a confirmed gain across the supported stats.
 A loss in the compared stats leaves the item for deliberate comparison. A carried

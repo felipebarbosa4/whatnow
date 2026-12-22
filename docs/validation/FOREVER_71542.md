@@ -2,6 +2,18 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Neutral armor comparison [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
+
+With tied talent points and two synthetic cloaks, the released .519 ZIP
+pointed a Hunter at backpack slot 1. The other cloak had three more points
+of the compared stat and the same Stamina. The .520 ZIP points to slot 2
+and explains the difference. The replay covers all nine classes in Both
+and PvE and keeps these items out of PvP Auto. A separate Beast Mastery
+case checks Agility in Details, a Stamina tradeoff, an extra field, a proc,
+a pin and reversed bag order. No role or talent preference is inferred.
+Verify both actual item links, the bag pointer and the change after
+equipping on a signed-in character.
+
 ## Purchased pattern mail [#484](https://github.com/felipebarbosa4/whatnow/issues/484)
 
 On 2026-12-22 the pinned [inbox code](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L320-L361), [page controls](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L438-L444), [attachment lookup](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L704-L724) and [attachment button IDs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.xml#L1263-L1278) were reviewed as interface references. These sources do not establish which controls a Forever client exposes. The pointer needs a visible enabled control, a readable rectangle and the current page, row identity or exact attachment ID as applicable. It moves only the WhatNow arrow. No sender, subject or letter contents are needed.
