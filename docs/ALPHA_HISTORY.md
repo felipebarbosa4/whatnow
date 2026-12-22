@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.523**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.525**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **518 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.523 are the published updates after project recovery.
+GitHub lists **520 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.525 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.523
+## Alpha.271–alpha.525
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -563,3 +563,5 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.521](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.521) | Keeps the task through missed updates | During combat or a taxi ride, a missing signal no longer erases your objective while the game confirms you are alive. |
 | [alpha.522](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.522) | Highlights the deciding stat | The gear cue shows the gain over your equipped item for the stat that broke the tie between bag choices. |
 | [alpha.523](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.523) | Rechecks after combat or landing | If the game updates late, the arrow can return without waiting for another event. |
+| [alpha.524](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.524) | Rechecks quest trips when Hearthstone is ready | Keep following the current cue while a faster return cools down. |
+| [alpha.525](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.525) | Supports Forever build 71619 | Auto resumes with the same progress, session time and flight expenses. |
