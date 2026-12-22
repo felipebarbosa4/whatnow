@@ -12194,6 +12194,9 @@ do
     price = 2100
     event("TAXI_NODE_STATUS_CHANGED")
     blocked("Flight limit reached", "over allowance")
+    event("TAXIMAP_CLOSED")
+    assert(hud() ~= "Check flight" and select(2, hud()) ~= "Everlook" and not WhatNowCharacter.flight.reservation)
+    event("TAXIMAP_OPENED")
     price, cash = 2000, 1999
     event("TAXI_NODE_STATUS_CHANGED")
     blocked("Not enough gold", "insufficient cash")
@@ -19465,6 +19468,42 @@ do
 
     event("TAXIMAP_OPENED")
     assert(hud() == "Take flight" and ledger.reservation and ledger.reservation.fare == 41)
+    do
+        local reserve = WhatNowCharacter.prefs.cashReserve
+        local function closeAndCheck(master)
+            event("TAXIMAP_CLOSED")
+            assert(checking(master) and not ledger.reservation and not ledger.pending and ledger.totalSpent == 0, hud())
+        end
+        fare = 101
+        event("TAXI_NODE_STATUS_CHANGED")
+        assert(hud() == "No confirmed route" and not ledger.reservation)
+        closeAndCheck(nearby)
+        -- A different departure has its own quote. The previous ride cannot
+        -- revive the first price, even if the generic master is also blocked.
+        current.nodeID, current.name, fare = nearby.nodeID, nearby.name, 60
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and ledger.reservation.fare == 60)
+        closeAndCheck(nearby)
+        cash = 50
+        event("PLAYER_MONEY")
+        assert(hud() ~= "Check flight" and not ledger.reservation, hud())
+        cash = 1000
+        event("PLAYER_MONEY")
+        assert(checking(nearby))
+        current.nodeID, current.name, fare = origin.nodeID, origin.name, 41
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and ledger.reservation.fare == 41)
+        closeAndCheck(origin)
+        WhatNowCharacter.prefs.cashReserve = 960
+        event("QUEST_POI_UPDATE")
+        assert(hud() ~= "Check flight" and not ledger.reservation)
+        WhatNowCharacter.prefs.cashReserve = reserve
+        event("QUEST_POI_UPDATE")
+        assert(checking(origin) and not ledger.reservation)
+        event("TAXIMAP_OPENED")
+        assert(hud() == "Take flight" and ledger.reservation.fare == 41)
+        print("PASS closed flight checks respect the latest price per departure, current money and protected funds")
+    end
     offer.state = Enum.FlightPathState.Unreachable
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "No confirmed route" and not ledger.reservation)
@@ -19654,6 +19693,9 @@ do
     assert(checking(keep.name))
     event("TAXIMAP_OPENED")
     assert(hud() == "No confirmed route" and not ledger.reservation, "The live fare must fit the allowance")
+    event("TAXIMAP_CLOSED")
+    assert(hud() == "No confirmed route" and not arrow:IsShown() and not ledger.reservation)
+    event("TAXIMAP_OPENED")
     fare = 61
     event("TAXI_NODE_STATUS_CHANGED")
     assert(hud() == "Take flight" and ledger.reservation.fare == 61 and ledger.totalSpent == 0)
@@ -19691,7 +19733,15 @@ do
     playerMap, playerX, zoneNodes[1413] = 1413, 0.2, {crossroads, taurajo}
     event("ZONE_CHANGED_NEW_AREA")
     assert(checking(taurajo.name), "The smaller verified ground approach wins when both departures qualify")
-    menuMap, originID, offeredID, offerState = goalMap, 77, 42, 2
+    menuMap, originID, offeredID, offerState, fare = goalMap, 77, 42, 1, 101
+    event("TAXIMAP_OPENED")
+    event("TAXIMAP_CLOSED")
+    assert(checking(crossroads.name) and not ledger.reservation, "Reprice the departure before comparing walks")
+    fare = 61
+    event("TAXIMAP_OPENED")
+    event("TAXIMAP_CLOSED")
+    assert(checking(taurajo.name) and not ledger.reservation, "A new affordable quote restores the shorter approach")
+    offerState = 2
     event("TAXIMAP_OPENED")
     assert(hud() == "No confirmed route" and not ledger.reservation)
     event("TAXIMAP_CLOSED")

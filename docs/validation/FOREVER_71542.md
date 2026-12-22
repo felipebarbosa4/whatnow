@@ -2,6 +2,14 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Flight approaches after an unaffordable quote [#1217](https://github.com/felipebarbosa4/whatnow/issues/1217)
+
+In the .515 ZIP with a synthetic 100-copper allowance, a 101-copper quote correctly removed the reservation. Closing the map still sent all nine classes back to the recorded departure.
+
+On the .516 ZIP, synthetic 71542 runs across all nine classes redirected the approach. Two different departure prices remained separate. Reducing funds or raising the reserve withdrew both checks. A new affordable price restored the shorter approach. The Barrens fixture switched from Camp Taurajo to the Crossroads and back. The Auberdine fixture withheld the blocked flight without selecting Everlook. These prices and simulated offers establish no live fare or connection.
+
+For WN-T04 through WN-T06, compare the actual map, spendable funds, selected approach, new offer, payment and landing under [#11](https://github.com/felipebarbosa4/whatnow/issues/11). A closed map never authorizes booking.
+
 ## Local rates with Skip timer [#1214](https://github.com/felipebarbosa4/whatnow/issues/1214)
 
 In synthetic 71542 sessions on the published .514 ZIP, all nine classes switched from the stronger local farm to an incidental objective on removing the timer. The comparison depended on time left and could also lack the server clock for sample freshness.

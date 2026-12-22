@@ -35,10 +35,29 @@ function Network.continentMap(origins, faction)
     return continents[world]
 end
 
-function Network.unavailable(snapshot, origin, destination)
+-- Price only closed-map approaches for this plan. The scoped observations stay
+-- intact so a changed reserve or a fresh offer can immediately restore a route.
+function Network.priceApproaches(state, plan, snapshot)
+    local step = plan.current
+    if snapshot.taxiOpen or not snapshot.flightChecks or not step.point or step.gatheringTravel then return end
+    local protected = (plan.reservations.cash or 0) + (step.destinationCash or 0)
+    snapshot.approachBudget = {
+        ledger = app.Budget.preview(state, plan.budgetIntent or step.flightIntent, snapshot, protected),
+        prefs = state.prefs, protected = protected,
+    }
+end
+
+function Network.unavailable(snapshot, origin, destination, fareFits)
     local check = snapshot.flightChecks and snapshot.flightChecks[origin]
     local status = check and check.states[destination]
-    return status == "unreachable" or status == "ambiguous"
+    if status == "unreachable" or status == "ambiguous" then return true end
+    local fare = check and check.fares[destination]
+    if not fare then return false end
+    if fareFits then return not fareFits(fare) end
+    local budget = snapshot.approachBudget
+    if not budget then return false end
+    local reason = app.Budget.reserveObstacle(budget.ledger, budget.prefs, fare, E.value(snapshot, "cash"), budget.protected)
+    return reason == "insufficient cash" or reason == "protected funds" or reason == "over allowance"
 end
 
 local function indexedNodes(list)
@@ -120,7 +139,6 @@ function Network.approach(snapshot, goal, origins, landings, transit, nearbyOnly
             local sure = distances(id, faction, discovery, false)
             local possible
             local hadRejection, hasAlternative = false, false
-            local check = snapshot.flightChecks and snapshot.flightChecks[id]
             for _, arrival in ipairs(eligibleArrivals) do
                 local landing = arrival.node
                 local segments = sure[landing.id]
@@ -129,8 +147,7 @@ function Network.approach(snapshot, goal, origins, landings, transit, nearbyOnly
                     segments = possible[landing.id]
                 end
                 if segments and segments > 0 then
-                    local fare = check and check.fares[landing.id]
-                    if Network.unavailable(snapshot, id, landing.id) or (fare and fareFits and not fareFits(fare)) then
+                    if Network.unavailable(snapshot, id, landing.id, fareFits) then
                         hadRejection = true
                     else
                         hasAlternative = true
