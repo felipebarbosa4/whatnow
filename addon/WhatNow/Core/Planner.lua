@@ -770,6 +770,8 @@ local function weeklyOption(snapshot, target, week, position, estimate)
     local option = { target=target, keys=keys }
     local route = app.Forever.weeklySourceRoute(snapshot, { target=target, week=week })
     local gate = route and route.gate
+    option.distance = route and app.Routes.distance(position, gate or route.meetingPoint)
+    if not estimate then return option end
     local visit = gate and app.DungeonTiming.target(
         target.map, target.dungeon, target.dungeonID, target.boss, gate)
     if not visit then return option end
@@ -783,6 +785,13 @@ local function weeklyOption(snapshot, target, week, position, estimate)
     option.walk, option.remote = weeklyWalk(snapshot, option, position, snapshot, snapshot.serverTime)
     if option.walk then option.total = option.walk + allowance end
     return option
+end
+
+-- Also used for a daily boss search. A search never starts a timed visit.
+function Planner.dungeonSearchOption(snapshot, target, estimate)
+    local position = Evidence.value(snapshot, "position")
+    if not position then return end
+    return weeklyOption(snapshot, target, snapshot.weeklyWindow, position, estimate)
 end
 
 local function weeklyCost(option)

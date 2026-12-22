@@ -1,8 +1,8 @@
 # WhatNow class coverage
 
-**54 synthetic cases passed** for 0.1.0-alpha.507 on WoW Forever with pack `forever-71542.160` and interface 16001.
+**54 synthetic cases passed** for 0.1.0-alpha.508 on WoW Forever with pack `forever-71542.160` and interface 16001.
 
-ZIP SHA-256 `ce9bdaf803a22e9d61061951ba53a5e29302a50c0c68e6af48f04a85aaf98252`
+ZIP SHA-256 `03b775decabf74d10094f1b23822c75986ff0eecd775a81c3203f0c91c98714a`
 
 A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These inputs test class handling independently of faction. They make no claim about playable combinations, regional availability or live results. Region is unspecified.
 

@@ -2,6 +2,34 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## After the weekly [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
+
+A packaged alpha.507 Hunter replay returned **Weekly flagged complete**.
+This was an idle message that replaced the explanation for a missing task.
+The weekly had no effect on the separate personal boss flags.
+
+Alpha.508 matches named bosses and instance maps against the existing
+[Forever flag associations](https://github.com/ATTWoWAddon/AllTheThings/blob/c12d641/.contrib/.db/forever/expansion%20features/undermine%20trader.lua)
+and [daily evidence](FOREVER_71346.md#equipment-from-pix-xizzix). It makes a search proposal
+only for an idle, solo outdoor character with a clear personal flag, wallet
+room and Group Finder access. A live same-second daily reset read can support
+a search when the mode is unavailable. It grants no saved occurrence or
+timing history. Five minutes is the minimum window reserved for looking
+for a group. Group formation and completion are never guaranteed.
+
+Prefer the shortest fitting measured approach and visit, then a comparable
+nearby entrance, then stable catalog order. Discard known overruns. Check
+the dungeon, daily boundary and native listing again on click. The player
+retains control of the draft, role, post and group. The existing weekly,
+loot, currency and gear receipts remain independent.
+
+The focused synthetic 71542 scenario passed with all nine class inputs.
+It exercises the Blackrock Depths selection, a change to Sunken Temple
+before clicking, missing mode, a near reset, inaccessible Group Finder,
+unknown personal eligibility, capped currency, an existing draft and the
+return to Pix when the weekly flag clears. In the signed-in client check
+the boss, button, selection and actual loot separately in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Local bag directions [#1196](https://github.com/felipebarbosa4/whatnow/issues/1196)
 
 The alpha.506 archive lacked a bag location in the synthetic Hunter book

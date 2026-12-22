@@ -469,6 +469,7 @@ local function decisionEvidence(step)
     local cue = step or plan.status
     if cue and cue.weeklySource then return "dungeon source" end
     if cue and cue.weeklyPartyButton then return "weekly party" end
+    if cue and cue.dailyReal then return "daily Real LFG" end
     if cue and cue.weeklyWait then return "weekly pickup" end
     if cue and cue.indoor and cue.weekly then return "weekly marker" end
     if cue and cue.weeklyDeadlineAt then return step and "weekly return" or "weekly meeting" end
@@ -501,7 +502,7 @@ end
 
 local function diagnosticDecision(step)
     local recovery = context.awaitingRecovery and "waiting" or context.combatResult
-    local activity = plan.status and plan.status.weeklySource and "dungeon" or activityKind(step)
+    local activity = plan.status and (plan.status.weeklySource or plan.status.dailyReal) and "dungeon" or activityKind(step)
     return " | activity=" .. activity .. " | decision evidence=" .. decisionEvidence(step)
         .. (recovery and " | first after combat=" .. recovery or "")
 end
@@ -562,6 +563,7 @@ local function dispatch(command, arg, extra)
         refresh()
         local listing = snapshot.weeklyListing
         if listing and previous and listing.id == previous.id and listing.week == previous.week
+            and listing.daily == previous.daily and listing.encounter == previous.encounter
             and listing.openOnly == previous.openOnly and listing.posted == previous.posted
             and listing.reviewKey == previous.reviewKey
             and (listing.search and listing.search.key) == (previous.search and previous.search.key) then
@@ -1467,7 +1469,8 @@ refresh = function()
     local sourceRecheck = app.Quests.describeWeeklySource(plan, snapshot, state)
         or (snapshot.weeklySource and snapshot.weeklySource.recheckAt)
     if sourceRecheck then recheck = math.min(recheck or math.huge, sourceRecheck) end
-    app.Quests.describeWeeklyWait(plan, snapshot, state)
+    local finderRecheck = app.Quests.describeWeeklyWait(plan, snapshot, state)
+    if finderRecheck then recheck = math.min(recheck or math.huge, finderRecheck) end
     if meetingRecheck then recheck = math.min(recheck or math.huge, meetingRecheck) end
     app.Character.locateBagAction(plan.current, context)
     local forecastRecheck = view.render(plan, state, snapshot)

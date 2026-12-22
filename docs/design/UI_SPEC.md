@@ -8,6 +8,12 @@ Include English and Brazilian Portuguese whenever a change adds or revises playe
 
 ## Visual direction
 
+After weekly completion, keep other confirmed work on screen. If solo Auto
+has an eligible daily dungeon search, pair **Earn Reals** with the dungeon
+name and aim the local arrow at its LFG control. Keep the boss and timing
+in Details. A weekly completion by itself is never a destination.
+[#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
+
 For [#1196](https://github.com/felipebarbosa4/whatnow/issues/1196), use the
 destination line for the confirmed bag and slot of a ready local action.
 Move the existing arrow to the visible item button only while its identity
