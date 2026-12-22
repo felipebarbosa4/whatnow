@@ -26932,12 +26932,37 @@ do
     carried[12219], carried[12335] = 1, 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Do quest objectives" and objective.target.item == ring, "An unreadable gem is not a shortage")
+    SlashCmdList.WHATNOW("pin")
     carried[12219], carried[12335], carried[12336], carried[12337] = 1, 1, 1, 1
     event("BAG_UPDATE_DELAYED")
-    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[gems])
+    assert(hud() == "Check turn-in" and WhatNowCharacter.pinned == gems, "Keep the pinned review")
+    SlashCmdList.WHATNOW("pin")
+    local arrow = assert(namedFrame("WhatNowDirectionArrow"))
+    assert(hud() == "Awaiting turn-in" and not WhatNowCharacter.progress[gems])
+    assert(not arrow:IsShown() and not card:IsShown(), "A completed material list should retire the collection cue")
     quests[1].ready, carried[12336] = true, secret
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check quest items")
+    assert(hud() == "Inventory pending" and not arrow:IsShown() and not WhatNowCharacter.progress[gems])
+    local priorWaypoint, priorReward = C_QuestLog.GetNextWaypoint, GetQuestLogRewardMoney
+    C_QuestLog.GetNextWaypoint = function(id)
+        if id == first then return localMap, 0.55, 0.5 end
+        if id == 900003 then return localMap, 0.4, 0.5 end
+    end
+    GetQuestLogRewardMoney = function(id) if id == 900003 then return 300 end end
+    quests[2] = { id=900003, title="Synthetic delivery", ready=true, map=localMap, x=0.4 }
+    event("QUEST_LOG_UPDATE")
+    assert(hud() == "Turn in quest" and WhatNowCharacter.current == WhatNowCharacter.accepted[900003].key)
+    assert(not arrow:IsShown() and not WhatNowCharacter.progress[gems])
+    quests[2] = nil
+    event("QUEST_REMOVED", 900003)
+    assert(hud() == "Inventory pending" and not arrow:IsShown())
+    carried[12336] = 1
+    event("BAG_UPDATE_DELAYED")
+    assert(arrow:IsShown() and WhatNowCharacter.current == gems and not WhatNowCharacter.progress[gems])
+    carried[12336] = 0
+    event("BAG_UPDATE_DELAYED")
+    assert(hud() == "Materials missing" and not arrow:IsShown() and not WhatNowCharacter.progress[gems])
+    C_QuestLog.GetNextWaypoint, GetQuestLogRewardMoney = priorWaypoint, priorReward
     carried[12336] = 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Turn in quest" and not WhatNowCharacter.progress[gems])
@@ -26958,11 +26983,11 @@ do
     assert(materialIcon(quests[1].title, 12323).quantity.text == "0")
     carried[12339], carried[12300], carried[12323] = 0, secret, 1
     event("BAG_UPDATE_DELAYED")
-    assert(hud() == "Check quest supplies" and objective.target.item == ring)
+    assert(hud() == "Inventory pending" and not arrow:IsShown() and not card:IsShown())
     assert(not materialIcon(quests[1].title, 12339) and materialIcon(quests[1].title, 12300).quantity.text == "?")
     carried[12300] = 0
     event("BAG_UPDATE_DELAYED")
-    assert(hud() == "Check quest supplies" and objective.target.item == 12300)
+    assert(hud() == "Materials missing" and not arrow:IsShown() and not WhatNowCharacter.progress[forge])
     carried[12300] = 1
     event("BAG_UPDATE_DELAYED")
     assert(hud() == "Prepare group")
@@ -26972,7 +26997,7 @@ do
     assert(hud() == "Prepare group" and WhatNowCharacter.progress[gems].client and not detailsShown())
     carried[12324] = 1
     event("QUEST_LOG_UPDATE")
-    assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[forge])
+    assert(hud() == "Awaiting turn-in" and not WhatNowCharacter.progress[forge])
     quests[1].ready = true
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Turn in quest")
@@ -27066,7 +27091,7 @@ do
         assert(material(14619).quantity.text == "14/15")
         carried[14619] = 15
         event("BAG_UPDATE_DELAYED")
-        assert(hud() == "Check turn-in" and not WhatNowCharacter.progress[fragmentKey])
+        assert(hud() == "Awaiting turn-in" and not WhatNowCharacter.progress[fragmentKey])
         quests[1].ready = true
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Turn in quest")
@@ -27087,11 +27112,11 @@ do
 
         carried[14644], carried[12359] = 1, 1
         local forgeKey = accept(forge, false)
-        assert(hud() == "Check quest supplies" and objective.target.item == 12359)
+        assert(hud() == "Materials missing" and not WhatNowCharacter.progress[forgeKey])
         assert(material(12359).quantity.text == "1/2")
         carried[12359] = secret
         event("BAG_UPDATE_DELAYED")
-        assert(hud() == "Check quest supplies" and objective.target.item == 13704 and material(12359).quantity.text == "?/2")
+        assert(hud() == "Inventory pending" and material(12359).quantity.text == "?/2")
         carried[12359] = 2
         event("BAG_UPDATE_DELAYED")
         assert(hud() == "Do quest objectives" and objective.target.item == 14645)

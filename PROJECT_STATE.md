@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.506 is in verification for dungeon unlock readiness. [#1193](https://github.com/felipebarbosa4/whatnow/issues/1193)
+
 - Alpha.505 skips blocked class book checks in Auto. Verify the North bearing, floor marker and matching Lorekeeper. [#1190](https://github.com/felipebarbosa4/whatnow/issues/1190)
 
 - The [release class matrix](docs/validation/RELEASE_COVERAGE.md) began with alpha.504 under [#1188](https://github.com/felipebarbosa4/whatnow/issues/1188). Each CI build checks nine classes, three builds and both synthetic faction inputs. WN-C03 still needs signed-in class evidence under [#16](https://github.com/felipebarbosa4/whatnow/issues/16) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).

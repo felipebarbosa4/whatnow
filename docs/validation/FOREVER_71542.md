@@ -2,6 +2,25 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Dungeon unlock readiness [#1193](https://github.com/felipebarbosa4/whatnow/issues/1193)
+
+The public alpha.505 ZIP reproduced three requests for manual checks in
+synthetic Auto. The Seal of Ascension test confirmed the group before the
+final gemstone count became unreadable. The Scholomance tests used the
+Alliance and Horde paths with 14 of 15 fragments, then 15 of 15.
+
+Alpha.506 separates a known shortage, an unavailable count and a wait for
+quest readiness. The Seal scenario keeps an explicit pin, then releases it.
+An unrelated nearby delivery should take over without losing the accepted
+quest. A valid turn-in marker 150 synthetic yards away should restore the
+arrow when the count recovers. Losing a gem must withdraw it. The second
+stage can still offer the carried gift. Neither reaching the marker nor
+having every material awards the key.
+
+The signed-in check under [#11](https://github.com/felipebarbosa4/whatnow/issues/11)
+needs real bag updates, readiness, direction, successful quest turn-in
+and separate confirmation of the access item.
+
 ## Class book directions [#1190](https://github.com/felipebarbosa4/whatnow/issues/1190)
 
 The [class matrix](RELEASE_COVERAGE.md) reproduced an unpinned **Check library access**
