@@ -107,6 +107,13 @@ For a covered PvE dungeon or raid, actual party, entrance and access evidence de
 
 For two otherwise comparable safe carried upgrades, Auto can prefer a verified stat gain that fits the dominant committed talent group. The user-selected gear role takes precedence. Here a role is a limited gear comparison profile. Live group role, required access, enchantments, set bonuses, item effects and protected gear have their own checks. Use the following mappings only after the client confirms a single dominant group with build-scoped IDs. The neutral cases continue to use the other available item evidence. [Forever talent group data, build 71346](https://wago.tools/db2/TraitNodeGroupDisplayInfo/csv?build=1.60.1.71346)
 
+For a neutral profile, Auto can break a tie between two already eligible
+bag reviews for the same occupied armor slot and exact worn variant.
+All three pieces must report the same known stat fields. The chosen
+piece must improve at least one value without losing another. This
+comparison cannot qualify an item for PvP, reorder a trip or estimate
+combat performance. [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
+
 | Class | Comparison for a verified dominant tree | Forever class overview |
 | --- | --- | --- |
 | Druid | Balance caster, Restoration healer, Feral neutral | [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24301515) |

@@ -2785,7 +2785,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or sharesSetEntrance(current, step)) and not used[step.key]
             and (not slack or slack > 0)
             and Planner.reserve(snapshot, plan.reservations, step.costs, protectedCash) then
-            if canImproveRoutine and step.autoRoleStats and step.key ~= state.pinned then
+            if canImproveRoutine and (step.autoRoleStats or step.neutralArmorStats) and step.key ~= state.pinned then
                 local reason
                 step, reason = app.GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
                 if not current and reason then plan.selectionNote = reason end

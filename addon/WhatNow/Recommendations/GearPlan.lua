@@ -271,16 +271,48 @@ function GearPlan.clearCarriedGain(step, snapshot)
         and clearEffects(step.itemLink, snapshot) and clearEffects(worn.link, snapshot)
 end
 
--- Reordering a trip needs a usable, unreserved item for the active role.
-function GearPlan.freeCarriedUpgrade(state, snapshot, step)
+local function freeCarriedItem(state, snapshot, step)
     local item = step.gearComparison
-    if not (step.gearCarried and step.autoRoleStats and item and item.id
+    if not (step.gearCarried and item and item.id
         and (step.carriedStatGain or step.fillsEmptySlot))
         or step.costs or step.gearPlanReviewOnly or item.setID ~= false or item.limited
         or (snapshot.savedSetItems or {})[item.id] or (snapshot.questHandInItems or {})[item.id]
         or ((state.prefs.materialReserve or {})[item.id] or 0) > 0 then return end
     if step.carriedStatGain and not plainCarriedStats(item) then return end
     return GearPlan.clearCarriedGain(step, snapshot)
+end
+
+-- Reordering a trip additionally requires a comparison for the active role.
+function GearPlan.freeCarriedUpgrade(state, snapshot, step)
+    if step.autoRoleStats then return freeCarriedItem(state, snapshot, step) end
+end
+
+-- Neutral armor can break a tie within bag reviews. Keep this evidence
+-- separate from role gains so it cannot admit a PvP task or displace a trip.
+local function neutralArmorStats(state, snapshot, step)
+    local item = step.gearComparison
+    if not (step.carriedStatGain and item and step.gearSlot and item.inventorySlot == step.gearSlot
+        and item.worn and #item.worn == 1 and (item.slot == "INVTYPE_CLOAK" or app.Character.isPvPArmorSlot(item.slot))
+        and freeCarriedItem(state, snapshot, step)) then return end
+    local worn = item.worn[1]
+    if worn.empty or worn.limitUnknown or worn.limitConflict or not Gear.itemReference(step.itemLink)
+        or not plainCarriedStats(worn) then return end
+    local reference = Gear.itemReference(worn.link)
+    if not reference then return end
+    local fields, deltas, gain = {}, {}, false
+    for key, raw in pairs(item.stats) do
+        local before = Gear.statValue(worn.stats, key)
+        local after = app.Forever.plain(raw)
+        if key == weaponDPSToken or not before or after < before then return end
+        fields[#fields + 1], deltas[key] = key, after - before
+        gain = gain or after > before
+    end
+    for key in pairs(worn.stats) do
+        if deltas[key] == nil then return end
+    end
+    if not gain then return end
+    table.sort(fields)
+    return { deltas = deltas, fields = fields, slot = step.gearSlot, worn = reference }
 end
 
 local function strongerRoleItem(better, worse, snapshot, a, b)
@@ -322,14 +354,15 @@ end
 -- stable choice, without introducing a partial order into table.sort.
 function GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
     local first, best, advantage = eligible[index], eligible[index]
+    local comparison = first.autoRoleStats and "autoRoleStats" or "neutralArmorStats"
     for other = index + 1, #eligible do
         local candidate = eligible[other]
         if priorityOrder and priorityOrder(first, candidate) ~= nil then break end
-        local gain = strongerRoleItem(candidate, best, snapshot, candidate.autoRoleStats, best.autoRoleStats)
+        local gain = strongerRoleItem(candidate, best, snapshot, candidate[comparison], best[comparison])
         if gain then
             best, advantage = candidate, gain
-        elseif candidate.autoRoleStats and not advantage then
-            advantage = strongerRoleItem(best, candidate, snapshot, best.autoRoleStats, candidate.autoRoleStats)
+        elseif candidate[comparison] and not advantage then
+            advantage = strongerRoleItem(best, candidate, snapshot, best[comparison], candidate[comparison])
         end
     end
     if advantage == weaponDPSToken then
@@ -712,6 +745,10 @@ function GearPlan.prepare(state, snapshot, candidates, review)
                 if (empty or step.carriedStatGain) and step.gearCarried and step.gearComparison then
                     GearPlan.applyCarriedRole(step, snapshot, comparisonRole, inferred)
                 end
+            end
+        elseif state.prefs.content ~= "pvp" then
+            for _, step in ipairs(candidates) do
+                step.neutralArmorStats = neutralArmorStats(state, snapshot, step)
             end
         end
     end

@@ -14,6 +14,7 @@
 
 ## Current changes and evidence
 
+- Alpha.520 is in verification for neutral armor comparisons. [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
 - Alpha.519 points to a purchased pattern in the inbox. Verify page changes, row reuse and attachment placement in the client. [#484](https://github.com/felipebarbosa4/whatnow/issues/484)
 
 - Alpha.518 clears the suspended task on confirmed death and checks it again after safe recovery. Verify the transition in the client. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)

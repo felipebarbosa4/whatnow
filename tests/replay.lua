@@ -8849,7 +8849,10 @@ do
         assert(plan.selectionNote:find("same slot", 1, true))
         mixed = true
         event("TRAIT_CONFIG_UPDATED", 98001)
-        assert(selected() == lower and not plan.current.gearRoleWeight)
+        assert(selected() == higher and not (plan.current.gearRoleWeight or plan.current.autoRoleStats))
+        assert(plan.selectionNote:find(app.Gear.statNames[stat], 1, true)
+            and not plan.current.reason:find("committed talents", 1, true),
+            "Tied talents keep a strict armor advantage without implying a role")
         SlashCmdList.WHATNOW("content pvp")
         assert(not selected(), "Mixed talents cannot establish PvP applicability")
         mixed, staged = false, true
@@ -8908,6 +8911,51 @@ do
     end
     assert(supported == 22 and neutral == 5, "Recheck the 71346 class comparison matrix")
     print("PASS 27 talent groups in timed Auto across PvE, PvP and Both with staged configuration checks")
+
+    do
+        -- A tied talent split keeps every class neutral. The stronger cape
+        -- has exactly the same fields and costs as the weaker one.
+        mixed = true
+        for _, row in ipairs(roleCases) do
+            class, talent, stat, WhatNowCharacter = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT", nil
+            start()
+            for _, scope in ipairs({ "both", "pve" }) do
+                check(scope)
+                assert(not (plan.current.autoRoleStats or plan.current.gearRoleWeight))
+                assert(plan.selectionNote:find(app.Gear.statNames[stat], 1, true))
+                SlashCmdList.WHATNOW("session 30")
+            end
+            SlashCmdList.WHATNOW("content pvp")
+            assert(not selected(), "Generic armor cannot establish PvP suitability")
+        end
+        class, talent, stat, WhatNowCharacter = "HUNTER", 50, "ITEM_MOD_AGILITY_SHORT", nil
+        mixed = false
+        start()
+        check("both")
+        assert(not plan.current.autoRoleStats)
+        SlashCmdList.WHATNOW("details")
+        assert(namedFrame("WhatNowDetailsSummary"):GetText():find("More Agility", 1, true))
+        SlashCmdList.WHATNOW("details")
+        other = 5
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and not plan.selectionNote, "A stamina loss is a tradeoff")
+        other, extra = 6, 1
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and not plan.selectionNote, "Unknown armor fields cannot break the tie")
+        extra, proc = nil, lower
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and not plan.selectionNote, "A proc cannot be valued as zero")
+        proc = nil
+        WhatNowCharacter.pinned = plan.current.key
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and not plan.selectionNote, "Respect a pinned variant")
+        WhatNowCharacter.pinned = nil
+        links = { higher, lower }
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == higher and plan.selectionNote)
+        links = { lower, higher }
+        print("PASS neutral Auto compares exact carried armor across nine classes without adding a PvP role")
+    end
 
     class, talent, stat, WhatNowCharacter = "HUNTER", 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", nil
     start()
