@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.500**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.501**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **495 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.500 are the published updates after project recovery.
+GitHub lists **496 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.501 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.500
+## Alpha.271–alpha.501
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -540,3 +540,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.498](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.498) | Locates the better item | Shows its bag, slot and stat gain before a trip for equipment and coin. |
 | [alpha.499](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.499) | Reopens a weekly post | Keeps the next meeting arrow and lets you review an existing LFG post when its dungeons no longer match. |
 | [alpha.500](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.500) | Keeps weekly controls on screen | Reserves room for the LFG or party button and arrow when you move or resize the cue. |
+| [alpha.501](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.501) | Compares weekly wings | Favors a measured run that fits your time before you confirm the party destination. |
