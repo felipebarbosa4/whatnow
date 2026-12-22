@@ -134,6 +134,20 @@ local function partyCue(plan, snapshot, state, context, post, best, day, window,
     return recheck
 end
 
+function Reals.interruptedPost(snapshot, state, post)
+    if not post or not post.agreement or not state or state.pinned or state.finish
+        or state.prefs.goal or state.prefs.content == "pvp" or not snapshot.compatible then return end
+    local reads = snapshot.worldReads
+    if reads == "combat" or reads == "taxi flight" or reads == "dead or ghost" then return post end
+    if not snapshot.outdoorGroup or snapshot.groupQuest or post.mode ~= E.value(snapshot, "gameMode")
+        or (snapshot.weeklyWindow and snapshot.weeklyWindow ~= post.week) then return end
+    local missing = snapshot.positionIssue
+    if state.prefs.paused or missing == "map" or missing == "coordinates" or missing == "map scale"
+        or snapshot.weeklyPickupState == "partial log" or snapshot.weeklyPickupState == "reset" then
+        return post
+    end
+end
+
 function Reals.afterWeekly(plan, snapshot, state, context, post)
     local grouped = E.value(snapshot, "groupSize") ~= 0
     if grouped and not (post and snapshot.outdoorGroup and not snapshot.groupQuest
