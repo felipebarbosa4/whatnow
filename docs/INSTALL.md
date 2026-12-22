@@ -415,7 +415,11 @@ the trip. The destination names your goal and may differ from the landing.
 The arrow and live controls wait for fresh information. Right-click for
 the reason. The report still describes the suspended planner. If you
 reload mid-flight or have no previous task, **In transit** can appear.
-After combat or landing, WhatNow checks the task again.
+After combat or landing, WhatNow checks the task again. If the game
+reports that you are dead or a ghost, **Awaiting revival** replaces the
+task even while the game still reports combat or a flight. Your pin
+and play window stay in place. Guidance resumes when the game confirms
+you are alive, out of combat and off the taxi. Manual pause stays on.
 [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
 For a flight check, open the native map and run the report before
