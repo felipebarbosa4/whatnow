@@ -1012,7 +1012,7 @@ local function carriedAccessory(state, snapshot, reviewing)
         if a.priority ~= b.priority then return a.priority > b.priority end
         return a.key < b.key
     end)
-    local choice, note = app.GearPlan.bestAccessory(state, snapshot, choices)
+    local choice, note, field = app.GearPlan.bestAccessory(state, snapshot, choices)
     if pvp and not choice.autoRoleStats then return end
     local best, bestEnchant, bestEffect = choice.source, choice.enchant, choice.effect
     local comparison = choice.gearComparison
@@ -1027,6 +1027,7 @@ local function carriedAccessory(state, snapshot, reviewing)
     return {
         key = choice.key, goal = "gear", title = best.title, item = best.id, itemLink = best.link, itemName = best.title,
         gearSlot = comparison.inventorySlot, autoRoleStats = choice.autoRoleStats, gearRoleWeight = choice.gearRoleWeight,
+        advantageField = field,
         label = bestEffect and "Review item effects" or bestEnchant and "Review enchant change"
             or (choice.autoRoleStats and (best.slot == "INVTYPE_TRINKET" and "Trinket stat gain" or "Ring stat gain"))
             or (best.slot == "INVTYPE_TRINKET" and "Review carried trinket" or "Review carried ring"),

@@ -8302,6 +8302,7 @@ do
     for _, name in ipairs(globals) do original[name] = _G[name] end
     local locale, staged, mixed, protected = "enUS", false, false, false
     local talent, stat, secondGain, other, extra = 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", 8, 6
+    local wornValue = 3
     local worn, lower, higher = "item:970271:0:0:0", "item:970272:0:0:0", "item:970273:0:0:0"
     local proc
     local links = { lower, higher }
@@ -8339,7 +8340,7 @@ do
         end,
         IsEquippableItem = function() return true end, IsUsableItem = function() return true end,
         GetItemStats = function(link)
-            if link == worn then return { [stat] = 3, ITEM_MOD_STAMINA_SHORT = 4 } end
+            if link == worn then return { [stat] = wornValue, ITEM_MOD_STAMINA_SHORT = 4 } end
             if link == lower then return { [stat] = 5, ITEM_MOD_STAMINA_SHORT = 6 } end
             if link == higher then return { [stat] = secondGain, ITEM_MOD_STAMINA_SHORT = other, EXTRA = extra } end
         end,
@@ -8389,6 +8390,27 @@ do
         assert(not plan.next or plan.next.gearSlot ~= "BackSlot", "Two alternatives cannot both replace the same cape")
         assert(hud() == "Review stat gain" and not detailsShown() and not next(plan.reservations))
         assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == higher)
+    end
+    local function bagGain(field, amount)
+        local card = namedFrame("WhatNowStepCard")
+        local expected = "|cff83e89b+" .. amount .. " " .. app.Gear.statNames[field] .. "|r"
+        assert(card:IsShown() and card.tab.text == "Gear" and card.count.text == expected,
+            class .. " expected " .. expected .. ", saw " .. tostring(card.count.text))
+        assert(not card.box:IsShown() and namedFrame("WhatNowActionArrow"):IsShown())
+    end
+    local function sharedAgility(field, amount)
+        -- Both choices gain Agility. Only the second field distinguishes them.
+        local read = C_Item.GetItemStats
+        C_Item.GetItemStats = function(link)
+            local values = read(link)
+            if values then values.ITEM_MOD_AGILITY_SHORT = link == worn and 1 or 2 end
+            return values
+        end
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == higher)
+        bagGain(field, amount)
+        C_Item.GetItemStats = read
+        event("BAG_UPDATE_DELAYED")
     end
     local roleCases = {
         {"HUNTER", 163, "RANGED_ATTACK_POWER"}, {"DRUID", 573, "SPIRIT"}, {"MAGE", 6, "INTELLECT"},
@@ -8626,6 +8648,7 @@ do
                 class, talent, stat, WhatNowCharacter = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT", nil
                 start()
                 confirmed(pair[3])
+                if class == "HUNTER" then sharedAgility(stat, 5) end
                 assert(summary():find("same slot", 1, true))
                 links, swap = { higher, lower }, true
                 event("BAG_UPDATE_DELAYED")
@@ -8784,6 +8807,7 @@ do
             assert(namedFrame("WhatNowObjectiveIcon").target.itemLink == link and not next(plan.reservations))
         end
         weapon(higher)
+        sharedAgility("ITEM_MOD_DAMAGE_PER_SECOND_SHORT", 12)
         assert(summary():find("Higher listed DPS", 1, true))
         links = { higher, lower }
         event("BAG_UPDATE_DELAYED")
@@ -8973,6 +8997,28 @@ do
     print("PASS 27 talent groups in timed Auto across PvE, PvP and Both with staged configuration checks")
 
     do
+        class, talent, stat, WhatNowCharacter = "HUNTER", 163, "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", nil
+        start()
+        sharedAgility(stat, 5)
+        assert(plan.selectionNote:find("More Ranged Attack Power", 1, true))
+        wornValue = 4
+        event("PLAYER_EQUIPMENT_CHANGED", 15)
+        bagGain(stat, 4)
+        wornValue, secondGain = 3, 4
+        event("BAG_UPDATE_DELAYED")
+        assert(selected() == lower and select(2, hud()):find("Slot 1", 1, true))
+        bagGain(stat, 2)
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        assert(namedFrame("WhatNowStepCard").count.text == "" and not namedFrame("WhatNowActionArrow"):IsShown())
+        combat, secondGain = false, 8
+        event("PLAYER_REGEN_ENABLED")
+        assert(selected() == higher and select(2, hud()):find("Slot 2", 1, true))
+        bagGain(stat, 5)
+        print("PASS compact bag gain tracks the deciding field, worn baseline and fresh winner after combat")
+    end
+
+    do
         -- A tied talent split keeps every class neutral. The stronger cape
         -- has exactly the same fields and costs as the weaker one.
         mixed = true
@@ -8982,6 +9028,7 @@ do
             for _, scope in ipairs({ "both", "pve" }) do
                 check(scope)
                 assert(not (plan.current.autoRoleStats or plan.current.gearRoleWeight))
+                bagGain(stat, 5)
                 assert(plan.selectionNote:find(app.Gear.statNames[stat], 1, true))
                 SlashCmdList.WHATNOW("session 30")
             end
@@ -8999,6 +9046,7 @@ do
         other = 5
         event("BAG_UPDATE_DELAYED")
         assert(selected() == lower and not plan.selectionNote, "A stamina loss is a tradeoff")
+        assert(namedFrame("WhatNowStepCard").count.text == "", "Do not keep the old comparison on a mixed result")
         other, extra = 6, 1
         event("BAG_UPDATE_DELAYED")
         assert(selected() == lower and not plan.selectionNote, "Unknown armor fields cannot break the tie")

@@ -366,10 +366,10 @@ function GearPlan.bestCarried(eligible, index, priorityOrder, snapshot)
         end
     end
     if advantage == weaponDPSToken then
-        return best, "Higher listed DPS than another weapon in your bags for the same slot."
+        return best, "Higher listed DPS than another weapon in your bags for the same slot.", advantage
     end
     if advantage then
-        return best, "More " .. Gear.statNames[advantage] .. " than another item in your bags for the same slot."
+        return best, "More " .. Gear.statNames[advantage] .. " than another item in your bags for the same slot.", advantage
     end
     return best
 end
@@ -570,9 +570,9 @@ function GearPlan.bestAccessory(state, snapshot, choices)
         end
     end
     if not target then return first end
-    local best, note = GearPlan.bestCarried(tied, 1, nil, snapshot)
+    local best, note, field = GearPlan.bestCarried(tied, 1, nil, snapshot)
     local reason = inferred and "Your committed talents favor these stats.\n" or ""
-    return best, reason .. best.changes .. (note and ("\n" .. note) or "")
+    return best, reason .. best.changes .. (note and ("\n" .. note) or ""), field
 end
 
 function GearPlan.previewGain(state, snapshot, step)
