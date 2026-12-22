@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.513` · **Pack:** `forever-71542.160` · **Last recorded planner refresh:** [alpha.508 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7940917353) · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
+**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.513` · **Pack:** `forever-71542.160` · **Last saved planner marker:** [alpha.508 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7940917353) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
 
 [Alpha.513](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.513) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.512. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7941200111) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -13,6 +13,8 @@
 3. Keep signed-in checks separate. On a safe login verify the 30-minute choice and unused time on return. In a raid check **Add play time** and the personal save. The [combat observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7860209808) showed one cue in Scholomance. It did not identify the active version. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
 
 ## Current changes and evidence
+
+- Alpha.514 is in verification for deferred charges after weekly completion. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
 
 - Alpha.513 shows the Spelunker reward and confirmed dungeon count. Check live wrapping, the floor marker and the separate point award. [#312](https://github.com/felipebarbosa4/whatnow/issues/312)
 

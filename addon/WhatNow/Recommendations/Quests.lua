@@ -1093,7 +1093,7 @@ function Quests.describeWeeklyWait(plan, snapshot, state, context)
     if post and post.agreement and snapshot.weeklyParty then
         return app.DailyReals.inside(plan, snapshot, state, context, post)
     end
-    if idle and (idle.label == "No verified task" or (post and idle.groupIdle))
+    if idle and (idle.label == "No verified task" or idle.deferredCharge or (post and idle.groupIdle))
         and not plan.current and state and not state.prefs.goal
         and not state.pinned and not state.finish and not snapshot.questDialogue then
         local done = snapshot.weeklyPickupState == "completion flag" or snapshot.weeklyPickupState == "rewarded"
@@ -1103,7 +1103,13 @@ function Quests.describeWeeklyWait(plan, snapshot, state, context)
                 if saved and saved.rewarded and saved.weeklyWindow == snapshot.weeklyWindow then done = true break end
             end
         end
-        if done then return app.DailyReals.afterWeekly(plan, snapshot, state, context, post) end
+        if done then
+            if idle.deferredCharge and not idle.groupIdle then
+                idle.label, idle.title, idle.skippedQuest = "No verified task", nil, "quest charge"
+                idle.reason = "Auto will retry the deferred hand-in when the quest or your money changes."
+            end
+            return app.DailyReals.afterWeekly(plan, snapshot, state, context, post)
+        end
     end
     local wait = weeklyWait[snapshot.weeklyPickupState]
     if not wait or plan.current or not idle or idle.label ~= "No verified task" or not state

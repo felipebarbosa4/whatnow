@@ -23485,6 +23485,49 @@ do
                 assert(not join:IsShown() and not pointer:IsShown() and hud() ~= "Farm", hud())
                 assert(not namedFrame("WhatNowStepCard"):IsShown())
             end
+            do
+                local original, getMoney = quests, C_QuestLog.GetRequiredMoney
+                local tag, tags = C_QuestLog.GetQuestTagInfo, Enum.QuestTag
+                local fee = secret
+                Enum.QuestTag = {Dungeon=81}
+                C_QuestLog.GetQuestTagInfo = function() return {tagID=81} end
+                C_QuestLog.GetRequiredMoney = function() return fee end
+                quests = {{id=953199, title="Synthetic dungeon return", ready=true}}
+                local function deferred()
+                    search()
+                    local key = WhatNowCharacter.accepted[953199].key
+                    local flight = WhatNowCharacter.flight
+                    assert(not WhatNowCharacter.progress[key] and not (flight and (flight.pending or flight.reservation)))
+                    assert(not namedFrame("WhatNowStepCard").tick:IsShown())
+                    return key
+                end
+                local key = deferred()
+                SlashCmdList.WHATNOW("session auto")
+                deferred()
+                open = nil
+                withheld()
+                assert(hud() == "No verified task", hud())
+                SlashCmdList.WHATNOW("details")
+                local why = namedFrame("WhatNowDetailsSummary"):GetText()
+                assert(not why:find("Synthetic dungeon return",1,true) and why:find("In Demand is complete",1,true),why)
+                SlashCmdList.WHATNOW("details")
+                open = 83937
+                deferred()
+                fee = 0
+                join.scripts.OnClick()
+                assert(opens == 0 and updates == 0, "Recheck the new fee before opening a stale search")
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Turn in quest" and not join:IsShown(), hud())
+                assert(not WhatNowCharacter.progress[key])
+                fee = secret
+                SlashCmdList.WHATNOW("session 60")
+                deferred()
+                C_QuestLog.GetQuestTagInfo = function() end
+                deferred()
+                quests, C_QuestLog.GetRequiredMoney = original, getMoney
+                C_QuestLog.GetQuestTagInfo, Enum.QuestTag = tag, tags
+            end
+            print("PASS completed weekly bypasses unpriced dungeon and ordinary returns until a verified fee arrives")
             search()
             local card = namedFrame("WhatNowStepCard")
             assert(card.link.text:find("|T987650:12:12|t", 1, true))

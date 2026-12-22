@@ -198,7 +198,7 @@ function Reals.inside(plan, snapshot, state, context, post)
     local amount, info = wallet()
     if not amount then return end
     context.dailyPost = post
-    if plan.current or not plan.status or plan.status.label ~= "No verified task"
+    if plan.current or not plan.status or (plan.status.label ~= "No verified task" and not plan.status.deferredCharge)
         or state.prefs.paused or snapshot.questDialogue or F.otherWaypoint(state.prefs) then return end
     local texture = F.field(info, "iconFileID", "number")
     local cue = {dailyInside=true, title=target.dungeon, label="No boss marker", destination=target.dungeon,

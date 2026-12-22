@@ -122,7 +122,7 @@ local function idleRecheck()
     local missing = snapshot.positionIssue
     local pickup = snapshot.weeklyPickupState
     local charge = status and status.chargeState
-    local idle = status and not plan.current and (status.label == "No verified task" or status.groupIdle)
+    local idle = status and not plan.current and (status.label == "No verified task" or status.groupIdle or status.deferredCharge)
     local step = plan.current
     local waiting = step and step.quest and step.questWaypoint and step.point and step.label == "No confirmed route"
     if not (state and (idle or waiting)
