@@ -2217,7 +2217,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
         if canImproveRoutine and evidenceCheck(step) then return evidenceCheckTier end
-        if step.key == state.current and not step.fallback then return 10 end
+        -- A new time limit must price the walk afresh. Do not let a
+        -- provisional untimed winner break the timed comparison.
+        if step.key == state.current and not step.fallback
+            and not (limited and previous and previous.openUpgrade) then return 10 end
         return 11
     end
     local ranks = {}
@@ -3056,6 +3059,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = "No purchase or travel needed. This item in your bags improves your role stats. You can turn in the quest afterward."
         end
         if gearNote and current == gearWinner then
+            plan.openUpgrade = openGains and openGains[current]
             if gearRuns[current] then
                 plan.gearRun, current.travelLabel = true, "Claim gear upgrade"
             elseif openGains and openGains[current] and not immediateRewards[current] then
