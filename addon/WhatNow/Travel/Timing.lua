@@ -873,7 +873,7 @@ function Timing.segmentAllowance(estimate, startsAt, quest)
 end
 
 -- The travel estimate belongs to this route. A measured walk already ends at the giver.
-function Timing.includeHandIn(state, snapshot, step, travel, landing)
+function Timing.includeHandIn(state, snapshot, step, travel, landing, forecast)
     if not (travel and step and step.phase == "turnIn" and step.readyForTiming and step.timingKind
         and handInPoint(step) and state.prefs.sessionSeconds and not state.finish
         and E.integer(snapshot.serverTime) and E.value(snapshot, "unsafe") == false
@@ -886,8 +886,8 @@ function Timing.includeHandIn(state, snapshot, step, travel, landing)
     travel.travelMaximum = travel.maximum
     travel.expiresAt = math.min(travel.expiresAt, ready.expiresAt - travel.maximum)
     travel.maximum = travel.maximum + allowance
-    -- Reconsider a rejected journey too, even if another task currently wins.
-    if E.finite(snapshot.observedAt) then
+    -- A cooldown forecast has its own earlier check if the whole trip fits.
+    if not forecast and E.finite(snapshot.observedAt) then
         local recheck = snapshot.observedAt + travel.expiresAt - snapshot.serverTime
         step.questRecheckAt = math.min(step.questRecheckAt or recheck, recheck)
     end

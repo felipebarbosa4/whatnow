@@ -733,6 +733,9 @@ teleport cue if the spell is learned and ready and a Rune of Teleportation is
 available in your bags. Use `/whatnow keep 17031 amount` to protect runes.
 A Druid can use a learned Teleport: Moonglade for a verified destination
 there when the spell is available in caster form.
+In a timed session, keep following the current cue while Hearthstone is
+on cooldown. If a measured trip to pick up or turn in a quest could still
+fit, Auto compares it again when the cooldown ends. You cast the spell.
 Use `/whatnow hearth save` to keep Hearthstone for a later leg.
 After you use Hearthstone across maps, WhatNow can learn the bind from the
 matching cast, current cooldown and observed arrival in the bind subzone.

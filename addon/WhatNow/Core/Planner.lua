@@ -1337,10 +1337,6 @@ local function priceDelivery(state, snapshot, group, measured, plan, home, limit
     if edge.mode == "taxi" and (edge.fare > 0 or gross == 0) then
         if plan.sessionRecheckAt then
             watchTrip(plan, snapshot, remaining, measured[step])
-            local hearth = Evidence.value(snapshot, "hearth")
-            if hearth and hearth.recheckAt and home and not state.prefs.saveHearth then
-                plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, hearth.recheckAt)
-            end
         end
         local timing, alternative
         if gross > 0 then
@@ -2417,7 +2413,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     and (app.Routes.distance(position, step.point) or math.huge) > app.Routes.arrivalRange then
                     pickupTravel[step] = false
                     if not (state.finish or committedTravel) and remaining and app.Routes.requiresApproach(position, step.point, snapshot) then
-                        local limit = math.min(remaining - step.questBudget, step.questTiming.expiresAt - snapshot.serverTime) - 1
+                        local window = math.min(remaining, step.timingResetIn or remaining)
+                        local limit = math.min(window - step.questBudget, step.questTiming.expiresAt - snapshot.serverTime) - 1
                         pickupTravel[step] = app.Routes.measuredApproach(state, snapshot, step, position, home, limit) or false
                     end
                 end
@@ -2455,9 +2452,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                     local limit = math.min(remaining, step.resetIn or remaining) - 1
                     handInLimits[step] = limit
                     measured[step], step.handInEdge = app.Routes.measuredApproach(state, snapshot, step, position, home, limit)
-                    if step.questRecheckAt and plan.sessionRecheckAt then
-                        plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, step.questRecheckAt)
-                    end
+                end
+                if (handInLimits[step] or pickupTravel[step] ~= nil) and step.questRecheckAt and plan.sessionRecheckAt then
+                    plan.sessionRecheckAt = math.min(plan.sessionRecheckAt, step.questRecheckAt)
                 end
                 local deliveryFits = handIn and step.sessionWork == "quest" and step.oneTimeQuest
                     and (measured[step] or step.handInContinuation)
