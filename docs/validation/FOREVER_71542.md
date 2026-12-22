@@ -2,6 +2,21 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Combat and taxi recovery [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
+
+With a pinned quest on simulated build 71542, the published alpha.522
+retained the task after a restricted combat read but its next timer was
+the session deadline, 1,800 seconds away. The fixture supplied no more
+game events. Alpha.523 rechecks after one second and restores the action
+arrow on a fresh safe observation. The packaged simulation covers combat
+and taxi recovery for each class, late flags, changed quest readiness,
+duplicate events, retry exhaustion, pause, death and world exit.
+
+These delays are local scheduling choices. No event timing or latency
+is inferred for a live client. Verify the displayed task during combat
+and a ride, then the updated action or route on recovery in
+[QA #11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Neutral armor comparison [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
 
 With tied talent points and two synthetic cloaks, the released .519 ZIP

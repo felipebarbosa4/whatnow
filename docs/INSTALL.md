@@ -418,8 +418,12 @@ reload mid-flight or have no previous task, **In transit** can appear.
 If combat or flight information briefly disappears while you are alive,
 the cue keeps the objective already on screen. When an interruption has
 yet to be confirmed, you may see **Waiting** until the next update.
-After combat or landing, WhatNow checks the task again. If the game
-reports that you are dead or a ghost, **Awaiting revival** replaces the
+After combat or landing, WhatNow checks the task again. If the game is
+slow to update, WhatNow retries after 1, 2 and 5 seconds. It then waits
+for another game event. The old arrow stays hidden until the task and
+direction can be checked again.
+
+If the game reports that you are dead or a ghost, **Awaiting revival** replaces the
 task even while the game still reports combat or a flight. Your pin
 and play window stay in place. Guidance resumes when the game confirms
 you are alive, out of combat and off the taxi. Manual pause stays on.
