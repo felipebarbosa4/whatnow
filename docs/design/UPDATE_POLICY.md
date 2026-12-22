@@ -102,6 +102,30 @@ The first command verifies the TOC, all packaged files, and the manifest's canon
 
 The second command replays a synthetic character across the predecessor and candidate runtimes. It checks progress earned after the upgrade, the remaining allowance and a pending fare through rollback and re-upgrade. A stale flight quote is rechecked. Record local and CI results, the immutable ZIP digest, and native acceptance separately. [QA #11](https://github.com/felipebarbosa4/whatnow/issues/11)
 
+### Published predecessor in CI
+
+For each numbered alpha, Foundation CI runs `python3 tests/run_addon.py --published-previous`
+on the pull request and on main. The runner derives the immediately preceding
+version from the candidate, downloads its public WhatNow ZIP to a temporary
+directory with curl over HTTPS, and checks the pinned SHA-256 before opening it.
+It verifies the package, version and pack relationship before running the two
+Lua runtimes against synthetic character state. The older archive stays out of
+the published build. [Release verification #1237](https://github.com/felipebarbosa4/whatnow/issues/1237)
+
+When advancing the addon version, update [the pin](../../tests/previous_release.sha256)
+in the same PR. From the directory containing the reviewed previous ZIP, run
+`sha256sum WhatNow-<previous-version>.zip` with the actual version and compare
+the result with that release's recorded digest. Keep the single line with the
+lowercase digest, two spaces and the exact filename. A data-only revision does
+not determine the addon version. For a new series or a skipped release, review
+the predecessor selection policy before switching versions.
+
+A missing release, stale pin or failed verification stops CI. For offline
+development, use `--previous` with an already trusted local archive. Running
+without either option exercises the candidate alone and leaves rollback untested.
+
+### Saved character state
+
 The loader checks saved quest and flight evidence before planning. An invalid type in a known evidence flag shows `Needs check` and preserves the original save through reload. Older saves can omit optional flags, and a pending unpaid fare continues to protect cash. Test invalid values with synthetic saves and keep the player's data intact. [Save recovery #541](https://github.com/felipebarbosa4/whatnow/issues/541)
 
 Before loading the planner or opening a character save, the addon compares the loaded data with a checksum generated in a separate file during packaging. Missing or mismatched data leaves the addon inactive and `/whatnow` explains how to reinstall. Archive verification also checks the generated file, the startup order and the SHA-256 of every packaged file. [Pack recovery #548](https://github.com/felipebarbosa4/whatnow/issues/548)
