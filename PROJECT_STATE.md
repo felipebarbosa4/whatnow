@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.504 is in verification for distant weekly approaches. [#1185](https://github.com/felipebarbosa4/whatnow/issues/1185)
+
 - Alpha.503 shows one compact unlock step. Check the source, count and More. [#1182](https://github.com/felipebarbosa4/whatnow/issues/1182)
 
 - Alpha.502 keeps weekly overruns excluded with partial history. Check the meeting time and the arrow after party confirmation. [#1179](https://github.com/felipebarbosa4/whatnow/issues/1179)

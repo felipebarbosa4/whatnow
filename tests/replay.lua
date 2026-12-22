@@ -23989,8 +23989,73 @@ do
                 end
                 key = 0
                 expectWing(2)
-                key, x = 1, 0.30
-                expectWing(2)
+                key, x = 1, 0.90
+                expectWing(3)
+                SlashCmdList.WHATNOW("details")
+                local remote = namedFrame("WhatNowDetailsSummary"):GetText()
+                assert(remote:find("Straight-line estimate only",1,true) and remote:find("Dire Maul North",1,true)
+                    and remote:find("8 min",1,true),remote)
+                SlashCmdList.WHATNOW("details")
+                x = 0.49
+                join.scripts.OnClick()
+                confirm("Confirm party", "Party ready")
+                x = 0.90
+                expectWing(3)
+                join.scripts.OnClick()
+                assert(arrow:IsShown() and select(2,hud()) == "Dire Maul main gate" and not join:IsShown(),hud())
+                SlashCmdList.WHATNOW("details")
+                local approach = namedFrame("WhatNowDetailsSummary"):GetText()
+                assert(approach:find("Dire Maul West",1,true) and approach:find("Actual route time unknown",1,true)
+                    and approach:find("7 min",1,true),approach)
+                SlashCmdList.WHATNOW("details")
+                local moving
+                C_Timer.NewTicker = function(_, callback)
+                    moving = callback
+                    return { Cancel=function() moving=nil end }
+                end
+                event("PLAYER_STARTED_MOVING")
+                pace = 2
+                moving()
+                assert(not arrow:IsShown() and not join:IsShown() and not state.progress[occurrence])
+                pace = 5
+                moving()
+                assert(arrow:IsShown() and not join:IsShown() and not state.flight.reservation)
+                event("PLAYER_STOPPED_MOVING")
+                C_Timer.NewTicker = nil
+                x = 0.49
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Reach main gate" and arrow:IsShown() and not state.progress[occurrence],hud())
+                event("GROUP_ROSTER_UPDATE")
+                x = 0.30
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "No timed route" and not join:IsShown() and not arrow:IsShown(),hud())
+                x = 0.90
+                pace = 2
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "No run fits" and not join:IsShown(),hud())
+                pace = 5
+                do
+                    local vector, world, project = CreateVector2D, C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos
+                    CreateVector2D = function(a,b) return {GetXY=function() return a,b end} end
+                    C_Map.GetWorldPosFromMapPos = function(_,p) return 1,p end
+                    C_Map.GetMapPosFromWorldPos = function(_,p,continent) return continent,p end
+                    map = 1413
+                    event("ZONE_CHANGED_NEW_AREA")
+                    expectWing(3)
+                    C_Map.GetMapPosFromWorldPos = function() return 90001 end
+                    join.scripts.OnClick()
+                    assert(hud() == "No timed route" and not join:IsShown() and not arrow:IsShown(),hud())
+                    C_Map.GetMapPosFromWorldPos = function(_,p,continent) return continent,p end
+                    expectWing(3)
+                    join.scripts.OnClick()
+                    assert(arrow:IsShown() and select(2,hud()) == "Dire Maul main gate" and not join:IsShown(),hud())
+                    assert(not state.progress[occurrence] and not state.flight.reservation)
+                    CreateVector2D, C_Map.GetWorldPosFromMapPos, C_Map.GetMapPosFromWorldPos = vector, world, project
+                    map = 1444
+                    event("GROUP_ROSTER_UPDATE")
+                    event("ZONE_CHANGED_NEW_AREA")
+                end
+                print("PASS distant weekly visits exclude overruns, preserve party consent and guide to the measured gate")
                 x = 0.49
                 samples[6].observedAt = GetServerTime()-604800+20
                 meetingOnly()

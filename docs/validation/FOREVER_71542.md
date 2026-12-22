@@ -2,6 +2,26 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Distant weekly timing [#1185](https://github.com/felipebarbosa4/whatnow/issues/1185)
+
+Replayed a synthetic party missing two Dire Maul drops at 310 yards from the
+gate with 539 seconds until reset. The session had 600 seconds left. At five
+yards per second, the direct approach adds 62 seconds to each wing's longest
+matching visit plus the 120-second margin.
+
+| Wing | Visit | Total with approach and margin | Result |
+| --- | ---: | ---: | --- |
+| North | 540 s | 722 s | Exclude |
+| West | 300 s | 482 s | Propose a meeting |
+
+Alpha.503 proposed North and displayed no direction after confirmation.
+Alpha.504 should guide the agreed party to the main gate for West. At two
+yards per second West would need 575 seconds. Withdraw the direction, resume
+at the faster pace and retain the choice as the player moves within 250 yards.
+Test a mismatched projection and a separate shore without assuming zero travel.
+No simulated movement establishes live speed, route quality, entry or receipt.
+Signed-in checks remain in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Compact unlock cues [#1182](https://github.com/felipebarbosa4/whatnow/issues/1182)
 
 Reviewed 2026-12-21 for pack `forever-71542.160`. The
