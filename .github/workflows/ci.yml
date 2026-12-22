@@ -50,8 +50,10 @@ jobs:
           sudo apt-get "${lua_apt_sources[@]}" update -q
           sudo apt-get "${lua_apt_sources[@]}" install -y lua5.1
           lua5.1 -v
+      - name: Check predecessor selection and archive rejection
+        run: python3 tests/test_previous_release.py
       - name: Replay the packaged addon in a synthetic client
-        run: python3 tests/run_addon.py
+        run: python3 tests/run_addon.py --published-previous
       - name: Build and verify the installable candidate
         run: python3 tools/build_addon.py
       - name: Check every supported class in the release ZIP

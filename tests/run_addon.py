@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -278,11 +279,43 @@ def check_route_pack_update(stage, manifest):
     return fixture.parent / "WhatNow"
 
 
+def published_previous(stage, candidate, pin):
+    """Fetch only the reviewed, immediately preceding public alpha for CI."""
+    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+-alpha\.)([1-9][0-9]*)", candidate)
+    if not match or int(match[2]) < 2:
+        raise ValueError("Review the predecessor policy for this release series.")
+    version = f"{match[1]}{int(match[2]) - 1}"
+    name = f"WhatNow-{version}.zip"
+    record = re.fullmatch(r"([0-9a-f]{64})  " + re.escape(name) + r"\n?", pin)
+    if not record:
+        raise ValueError(f"Expected a reviewed SHA-256 for {name} in tests/previous_release.sha256")
+    archive = stage / name
+    url = f"https://github.com/felipebarbosa4/whatnow/releases/download/v{version}/{name}"
+    subprocess.run([
+        "curl", "--disable", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+        "--retry", "2", "--max-time", "45", "--retry-max-time", "90", "--max-filesize", "16777216",
+        "--output", str(archive), url,
+    ], check=True)
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if digest != record[1]:
+        raise ValueError(f"Published ZIP differs from the reviewed SHA-256 for {name}")
+    manifest = verify(archive)
+    if manifest["addon_version"] != version:
+        raise ValueError(f"Unexpected addon version in {name}")
+    print(f"Verified predecessor {name} SHA-256 {digest} for {candidate}", flush=True)
+    return archive, manifest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
         "--previous", type=Path, metavar="ZIP",
         help="Replay upgrade and rollback with an accepted release.",
+    )
+    source.add_argument(
+        "--published-previous", action="store_true",
+        help="Download and replay the exact preceding public alpha after verifying its pinned digest.",
     )
     arguments = parser.parse_args()
     build = ROOT / "build"
@@ -297,11 +330,17 @@ def main():
         with ZipFile(original) as archive:
             archive.extractall(stage)
         predecessor_path = ""
-        if arguments.previous:
-            previous = verify(arguments.previous)
+        if arguments.published_previous or arguments.previous:
+            if arguments.published_previous:
+                pin = (ROOT / "tests/previous_release.sha256").read_text(encoding="ascii")
+                path, previous = published_previous(stage, manifest["addon_version"], pin)
+            else:
+                path = stage / "previous.zip"
+                shutil.copyfile(arguments.previous, path)
+                previous = verify(path)
             compare_pack(previous["pack"], manifest["pack"])
             previous_folder = stage / "previous"
-            with ZipFile(arguments.previous) as archive:
+            with ZipFile(path) as archive:
                 archive.extractall(previous_folder)
             predecessor_path = str(previous_folder / "WhatNow")
         check_pack_manifest(original, stage, manifest)
