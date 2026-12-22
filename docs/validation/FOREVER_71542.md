@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Spelunker boss card [#312](https://github.com/felipebarbosa4/whatnow/issues/312)
+
+The reported Archaedas cue named the dungeon credit without explaining the award. The card uses the [verified Spelunker criteria](FOREVER_71346.md#spelunker-challenges) and the current one-point eligibility check. [Blizzard's Legacy overview](https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system), reviewed 2026-12-22, describes the account perks. Each fraction counts confirmed dungeons. Only the completed challenge can earn the point.
+
+The Uldaman replay covers a 9/17 counter, a matching floor marker and a mismatched encounter. The arrow uses the [same map checks as daily bosses](#daily-boss-inside-the-dungeon-1208). Verify the marker and small-screen layout on the signed-in client. Check credit on the next native criteria update and the separate account award when the full challenge completes. A boss kill alone cannot verify either result.
+
 ## Daily boss inside the dungeon [#1208](https://github.com/felipebarbosa4/whatnow/issues/1208)
 
 On 2026-12-22 the packaged .511 simulation lost the agreed Sunken Temple boss at the portal. The .512 replay keeps the approved group in memory and checks the current wing, roster, expiry, reward, currency room and floor again. Missing or ambiguous floor markers give a passive card. A matching defeat stops directions. A clear flag, a lootable coin and receipt are separate observations.
