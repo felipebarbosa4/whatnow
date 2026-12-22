@@ -8849,7 +8849,10 @@ do
         assert(plan.selectionNote:find("same slot", 1, true))
         mixed = true
         event("TRAIT_CONFIG_UPDATED", 98001)
-        assert(selected() == lower and not plan.current.gearRoleWeight)
+        assert(selected() == higher and not (plan.current.gearRoleWeight or plan.current.autoRoleStats))
+        assert(plan.selectionNote:find(app.Gear.statNames[stat], 1, true)
+            and not plan.current.reason:find("committed talents", 1, true),
+            "Tied talents keep a strict armor advantage without implying a role")
         SlashCmdList.WHATNOW("content pvp")
         assert(not selected(), "Mixed talents cannot establish PvP applicability")
         mixed, staged = false, true
