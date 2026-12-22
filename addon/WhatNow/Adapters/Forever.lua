@@ -587,11 +587,25 @@ function Forever.captureFlightApproach(snapshot, goal, journeyReturn, sessionLim
         end
     end
     snapshot.networkFlight = flight
+    -- A generic nearest-master fallback must not send the player straight
+    -- back to a declined connection outside the authored network.
+    local function rejectedDeparture(id)
+        if rejected and rejected[id] then return true end
+        if not (snapshot.approachBudget and snapshot.flightChecks[id]) then return false end
+        local found = false
+        for _, node in ipairs(observedFlightNodes(snapshot, goal.map, faction)) do
+            if node.undiscovered == false then
+                if not node.id or not network.unavailable(snapshot, id, node.id) then return false end
+                found = true
+            end
+        end
+        return found
+    end
     local nearest, range
     for _, node in ipairs(nodes) do
         local distance = app.Routes.distance(position, node.point)
         if node.undiscovered == false and distance and (journeyReturn or distance <= app.Routes.flightMasterRange)
-            and not (rejected and rejected[node.id])
+            and not rejectedDeparture(node.id)
             and (not node.id or matchingFlightNode(nodes, nil, node.id) == node)
             and (not range or distance < range) then
             nearest, range = node, distance

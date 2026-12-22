@@ -103,6 +103,13 @@ and how much you would keep or lose. This applies to a single
 ordinary hand-in with no other confirmed or unresolved rewards.
 A pin, a paid journey or a reserved Hearthstone stays protected.
 
+After you close the flight map, WhatNow can point to a different flight
+master if the last fare from that departure exceeds your allowance or
+would spend reserved gold. A price change or more available funds can
+restore the route. A missing destination on a partial map stays unknown.
+Open the map at the suggested master for a current offer and fare.
+[#1217](https://github.com/felipebarbosa4/whatnow/issues/1217)
+
 After you close the flight map, timed solo Auto can set aside a
 routine delivery when it has no way to direct you there. If no
 nearby task qualifies, **No confirmed route** appears. Details

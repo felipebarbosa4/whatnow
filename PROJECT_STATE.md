@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.516 is in verification for flight approaches after a declined fare. [#1217](https://github.com/felipebarbosa4/whatnow/issues/1217)
+
 - Alpha.515 keeps measured local rates after Skip timer. Verify live rendering, site changes and observed yields. [#1214](https://github.com/felipebarbosa4/whatnow/issues/1214)
 
 - Alpha.514 retries unverified quest costs behind eligible daily options. Check live LFG, cost recovery and the separate receipt. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
