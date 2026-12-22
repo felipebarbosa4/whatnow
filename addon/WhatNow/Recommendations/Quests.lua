@@ -1074,6 +1074,7 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
             target, route = quest.weeklyTarget, quest.weeklyApproach
             meetingLimit = quest.weeklyGuidance.resetIn
             advantage = quest.weeklyAdvantage
+            plan.weeklyOptions = quest.weeklyOptions
             if quest.weeklyInside then inside = quest end
             break
         end
@@ -1103,6 +1104,12 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     end
     if step.phase ~= "prepare" or (not access and step.label ~= (inside and "Confirm group" or "Prepare dungeon")) then return end
     local gate = weeklyEntrances[target.dungeon]
+    local options = plan.weeklyOptions
+    if options and options.late then
+        cue.label, cue.title, cue.destination = "No run fits", step.title, nil
+        cue.reason = options.late
+        return nil, options.recheckAt
+    end
     cue.weeklyPartyButton, cue.title, cue.destination = true, step.title, target.dungeon
     cue.label = inside and "Confirm group" or access and "Confirm gate access" or "Confirm party"
     cue.reason = (access and ("Confirm only if your party can open the gate with the " .. gate.name .. ".")
@@ -1113,7 +1120,8 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     local loadout = E.value(snapshot, "loadout") or {}
     return { key = step.key, item = target.item, week = step.weekly, size = E.value(snapshot, "groupSize"),
         instance = inside and snapshot.weeklyParty.map, listing = inside and snapshot.weeklyParty.dungeon,
-        group = loadout.group, config = loadout.config, mode = access and "access" or "ready" }
+        group = loadout.group, config = loadout.config, mode = access and "access" or "ready" },
+        options and options.recheckAt
 end
 
 -- Listing is preparation only. Keep the timed run deferred and never grant credit.
@@ -2179,6 +2187,7 @@ function Quests.candidates(state, snapshot, home)
     for _, quest in ipairs(snapshot.quests) do
         local observed = quest.calendar
         local weekly = weeklyDungeon[quest.id]
+        if weekly then app.Planner.weeklyProposal(state, snapshot, quest, weekly) end
         local ordinary = quest.ordinaryFrequency and not weekly
         local occurrence = observed and app.QuestCalendar.observe(state, quest.id, observed)
             or app.State.syncQuest(state, quest.id, quest.weeklyWindow, ordinary)

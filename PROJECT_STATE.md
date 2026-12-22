@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.501 is in verification for measured weekly visits before party agreement. [#1176](https://github.com/felipebarbosa4/whatnow/issues/1176)
+
 - Alpha.500 keeps the weekly controls and arrow within the screen bounds. Verify the bottom edge with a real button. [#1173](https://github.com/felipebarbosa4/whatnow/issues/1173)
 
 - Alpha.499 keeps the weekly meeting arrow and offers Open LFG for an existing post with no match. Verify the post after a drop. [#1170](https://github.com/felipebarbosa4/whatnow/issues/1170)

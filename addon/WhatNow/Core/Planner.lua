@@ -731,7 +731,89 @@ end
 
 local function gateRun(snapshot, step, position, sample, now)
     local run = directRun(snapshot, step.point, position, sample, app.Routes.serviceRange)
-    if run and now + run < step.dungeonTiming.expiresAt then return run end
+    if run and now + run < (step.dungeonTiming or step.timing).expiresAt then return run end
+end
+
+-- Compare one outstanding drop per visit. Use the same gate and timing
+-- evidence as an agreed run, but leave confirmation and entry to the party.
+function Planner.weeklyProposal(state, snapshot, quest, definition)
+    local flight, period = state.flight, quest.weeklyGuidance
+    if not snapshot.outdoorGroup or snapshot.weeklyPartyQuest ~= quest.id or snapshot.groupQuest
+        or state.prefs.goal or state.prefs.paused or state.prefs.content == "pvp" or state.pinned or state.finish
+        or (flight and (flight.pending or flight.reservation or (flight.spent or 0) > 0))
+        or not quest.weeklyTarget or not quest.weeklyObjectives or quest.failed ~= false or quest.task
+        or quest.ready ~= false or quest.complete ~= false or not quest.weeklyWindow
+        or not period or period.boundary ~= quest.weeklyWindow or not period.resetIn
+        or not Evidence.finite(snapshot.observedAt) then return end
+    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
+    local position = Evidence.value(snapshot, "position")
+    if not remaining or remaining <= 0 or not position then return end
+    local estimate = app.DungeonTiming.weeklyEstimates(state, snapshot)
+    if not estimate then return end
+    local now, left = snapshot.serverTime, math.min(remaining, period.resetIn)
+    local choices, missing, best, other, late = {}, 0
+    local refreshIn = left
+    for _, target in ipairs(definition.targets) do
+        if quest.weeklyObjectives[target.item] == false then
+            missing = missing + 1
+            local keys = app.Forever.weeklyKeyCount(snapshot, target)
+            if not app.Quests.weeklyEntrances[target.dungeon] or (keys and keys > 0) then
+                local route = app.Forever.weeklySourceRoute(snapshot, { target = target, week = quest.weeklyWindow })
+                local gate = route and route.gate
+                local visit = gate and gate.map == position.map and app.DungeonTiming.target(
+                    target.map, target.dungeon, target.dungeonID, target.boss, gate)
+                if visit then
+                    local timing, allowance = estimate(visit)
+                    if allowance then
+                        local option = { target=target, keys=keys, timing=timing, allowance=allowance, point=gate }
+                        local walk = gateRun(snapshot, option, position, snapshot, now)
+                        option.walk = walk
+                        choices[#choices + 1] = option
+                        if walk then
+                            option.total = walk + allowance
+                            refreshIn = math.min(refreshIn, timing.expiresAt - now - walk)
+                            if option.total < left then
+                                refreshIn = math.min(refreshIn, left - option.total)
+                                if not best or visitAhead(option, walk, best, best.walk) then
+                                    other, best = best, option
+                                elseif not other or visitAhead(option, walk, other, other.walk) then
+                                    other = option
+                                end
+                            elseif not late or option.total < late.total then
+                                late = option
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if #choices == 0 then return end
+    quest.weeklyOptions = choices
+    choices.recheckAt = snapshot.observedAt + refreshIn
+    if not best then
+        if late and #choices == missing then
+            for _, option in ipairs(choices) do if not option.walk then return end end
+            local deadline = remaining <= period.resetIn and "your session ends" or "the weekly resets"
+            choices.late = "The shortest option, " .. late.target.dungeon .. ", needs about "
+                .. clockText(late.total) .. " including travel and two extra minutes. That leaves no time to spare before "
+                .. deadline .. "."
+        end
+        return
+    end
+    local note = "Allow " .. clockText(best.total) .. " including the direct approach (" .. clockText(best.walk)
+        .. "), your longest visit and two extra minutes. Average gate to gate " .. clockText(best.timing.mean)
+        .. " over " .. best.timing.count .. " visits."
+    other = other or late
+    if other then
+        note = note .. "\n" .. other.target.dungeon .. " needs " .. clockText(other.total) .. "."
+        if other == late then note = note .. " That leaves no time to spare."
+        elseif other.total == best.total and best.walk + best.timing.mean < other.walk + other.timing.mean then
+            note = note .. " This choice has a shorter average with travel."
+        end
+    end
+    quest.weeklyTarget, quest.weeklyAutoItem = best.target, best.target.item
+    quest.weeklyKeyCount, quest.weeklyAdvantage = best.keys, note
 end
 
 local function gateChanged(state, snapshot, plan, position, sample)
@@ -786,6 +868,14 @@ end
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position, sample)
     sample = sample or {}
+    if plan.weeklyOptions and position then
+        local now = app.Forever.read(GetServerTime)
+        if Evidence.integer(now) then
+            for _, option in ipairs(plan.weeklyOptions) do
+                if gateRun(snapshot, option, position, sample, now) ~= option.walk then return true end
+            end
+        end
+    end
     if plan.weeklyBearing then
         local cue, now = plan.weeklyBearing, app.Forever.read(GetServerTime)
         if not position or not Evidence.integer(now) then return true end

@@ -476,27 +476,50 @@ function DungeonTiming.describeRemaining(state, snapshot, context, moving)
     return result
 end
 
-function DungeonTiming.describe(state, snapshot, step)
-    local target = step.dungeonVisit
-    local position = E.value(snapshot, "position")
-    if not target or not position or type(state.dungeonSamples) ~= "table" then return end
+local function visitScope()
     local difficulty = app.Forever.read(GetDungeonDifficultyID)
     if not E.integer(difficulty) or difficulty == 0 then return end
     local roster, size, raid = currentParty()
     if not roster then return end
+    return difficulty, size, raid
+end
+
+local function visitEstimate(state, snapshot, target, difficulty, size, raid)
     local estimate = app.Timing.estimate(state.dungeonSamples, snapshot, function(sample)
         return sameVisit(sample, target, difficulty, size, raid, state.prefs.role)
     end)
+    if estimate then
+        return estimate, estimate.count >= sampleMinimum and (estimate.maximum + planningMargin) or nil
+    end
+end
+
+-- A proposal never arms observation or grants the budget of an agreed visit.
+function DungeonTiming.weeklyEstimates(state, snapshot)
+    if type(state.dungeonSamples) ~= "table" or #state.dungeonSamples < sampleMinimum then return end
+    local difficulty, size, raid = visitScope()
+    if not difficulty or raid or size ~= E.value(snapshot, "groupSize") then return end
+    return function(target)
+        return visitEstimate(state, snapshot, target, difficulty, size, raid)
+    end
+end
+
+function DungeonTiming.describe(state, snapshot, step)
+    local target = step.dungeonVisit
+    local position = E.value(snapshot, "position")
+    if not target or not position or type(state.dungeonSamples) ~= "table" then return end
+    local difficulty, size, raid = visitScope()
+    if not difficulty then return end
+    local estimate, allowance = visitEstimate(state, snapshot, target, difficulty, size, raid)
     if not estimate then return end
     step.dungeonTiming = estimate
-    if estimate.count >= sampleMinimum and atGate(target.gate, position) then
-        step.dungeonBudget = estimate.maximum + planningMargin
+    if allowance and atGate(target.gate, position) then
+        step.dungeonBudget = allowance
         -- Retain the watched point after arrival so walking away rechecks fit.
         step.point = step.point or target.gate
-    elseif estimate.count >= sampleMinimum and step.sessionWork == "dungeon"
+    elseif allowance and step.sessionWork == "dungeon"
         and not step.inDungeon and app.Routes.distance(step.point, target.gate) == 0 then
         -- Only an agreed route can add a local approach. Proposals and
         -- passive timing still require the player to reach the gate.
-        step.dungeonAllowance = estimate.maximum + planningMargin
+        step.dungeonAllowance = allowance
     end
 end
