@@ -1085,7 +1085,11 @@ local weeklyWait = {
 function Quests.describeWeeklyWait(plan, snapshot, state, context)
     local idle = plan.status
     local post = context and context.dailyPost
-    if context then context.dailyPost = nil end
+    if context then
+        -- Retain agreement only. The next safe snapshot still has to prove
+        -- the weekly, daily, party and route before publishing any direction.
+        context.dailyPost = app.DailyReals.interruptedPost(snapshot, state, post)
+    end
     if idle and (idle.label == "No verified task" or (post and idle.groupIdle))
         and not plan.current and state and not state.prefs.goal
         and not state.pinned and not state.finish and not snapshot.questDialogue then

@@ -24,7 +24,10 @@ button opens Group Finder and can select the matching activity. Confirm
 your role and post there yourself. A matching active post can show
 **Browse LFG** instead. When that search turns into a party, click
 **Party ready** only after the group agrees on the dungeon. WhatNow can
-then point to the verified approach. A roster change requires fresh agreement.
+then point to the verified approach. Combat, taxi flights, pauses and outdoor
+loading screens hide the route until WhatNow can check the party, destination
+and daily reward again. A roster change requires fresh agreement. A login or
+reload clears the in-memory agreement.
 [Example card](preview/daily-card.svg) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201) · [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
 
 For a ready item in your bags, the card can show **Bag 1 · Slot 3** or a

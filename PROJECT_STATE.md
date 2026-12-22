@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.510` · **Pack:** `forever-71542.160` · **Last recorded planner refresh:** alpha.491 on 71542 · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
+**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.510` · **Pack:** `forever-71542.160` · **Last recorded planner refresh:** [alpha.507 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7939604328) · **Latest versioned player report:** [0.1.0-alpha.487 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901)
 
 [Alpha.510](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.510) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.509. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7939297796) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -13,6 +13,8 @@
 3. Keep signed-in checks separate. On a safe login verify the 30-minute choice and unused time on return. In a raid check **Add play time** and the personal save. The [combat observation](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7860209808) showed one cue in Scholomance. It did not identify the active version. [#607](https://github.com/felipebarbosa4/whatnow/issues/607) · [#615](https://github.com/felipebarbosa4/whatnow/issues/615) · [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
 
 ## Current changes and evidence
+
+- Alpha.511 is in verification for daily party travel recovery. [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
 
 - Alpha.510 shows the daily boss, dungeon and currency balance together. Verify native wrapping, the posted choice, Party ready and the entrance arrow. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
 - Alpha.509 passed 631 packaged checks for optional play time in [#1203](https://github.com/felipebarbosa4/whatnow/pull/1203). [Installation and rollback](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7939147738). Verify Skip timer, the untimed gear choice and landing after a mid-flight skip. [#1202](https://github.com/felipebarbosa4/whatnow/issues/1202)

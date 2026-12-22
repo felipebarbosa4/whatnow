@@ -2,6 +2,10 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Daily party travel [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
+
+The packaged .510 replay on a simulated Hunter lost a confirmed Sunken Temple approach after combat, taxi and world transfer. An ordinary zone change kept the arrow. Check that the arrow disappears during an interruption and returns after a fresh position and a matching roster. Repeat with a roster change, daily reset or recorded boss. The first requires new consent. Neither reset nor receipt should reuse the old selection. Confirm that a reload discards the agreement. Check actual landing, orientation and party membership separately on the signed-in client.
+
 ## Daily dungeon handoff [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
 
 After In Demand, verify the compact card against the current currency, boss and dungeon. Check a narrow screen and right-click for the reason. Inspect a matching posted dungeon and a separate unrelated search. Confirm the arrow moves from Join or Browse LFG to Party ready after the matching post and an outdoor party. Confirm only after agreement. Check the actual entrance arrow, roster change, stale button and reset. Record actual loot separately in #11. The [preview](../preview/daily-card.svg) uses a sample balance and placeholder art.

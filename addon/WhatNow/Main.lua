@@ -1738,7 +1738,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if initialLogin == true and reload == false then playTimePending = true end
         if initialLogin == true or reload == true then
             pendingEntry = { login = initialLogin == true and reload == false }
-            context.weeklyLogin = true
+            context.weeklyLogin, context.dailyPost = true, nil
             context.lastSafeKey, context.combatKey, context.awaitingRecovery, context.combatResult = nil, nil, nil, nil
             context.hearthTiming, context.hearthResult = nil, nil
             context.tramTiming = nil
@@ -1793,6 +1793,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         if context.hearthTiming and context.hearthTiming.landing then app.Timing.cancelHearth(context) end
         context = {
             weeklyLogin = context.weeklyLogin, emptyWeeklyGiver = context.emptyWeeklyGiver,
+            dailyPost = context.dailyPost and context.dailyPost.agreement and context.dailyPost or nil,
             hearthTiming = context.hearthTiming, hearthResult = context.hearthResult,
             flightAttempt = attempt, battlegroundTiming = match,
             dungeonVisit = dungeonVisit, tramTiming = context.tramTiming,

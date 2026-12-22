@@ -23576,12 +23576,89 @@ do
                 assert(arrow:IsShown() and not join:IsShown() and not pointer:IsShown(), hud())
                 assert(select(2,hud()) == "Sunken Temple" and opens == 0 and updates == 0)
                 assert(card:IsShown() and card.extra.text == "Shade of Eranikus" and not card.tick:IsShown())
+                local function resumed()
+                    assert(arrow:IsShown() and not join:IsShown() and not pointer:IsShown(), hud())
+                    assert(card:IsShown() and select(2,hud()) == "Sunken Temple")
+                    assert(not WhatNowCharacter.dailyPost and opens == 0 and updates == 0)
+                end
+                local function quiet()
+                    assert(not arrow:IsShown() and not pointer:IsShown() and not join:IsShown(), hud())
+                    assert(not card:IsShown(), "Hide the previous boss and wallet during an interruption")
+                end
+                combat = true
+                event("PLAYER_REGEN_DISABLED")
+                quiet()
+                combat = false
+                event("PLAYER_REGEN_ENABLED")
+                resumed()
+                onTaxi = true
+                event("PLAYER_CONTROL_LOST")
+                quiet()
+                event("PLAYER_LEAVING_WORLD")
+                event("PLAYER_ENTERING_WORLD", false, false)
+                quiet()
+                onTaxi = false
+                event("PLAYER_CONTROL_GAINED")
+                resumed()
+                local previousMap = map
+                event("PLAYER_LEAVING_WORLD")
+                map = nil
+                event("PLAYER_ENTERING_WORLD", false, false)
+                quiet()
+                map = previousMap
+                event("ZONE_CHANGED_NEW_AREA")
+                resumed()
+                SlashCmdList.WHATNOW("pause")
+                quiet()
+                SlashCmdList.WHATNOW("pause")
+                resumed()
+                combat = true
+                event("PLAYER_REGEN_DISABLED")
                 member = "replacement"
                 event("GROUP_ROSTER_UPDATE")
-                assert(join:IsShown() and not arrow:IsShown())
+                quiet()
+                combat = false
+                event("PLAYER_REGEN_ENABLED")
+                assert(join:IsShown() and not arrow:IsShown(), "Require agreement after a roster change in combat")
+                local openTemple = C_QuestLog.IsQuestFlaggedCompleted
                 C_QuestLog.IsQuestFlaggedCompleted = first
                 join.scripts.OnClick()
-                assert(not join:IsShown() and not arrow:IsShown() and not card:IsShown(), hud())
+                quiet()
+                C_QuestLog.IsQuestFlaggedCompleted = openTemple
+                local function agreeAgain()
+                    group, active = 0, true
+                    event("GROUP_ROSTER_UPDATE")
+                    assert(join:IsShown() and join.text == "Browse LFG")
+                    group, active = 3, false
+                    event("GROUP_ROSTER_UPDATE")
+                    assert(join:IsShown() and join.text == "Party ready")
+                    join.scripts.OnClick()
+                    resumed()
+                end
+                agreeAgain()
+                combat = true
+                event("PLAYER_REGEN_DISABLED")
+                remaining, combat = remaining + 86400, false
+                event("PLAYER_REGEN_ENABLED")
+                quiet()
+                remaining = remaining - 86400
+                event("QUEST_LOG_UPDATE")
+                quiet()
+                agreeAgain()
+                onTaxi = true
+                event("PLAYER_CONTROL_LOST")
+                C_QuestLog.IsQuestFlaggedCompleted, onTaxi = first, false
+                event("PLAYER_CONTROL_GAINED")
+                quiet()
+                C_QuestLog.IsQuestFlaggedCompleted = openTemple
+                event("QUEST_LOG_UPDATE")
+                quiet()
+                agreeAgain()
+                event("PLAYER_LEAVING_WORLD")
+                event("PLAYER_ENTERING_WORLD", false, true)
+                quiet()
+                C_QuestLog.IsQuestFlaggedCompleted = first
+                print("PASS daily party directions survive interruptions and recheck agreement, flags, reset and reload")
                 group = 0
                 LFGBrowseFrame, UnitGUID, IsInRaid = browse, who, raid
                 GetUnitSpeed, C_EncounterJournal = speed, journal
