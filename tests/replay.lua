@@ -3000,6 +3000,46 @@ do
         build = oldBuild
         print("PASS a taxi without a tracked fare explains limited reads and revalidates the pinned quest after landing")
     end
+    do
+        local oldBuild = build
+        build, locale, first.ready = "71542", "enUS", false
+        for _, ride in ipairs({false, true}) do
+            event = start()
+            local active = assert(WhatNowCharacter.current)
+            local window = WhatNowCharacter.playWindow.start
+            SlashCmdList.WHATNOW("pin")
+            combat, onTaxi = not ride, ride
+            event(ride and "PLAYER_CONTROL_LOST" or "PLAYER_REGEN_DISABLED")
+            assert(hud() == "Do quest objectives" and select(2, hud()) == "Synthetic zone 90001")
+
+            -- The life-state read can change before either interruption clears.
+            dead = true
+            event("PLAYER_DEAD")
+            local report = readDiagnostic()
+            assert(hud() == "Awaiting revival" and not select(2, hud()), hud())
+            assert(report:find("world reads=dead or ghost", 1, true)
+                and report:find("position=unknown", 1, true) and report:find("quest coverage=unknown", 1, true)
+                and not report:find(first.title, 1, true) and not report:find(tostring(first.id), 1, true), report)
+            assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not namedFrame("WhatNowActionArrow"):IsShown())
+            dead = false
+            event("PLAYER_ALIVE")
+            assert(hud() == (ride and "In transit" or "In combat") and not select(2, hud()), hud())
+            combat, onTaxi = false, false
+            event(ride and "PLAYER_CONTROL_GAINED" or "PLAYER_REGEN_ENABLED")
+            assert(hud() == "Do quest objectives" and readDiagnostic():find("world reads=enabled", 1, true))
+            assert(WhatNowCharacter.current == active and WhatNowCharacter.pinned == active
+                and WhatNowCharacter.playWindow.start == window and not WhatNowCharacter.progress[active])
+        end
+        SlashCmdList.WHATNOW("pause")
+        combat, dead = true, true
+        event("PLAYER_DEAD")
+        assert(hud() == "Paused")
+        combat, dead = false, false
+        event("PLAYER_ALIVE")
+        assert(hud() == "Paused")
+        build = oldBuild
+        print("PASS confirmed death retires a combat or taxi cue until safe recovery without losing the pin or timer")
+    end
     quests, C_QuestLog, C_Map, GetServerTime, class, Enum = original, log, maps, clock, oldClass, oldEnum
     GetNumGroupMembers, GetLocale, IsInInstance = oldGroup, oldLocale, oldInstance
     app, frames, SlashCmdList.WHATNOW, WhatNowCharacter = oldApp, oldFrames, oldSlash, nil

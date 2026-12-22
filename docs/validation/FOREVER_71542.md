@@ -4,7 +4,9 @@ Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/
 
 ## Task continuity in combat and transit [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
-The reported cue showed **In combat**. Nine simulated 71542 classes on the .517 ZIP kept the prior quest action and destination in the HUD during combat and an untracked taxi ride. Diagnostics still reported protected world reads. A changed quest was reconsidered after combat, the pinned task returned after landing, and pause and death retained precedence.
+The reported cue showed **In combat**. Nine simulated 71542 classes on the .517 ZIP kept the prior quest action and destination in the HUD during combat and an untracked taxi ride. Diagnostics still reported protected world reads. A changed quest was reconsidered after combat, the pinned task returned after landing, and the tests checked pause and death separately.
+
+On the published .517 ZIP, nine simulated classes retained **Do quest objectives** when the life-state read also indicated death during a fight or a ride. The .518 ZIP shows **Awaiting revival** in both overlaps. A revival with the other signal still active keeps the task hidden until a safe snapshot. The packaged scenarios also check that manual pause survives, the pin and session start remain unchanged, and no reward is recorded. These overlapping signals are synthetic inputs. Live event ordering remains unverified.
 
 A separate simulated booking switched the underlying plan between selection and takeoff. The cue kept the booked farm or PvP objective, without another boarding instruction. The destination describes the task, with no inferred landing or reward.
 

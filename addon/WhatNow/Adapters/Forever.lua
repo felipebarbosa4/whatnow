@@ -3598,8 +3598,9 @@ function Forever.capture(revision, prefs, context, home)
     end
     local unsafe, combat, taxi, dead = Forever.travelState()
     -- Explain the gate on this snapshot without querying the player again when it is copied.
-    snapshot.worldReads = taxi == true and "taxi flight" or combat == true and "combat"
-        or dead == true and "dead or ghost" or unsafe == false and "enabled" or "unknown"
+    -- Death invalidates the displayed task even while combat or taxi flags linger.
+    snapshot.worldReads = dead == true and "dead or ghost" or taxi == true and "taxi flight"
+        or combat == true and "combat" or unsafe == false and "enabled" or "unknown"
     observe("unsafe", unsafe, "combat, life and taxi state")
     observe("flying", taxi, "UnitOnTaxi")
 

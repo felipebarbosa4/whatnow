@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.518 is in verification for overlapping death and combat or taxi signals. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
+
 - Alpha.517 keeps the task on the cue through combat and taxi rides. Check live rendering and replanning on recovery. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
 - Alpha.516 checks recent fares before guiding a flight approach. Verify departure changes and actual booking in the client. [#1217](https://github.com/felipebarbosa4/whatnow/issues/1217)
