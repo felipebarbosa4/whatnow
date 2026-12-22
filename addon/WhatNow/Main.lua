@@ -435,7 +435,7 @@ local function observeRecovery(current)
             context.awaitingRecovery, context.combatKey = nil, nil
         end
         context.lastSafeKey = key
-    else
+    elseif not snapshot.awaitingTravelState then
         context.lastSafeKey = nil
     end
 end

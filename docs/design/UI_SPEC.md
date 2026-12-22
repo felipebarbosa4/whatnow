@@ -329,6 +329,8 @@ When completion is confirmed, promote the next feasible step without asking whet
 
 [Task continuity #1220](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the last confirmed objective in the same cue during combat and taxi travel. A booked ride keeps the task behind the flight even if the taxi map closes before takeoff. Hide bearings, live estimates, markers, group actions and balance information. Details may explain why updates are suspended. Keep the planner inactive until fresh evidence is available. An interruption without a prior task can still show a short status.
 
+When a combat or taxi signal becomes unreadable and the character is confirmed alive, preserve an already interrupted objective. Keep a prior safe cue in memory only if the interruption has yet to be confirmed. Show **Waiting** in that case. Never infer a landing, payment, quest credit or fresh action from a missing signal. A pause or a gap with unreadable life state clears the held cue.
+
 **Later** defers a step; it does not complete it. **Skip** changes the plan; it does not remove prerequisites. Automatic completion and manual completion keep distinct evidence.
 
 ## Details only on request

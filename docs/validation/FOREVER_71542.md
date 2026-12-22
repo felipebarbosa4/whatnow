@@ -20,6 +20,22 @@ On 2026-12-22 the pinned [inbox code](https://github.com/Gethe/wow-ui-source/blo
 
 The .518 synthetic receipt showed the pattern name and a HUD arrow. The .519 replay shows page 2, row 2 and covers both page controls, a reused row, an open buyer attachment in slot five, unavailable controls, combat, changed payment terms and pending mail operations. Movement rechecks just the matched attachment. Delivery to a bag and recipe learning remain separate. Verify control visibility and placement at native scale, actual mail events and bag arrival under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Interrupted combat and flight signals [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
+
+On the released .520 ZIP, removing the combat signal in a simulated fight
+showed **Waiting**. A simulated Hunter's taxi signal returned after two
+unreadable updates and showed **In transit** without the previous task.
+On the .521 ZIP, the isolated scenario ran with all nine classes. The
+objective and location remained visible across both interruptions.
+Direction and action arrows stayed hidden. The redacted report kept
+readiness unknown. A signal gap before combat kept **Waiting** and
+the next confirmed interruption recovered the task. Pause and an
+unreadable life state cleared it. The separate booked-flight replay
+preserved the destination and unresolved fare through the gap without
+assuming a landing. Verify actual event order, the displayed task and the
+first new direction in the signed-in client. No extra client reads or
+saved task data are required.
+
 ## Task continuity in combat and transit [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
 The reported cue showed **In combat**. Nine simulated 71542 classes on the .517 ZIP kept the prior quest action and destination in the HUD during combat and an untracked taxi ride. Diagnostics still reported protected world reads. A changed quest was reconsidered after combat, the pinned task returned after landing, and the tests checked pause and death separately.

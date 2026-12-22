@@ -1,6 +1,6 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.520` · **Pack:** `forever-71542.160` · **Last saved planner marker:** [alpha.518 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7962497353) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
+**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.520` · **Pack:** `forever-71542.160` · **Last saved planner marker:** [alpha.519 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7963011670) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
 
 [Alpha.520](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.520) is installed for WoW Forever 1.60.1 build 71542, interface 16001. The verified rollback is alpha.519. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7962620370) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
@@ -14,6 +14,7 @@
 
 ## Current changes and evidence
 
+- Alpha.521 is in verification for interrupted combat and flight signals. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 - Alpha.520 compares carried armor without assigning a role. Verify bag targets and the updated task after equipping in the client. [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
 - Alpha.519 points to a purchased pattern in the inbox. Verify page changes, row reuse and attachment placement in the client. [#484](https://github.com/felipebarbosa4/whatnow/issues/484)
 

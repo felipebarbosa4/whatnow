@@ -3601,6 +3601,8 @@ function Forever.capture(revision, prefs, context, home)
     -- Death invalidates the displayed task even while combat or taxi flags linger.
     snapshot.worldReads = dead == true and "dead or ghost" or taxi == true and "taxi flight"
         or combat == true and "combat" or unsafe == false and "enabled" or "unknown"
+    -- A missing combat or taxi signal alone need not discard an interrupted cue.
+    snapshot.awaitingTravelState = unsafe == nil and dead == false
     observe("unsafe", unsafe, "combat, life and taxi state")
     observe("flying", taxi, "UnitOnTaxi")
 

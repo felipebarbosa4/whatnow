@@ -415,6 +415,9 @@ the trip. The destination names your goal and may differ from the landing.
 The arrow and live controls wait for fresh information. Right-click for
 the reason. The report still describes the suspended planner. If you
 reload mid-flight or have no previous task, **In transit** can appear.
+If combat or flight information briefly disappears while you are alive,
+the cue keeps the objective already on screen. When an interruption has
+yet to be confirmed, you may see **Waiting** until the next update.
 After combat or landing, WhatNow checks the task again. If the game
 reports that you are dead or a ghost, **Awaiting revival** replaces the
 task even while the game still reports combat or a flight. Your pin
