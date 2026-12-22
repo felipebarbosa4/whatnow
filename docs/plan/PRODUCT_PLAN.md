@@ -178,7 +178,7 @@ Do not ask for facts already readable and fresh. If a missing input blocks a ste
 3. Refresh accessible observations; preserve unknown/partial data honestly.
 4. Reconcile completion, occurrence boundaries and resource reservations.
 5. Revalidate destination, transport, budget and cooldown assumptions.
-6. Offer the single play-time prompt when safe. Replan as soon as the player sets a window.
+6. Offer the optional play-time prompt when safe. [Skip timer](https://github.com/felipebarbosa4/whatnow/issues/1202) removes the session deadline and replans immediately. With no window, compare free, directly reachable upgrades for the same slot by verified role gain and accompanying coin even without a speed sample. Genuine resets, resources, preferences and commitments still apply.
 7. Resume valid guidance subject to saved preferences, manual pause and navigation ownership.
 8. Repair an invalid step with a qualified alternative/verification, or use a short neutral status if none is available.
 

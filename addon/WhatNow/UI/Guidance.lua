@@ -692,16 +692,16 @@ function Guidance.createPlayTime(onChoose)
     local start = button(frame, "Start", 104, startCustom)
     start:SetPoint("TOPLEFT", 250, -133)
     durationControls[#durationControls + 1] = start
-    local skip = button(frame, "Skip", 106, function() frame:Hide() end)
-    skip:SetPoint("BOTTOMLEFT", 22, 17)
-    local auto = button(frame, "No time limit", 106, function() choose("auto") end)
-    auto:SetPoint("BOTTOMRIGHT", -22, 17)
+    local keep = button(frame, "Keep window", 160, function() frame:Hide() end)
+    keep:SetPoint("BOTTOMLEFT", 22, 17)
+    local auto = button(frame, "No time limit", 160, function() choose("auto") end)
+    auto:SetHeight(31)
     local resume = button(frame, "Continue", 160, function() choose("resume") end, true)
     resume:SetSize(160, 31)
-    resume:SetPoint("BOTTOMLEFT", 22, 17)
+    resume:SetPoint("TOPLEFT", 22, -110)
     local new = button(frame, "New session", 160, function() choose("new") end)
     new:SetSize(160, 31)
-    new:SetPoint("BOTTOMRIGHT", -22, 17)
+    new:SetPoint("TOPRIGHT", -22, -110)
     edit:SetScript("OnEnterPressed", startCustom)
     edit:SetScript("OnEscapePressed", function() frame:Hide() end)
     frame:SetScript("OnHide", function() edit:ClearFocus() end)
@@ -712,7 +712,7 @@ function Guidance.createPlayTime(onChoose)
         canKeep = false
         title:SetText(app.Locale.text("Add play time"))
         start:SetText(app.Locale.text("Add time"))
-        skip:SetText(app.Locale.text("Close"))
+        keep:SetText(app.Locale.text("Close"))
         note:SetText(app.Locale.text("Your previous window ended."))
     end
     return {
@@ -720,10 +720,20 @@ function Guidance.createPlayTime(onChoose)
         show = function(hasWindow, remaining, resumeSeconds)
             if frame:IsShown() then return end
             canKeep = hasWindow and not resumeSeconds
-            frame:SetHeight(resumeSeconds and 162 or height)
+            frame:SetHeight(resumeSeconds and 200 or height)
             note:SetPoint("TOP", 0, resumeSeconds and -87 or -166)
-            skip:ClearAllPoints()
-            if canKeep then skip:SetPoint("BOTTOMLEFT", 22, 17) else skip:SetPoint("BOTTOM", 0, 17) end
+            auto:SetText(app.Locale.language == "ptBR" and app.Locale.text("No time limit") or "Skip timer")
+            auto:ClearAllPoints()
+            if canKeep then
+                keep:SetText(app.Locale.text("Keep window"))
+                keep:Show()
+                auto:SetWidth(160)
+                auto:SetPoint("BOTTOMRIGHT", -22, 17)
+            else
+                keep:Hide()
+                auto:SetWidth(width - 44)
+                auto:SetPoint("BOTTOM", 0, 17)
+            end
             edit:SetText("")
             start:SetText(app.Locale.text("Start"))
             for _, control in ipairs(durationControls) do
@@ -733,22 +743,12 @@ function Guidance.createPlayTime(onChoose)
                 title:SetText(app.Locale.text("Continue previous session?"))
                 note:SetText(app.Locale.text("Time left: " .. math.floor(resumeSeconds / 60)
                     .. " min " .. resumeSeconds % 60 .. " sec."))
-                skip:Hide()
-                auto:Hide()
                 resume:Show()
                 new:Show()
             else
                 title:SetText(app.Locale.text("How long will you play?"))
                 resume:Hide()
                 new:Hide()
-                skip:Show()
-            end
-            if canKeep then
-                skip:SetText(app.Locale.text("Keep window"))
-                auto:Show()
-            elseif not resumeSeconds then
-                skip:SetText(app.Locale.text("Skip"))
-                auto:Hide()
             end
             if not resumeSeconds and remaining == 0 then
                 expire()

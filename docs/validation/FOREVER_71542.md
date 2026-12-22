@@ -2,6 +2,10 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Optional play time [#1202](https://github.com/felipebarbosa4/whatnow/issues/1202)
+
+At a safe login choose **Skip timer**. Check that the prompt closes, the cue updates and Details has no countdown. Reload and check that the choice stays quiet. Start 30 minutes, log out early and skip directly on return. Repeat at expiry and with `/whatnow session skip` on a taxi. Check that guidance resumes on landing, saved progress survives and the next login offers time again. Where two free turn-ins improve the same worn item, compare the displayed gains, arrow and actual rewards. Record signed-in results separately under #11.
+
 ## After the weekly [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
 
 A packaged alpha.507 Hunter replay returned **Weekly flagged complete**.

@@ -634,7 +634,7 @@ end
 
 -- A role gain cannot price a currency or spell. Read each reward once
 -- so both passes compare the same evidence, even at a shared stop.
-function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops)
+function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops, showGain)
     if #rewards < 2 or not app.Character.hasGeneralBagSpace(1) then return end
     local selected = GearPlan.currentAutoRole(state, snapshot)
     if not statsByRole[selected] then return end
@@ -677,7 +677,7 @@ function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops)
         end
     end
     if gain then
-        if times then
+        if times or showGain then
             local note = Gear.statNames[gain] .. " +" .. stats.deltas[gain] .. " vs +" .. compared.deltas[gain]
             return index, note, alternative
         end

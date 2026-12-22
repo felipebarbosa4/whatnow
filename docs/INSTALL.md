@@ -261,14 +261,17 @@ commands and the copyable diagnostic report use the same syntax in both language
 4. Enter the world on a level-60 character to complete the welcome. The guide
    starts after **Start WhatNow**. Below the cap, the HUD stays hidden.
    The play-time prompt opens once at a safe character login. Choose a preset,
-   enter your own minutes, or skip. Use `/whatnow session` to open it on demand.
+   enter your own minutes, or choose **Skip timer** to play without a deadline.
+   Skip also clears any saved time on return. Auto recalculates right away.
+   Use `/whatnow session skip` even in flight. Directions resume after landing.
+   Use `/whatnow session` to open the choices again.
    A reload keeps the same deadline. If you log out with time left and the
    game reports the logout time, choose **Continue** to resume those minutes
    or **New session** to start over. The clock waits for your choice even if
    your level loads late or you reload the prompt.
    When the timer ends, **Add play time**
    opens once when the character is ready. Choose more minutes or
-   **No time limit** to update the plan. Left-click **Add play time**
+   **Skip timer** to update the plan. Left-click **Add play time**
    to reopen the choices after closing the prompt. If you dismiss the resume
    question, left-click **Choose play time** to return to it. Right-click
    either cue for Details. In Auto, a confirmed raid can still show your

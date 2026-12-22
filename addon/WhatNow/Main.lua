@@ -858,11 +858,12 @@ local function dispatch(command, arg, extra)
             playTimePending = true
             openPlayTime()
             return
-        elseif command == "session" and (arg == "auto" or within(tonumber(arg), 1, 600)) then
+        elseif command == "session" and (arg == "auto" or arg == "skip" or within(tonumber(arg), 1, 600)) then
             playTimePending = false
             if playTimePrompt then playTimePrompt.hide() end
             if context.farm and context.farm.target then refresh() end
-            local seconds = arg ~= "auto" and tonumber(arg) * 60 or nil
+            local seconds = tonumber(arg) and tonumber(arg) * 60 or nil
+            if not seconds then activePlayWindow = nil end
             app.State.setSessionTime(state, seconds, seconds and app.Forever.read(GetServerTime))
         elseif command == "role" and (arg == "auto" or arg == "tank" or arg == "healer" or arg == "damage") then
             local role = arg ~= "auto" and arg or nil

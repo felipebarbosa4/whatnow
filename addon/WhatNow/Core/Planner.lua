@@ -1153,6 +1153,26 @@ local function coinStops(eligible, ranks, runs, limit, first)
     return best, second, ordered
 end
 
+-- Without a play window, a direct walk needs a destination but no speed
+-- sample. Only compare free personal upgrades with no other obligations.
+local function openUpgrades(state, snapshot, eligible, position, companion)
+    local gains = {}
+    for _, step in ipairs(eligible) do
+        if step.phase == "turnIn" and step.ordinaryQuest and step.oneTimeQuest and step.soloQuest
+            and step.shareable and step.questWaypoint and step.point and step.goal == "gear"
+            and step.gearComparison and step.gearRewardSlots == 1 and step.gearRewardMoney ~= nil
+            and not (step.fallback or step.conflict or step.costs or step.progressionGoal or step.resetKind
+                or step.attunement or step.legacyPoint or step.handInContinuation or step.conversationHandIn
+                or step.key == companion or step.road or step.sessionWork or step.npcApproach or step.travelLabel)
+            and app.Routes.distance(position, step.point)
+            and not app.Routes.requiresApproach(position, step.point, snapshot)
+            and app.GearPlan.readyRoleGain(state, snapshot, step) and app.Character.emptyQuestExtras(step.quest) then
+            gains[step] = true
+        end
+    end
+    return gains
+end
+
 local function promoteStop(eligible, best)
     -- Keep one current cue and one follow-up. Further receipts trigger a
     -- fresh plan, never automatic completion of the other quests here.
@@ -2161,6 +2181,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or (step.phase == "review" and step.fallback and not step.point)
             or (step.phase == "prepare" and step.attunement and not step.point)
     end
+    local openGains
     local function tier(step)
         if step.finish then return 0 end
         if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
@@ -2184,6 +2205,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if preference or (canImproveRoutine
             and (step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory
                 or (timedFit[step] and knownGear) or step.measuredAutoFarm)) then return 8 end
+        if openGains and openGains[step] then return 8.5 end
         if immediateRewards[step] or (canImproveRoutine
             and (step.merchantGearReview or step.readyBankGear or step.gearRecipeReview or step.trainerReview or step.study or step.transmuteReview or step.saltReview
                 or step.argentReward or step.blastedReady
@@ -2195,7 +2217,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if pvpAuto and canImproveRoutine and step.quest and not step.conflict and app.Quests.pvpJourney[step.quest]
             and (step.ordinaryPickup or step.journeyCheck or (step.pvpObjective and step.phase == "objectives")) then return 9 end
         if canImproveRoutine and evidenceCheck(step) then return evidenceCheckTier end
-        if step.key == state.current and not step.fallback then return 10 end
+        -- A new time limit must price the walk afresh. Do not let a
+        -- provisional untimed winner break the timed comparison.
+        if step.key == state.current and not step.fallback
+            and not (limited and previous and previous.openUpgrade) then return 10 end
         return 11
     end
     local ranks = {}
@@ -2478,6 +2503,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     -- own walking time. Keep an agreed group activity out of these comparisons.
     local personal = solo or (snapshot.outdoorGroup and snapshot.questCoverage == "visible log"
         and not (snapshot.groupQuest or snapshot.groupEntrance or snapshot.confirmedGroupSize))
+    if not limited and canImproveRoutine and personal and position and snapshot.questCoverage == "visible log"
+        and not (state.pinned or state.finish or itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop
+            or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))) then
+        openGains = openUpgrades(state, snapshot, eligible, position, companion)
+    end
     local priceTrips = timedTravel and canImproveRoutine and next(handInLimits)
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
         and snapshot.questCoverage == "visible log" and (solo or snapshot.outdoorGroup)
@@ -2566,6 +2596,18 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or step.handInContinuation or step.conversationHandIn or step.key == companion)
     end
     local firstReward, payoutLeader, runnerUp, gearWinner, gearNote = eligible[1]
+    if openGains and openGains[firstReward] then
+        local rewards = {}
+        for _, step in ipairs(eligible) do
+            if openGains[step] and step.gearComparison.inventorySlot == firstReward.gearComparison.inventorySlot then
+                rewards[#rewards + 1] = step
+            end
+        end
+        local index, note = app.GearPlan.bestReadyReward(state, snapshot, rewards, nil, nil, true)
+        gearWinner, gearNote = rewards[index or 1], note or "This improves your role stats. No hand-in fee."
+        promoteStop(eligible, { lead = gearWinner })
+        firstReward = gearWinner
+    end
     local gearTie = timedTravel and canImproveRoutine and not (itemGoal or selectedKey
         or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))) and comparableGear(firstReward)
     if (gearTie or comparableReward(firstReward)) and firstReward.key ~= state.pinned and not state.finish then
@@ -2711,7 +2753,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or (current.gearCarried and step.gearCarried))
             and current.gearSlot
             and current.gearSlot == step.gearSlot
-        if current and current == gearWinner and gearRuns[current] and gearRuns[step]
+        if current and current == gearWinner and ((gearRuns[current] and gearRuns[step])
+            or (openGains and openGains[current] and openGains[step]))
             and current.gearComparison.inventorySlot == step.gearComparison.inventorySlot then
             sameGearSlot = true
         end
@@ -3016,8 +3059,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.priorityNote = "No purchase or travel needed. This item in your bags improves your role stats. You can turn in the quest afterward."
         end
         if gearNote and current == gearWinner then
+            plan.openUpgrade = openGains and openGains[current]
             if gearRuns[current] then
                 plan.gearRun, current.travelLabel = true, "Claim gear upgrade"
+            elseif openGains and openGains[current] and not immediateRewards[current] then
+                current.travelLabel = "Claim gear upgrade"
             end
             plan.priorityNote = plan.priorityNote and (plan.priorityNote .. " " .. gearNote) or gearNote
         end
@@ -3029,7 +3075,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 current.bagLocation = row.bagKey:gsub("_", " ") .. "  ·  Slot " .. row.slot
             end
         end
-        if gearRuns[current] and current.travelLabel == "Claim gear upgrade"
+        if (gearRuns[current] or (openGains and openGains[current])) and current.travelLabel == "Claim gear upgrade"
             and app.Character.emptyQuestExtras(current.quest) then
             -- A winning comparison may describe the runner-up. Only show
             -- the selected item's gain against the actual worn variant.

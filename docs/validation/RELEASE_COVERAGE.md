@@ -1,8 +1,8 @@
 # WhatNow class coverage
 
-**54 synthetic cases passed** for 0.1.0-alpha.508 on WoW Forever with pack `forever-71542.160` and interface 16001.
+**54 synthetic cases passed** for 0.1.0-alpha.509 on WoW Forever with pack `forever-71542.160` and interface 16001.
 
-ZIP SHA-256 `03b775decabf74d10094f1b23822c75986ff0eecd775a81c3203f0c91c98714a`
+ZIP SHA-256 `c5baa770bf51941fc203cccd48ffd78dd6e1d6df97fa985f75c30e3c41956b65`
 
 A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These inputs test class handling independently of faction. They make no claim about playable combinations, regional availability or live results. Region is unspecified.
 
@@ -20,7 +20,7 @@ A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These i
 
 ## What each case covers
 
-- No guide at 59. At 60, complete the welcome, start Auto for 30 minutes, open settings, switch to Quests and back, then reload with 29 minutes left.
+- No guide at 59. At 60, complete the welcome, skip the timer, start Auto for 30 minutes, open settings, switch to Quests and back, reload with 29 minutes left, skip on return and reload without a timer.
 - Check three committed talent groups separately. Mixed or staged talents leave the role unassigned. A chosen Tank override stays on its original loadout across reload.
 - Ignore a cosmetic class and withhold class work when the base class is hidden. Advance on quest receipt, ignore a duplicate receipt, pause, reload, resume and abandon without credit.
 - Reject eight other books. Hold the matching quest when its book, charge, readiness, Crescent Key or timed route is unconfirmed. Switch to a local reward and preserve manual review.

@@ -11636,6 +11636,21 @@ do
             GetNumQuestLogRewards, C_QuestLog.GetRequiredMoney = oldCount, nil
             quests, b.reward = { a, b }, 0
             print("PASS timed Auto reconsiders an empty walk for a verified upgrade or coin without increasing run time")
+            do
+                local savedSpeed, ax, bx = speed, a.x, b.x
+                speed, a.x, b.x = 0, 0.5, 0.8
+                for _, row in ipairs(roleCases) do
+                    class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                    timed()
+                    SlashCmdList.WHATNOW("session skip")
+                    assert(plan.current.quest == b.id and plan.current.bearing and not plan.next, class)
+                    assert(hud() == "Claim gear upgrade" and not plan.gearRun and not plan.sessionRecheckAt)
+                    assert(plan.priorityNote:find("+5 vs +2", 1, true) and not plan.upgradeWalk.seconds)
+                    assert(not WhatNowCharacter.playWindow and not WhatNowCharacter.prefs.sessionSeconds)
+                end
+                speed, a.x, b.x = savedSpeed, ax, bx
+            end
+            print("PASS skipping the timer ranks the larger verified gear gain even without a speed sample")
             for i = #roleCases, 1, -1 do
                 local row = roleCases[i]
                 class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
@@ -39162,8 +39177,19 @@ do
     SlashCmdList.WHATNOW("pause")
     SlashCmdList.WHATNOW("session")
     assert(prompt:IsShown())
-    option("No time limit").scripts.OnClick()
+    option("Skip timer").scripts.OnClick()
     assert(not state.playWindow and not prompt:IsShown() and app.State.isPaused(state))
+    SlashCmdList.WHATNOW("pause")
+    SlashCmdList.WHATNOW("session 30")
+    onTaxi = true
+    event("PLAYER_CONTROL_LOST")
+    SlashCmdList.WHATNOW("session skip")
+    assert(hud() == "In transit" and not state.playWindow and not state.prefs.sessionSeconds)
+    onTaxi = false
+    event("PLAYER_CONTROL_GAINED")
+    assert(hud() ~= "In transit" and not state.playWindow and not prompt:IsShown())
+    event("PLAYER_ENTERING_WORLD", true, false)
+    assert(prompt:IsShown() and option("Skip timer"))
 
     WhatNowCharacter, combat, onTaxi = savedState, savedCombat, savedTaxi
     print("PASS the login play-time prompt waits for safety, keeps the play window on reload and preserves manual pause")
@@ -39357,7 +39383,7 @@ do
     C_Timer = nil
     assert(hud() == "Add play time" and namedFrame("WhatNowPlayTime") and namedFrame("WhatNowPlayTime"):IsShown(),
         "Expiry did not offer more time")
-    assert(not option("Keep window") and option("No time limit") and option("Add time"))
+    assert(not option("Keep window") and option("Skip timer") and option("Add time"))
     option("Close").scripts.OnClick()
     event("QUEST_LOG_UPDATE")
     assert(not namedFrame("WhatNowPlayTime"):IsShown() and app.State.sessionRemaining(saved, now) == 0)
@@ -39369,7 +39395,7 @@ do
     click("RightButton")
     click()
     assert(not detailsShown(), "Clicking elapsed time opened Details instead of the time choices")
-    assert(not option("Keep window") and option("No time limit"))
+    assert(not option("Keep window") and option("Skip timer"))
     option("Close").scripts.OnClick()
     assert(not namedFrame("WhatNowPlayTime"):IsShown() and app.State.sessionRemaining(saved, now) == 0)
     click()
