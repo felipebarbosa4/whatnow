@@ -157,9 +157,11 @@ def markdown(report):
         "unassigned. A chosen Tank override stays on its original loadout across reload.",
         "- Ignore a cosmetic class and withhold class work when the base class is hidden. "
         "Advance on quest receipt, ignore a duplicate receipt, pause, reload, resume and abandon without credit.",
-        "- Reject eight other books. Accept the matching book, require library access, show the North "
+        "- Reject eight other books. Hold the matching quest when its book, charge, readiness, "
+        "Crescent Key or timed route is unconfirmed. Switch to a local reward and preserve manual review.",
+        "- On confirmed access, show the North "
         "entrance arrow and the reward item, reject the wrong wing and NPC, and use an indoor arrow "
-        "only with a waypoint. Require the turn-in event for progress.",
+        "only with a waypoint. Withdraw it when the marker disappears. Require the turn-in event for progress.",
         "- Preserve progress on a simulated unsupported build.",
         "",
         "## Limits and reproduction",

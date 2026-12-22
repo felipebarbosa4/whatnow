@@ -56,11 +56,13 @@ function Books.pickup(state, snapshot)
     if snapshot.questDialogue and not offer then return end
     local slots = E.value(snapshot, "questSlots")
     if not E.integer(slots) or slots == 0 then
+        step.bookHold = "A free quest slot is unconfirmed."
         step.label, step.reason = "Check quest space", "Check for a free quest log slot. " .. step.reason
     elseif offer and offer.ready then
         step.label, step.phase, step.costs = "Accept book quest", "pickup", { questSlots = 1 }
         step.evidence, step.fillsEmptySlot = "Current native quest offer and carried book", empty
     elseif offer then
+        step.bookHold = "The open offer is not ready to accept."
         step.label, step.reason = "Review book quest", "Check the current quest offer. " .. step.reason
     else
         step.label, step.fillsEmptySlot = "Open class book", empty
@@ -80,10 +82,14 @@ function Books.handIn(state, snapshot, quest, occurrence)
     step.label = "Check book quest"
     local count = F.itemCount(row.book)
     if not E.integer(count) or count == 0 then
+        step.bookHold = "Auto needs the matching class book in your bags."
         step.label, step.reason = "Check carried book", "Confirm your class book is still in your bags. " .. step.reason
         return step
     end
-    if quest.ready ~= true or quest.requiredMoney ~= 0 then return step end
+    if quest.ready ~= true or quest.requiredMoney ~= 0 then
+        step.bookHold = "The quest has not confirmed a ready, free hand-in."
+        return step
+    end
     step.item, step.itemName = row.reward, catalog.rewardName
     local map, listing = F.partyMap()
     local inside = map == library.instance
@@ -102,12 +108,17 @@ function Books.handIn(state, snapshot, quest, occurrence)
         if not atKeeper and listing == library.listings[1] then
             step.reason = step.reason .. " From the first North courtyard, take the west door to the Athenaeum."
         end
+        if not atKeeper and not step.point then
+            step.bookHold = "Waiting for a floor marker or a conversation with " .. keeper.name .. "."
+        end
         step.evidence = "Current quest readiness and verified Dire Maul approach"
         return step
     end
     if F.read(IsInInstance) ~= false then return end
     local key = F.itemCount(library.key.id)
     if not E.integer(key) or key == 0 then
+        step.bookHold = key == 0 and "No Crescent Key in your bags for the North entrance."
+            or "Auto cannot confirm a carried Crescent Key yet."
         step.label, step.destination = "Check library access", library.key.name
         step.reason = "The North shortcut uses the Crescent Key. Pusillin in Dire Maul East can drop it. " .. step.reason
         return step
@@ -115,6 +126,7 @@ function Books.handIn(state, snapshot, quest, occurrence)
     local point = F.mapPoint(library.map, library.x, library.y)
     local distance = app.Routes.distance(E.value(snapshot, "position"), point)
     if not point or (state.prefs.sessionSeconds and (not distance or distance > app.Routes.serviceRange)) then
+        step.bookHold = "Auto cannot confirm a route to the library within this session."
         step.label, step.destination = "Check library route", library.name
         local reason = point and "Travel to the library within your play window is unconfirmed. "
             or "The current map did not supply a usable entrance point. "
@@ -122,6 +134,7 @@ function Books.handIn(state, snapshot, quest, occurrence)
         return step
     end
     step.label, step.travelLabel, step.destination = "Enter Dire Maul", "Reach Dire Maul", library.name
+    if not distance then step.bookHold = "No confirmed bearing to the North entrance." end
     step.point, step.flightIntent, step.phase, step.fallback = point, step.key, "objectives", false
     step.reason = "You carry the Crescent Key for the North approach. " .. step.reason
     return step
