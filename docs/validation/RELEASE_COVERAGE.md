@@ -1,8 +1,8 @@
 # WhatNow class coverage
 
-**54 synthetic cases passed** for 0.1.0-alpha.504 on WoW Forever with pack `forever-71542.160` and interface 16001.
+**54 synthetic cases passed** for 0.1.0-alpha.505 on WoW Forever with pack `forever-71542.160` and interface 16001.
 
-ZIP SHA-256 `40201c9c57809e6f83c148460a71c3ed1c432371571a6bbd8ff2122de522de19`
+ZIP SHA-256 `0a39bfa152f088d5e36d14ec9f2cd305a637db1d67b1952325befa0116ca0dd9`
 
 A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These inputs test class handling independently of faction. They make no claim about playable combinations, regional availability or live results. Region is unspecified.
 
@@ -23,7 +23,8 @@ A + H means separate Alliance and Horde inputs in fresh Lua 5.1 clients. These i
 - No guide at 59. At 60, complete the welcome, start Auto for 30 minutes, open settings, switch to Quests and back, then reload with 29 minutes left.
 - Check three committed talent groups separately. Mixed or staged talents leave the role unassigned. A chosen Tank override stays on its original loadout across reload.
 - Ignore a cosmetic class and withhold class work when the base class is hidden. Advance on quest receipt, ignore a duplicate receipt, pause, reload, resume and abandon without credit.
-- Reject eight other books. Accept the matching book, require library access, show the North entrance arrow and the reward item, reject the wrong wing and NPC, and use an indoor arrow only with a waypoint. Require the turn-in event for progress.
+- Reject eight other books. Hold the matching quest when its book, charge, readiness, Crescent Key or timed route is unconfirmed. Switch to a local reward and preserve manual review.
+- On confirmed access, show the North entrance arrow and the reward item, reject the wrong wing and NPC, and use an indoor arrow only with a waypoint. Withdraw it when the marker disappears. Require the turn-in event for progress.
 - Preserve progress on a simulated unsupported build.
 
 ## Limits and reproduction

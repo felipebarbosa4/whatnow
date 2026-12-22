@@ -27,7 +27,7 @@ GetServerTime = function() return clock end
 GetNumGroupMembers = function() return 0 end
 GetUnitSpeed = function() return 0, 5 end
 GetPlayerFacing = function() return 0 end
-GetQuestLogRewardMoney = function(q) if q == first.id then return 300 end end
+GetQuestLogRewardMoney = function(q) if q == first.id or q == 900003 then return 300 end end
 C_Map.GetBestMapForUnit = function() return area end
 C_Map.GetPlayerMapPosition = function() return { GetXY = function() return x, 0.5 end } end
 C_Map.GetMapInfo = function(map) return {name="Synthetic zone", mapType=map == 90014 and 4 or 3} end
@@ -179,7 +179,10 @@ assert(not state.progress[nextKey])
 area, x = 1444, 0.47
 C_Map.GetPlayerMapPosition = function() return {GetXY=function() return x,0.249 end} end
 local marked = false
-C_QuestLog.GetNextWaypoint = function(q) if q == id and marked then return 90014,0.55,0.249 end end
+C_QuestLog.GetNextWaypoint = function(q)
+    if q == 900003 then return area,x,0.249 end
+    if q == id and marked then return 90014,0.55,0.249 end
+end
 IsInInstance = function() return instance ~= nil, instance and "party" or "none" end
 GetInstanceInfo = function() return "Dire Maul","party",1,nil,nil,nil,nil,instance,nil,wing end
 UnitGUID = function(unit) if unit == "npc" and npc then return "Creature-0-1-2-3-" .. npc .. "-4" end end
@@ -210,9 +213,49 @@ event("QUEST_FINISHED")
 event("QUEST_ACCEPTED",id)
 local occurrence = assert(state.accepted[id]).key
 local arrow = namedFrame("WhatNowDirectionArrow")
+local function held()
+    expect("Book on hold")
+    assert(not arrow:IsShown() and not state.progress[occurrence])
+    assert(state.accepted[id].key == occurrence and not state.accepted[id].rewarded)
+end
+held()
+stock[18249] = secret
+event("BAG_UPDATE_DELAYED")
+held()
+stock[18249] = 0
+quests[2] = {id=900003,title="Synthetic alternative",ready=true,map=area}
+event("QUEST_LOG_UPDATE")
+expect("Turn in quest")
+assert(state.current ~= occurrence and not state.progress[occurrence])
+quests[2] = nil
+event("QUEST_REMOVED",900003)
+held()
+SlashCmdList.WHATNOW("goal gear")
 expect("Check library access")
-assert(not arrow:IsShown())
+SlashCmdList.WHATNOW("goal auto")
+held()
 stock[18249] = 1
+stock[book] = 0
+event("BAG_UPDATE_DELAYED")
+held()
+stock[book] = 1
+quests[1].ready = false
+event("QUEST_LOG_UPDATE")
+held()
+quests[1].ready = true
+local money = C_QuestLog.GetRequiredMoney
+C_QuestLog.GetRequiredMoney = function() return secret end
+event("QUEST_LOG_UPDATE")
+held()
+C_QuestLog.GetRequiredMoney = money
+x = 0.125
+SlashCmdList.WHATNOW("session 30")
+held()
+x = 0.47
+event("PLAYER_STOPPED_MOVING")
+expect("Reach Dire Maul")
+assert(arrow:IsShown())
+SlashCmdList.WHATNOW("session auto")
 event("BAG_UPDATE_DELAYED")
 expect("Reach Dire Maul")
 assert(arrow:IsShown() and select(2,hud()) == "Dire Maul North entrance")
@@ -222,11 +265,14 @@ event("ZONE_CHANGED_NEW_AREA")
 assert(hud() ~= "Find Lorekeeper" and not arrow:IsShown() and not state.progress[occurrence])
 wing = 37
 event("ZONE_CHANGED_NEW_AREA")
-expect("Find Lorekeeper")
-assert(not arrow:IsShown())
+held()
 marked = true
 event("QUEST_LOG_UPDATE")
+expect("Find Lorekeeper")
 assert(arrow:IsShown())
+marked = false
+event("QUEST_LOG_UPDATE")
+held()
 npc = keeper == 14381 and 14382 or 14381
 event("QUEST_PROGRESS")
 assert(hud() ~= "Turn in book" and not state.progress[occurrence])

@@ -2,6 +2,23 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Class book directions [#1190](https://github.com/felipebarbosa4/whatnow/issues/1190)
+
+The [class matrix](RELEASE_COVERAGE.md) reproduced an unpinned **Check library access**
+cue on alpha.504 across all nine classes. A book icon could keep a blocked hand-in
+in Auto even when the key was absent.
+
+For alpha.505, start with an accepted matching book. Hide the key count, restore
+a zero count, add a local cash delivery, then remove it. Auto should take the local
+reward when available and preserve the book quest. Gear focus still offers manual
+review. Restore the key, vary the carried book, readiness and required money, and
+move from 500 to 155 synthetic yards with a timed session. Only the closer approach
+should show the North arrow. In the correct wing, add and remove the floor marker.
+The matching recipient can still offer the hand-in. Only the receipt advances it.
+
+These are synthetic checks. Live waypoint rendering, party access, inventory and
+quest events still need evidence under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Distant weekly timing [#1185](https://github.com/felipebarbosa4/whatnow/issues/1185)
 
 Replayed a synthetic party missing two Dire Maul drops at 310 yards from the

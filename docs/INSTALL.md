@@ -14,6 +14,12 @@ The [compact item card](preview/step-card.svg) shows the action, boss in orange,
 
 On a farm, orange identifies the enemy or resource node. **Stock** shows how many more units you need for the current craft after reserves. A timed collection target tracks new units gained since the start. **Vendor est.** shows the conservative value Auto compared over the displayed time, including travel and fare where applicable. It includes vendor value for unsold drops. Only actual transactions change your balance. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
 
+Auto can follow a class book to the Dire Maul North entrance with a confirmed
+Crescent Key and a usable approach. **Book on hold** is a status. Your quest
+stays active while Auto looks for another task. Inside, a floor marker guides
+you to the Lorekeeper. Opening the correct conversation also works without
+a marker. [#1190](https://github.com/felipebarbosa4/whatnow/issues/1190)
+
 QuestieDB for Forever is optional. If enabled, WhatNow reads quest stops
 by ID from the installed provider. Native waypoints take precedence.
 For matching objectives, the cue can name the item still needed and
