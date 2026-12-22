@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.503 is in verification for compact unlock guidance. [#1182](https://github.com/felipebarbosa4/whatnow/issues/1182)
+
 - Alpha.502 keeps weekly overruns excluded with partial history. Check the meeting time and the arrow after party confirmation. [#1179](https://github.com/felipebarbosa4/whatnow/issues/1179)
 
 - Alpha.501 compares measured weekly wings before party agreement. Verify the time and selected gate. [#1176](https://github.com/felipebarbosa4/whatnow/issues/1176)

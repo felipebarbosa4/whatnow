@@ -16,6 +16,8 @@ local byID, weeklyDungeon, weeklyMaps = {}, {}, {}
 local weekly = app.Pack.weeklyDungeons
 local weeklyEntrances, dungeonKeys = {}, {}
 local accessDestinations = {}
+local unlockCaptions = {}
+for _, caption in ipairs(app.Pack.unlockCaptions or {}) do unlockCaptions[caption.quest] = caption end
 local pvpJourney = {}
 for _, id in ipairs(app.Pack.pvpJourney.quests) do pvpJourney[id] = {} end
 local journeyStages, nextJourney = {}, {}
@@ -113,22 +115,52 @@ end
 
 function Quests.describeUnlock(step)
     if not step or not step.unlockDestination then return end
+    step.unlockCard, step.unlockStock = nil, nil
     local description = "Opens " .. step.unlockDestination .. "."
     local entry = step.quest and byID[step.quest]
     if entry then
         description = description .. " Stage " .. entry.stage .. " of " .. #entry.chain.stages .. "."
+        local caption = unlockCaptions[step.quest]
+        local card = {stage=entry.stage, stages=#entry.chain.stages}
+        step.unlockCard = card
+        local pickup = step.phase == "pickup" or step.phase == "offer" or step.phase == "review"
+        if pickup then
+            card.source = caption and caption.pickup
+            card.place = entry.quest.pickup
+        elseif step.phase == "turnIn" then
+            card.source = caption and caption.turnIn
+            card.place = entry.quest.handIn
+        end
         local requirements = entry.quest.handInItems
         if requirements then
             local missing = {}
             local F = app.Forever
+            local ready, known = 0, true
             for index, item in ipairs(requirements) do
                 local count = F.itemCount(item.id)
+                if count == nil then known = false
+                elseif count >= item.quantity then ready = ready + 1 end
+                if not pickup and step.item == item.id and count and count < item.quantity then
+                    card.item, card.name, card.have, card.need = item.id, item.name, count, item.quantity
+                    if step.phase == "objectives" or step.phase == "prepare" then
+                        card.place = entry.quest.objectives
+                        if caption then
+                            for _, row in ipairs(caption.items) do
+                                if row.id == item.id then card.source = row.sourceName break end
+                            end
+                        end
+                    end
+                end
                 if count == nil or count < item.quantity then
                     local title = item.name or F.name(F.read(C_Item and C_Item.GetItemNameByID, item.id))
                         or ("Quest item " .. index)
                     local progress = count and (count .. "/" .. item.quantity) or "Count unknown"
                     missing[#missing + 1] = title .. "  " .. progress
                 end
+            end
+            -- A complete material type is not quest completion or receipt of the key.
+            if known and not card.item and step.item == entry.chain.rewardItem then
+                card.materials, card.have, card.need = true, ready, #requirements
             end
             if #missing > 0 then
                 step.unlockStock = "Turn-in items to check\n" .. table.concat(missing, "\n")

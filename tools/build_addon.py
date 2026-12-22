@@ -73,7 +73,7 @@ def validate_timing_predecessor(pack):
     claim = pack.get("timingPredecessor")
     if claim is None:
         return
-    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds", "addedEncounters", "addedMeetingLandmarks", "earlier"} != {"revision", "digest", "addedCreatures"}
+    if (not isinstance(claim, dict) or set(claim) - {"addedBuilds", "addedEncounters", "addedMeetingLandmarks", "addedUnlockCaptions", "earlier"} != {"revision", "digest", "addedCreatures"}
             or not isinstance(claim["revision"], str) or claim["revision"] != pack.get("predecessor")
             or claim["revision"] == pack["revision"] or not isinstance(claim["digest"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", claim["digest"])):
@@ -94,6 +94,11 @@ def validate_timing_predecessor(pack):
     # Meeting-only points cannot be used to measure dungeon visits. Reconstruct
     # the exact previous inputs, still checked against the published archive.
     landmarks = "addedMeetingLandmarks" in claim
+    captions = "addedUnlockCaptions" in claim
+    if captions:
+        if claim["addedUnlockCaptions"] is not True or not pack.get("unlockCaptions") or landmarks or added or builds or encounters:
+            raise ValueError("Timing compatibility requires an isolated addition of unlock captions.")
+        pack = {key: value for key, value in pack.items() if key != "unlockCaptions"}
     if landmarks:
         if claim["addedMeetingLandmarks"] is not True or not pack.get("weeklyMeetingLandmarks") or added or builds or encounters:
             raise ValueError("Timing compatibility requires a separate meeting landmark addition.")
@@ -101,20 +106,26 @@ def validate_timing_predecessor(pack):
     if timing_digest(pack, added, builds, encounters) != claim["digest"]:
         raise ValueError("Timing predecessor is incompatible because existing timing inputs changed.")
 
-    # Verify the contiguous history of encounter additions on the same builds.
+    # Reconstruct each earlier release against its own reviewed inputs.
     earlier = claim.get("earlier", [])
-    if not isinstance(earlier, list) or len(earlier) > 4 or (earlier and (added or builds or not (encounters or landmarks))):
+    if not isinstance(earlier, list) or len(earlier) > 4 or (earlier and (added or builds or not (encounters or landmarks or captions))):
         raise ValueError("Timing compatibility history requires consecutive encounter additions.")
     removed = set(encounters)
     revision = claim["revision"]
     for link in earlier:
         prefix, _, version = revision.rpartition(".")
-        if (not isinstance(link, dict) or set(link) != {"revision", "digest", "addedCreatures", "addedEncounters"}
-                or link["addedCreatures"] != [] or not valid_item_ids(link["addedEncounters"])
-                or not set(link["addedEncounters"]) <= ids - removed or not version.isdigit()
+        if (not isinstance(link, dict) or link.get("addedCreatures") != [] or not version.isdigit()
+                or not {"revision", "digest"} <= set(link)
                 or link["revision"] != f"{prefix}.{int(version) - 1}" or link["revision"] == pack["revision"]):
             raise ValueError("Timing compatibility history needs distinct, consecutive reviewed additions.")
-        removed.update(link["addedEncounters"])
+        fields = set(link) - {"revision", "digest", "addedCreatures"}
+        if fields == {"addedMeetingLandmarks"} and link["addedMeetingLandmarks"] is True and pack.get("weeklyMeetingLandmarks"):
+            pack = {key: value for key, value in pack.items() if key != "weeklyMeetingLandmarks"}
+        elif (fields == {"addedEncounters"} and valid_item_ids(link["addedEncounters"])
+              and set(link["addedEncounters"]) <= ids - removed):
+            removed.update(link["addedEncounters"])
+        else:
+            raise ValueError("Timing compatibility history needs a distinct, reviewed addition.")
         if timing_digest(pack, added_encounters=removed) != link["digest"]:
             raise ValueError("Timing compatibility history changed existing timing inputs.")
         revision = link["revision"]
@@ -1282,6 +1293,23 @@ def compile_pack(interface):
                             or not isinstance(supplies["name"], str) or not supplies["name"].strip()):
                         raise ValueError(f"Invalid objective supply container for quest {quest_id}.")
                 seen.add(quest_id)
+    unlocks = {quest["id"]: (chain, quest) for chain in pack["questChains"] if chain.get("rewardItem")
+               for stage in chain["stages"] for quest in stage["quests"]}
+    captioned = set()
+    for caption in pack.get("unlockCaptions", []):
+        if (not isinstance(caption, dict) or set(caption) != {"quest", "pickup", "turnIn", "source", "items"}
+                or caption["quest"] not in unlocks or caption["quest"] in captioned):
+            raise ValueError("Unlock captions need one supported stage.")
+        captioned.add(caption["quest"])
+        chain, quest = unlocks[caption["quest"]]
+        rows = caption["items"]
+        required = {item["id"] for item in quest.get("handInItems", [])}
+        if (caption["source"] != chain.get("source") or caption["source"] not in urls
+                or not isinstance(rows, list) or any(not isinstance(row, dict) or set(row) != {"id", "sourceName"} for row in rows)
+                or not valid_item_ids([row["id"] for row in rows]) or not {row["id"] for row in rows} <= required
+                or any(not isinstance(label, str) or not label.strip() or any(c in label for c in "|\r\n")
+                       for label in [caption["pickup"], caption["turnIn"], *(row["sourceName"] for row in rows)])):
+            raise ValueError("Unlock captions must identify sourced names and distinct required items.")
     watchers = pack["watchers"]
     barrow_chain = next((chain for chain in pack["questChains"] if chain["id"] == watchers["chain"]), None)
     shards, owl, filigree = watchers["shards"], watchers["owl"], watchers["filigree"]

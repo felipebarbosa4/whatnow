@@ -164,15 +164,29 @@ def check_route_pack_update(stage, manifest):
                 def change_pair(claim, encounters):
                     next(row for row in encounters if row["id"] == 450)["pairedObjective"][key] = value
                 reject_timing_change(change_pair, "Paired timing")
-            prior_encounter = pack["timingPredecessor"]["earlier"][0]["addedEncounters"]
+            prior_encounter = next(link["addedEncounters"] for link in pack["timingPredecessor"]["earlier"] if "addedEncounters" in link)
             other_encounter = [2910] if prior_encounter == [450] else [450]
             for key, value in (("revision", "forever-71542.153"), ("addedEncounters", other_encounter),
                                ("addedEncounters", [448]), ("digest", "0" * 64)):
                 def change_link(claim, encounters):
-                    claim["earlier"][0][key] = value
+                    link = next(entry for entry in claim["earlier"] if "addedEncounters" in entry)
+                    link[key] = value
                 reject_timing_change(change_link, "Timing compatibility history")
             print("PASS timing validation rejects unrelated paired creatures and altered or skipped pack history", flush=True)
-        if pack.get("timingPredecessor", {}).get("addedMeetingLandmarks"):
+        if pack.get("unlockCaptions"):
+            for key, value in (("id", 0), ("id", 12335), ("id", 12344), ("sourceName", "|cffff0000unknown")):
+                invalid = deepcopy(pack)
+                invalid["unlockCaptions"][0]["items"][0][key] = value
+                fixture.write_text(json.dumps(invalid), encoding="utf-8")
+                try:
+                    compile_pack(manifest["interface"])
+                except ValueError as error:
+                    if "Unlock captions" not in str(error):
+                        raise
+                else:
+                    raise RuntimeError(f"Unexpected unlock caption accepted: {key}={value}")
+            print("PASS unlock captions reject unrelated or repeated items and unsafe labels", flush=True)
+        if pack.get("weeklyMeetingLandmarks"):
             for key, value in (("instanceMap", 2974), ("map", 1447), ("source", "unknown"), ("x", -1)):
                 invalid = deepcopy(pack)
                 invalid["weeklyMeetingLandmarks"][0][key] = value
@@ -185,7 +199,7 @@ def check_route_pack_update(stage, manifest):
                 else:
                     raise RuntimeError(f"Unexpected meeting landmark accepted: {key}")
             print("PASS weekly meeting points reject duplicates, wrong zones, unknown sources and invalid coordinates", flush=True)
-        if pack.get("timingPredecessor", {}).get("addedEncounters") or pack.get("timingPredecessor", {}).get("addedMeetingLandmarks"):
+        if pack.get("timingPredecessor") and pack.get("weeklyMeetingLandmarks"):
             for excluded in ([99999], [450, 450], [2735], [450, 2735]):
                 invalid = deepcopy(pack)
                 invalid["timingPredecessor"]["addedEncounters"] = excluded

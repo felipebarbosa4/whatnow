@@ -43,7 +43,7 @@ function Theme.cue(frame)
     backing(frame, 26)
     region(frame, 2, 338, 326, 72):SetAllPoints()
     -- Let a hint of the folio grain come through the indigo panel.
-    for i, color in ipairs({{0.035,0.045,0.095,1}, {0.29,0.34,0.51,1}, {0.12,0.145,0.255,0.94}}) do
+    for i, color in ipairs({{0.035,0.045,0.095,1}, {0.29,0.34,0.51,1}, {0.105,0.12,0.215,0.98}}) do
         local edge = frame:CreateTexture(nil, "BORDER", nil, i)
         edge:SetPoint("TOPLEFT", i-1, 1-i)
         edge:SetPoint("BOTTOMRIGHT", 1-i, i-1)
