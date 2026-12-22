@@ -14,7 +14,8 @@
 
 ## Current changes and evidence
 
-- Alpha.509 is in verification for optional play time. [#1202](https://github.com/felipebarbosa4/whatnow/issues/1202)
+- Alpha.510 is in verification for compact daily boss guidance and party directions. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) ? [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
+- Alpha.509 passed 631 packaged checks for optional play time in [#1203](https://github.com/felipebarbosa4/whatnow/pull/1203). Check the [QA issue](https://github.com/felipebarbosa4/whatnow/issues/11) for the latest installation receipt. [#1202](https://github.com/felipebarbosa4/whatnow/issues/1202)
 
 - Alpha.508 offers a daily dungeon search after weekly completion in idle solo Auto. Verify the boss, LFG selection and separate loot receipt. [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
 

@@ -23457,11 +23457,11 @@ do
         do
             local money, flag, account = C_CurrencyInfo, C_QuestLog.IsQuestFlaggedCompleted, C_QuestLog.IsAccountQuest
             local daily, instance = C_DateAndTime.GetSecondsUntilDailyReset, IsInInstance
-            local remaining, open, balance = 4000, 83937, 10
+            local remaining, open, balance, art = 4000, 83937, 10, 987650
             C_DateAndTime.GetSecondsUntilDailyReset = function() return remaining end
             C_CurrencyInfo = {GetCurrencyInfo=function(id)
                 if id == 3469 then return {currencyID=id, discovered=true, isAccountWide=false, quantity=balance,
-                    maxQuantity=100, useTotalEarnedForMaxQty=false} end
+                    iconFileID=art, maxQuantity=100, useTotalEarnedForMaxQty=false} end
             end}
             C_QuestLog.IsAccountQuest = function() return false end
             C_QuestLog.IsQuestFlaggedCompleted = function(id)
@@ -23471,14 +23471,35 @@ do
             local pointer = namedFrame("WhatNowActionArrow")
             local function search()
                 event("QUEST_LOG_UPDATE")
-                assert(hud() == "Earn Reals" and select(2,hud()) == "Blackrock Depths", hud())
+                assert(hud() == "Farm" and select(2,hud()) == "Blackrock Depths", hud())
+                local card = namedFrame("WhatNowStepCard")
+                assert(card:IsShown() and card.tab.text == "Daily" and card.count.text == balance .. " held")
+                assert(card.link.text:find("[Tarnished Undermine Reals]", 1, true))
+                assert(card.box:IsShown() and not card.tick:IsShown() and card.item.text == "Reals for gear")
+                assert(card.extra.text == app.Quests.weeklyDungeon[questID].targets[3].boss, card.extra.text)
+                assert(namedFrame("WhatNowObjectiveIcon").target.texture == art)
                 assert(pointer:IsShown() and pointer.points.RIGHT[1] == join and join:IsShown() and not arrow:IsShown())
             end
             local function withheld()
                 event("QUEST_LOG_UPDATE")
-                assert(not join:IsShown() and not pointer:IsShown() and hud() ~= "Earn Reals", hud())
+                assert(not join:IsShown() and not pointer:IsShown() and hud() ~= "Farm", hud())
+                assert(not namedFrame("WhatNowStepCard"):IsShown())
             end
             search()
+            local card = namedFrame("WhatNowStepCard")
+            assert(card.link.text:find("|T987650:12:12|t", 1, true))
+            SlashCmdList.WHATNOW("details")
+            assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Only eligible boss found",1,true))
+            SlashCmdList.WHATNOW("details")
+            local width, height = UIParent.GetWidth, UIParent.GetHeight
+            UIParent.GetWidth, UIParent.GetHeight = function() return 280 end, function() return 110 end
+            event("DISPLAY_SIZE_CHANGED")
+            local panel = namedFrame("WhatNowGuidance")
+            assert(panel.width * panel.scale <= 280 and (panel.height + join.height) * panel.scale <= 110)
+            UIParent.GetWidth, UIParent.GetHeight = width, height
+            balance, art = 12, nil
+            search()
+            assert(not card.link.text:find("|T", 1, true))
             local mode = C_GameRules.GetActiveGameMode
             C_GameRules.GetActiveGameMode = nil
             search()
@@ -23487,6 +23508,7 @@ do
             open = 96189
             join.scripts.OnClick()
             assert(opens == 0 and select(2,hud()) == "Sunken Temple", "A changed daily opportunity needs a fresh click")
+            assert(card.extra.text == "Shade of Eranikus" and not card.tick:IsShown())
             active = true
             withheld()
             active, open = false, nil
@@ -23509,6 +23531,63 @@ do
             join.scripts.OnClick()
             assert(updates == 1 and frame.activities[333], "Keep an existing draft")
             frame.activities, frame.dirty, frame.visible, opens, updates = {}, nil, false, 0, 0
+            do
+                local info, entry = C_LFGList.GetActivityInfoTable, C_LFGList.GetActiveEntryInfo
+                local browse, who, raid = LFGBrowseFrame, UnitGUID, IsInRaid
+                local speed, journal = GetUnitSpeed, C_EncounterJournal
+                local posted, member = 666, "party2"
+                LFGBrowseFrame = {SetSelectedSearchActivities=function() end, CategoryDropdown={}, ActivityDropdown={}}
+                C_LFGList.GetActiveEntryInfo = function() return {activityIDs={posted}} end
+                C_LFGList.GetActivityInfoTable = function(id)
+                    if id == 666 then return {mapID=109, categoryID=2, fullName="Sunken Temple"} end
+                    return info(id)
+                end
+                C_EncounterJournal = {
+                    GetInstanceForGameMap=function(id) if id == 109 then return 90110 end end,
+                    GetDungeonEntrancesForMap=function() return {
+                        {journalInstanceID=90110, areaPoiID=90110, position={GetXY=function() return x + .15, y end}}
+                    } end,
+                }
+                GetUnitSpeed = function() return 0, 7 end
+                IsInRaid = function() return false end
+                UnitGUID = function(unit)
+                    if unit == "player" or unit == "party1" then return unit end
+                    if unit == "party2" then return member end
+                end
+                local first = C_QuestLog.IsQuestFlaggedCompleted
+                C_QuestLog.IsQuestFlaggedCompleted = function(id)
+                    if id == 96189 then return false end
+                    return first(id)
+                end
+                active, posted = true, 555
+                withheld()
+                posted = 666
+                event("QUEST_LOG_UPDATE")
+                assert(select(2,hud()) == "Sunken Temple" and join.text == "Browse LFG", hud())
+                assert(card.extra.text == "Shade of Eranikus" and pointer:IsShown() and not arrow:IsShown())
+                active, group = false, 3
+                event("GROUP_ROSTER_UPDATE")
+                assert(join.text == "Party ready" and join:IsShown() and not arrow:IsShown(), hud())
+                assert(pointer:IsShown() and pointer.points.RIGHT[1] == join)
+                member = "changed"
+                join.scripts.OnClick()
+                assert(join:IsShown() and not arrow:IsShown(), "Require fresh consent for a new roster")
+                join.scripts.OnClick()
+                assert(arrow:IsShown() and not join:IsShown() and not pointer:IsShown(), hud())
+                assert(select(2,hud()) == "Sunken Temple" and opens == 0 and updates == 0)
+                assert(card:IsShown() and card.extra.text == "Shade of Eranikus" and not card.tick:IsShown())
+                member = "replacement"
+                event("GROUP_ROSTER_UPDATE")
+                assert(join:IsShown() and not arrow:IsShown())
+                C_QuestLog.IsQuestFlaggedCompleted = first
+                join.scripts.OnClick()
+                assert(not join:IsShown() and not arrow:IsShown() and not card:IsShown(), hud())
+                group = 0
+                LFGBrowseFrame, UnitGUID, IsInRaid = browse, who, raid
+                GetUnitSpeed, C_EncounterJournal = speed, journal
+                C_LFGList.GetActivityInfoTable, C_LFGList.GetActiveEntryInfo = info, entry
+                search()
+            end
             C_CurrencyInfo, C_QuestLog.IsQuestFlaggedCompleted, C_QuestLog.IsAccountQuest = money, flag, account
             C_DateAndTime.GetSecondsUntilDailyReset = daily
             event("QUEST_LOG_UPDATE")

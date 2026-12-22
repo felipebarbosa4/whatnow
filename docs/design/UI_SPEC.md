@@ -2,6 +2,8 @@
 
 **Direction update:** [#21](https://github.com/felipebarbosa4/whatnow/issues/21), 2026-12-08. Implementation remains tracked in [#3](https://github.com/felipebarbosa4/whatnow/issues/3).
 
+The [daily search card](../preview/daily-card.svg) uses the same compact layout as a weekly item. Put **Daily** in the tab, the icon and currency in cyan, the boss in orange and the destination in gold. Show an unchecked daily opportunity beside the held balance. A personal flag can retire this card. Only actual loot establishes receipt. Keep one button and its pointer until the party confirms the destination. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) ? [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
+
 This is the runtime interface contract. The HTML preview demonstrates the same minimal presentation with simulated inputs. English is the primary authoring language. WhatNow selects Brazilian Portuguese when the game reports `ptBR` and uses English for other clients. Recommendation state and slash commands use stable identifiers independent of the displayed language. [#611](https://github.com/felipebarbosa4/whatnow/issues/611)
 
 Include English and Brazilian Portuguese whenever a change adds or revises player-facing addon text. Keep English source copy and its Portuguese translation together in the same change. Verify interpolation and the compact cue in both languages. Native game names follow the available game text. The copyable diagnostic payload keeps its stable labels and reports the game language, applied addon language and automatic or manual choice.

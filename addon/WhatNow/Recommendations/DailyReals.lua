@@ -88,16 +88,59 @@ local function searchDay(snapshot)
     end
 end
 
-local function preferred(option, best)
+local function preferred(option, best, limited)
     if not best then return true end
-    if option.total ~= best.total then return (option.total or math.huge) < (best.total or math.huge) end
+    if limited and option.total ~= best.total then return (option.total or math.huge) < (best.total or math.huge) end
     return (option.distance or math.huge) < (best.distance or math.huge)
 end
 
-function Reals.afterWeekly(plan, snapshot, state)
+local function selectionReason(best, second, limited)
+    if not second then return "Only eligible boss found." end
+    if limited and best.total ~= second.total then
+        return second.total and "Shortest measured visit including the approach."
+            or "Only visit with an approach and run estimate."
+    end
+    if best.distance ~= second.distance then
+        return second.distance and "Nearest mapped approach among comparable runs."
+            or "Only comparable approach with a known distance."
+    end
+    return "First eligible match. No clear advantage over the other options."
+end
+
+-- A public search is a proposal, never an agreement. Keep party identity
+-- only in the current session and check it again on every refresh.
+local function partyCue(plan, snapshot, state, context, post, best, day, window, daily, reason, recheck)
+    local roster, size, raid = app.DungeonTiming.party()
+    if not roster or raid or size ~= E.value(snapshot, "groupSize") or F.otherWaypoint(state.prefs) then return end
+    local target = best.target
+    local loadout = E.value(snapshot, "loadout") or {}
+    local action = {mode="daily", key=post.encounter, item=target.item, week=post.week,
+        size=size, roster=roster, proposal=post.day, group=loadout.group, config=loadout.config}
+    local agreed = post.agreement
+    local cue = {title=target.dungeon, destination=target.dungeon, reason=reason, dailyReal=daily}
+    if agreed and agreed.roster == roster and agreed.config == action.config and agreed.group == action.group then
+        local source = {target=target, week=post.week, resetIn=day.resetIn,
+            remaining=window - (best.allowance or 0), key="daily:" .. post.encounter}
+        local wake = app.Planner.weeklySource(plan, snapshot, state, source, cue)
+        if not wake then return end
+        recheck = math.min(wake, recheck)
+    else
+        post.agreement = nil
+        cue.label, cue.weeklyPartyButton = "Confirm party", true
+        cue.reason = "Confirm only if the party agreed to run " .. target.dungeon .. ".\n" .. reason
+        snapshot.weeklyPartyAction = action
+    end
+    plan.status, context.dailyPost = cue, post
+    return recheck
+end
+
+function Reals.afterWeekly(plan, snapshot, state, context, post)
+    local grouped = E.value(snapshot, "groupSize") ~= 0
+    if grouped and not (post and snapshot.outdoorGroup and not snapshot.groupQuest
+        and post.week == snapshot.weeklyWindow and post.mode == E.value(snapshot, "gameMode")) then return end
     if state.prefs.paused or state.prefs.content == "pvp" or plan.itinerary or snapshot.weeklyListing
         or snapshot.worldReads ~= "enabled" or snapshot.questCoverage ~= "visible log"
-        or not snapshot.weeklyWindow or E.value(snapshot, "groupSize") ~= 0
+        or not snapshot.weeklyWindow
         or F.read(IsInInstance) ~= false or (state.flight and (state.flight.pending or state.flight.reservation))
         or not E.finite(snapshot.observedAt) then return end
     for _, quest in ipairs(snapshot.quests) do if app.Quests.weeklyDungeon[quest.id] then return end end
@@ -120,39 +163,64 @@ function Reals.afterWeekly(plan, snapshot, state)
     end
     if amount >= cap then return idle("Your Tarnished Undermine Reals are capped.") end
     local estimate = day.mode and app.DungeonTiming.weeklyEstimates(state, snapshot)
-    local best, encounter, late
+    local best, encounter, late, second
+    local covered
+    if grouped then
+        if post.day ~= day.boundary then return end
+    else
+        local targets = {}
+        for _, row in ipairs(searches) do targets[#targets + 1] = row.target end
+        covered = F.postedDailyTargets(targets)
+    end
     for _, row in ipairs(searches) do
-        if bossStatus(snapshot, row.encounter, day) == "clear" then
+        if (not grouped or post.encounter == row.encounter) and (not covered or covered[row.target.item])
+            and bossStatus(snapshot, row.encounter, day) == "clear" then
             local option = app.Planner.dungeonSearchOption(snapshot, row.target, estimate)
             if option then
                 if (option.total or option.allowance or 0) >= window then
                     late = true
-                elseif preferred(option, best) then
-                    best, encounter = option, row.encounter
+                elseif preferred(option, best, remaining) then
+                    second, best, encounter = best, option, row.encounter
+                elseif preferred(option, second, remaining) then
+                    second = option
                 end
             end
         end
     end
     if not best then
+        if covered then return idle("No eligible daily boss matched your current listing.") end
         return idle(late and "The measured dungeon visits exceed your available time."
             or "No accessible dungeon boss has a confirmed open daily reward.")
     end
     local target = best.target
-    local listing, why = F.weeklyListing(snapshot, state, {
-        daily=day.boundary, encounter=encounter, week=snapshot.weeklyWindow, targets={target},
-    })
-    if not listing then return idle(why == "no match" and "Your group listing covers another activity."
-        or "Group Finder is unavailable for this dungeon.") end
     local time = best.total and ("Estimated approach and visit: " .. math.ceil(best.total / 60) .. " min. Group search time varies.")
         or "Group search and full run time are unknown."
-    local reason = target.boss .. " can drop Tarnished Undermine Reals for gear. Today's boss record is clear."
-    snapshot.weeklyListing, snapshot.weeklyLFGState = listing, why
-    plan.status = {label="Earn Reals", title=target.dungeon, destination=target.dungeon,
-        reason=reason .. "\n" .. time, dailyReal=true, weeklyJoin=true}
+    local texture = F.field(info, "iconFileID", "number")
+    local daily = { boss=target.boss, zone=target.dungeon, balance=amount,
+        texture=E.integer(texture) and texture > 0 and texture or nil, choice=selectionReason(best, second, remaining) }
+    if best.total then daily.minutes = math.ceil(best.total / 60) end
+    if grouped or covered then daily.choice = "Matches your posted dungeon search." end
+    local reason = target.boss .. " can drop Tarnished Undermine Reals for gear.\n"
+        .. "Weekly complete. Daily reward open. " .. daily.choice
     local cutoff = math.max(300, best.total or best.allowance or 0)
     local left = window - cutoff
     if best.timing then left = math.min(left, best.timing.expiresAt - snapshot.serverTime) end
-    return snapshot.observedAt + math.max(1, left)
+    local recheck = snapshot.observedAt + math.max(1, left)
+    if grouped then return partyCue(plan, snapshot, state, context, post, best, day, window, daily, reason, recheck) end
+    local listing, why = F.weeklyListing(snapshot, state, {
+        daily=day.boundary, encounter=encounter, week=snapshot.weeklyWindow, targets={target},
+    })
+    if not listing or (covered and not listing.search) then
+        return idle(why == "no match" and "Your group listing covers another activity."
+            or "Group Finder is unavailable for this dungeon.")
+    end
+    if context and listing.search then
+        context.dailyPost = {week=snapshot.weeklyWindow, day=day.boundary, mode=day.mode, encounter=encounter}
+    end
+    snapshot.weeklyListing, snapshot.weeklyLFGState = listing, why
+    plan.status = {label="Earn Reals", title=target.dungeon, destination=target.dungeon,
+        reason=reason .. "\n" .. time, dailyReal=daily, weeklyJoin=true}
+    return recheck
 end
 
 local labels = { clear = "Still open", recorded = "Recorded today", unknown = "Check status" }

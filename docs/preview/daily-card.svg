@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="364" viewBox="0 0 340 182">
+  <title>Simulated WhatNow daily dungeon search</title>
+  <desc>Example balance and placeholder coin art. The local arrow points to Join LFG.</desc>
+  <defs>
+    <linearGradient id="hud" x2="0" y2="1">
+      <stop stop-color="#292f53"/><stop offset="1" stop-color="#20233d"/>
+    </linearGradient>
+    <linearGradient id="button" x2="0" y2="1">
+      <stop stop-color="#916329"/><stop offset=".5" stop-color="#5e3911"/><stop offset="1" stop-color="#3c230c"/>
+    </linearGradient>
+    <g id="coin" stroke-width=".75">
+      <rect width="12" height="12" rx="1" fill="#141922" stroke="#8d7f5d"/>
+      <circle cx="6" cy="6" r="4.7" fill="#a3622b" stroke="#ffe190"/>
+      <path d="M3 6 6 2.8 9 6 6 9.2Z" fill="#ffdd76" stroke="#85431e"/>
+    </g>
+  </defs>
+  <rect width="340" height="182" fill="#101423"/>
+  <g font-family="Segoe UI, sans-serif" font-size="11" fill="#e9eefc">
+    <text x="39" y="19" fill="#9faecf" font-size="9.5" letter-spacing="1">WHATNOW  /  SIMULATED EXAMPLE</text>
+    <g transform="translate(40 31)">
+      <rect width="260" height="81" fill="url(#hud)" stroke="#080a12" stroke-width="3"/>
+      <rect x=".5" y=".5" width="259" height="80" stroke="#6579a7" fill="none"/>
+      <rect x="8" y="0" width="48" height="14" fill="#101d3a" stroke="#566ea1"/>
+      <text x="32" y="10.8" fill="#33e6ff" text-anchor="middle">Daily</text>
+      <text x="24" y="26">Farm</text><use xlink:href="#coin" x="55" y="16"/>
+      <text x="70" y="26" fill="#33e6ff">[Tarnished Undermine Reals]</text>
+      <text x="24" y="40" fill="#ff7833">Overlord Wyrmthalak</text>
+      <text x="24" y="54" fill="#ffcc52">Lower Blackrock Spire</text>
+      <rect x="8" y="62" width="10" height="10" fill="#090d24" stroke="#738bc2"/>
+      <use xlink:href="#coin" x="24" y="61"/>
+      <text x="42" y="71" fill="#4dddff">Reals for gear</text>
+      <text x="250" y="71" text-anchor="end">10 held</text>
+      <path d="M148 96h8v-5l12 8-12 8v-5h-8l3-3z" fill="#ffbf79" stroke="#834327"/>
+      <rect x="171" y="86" width="89" height="26" rx="3" fill="url(#button)" stroke="#c6a76d"/>
+      <text x="215.5" y="103" text-anchor="middle" fill="#ffdf60" font-size="12">Join LFG</text>
+    </g>
+    <text x="40" y="164" fill="#a0adc7" font-size="10">Sample balance and icon. No game data read.</text>
+  </g>
+</svg>

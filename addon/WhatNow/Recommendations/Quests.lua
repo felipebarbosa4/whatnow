@@ -1082,9 +1082,12 @@ local weeklyWait = {
     map = {"Weekly route pending", "The game has not supplied a direction to Pix Xizzix in Booty Bay from here. WhatNow will recheck as your location updates."},
 }
 
-function Quests.describeWeeklyWait(plan, snapshot, state)
+function Quests.describeWeeklyWait(plan, snapshot, state, context)
     local idle = plan.status
-    if idle and idle.label == "No verified task" and not plan.current and state and not state.prefs.goal
+    local post = context and context.dailyPost
+    if context then context.dailyPost = nil end
+    if idle and (idle.label == "No verified task" or (post and idle.groupIdle))
+        and not plan.current and state and not state.prefs.goal
         and not state.pinned and not state.finish and not snapshot.questDialogue then
         local done = snapshot.weeklyPickupState == "completion flag" or snapshot.weeklyPickupState == "rewarded"
         if not done and not snapshot.weeklyPickupState and snapshot.weeklyWindow then
@@ -1093,7 +1096,7 @@ function Quests.describeWeeklyWait(plan, snapshot, state)
                 if saved and saved.rewarded and saved.weeklyWindow == snapshot.weeklyWindow then done = true break end
             end
         end
-        if done then return app.DailyReals.afterWeekly(plan, snapshot, state) end
+        if done then return app.DailyReals.afterWeekly(plan, snapshot, state, context, post) end
     end
     local wait = weeklyWait[snapshot.weeklyPickupState]
     if not wait or plan.current or not idle or idle.label ~= "No verified task" or not state
