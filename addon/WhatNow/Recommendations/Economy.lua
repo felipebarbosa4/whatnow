@@ -235,14 +235,16 @@ function Economy.autoFarmWindow(state, snapshot)
         or (state.flight and (state.flight.pending or (state.flight.reservation and not quoted) or (state.flight.spent or 0) > 0))
         or E.value(snapshot, "unsafe") ~= false or E.value(snapshot, "flying") ~= false
         or E.value(snapshot, "groupSize") ~= 0 or E.value(snapshot, "level") ~= app.Pack.levelCap then return end
-    local remaining = app.State.sessionRemaining(state, snapshot.serverTime)
-    if not remaining or remaining <= app.FarmTravel.minimumWorkTime then return end
+    local remaining, unreadable = app.State.sessionRemaining(state, snapshot.serverTime)
+    local open = not state.prefs.sessionSeconds
+    if unreadable or (not open and (not remaining or remaining <= app.FarmTravel.minimumWorkTime))
+        or (open and (snapshot.taxiOpen or (flight and flight.reservation))) then return end
     local measured
     for _, profile in ipairs(Economy.materials) do
         local learned = autoSamples(state, profile)
         local count = #sampleHistory(state, profile) + (learned and #learned or 0)
         if count >= 2 then
-            if measured or count >= 4 then return remaining end
+            if measured or count >= 4 then return remaining, open end
             measured = true
         end
     end
@@ -541,8 +543,8 @@ end
 -- Only schedule a fresh read if at least two samples could remain.
 -- This does not qualify the option or shorten the comparison window.
 function Economy.watchFarmExpiry(snapshot, range)
-    if snapshot.autoFarmWindow and range and range.count > 2
-        and range.expiresAt < snapshot.serverTime + snapshot.autoFarmWindow - app.FarmTravel.minimumWorkTime then
+    if range and range.count > 2 and (snapshot.openFarmRates or (snapshot.autoFarmWindow
+        and range.expiresAt < snapshot.serverTime + snapshot.autoFarmWindow - app.FarmTravel.minimumWorkTime)) then
         sampleRecheck(snapshot, range.expiresAt)
     end
 end
@@ -702,7 +704,7 @@ end
 
 local function measuredLocalFarm(state, snapshot, area, profile)
     local remaining, unreadable = app.State.sessionRemaining(state, snapshot.serverTime)
-    local auto = snapshot.autoFarmWindow
+    local auto = snapshot.autoFarmWindow or snapshot.openFarmRates
     if (state.prefs.goal ~= "gold" and not auto) or state.prefs.content == "pvp" or state.pinned or state.finish
         or snapshot.farmActive or snapshot.farmTarget or snapshot.farmReview or (snapshot.taxiOpen and not auto)
         or (state.flight and state.flight.pending) or unreadable or (remaining and remaining <= app.FarmTravel.minimumWorkTime)
@@ -741,7 +743,7 @@ local function measuredLocalFarm(state, snapshot, area, profile)
         end
     end
     if comparisons then
-        local here = { seconds = math.min(auto, comparisonPeriod), high = 0, expiresAt = math.huge }
+        local here = { seconds = math.min(snapshot.autoFarmWindow or comparisonPeriod, comparisonPeriod), high = 0, expiresAt = math.huge }
         for _, comparison in ipairs(comparisons) do
             local range = comparison.range
             here.seconds = math.min(here.seconds, math.floor(range.shortest))
@@ -752,7 +754,13 @@ local function measuredLocalFarm(state, snapshot, area, profile)
                 baseline, baselineProfile = comparison.range, comparison.profile
             end
         end
-        if here.high > 0 then snapshot.autoFarmBaseline = here end
+        -- Only a timed comparison can fund a journey. Open rates are for work already at hand.
+        if snapshot.autoFarmWindow and here.high > 0 then snapshot.autoFarmBaseline = here end
+        if snapshot.openFarmRates and bestArea and (bestArea.searchArea or bestArea.wholeMap) then
+            local point = searchPoint(bestArea, position)
+            local distance = point and app.Routes.distance(position, point)
+            if not distance or distance > app.Routes.arrivalRange then return end
+        end
     end
     if best and baseline then return bestArea, bestProfile, best, baseline, baselineProfile end
 end
@@ -1067,11 +1075,20 @@ function Economy.candidate(state, snapshot)
     if not area then return end
     local betterArea, betterProfile, betterRange, baseline, baselineProfile = measuredLocalFarm(state, snapshot, area, profile)
     local autoValue
-    if betterRange and snapshot.autoFarmWindow then
-        local seconds = math.floor(math.min(snapshot.autoFarmWindow, comparisonPeriod, betterRange.shortest, baseline.shortest))
+    if betterRange and (snapshot.autoFarmWindow or snapshot.openFarmRates) then
+        -- Normalize to the shortest observation, never to a fictional play window.
+        local seconds = math.floor(math.min(snapshot.autoFarmWindow or comparisonPeriod, comparisonPeriod,
+            betterRange.shortest, baseline.shortest))
         local low = math.floor(betterRange.vendorLow * seconds / comparisonPeriod)
         local high = math.ceil(math.max(0, baseline.vendorHigh) * seconds / comparisonPeriod)
-        if high > 0 and low >= high * 1.5 and seconds >= app.FarmTravel.minimumWorkTime then
+        if high <= 0 or low < high * 1.5 or seconds < app.FarmTravel.minimumWorkTime then
+            if snapshot.autoFarmWindow then
+                Economy.watchFarmPremium(snapshot, baseline.vendorHigh, betterRange.vendorLow, 0, 0, seconds)
+            end
+            betterArea, betterProfile, betterRange = nil, nil, nil
+        elseif snapshot.openFarmRates then
+            autoValue = { seconds = seconds, low = low, high = high }
+        else
             -- Rounding down proceeds and up for the alternative can erase
             -- a narrow advantage as the window shrinks. At most ten minutes.
             local cutoff = app.FarmTravel.minimumWorkTime
@@ -1083,9 +1100,6 @@ function Economy.candidate(state, snapshot)
                 end
             end
             autoValue = { seconds = seconds, low = low, high = high, cutoff = cutoff }
-        else
-            Economy.watchFarmPremium(snapshot, baseline.vendorHigh, betterRange.vendorLow, 0, 0, seconds)
-            betterArea, betterProfile, betterRange = nil, nil, nil
         end
     end
     if betterArea then area, profile = betterArea, betterProfile end
@@ -1160,16 +1174,22 @@ function Economy.candidate(state, snapshot)
         step.evidence = "Current reachable source and recent comparable solo runs"
         if autoValue then
             step.measuredAutoFarm = true
-            step.reason = source .. "\n" .. string.format(
-                "For %d seconds here, the observed vendor estimate is at least %d copper for %s and up to %d for %s.",
+            local summary = snapshot.openFarmRates
+                and "Recent solo runs per %d seconds here, counting cash and vendor value, showed at least %d copper for %s and up to %d for %s."
+                or "For %d seconds here, the observed vendor estimate is at least %d copper for %s and up to %d for %s."
+            step.reason = source .. "\n" .. string.format(summary,
                 autoValue.seconds, autoValue.low, profile.name, autoValue.high, baselineProfile.name)
                 .. "\n" .. string.format(
                     "In the lowest-rate run, your balance changed by %d copper. Unsold drops had a vendor value of %d copper.",
                     betterRange.lowestRun.purseDelta, betterRange.lowestRun.unsoldVendorValue)
                 .. " Supply use from stock is unconfirmed."
             if betterRange.passive or baseline.passive then step.reason = step.reason .. Economy.passiveNote end
-            local cutoff = snapshot.serverTime + snapshot.autoFarmWindow - autoValue.cutoff
-            sampleRecheck(snapshot, math.min(betterRange.expiresAt, baseline.expiresAt, cutoff))
+            if snapshot.openFarmRates then
+                step.openFarmRate = { window = autoValue.seconds, low = autoValue.low }
+            else
+                local cutoff = snapshot.serverTime + snapshot.autoFarmWindow - autoValue.cutoff
+                sampleRecheck(snapshot, math.min(betterRange.expiresAt, baseline.expiresAt, cutoff))
+            end
         end
     end
     -- A shared zone is not proof that an unpriced walk is worth the player's time.
@@ -1254,7 +1274,7 @@ function Economy.candidate(state, snapshot)
             return
         end
         step.localFarm = step.farmAtSite
-        if autoValue and step.localFarm then
+        if autoValue and step.localFarm and not step.openFarmRate then
             local distance = step.point and app.Routes.distance(position, step.point)
             step.exceptionalLocalFarm = not step.point or (distance and distance <= app.Routes.arrivalRange)
             if step.exceptionalLocalFarm then

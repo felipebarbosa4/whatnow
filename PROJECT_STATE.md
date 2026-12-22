@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.515 is in verification for Skip timer and local farm rates. [#1214](https://github.com/felipebarbosa4/whatnow/issues/1214)
+
 - Alpha.514 retries unverified quest costs behind eligible daily options. Check live LFG, cost recovery and the separate receipt. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
 
 - Alpha.513 shows the Spelunker reward and confirmed dungeon count. Check live wrapping, the floor marker and the separate point award. [#312](https://github.com/felipebarbosa4/whatnow/issues/312)

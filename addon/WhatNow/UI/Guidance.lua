@@ -58,7 +58,7 @@ local function weeklyDrop(plan, snapshot)
 end
 
 -- Display the winning comparison, never the wallet balance or an hourly extrapolation.
-local function farmValue(estimate)
+local function farmValue(estimate, rate)
     if not estimate or not app.Evidence.integer(estimate.low) or estimate.low == 0
         or not app.Evidence.integer(estimate.window) or estimate.window == 0 then return end
     local coins, seconds = estimate.low, estimate.window
@@ -66,7 +66,7 @@ local function farmValue(estimate)
     local amount = (gold > 0 and gold .. "g " or "") .. (silver > 0 and silver .. "s " or "")
         .. (copper > 0 and copper .. "c" or "")
     local window = seconds % 60 == 0 and (seconds / 60) .. " min" or seconds .. " sec"
-    return "Vendor est.\n" .. amount:gsub(" $", "") .. " / " .. window
+    return (rate and "Vendor rate\n" or "Vendor est.\n") .. amount:gsub(" $", "") .. " / " .. window
 end
 
 local function rewardValue(gain, seconds)
@@ -148,7 +148,7 @@ local function objectiveCard(plan, snapshot, model)
             tab, shortage = "Stock", step.materialNeed .. " left"
         else
             tab, have, need = "Farm", step.farmGain, step.farmGoal
-            if step.measuredAutoFarm then estimate = farmValue(step.farmEstimate) end
+            if step.measuredAutoFarm then estimate = farmValue(step.farmEstimate or step.openFarmRate, step.openFarmRate) end
         end
     end
     local F = app.Forever

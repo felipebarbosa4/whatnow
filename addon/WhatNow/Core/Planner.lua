@@ -2201,6 +2201,17 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if handInLimits[step] then return 12 end
         if step.journeyReturn and canImproveRoutine then return 7 end
         if step.hyjalTravel or step.blastedFocus then return 7 end
+        -- A historical rate has no session total to compare against a ready reward or gear gain.
+        if canImproveRoutine and step.openFarmRate then
+            for _, other in ipairs(eligible) do
+                if other.phase == "turnIn" and (other.coinReward or 0) > 0
+                    and not (other.costs or other.fallback or other.conflict)
+                    and (app.Routes.distance(position, other.point) or math.huge) <= app.Routes.serviceRange then
+                    return 11
+                end
+            end
+            return 9.5
+        end
         local knownGear = step.goal == "gear" and step.gearComparison
         if preference or (canImproveRoutine
             and (step.fillsEmptySlot or step.carriedStatGain or step.carriedWeapon or step.carriedAccessory
