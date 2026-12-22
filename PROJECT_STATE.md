@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.499 is in verification for the weekly arrow and existing LFG post after a drop. [#1170](https://github.com/felipebarbosa4/whatnow/issues/1170)
+
 - Alpha.498 locates a stronger carried upgrade before a gear and coin trip. Verify the bag, arrow, stat gain and new decision after equipping. [#1167](https://github.com/felipebarbosa4/whatnow/issues/1167)
 
 - Alpha.497 compares the flight fare with quest coin and the vendor value of a weaker item. Verify live item links, route and receipt. [#1164](https://github.com/felipebarbosa4/whatnow/issues/1164)

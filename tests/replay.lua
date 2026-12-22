@@ -23609,13 +23609,49 @@ do
             join.scripts.OnClick()
             assert(calls == 2)
             LFGBrowseFrame.searching = false
-            for _, ids in ipairs({{111,222,555}, {555}, {secret}, secret, {}}) do
+            do
+                local visible, dirty = frame.visible, frame.dirty
+                frame.visible, frame.dirty = false, false
+                posted = {111,222,555}
+                event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+                local function review()
+                    assert(join:IsShown() and join.text == "Open LFG", "Missing weekly shortcut: " .. hud())
+                    assert(hud() == "Review LFG post" and action:IsShown() and action.points.RIGHT[1] == join, hud())
+                    assert(not arrow:IsShown() and calls == 2 and updates == oldUpdates)
+                    assert(readDiagnostic():find("weekly LFG=no match", 1, true))
+                end
+                review()
+                assert(opens == priorOpens)
+                posted = {555}
+                join.scripts.OnClick()
+                review()
+                assert(opens == priorOpens, "A changed post must not open on the prior click")
+                progress = 1
+                join.scripts.OnClick()
+                review()
+                assert(opens == priorOpens, "A changed objective needs a new click")
+                join.scripts.OnClick()
+                assert(opens == priorOpens + 1 and frame.visible and posted[1] == 555)
+                priorOpens = opens
+                join.scripts.OnClick()
+                assert(opens == priorOpens and updates == oldUpdates and calls == 2)
+                frame.visible, frame.dirty = false, true
+                join.scripts.OnClick()
+                assert(not join:IsShown() and opens == priorOpens and frame.dirty)
+                frame.dirty, progress, posted = false, 2, {111,222}
+                event("QUEST_LOG_UPDATE")
+                review()
+                posted = {333}
+                join.scripts.OnClick()
+                listed()
+                assert(calls == 2)
+                frame.visible, frame.dirty = visible, dirty
+                print("PASS disjoint weekly posts reopen only on fresh clicks and preserve hidden drafts")
+            end
+            for _, ids in ipairs({{secret}, secret, {}, {555,555}, {666}, {555,[3]=333}}) do
                 posted = ids
                 event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
                 assert(not join:IsShown() and hud() ~= "Listed in LFG" and calls == 2)
-                if type(ids) == "table" and ids[1] == 555 then
-                    assert(hud() == "LFG listing unmatched" and not action:IsShown(), hud())
-                end
             end
             progress, posted = 1, {222,444}
             event("QUEST_LOG_UPDATE")
@@ -23696,6 +23732,12 @@ do
                 event("QUEST_LOG_UPDATE")
                 assert(join:IsShown() and join.text == "Browse LFG" and calls == 4, hud())
                 assert(hud() == "Turn in quest" and action:IsShown() and action.points.RIGHT[1] ~= join)
+                posted = {111}
+                event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+                assert(join:IsShown() and join.text == "Open LFG" and calls == 4)
+                assert(hud() == "Turn in quest" and action:IsShown() and action.points.RIGHT[1] ~= join)
+                posted = {111,222,333,555}
+                event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
                 join.scripts.OnClick()
                 assert(calls == 5 and filter == "222,333")
                 C_QuestLog.GetNextWaypoint = function(id)
@@ -24457,6 +24499,12 @@ do
                     posted = {111,222,333}
                     event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
                     assert(captured.weeklyBearing.destination == "Blackmaw Hold" and join.text == "Browse LFG")
+                    posted = {555}
+                    event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
+                    assert(join:IsShown() and join.text == "Open LFG" and arrow:IsShown() and not action:IsShown(), hud())
+                    assert(captured.weeklyBearing.destination == "Blackmaw Hold")
+                    assert(captured.weeklyBearing.reason:find("Open LFG", 1, true)
+                        and not captured.weeklyBearing.reason:find("Join LFG", 1, true))
                     active, LFGBrowseFrame, C_LFGList.GetActiveEntryInfo = false, oldBrowse, nil
                     event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
                     local clock = C_DateAndTime.GetSecondsUntilWeeklyReset
