@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Alpha.526 candidate](https://github.com/felipebarbosa4/whatnow/issues/1220) preserves the next arrow check when combat and taxi events arrive together. The published .525 replay lost the timer in both orders. The focused .526 replay passed for all nine classes. Verify the release and .525 backup before advancing the installed checkpoint.
+
 - [Alpha.525 compatibility](https://github.com/felipebarbosa4/whatnow/issues/1243) adds 71619 to the three prior builds. Check signed-in guidance, retained time, the current quest and the direction after combat and landing. [Evidence](docs/validation/FOREVER_71619.md)
 - [Alpha.524 timed returns](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7970451753) keeps the current task while Hearthstone cools down and rechecks a measured quest trip at readiness. The ZIP was published for builds through 71542. Installation stopped when the active build changed. The fix carries forward in .525.
 

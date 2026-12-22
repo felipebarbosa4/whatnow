@@ -334,7 +334,9 @@ When a combat or taxi signal becomes unreadable and the character is confirmed a
 When the character is alive but travel flags are unreadable, retry at
 1, 2 and 5 seconds from the first wait. The same schedule applies if the
 matching combat or taxi flag remains set when control returns. Repeated
-recovery events do not extend the window. Use the existing refresh timer
+recovery events do not extend the window. Track the two signals separately
+so that a control change cannot cancel the combat check or vice versa.
+Both share the same deadline. Use the existing refresh timer
 and keep earlier deadlines. Return to event-driven updates after the last
 retry. Only fresh observations can restore a direction or advance a task.
 

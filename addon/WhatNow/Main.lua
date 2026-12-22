@@ -129,10 +129,14 @@ end
 local function recoveryRecheck()
     local now, status = snapshot.observedAt, not plan.current and plan.status
     local waiting = status and status.label == "Waiting" and snapshot.awaitingTravelState
+    -- The events can arrive in either order. Retire only the signal that
+    -- cleared, even when the other one has priority in the displayed status.
+    if snapshot.combatActive == false then context.combatReleased = nil end
+    if app.Evidence.value(snapshot, "flying") == false then context.controlRegained = nil end
     local stale = status and (status.label == "In transit" or status.label == "In combat")
-        and context.releasedTravel == snapshot.worldReads
+        and (context.combatReleased or context.controlRegained)
     if not ((waiting or stale) and app.Evidence.finite(now) and C_Timer and type(C_Timer.NewTimer) == "function") then
-        context.releasedTravel, context.recoverySince = nil, nil
+        context.combatReleased, context.controlRegained, context.recoverySince = nil, nil, nil
         return
     end
     if not context.recoverySince or now < context.recoverySince then context.recoverySince = now end
@@ -1865,11 +1869,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
     elseif view and state and canGuide() then
         if event == "PLAYER_REGEN_ENABLED" then
-            context.releasedTravel = "combat"
+            context.combatReleased = true
         elseif event == "PLAYER_CONTROL_GAINED" then
-            context.releasedTravel = "taxi flight"
-        elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_CONTROL_LOST" then
-            context.releasedTravel, context.recoverySince = nil, nil
+            context.controlRegained = true
+        elseif event == "PLAYER_REGEN_DISABLED" then
+            context.combatReleased = nil
+        elseif event == "PLAYER_CONTROL_LOST" then
+            context.controlRegained = nil
         end
         if context.autoFarm or context.autoLoot then
             local inventory = event == "BAG_UPDATE_DELAYED" or event == "PLAYER_MONEY"

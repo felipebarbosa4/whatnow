@@ -345,6 +345,10 @@ cue in fixed categories. For example, `guidance=other` with `activity=gold`
 and `decision evidence=measured farm trip` identifies travel for a measured
 farm. Open Details for the amounts and trade-offs.
 
+During combat or a taxi ride, your current task stays on screen. The arrow
+returns when WhatNow can confirm the route again. If combat ends as you
+land, the two updates share the same checks for up to five seconds.
+
 After a combat snapshot, `first after combat` stays at `waiting` until world
 reads resume. It then records whether the first plan had the same task,
 a different task, no task or a task without a prior comparison. Later changes

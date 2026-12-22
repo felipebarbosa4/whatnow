@@ -3098,8 +3098,24 @@ do
                 noRetry()
                 assert(hud() == "Do quest objectives")
             end
+            local otherBack = ride and "PLAYER_REGEN_ENABLED" or "PLAYER_CONTROL_GAINED"
+            local otherLost = ride and "PLAYER_REGEN_DISABLED" or "PLAYER_CONTROL_LOST"
             for _, token in ipairs(app.Pack.classes) do
                 class = token
+                interrupt()
+                local pin, saved = WhatNowCharacter.pinned, WhatNowCharacter
+                event(otherBack) -- The unrelated signal alone cannot end this interruption.
+                noRetry()
+                event(back)
+                local armed = nextTimer
+                event(otherBack)
+                event(otherLost)
+                assert(nextTimer == armed and not armed.cancelled, "An unrelated event cancelled the recovery check")
+                assert(hud() == "Do quest objectives" and not namedFrame("WhatNowActionArrow"):IsShown())
+                signal(false)
+                fire(1)
+                assert(namedFrame("WhatNowActionArrow"):IsShown() and saved.current == pin and not saved.progress[pin])
+                noRetry()
                 interrupt()
                 local pinned, window = WhatNowCharacter.pinned, WhatNowCharacter.playWindow.start
                 signal(secret)
@@ -3112,6 +3128,36 @@ do
                     and WhatNowCharacter.playWindow.start == window)
                 noRetry()
             end
+            interrupt()
+            event(back)
+            local cancelled = nextTimer
+            event(lost)
+            assert(cancelled.cancelled)
+            noRetry()
+            signal(false)
+            cancelled.callback()
+            assert(not namedFrame("WhatNowActionArrow"):IsShown())
+            event(back)
+            assert(namedFrame("WhatNowActionArrow"):IsShown())
+            -- Both signals can overlap. Keep the single original deadline
+            -- even if the adapter reports the second restriction first.
+            interrupt()
+            combat, onTaxi = true, true
+            event(otherLost)
+            event(back)
+            local armed = nextTimer
+            event(otherBack)
+            assert(nextTimer == armed and not armed.cancelled)
+            signal(true)
+            fire(1)
+            assert(hud() == "Do quest objectives" and not namedFrame("WhatNowActionArrow"):IsShown())
+            event(otherBack)
+            fire(1)
+            event(otherLost)
+            signal(false)
+            fire(3)
+            assert(namedFrame("WhatNowActionArrow"):IsShown() and WhatNowCharacter.current == WhatNowCharacter.pinned)
+            noRetry()
             interrupt()
             event(back) -- The first read still reports combat or flight.
             local pending = nextTimer
@@ -3156,6 +3202,7 @@ do
             end
         end
         build, C_Timer, GetTime, class = oldBuild, oldTimer, oldTime, oldClass
+        print("PASS overlapping combat and taxi releases share a deadline without cancelling each other")
         print("PASS bounded recovery restores fresh guidance after delayed combat and taxi reads across nine classes")
     end
     do

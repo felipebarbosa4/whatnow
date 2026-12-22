@@ -10,6 +10,12 @@ The [71619 UI export](https://github.com/Gethe/wow-ui-source/commit/2b3f09328bec
 
 Alpha.525 pack `forever-71619.161` adds 71619 to the existing list of 71346, 71427 and 71542. The project, version and interface 16001 checks remain in place. Visible recurring quests can retain their identity within the same reset window. Old durations remain scoped to the build where they were measured. The compiler reconstructs the prior build list before checking the four older timing digests.
 
+## Combat and landing recovery
+
+[Issue #1220](https://github.com/felipebarbosa4/whatnow/issues/1220) covers overlapping combat and control events. On the published .525 archive, a simulated delayed combat read followed by a control event cancelled the one-second recovery check. Reversing the signals also lost the check. The task remained visible without a fresh direction.
+
+The .526 replay holds the same pinned objective across both orders for every class. It checks that an unrelated event cannot start or cancel a pending check, that a matching new interruption invalidates the old callback, and that overlapping restrictions share the 1, 2 and 5 second deadlines. Safe recovery uses fresh observations. No game event ordering or actual latency is inferred from this simulation.
+
 ## Verification
 
 The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.
