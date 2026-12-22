@@ -3016,6 +3016,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and snapshot.carriedByReference then
             local row = snapshot.carriedByReference[app.Gear.itemReference(current.itemLink)]
             if row and row.id == current.item and row.link == current.itemLink then
+                current.bagTarget = row
                 current.bagLocation = row.bagKey:gsub("_", " ") .. "  ·  Slot " .. row.slot
             end
         end

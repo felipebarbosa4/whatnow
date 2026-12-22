@@ -2,6 +2,33 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Local bag directions [#1196](https://github.com/felipebarbosa4/whatnow/issues/1196)
+
+The alpha.506 archive lacked a bag location in the synthetic Hunter book
+case. Alpha.507 shows the bag and slot for a confirmed carried action.
+This covers class and fishing books, quest gifts, learnable patterns,
+the ready Salt Shaker and a single matching gear upgrade. The selected
+action stays subject to its own eligibility checks. The inventory search
+is bounded and cached. Only the selected slot is read again while tracking.
+
+UI source review on 2026-12-21 covered
+[71346](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua),
+[71427](https://github.com/Gethe/wow-ui-source/blob/28a0b3411eda620d36866662e04400b8d27cdd2f/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua)
+and [71542](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua#L2316-L2325).
+The [load conditions](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Blizzard_UIPanels_Game.toc#L118-L124)
+and [Camelot overrides](https://github.com/Gethe/wow-ui-source/blob/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ContainerFrame.lua#L1-L10)
+leave actual helper availability in Forever unverified. Use
+`ContainerFrameUtil_GetItemButtonAndContainer` only when present. Match the
+visible container, button, slot, unlocked item and link. Position the addon
+arrow using scaled screen coordinates without changing the inventory UI.
+
+The packaged class matrix exercises missing helpers, scaled and reused
+buttons, hidden bags, unsafe rectangles, locks, variant changes, moves,
+pause and combat. In a signed-in client verify that a visible slot is
+clickable, its arrow follows a move and closing the bag restores the card
+arrow. Check the fallback with alternate bags and after reload. Record
+results separately in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Dungeon unlock readiness [#1193](https://github.com/felipebarbosa4/whatnow/issues/1193)
 
 The public alpha.505 ZIP reproduced three requests for manual checks in

@@ -1469,6 +1469,7 @@ refresh = function()
     if sourceRecheck then recheck = math.min(recheck or math.huge, sourceRecheck) end
     app.Quests.describeWeeklyWait(plan, snapshot, state)
     if meetingRecheck then recheck = math.min(recheck or math.huge, meetingRecheck) end
+    app.Character.locateBagAction(plan.current, context)
     local forecastRecheck = view.render(plan, state, snapshot)
     if forecastRecheck and (not recheck or forecastRecheck < recheck) then recheck = forecastRecheck end
     watchRecheck(recheck)
@@ -1747,7 +1748,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             end
             return
         end
-        context.carriedGearLocations, context.writBags = nil, nil
+        context.carriedGearLocations, context.writBags, context.localItemSlot = nil, nil, nil
         app.Timing.observeBattlegroundEntry(context, true)
         local speed = app.Forever.read(GetUnitSpeed, "player")
         playerMoving = app.Evidence.finite(speed) and speed > 0
@@ -1876,8 +1877,10 @@ events:SetScript("OnEvent", function(_, event, value, ...)
         end
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             if event == "PLAYER_EQUIPMENT_CHANGED" then context.spelunkerGroup = nil end
-            context.carriedGearLocations = nil
+            context.carriedGearLocations, context.localItemSlot = nil, nil
             if event == "BAG_UPDATE_DELAYED" then context.writBags = nil end
+        elseif event == "ITEM_LOCK_CHANGED" and plan and plan.current and plan.current.bagAction then
+            context.localItemSlot = nil
         end
         if event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" or event == "MERCHANT_UPDATE"
             or event == "MERCHANT_FILTER_ITEM_UPDATE" or event == "ITEM_DATA_LOAD_RESULT" then
@@ -2190,6 +2193,7 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             and not ((snapshot.tierPursuit or snapshot.tierPattern) and (event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED"
                 or event == "PLAYERBANKSLOTS_CHANGED"))
             and not (event == "ITEM_LOCK_CHANGED" and (((context.merchant or context.trade) and state.craft)
+                or (plan and plan.current and plan.current.bagAction)
                 or (context.merchant and context.recipeShopping)
                 or (plan and plan.current and plan.current.skillBatch and plan.current.craftRecipe.output)
                 or context.enchantForm

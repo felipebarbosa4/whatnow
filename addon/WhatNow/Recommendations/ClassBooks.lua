@@ -66,6 +66,7 @@ function Books.pickup(state, snapshot)
         step.label, step.reason = "Review book quest", "Check the current quest offer. " .. step.reason
     else
         step.label, step.fillsEmptySlot = "Open class book", empty
+        step.bagAction = row.book
         step.reason = "Right-click this book in your bags to open the quest. " .. step.reason
         step.evidence = "Current carried class book and reviewed starter"
     end

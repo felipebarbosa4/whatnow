@@ -197,6 +197,27 @@ local function detailsShown()
     return details and details:IsShown() or false
 end
 
+local function checkBagAction(event, item, action)
+    local previous, indexes = C_Container, Enum.BagIndex
+    Enum.BagIndex = indexes or {Backpack=0}
+    local bag = Enum.BagIndex.Backpack
+    local row = { itemID=item, hyperlink="item:" .. item, stackCount=1, isLocked=false }
+    C_Container = setmetatable({
+        GetContainerNumSlots=function(id) return id == bag and 4 or 0 end,
+        GetContainerItemID=function(id,slot) if id == bag and slot == 4 then return item end end,
+        GetContainerItemInfo=function(id,slot) if id == bag and slot == 4 then return row end end,
+    }, {__index=previous})
+    event("BAG_UPDATE_DELAYED")
+    local label, location = hud()
+    assert(label == action and location == "Backpack  ·  Slot 4", action .. " got " .. label .. " / " .. tostring(location))
+    assert(namedFrame("WhatNowActionArrow"):IsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    row.isLocked = true
+    event("ITEM_LOCK_CHANGED", bag, 4)
+    assert(select(2,hud()) ~= location, "A locked stack must lose its slot")
+    C_Container, Enum.BagIndex = previous, indexes
+    event("BAG_UPDATE_DELAYED")
+end
+
 -- The optional publisher integration runs in its own Lua VM with this synthetic client.
 if type(arg[4]) == "function" then
     return arg[4](boot, hud, detailsShown, namedFrame)
@@ -26979,6 +27000,7 @@ do
     event("QUEST_ACCEPTED", second)
     local forge = WhatNowCharacter.accepted[second].key
     assert(hud() == "Open quest gift" and objective.target.item == 12339 and not detailsShown())
+    checkBagAction(event, 12339, "Open quest gift")
     assert(materialIcon(quests[1].title, 12339).quantity.text == "1")
     assert(materialIcon(quests[1].title, 12323).quantity.text == "0")
     carried[12339], carried[12300], carried[12323] = 0, secret, 1
@@ -40386,6 +40408,7 @@ do
     SlashCmdList.WHATNOW("session auto")
     SlashCmdList.WHATNOW("craft Refined Deeprock Salt 2")
     assert(WhatNowCharacter.craft.target == 2 and hud() == "Refine rock salt")
+    checkBagAction(update, tool, "Refine rock salt")
     SlashCmdList.WHATNOW("craft Cured Rugged Hide 4")
     local key = WhatNowCharacter.craft.key
     assert(hud() == "Check materials", "A saved hide request cannot establish a learned recipe")
@@ -43910,6 +43933,7 @@ do
     bank[pattern], stock[pattern] = nil, 1
     event("BAG_UPDATE_DELAYED")
     expect("Learn carried recipe")
+    checkBagAction(event, pattern, "Learn carried recipe")
     merchant = false
     event("MERCHANT_CLOSED")
     stock[pattern], learned, visible = 0, true, true
@@ -47059,6 +47083,7 @@ do
     carried[15725] = 1
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Learn pattern" and not marker:IsShown())
+    checkBagAction(update, 15725, "Learn pattern")
     C_NamePlate, UnitGUID = oldPlates, oldGUID
     known[gloves], carried[15725] = true, 0
     update("NEW_RECIPE_LEARNED", gloves)
@@ -48584,6 +48609,7 @@ do
     stock[potionPattern] = 1
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Learn pattern" and potionVendor.writes == 0)
+    checkBagAction(update, potionPattern, "Learn pattern")
 
     known[potionRecipe], listed = true, {potionRecipe}
     stock = { [3372] = 3, [4402] = 10, [6371] = 10, [potion] = 9 }
@@ -49664,6 +49690,7 @@ do
     stock[16083] = 1
     update("BAG_UPDATE_DELAYED")
     expect("Read fishing book", "Expert Fishing - The Bass and You")
+    checkBagAction(update, 16083, "Read fishing book")
     assert(WhatNowCharacter.skillTarget.key == target.key)
     SlashCmdList.WHATNOW("skill fishing 225")
     local shortTarget = WhatNowCharacter.skillTarget

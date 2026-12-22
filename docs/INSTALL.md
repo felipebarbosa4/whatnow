@@ -14,6 +14,11 @@ The [compact item card](preview/step-card.svg) shows the action, boss in orange,
 
 On a farm, orange identifies the enemy or resource node. **Stock** shows how many more units you need for the current craft after reserves. A timed collection target tracks new units gained since the start. **Vendor est.** shows the conservative value Auto compared over the displayed time, including travel and fare where applicable. It includes vendor value for unsold drops. Only actual transactions change your balance. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
 
+For a ready item in your bags, the card can show **Bag 1 · Slot 3** or a
+backpack slot. Open the bag and the arrow points to the item when the game
+can identify its button. Otherwise the arrow stays on the card. You decide
+when to use or equip the item. [#1196](https://github.com/felipebarbosa4/whatnow/issues/1196)
+
 On a dungeon unlock, **Materials missing** means a confirmed shortage.
 **Inventory pending** means a count is unavailable. **Awaiting turn-in**
 means the game has yet to clear the hand-in. Auto looks for another useful

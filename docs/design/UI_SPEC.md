@@ -8,6 +8,13 @@ Include English and Brazilian Portuguese whenever a change adds or revises playe
 
 ## Visual direction
 
+For [#1196](https://github.com/felipebarbosa4/whatnow/issues/1196), use the
+destination line for the confirmed bag and slot of a ready local action.
+Move the existing arrow to the visible item button only while its identity
+and position still match. Keep clicks available to the player. Fall back to
+the short cue when the bag closes and clear a stale location if the item moves.
+Keep the full requirements in Details.
+
 For [#1182](https://github.com/felipebarbosa4/whatnow/issues/1182) use one 260-unit
 indigo card for a counted item. Keep the compact stage tab, cyan item and icon,
 orange source, gold place and one read-only progress row together. Let long names

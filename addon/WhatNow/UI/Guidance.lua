@@ -10,7 +10,7 @@ local function destinationText(step, playerRelative)
     if not playerRelative and step.direction and step.destination then
         return app.Locale.direction(step.direction) .. "  " .. app.Locale.text(step.destination)
     end
-    return step.destination or step.bagLocation
+    return step.bagLocation or step.destination
 end
 
 function Guidance.model(plan)
@@ -109,7 +109,7 @@ local function objectiveCard(plan, snapshot, model)
     elseif step.collectionItem and step.collectionItem.id == icon.item then
         have, need = step.collectionItem.count, step.collectionItem.required
     elseif step.bagLocation and step.item == icon.item then
-        tab = app.Locale.text("Gear")
+        if step.gearCarried then tab = app.Locale.text("Gear") end
         local stats = step.autoRoleStats
         if stats then
             for _, field in ipairs(stats.fields) do
@@ -462,7 +462,7 @@ local function detailText(step, plan, marketNote, compactJourney, expanded)
     end
     local text = "|cfff2b85eWhy|r\n" .. reason
     if not compactJourney then
-        local place = step.destination or step.bagLocation
+        local place = step.bagLocation or step.destination
         local action = step.label .. (place and ("  ·  " .. place) or "")
         if step.recipeCard and step.destination == step.recipeCard.name then action = step.label end
         if step.shopping then action = action .. "\n" .. step.shopping end
@@ -1379,7 +1379,7 @@ function Guidance.create(dispatch, prefs)
         end
         return " | weekly button=" .. frameBounds(join) .. " | cue arrow=" .. pointer
     end
-    local showAction, stopAction = app.MapPins.flightPointer(hud, actionArrow, actionTip, label)
+    local showAction, stopAction = app.MapPins.flightPointer(hud, actionArrow, actionTip, label, showDestination)
     function view.clearFlight()
         if actionStep and (actionStep.label == "Take flight" or actionStep.weeklyFlight) then stopAction() end
     end

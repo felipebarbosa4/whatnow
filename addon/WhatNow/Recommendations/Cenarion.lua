@@ -158,6 +158,7 @@ function Cenarion.candidate(state, snapshot, wanted)
     end
     if seen.carried and seen.carried > 0 then
         step.item, step.itemName = row.pattern, nil
+        step.bagAction = row.pattern
         return check("Learn carried recipe", "You carry the pattern. Learn it in the game to make " .. row.name .. ".")
     end
     if seen.total and seen.total > 0 then
