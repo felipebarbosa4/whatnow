@@ -23915,11 +23915,72 @@ do
                 assert(reason:find("7 min 20 sec",1,true) and reason:find("4 min 30 sec",1,true)
                     and reason:find("Dire Maul North",1,true) and reason:find("11 min 20 sec",1,true),reason)
                 SlashCmdList.WHATNOW("details")
+                local function meetingOnly()
+                    expectWing(3)
+                    SlashCmdList.WHATNOW("details")
+                    local note = namedFrame("WhatNowDetailsSummary"):GetText()
+                    assert(note:find("Visit time unknown",1,true) and note:find("20 sec",1,true)
+                        and note:find("Dire Maul North",1,true) and note:find("11 min 20 sec",1,true)
+                        and not note:find("7 min 20 sec",1,true),note)
+                    SlashCmdList.WHATNOW("details")
+                end
+                local third = table.remove(samples)
+                meetingOnly()
+                local seconds = C_DateAndTime.GetSecondsUntilWeeklyReset()
+                pace = 100 / (seconds - 1)
+                expectWing(3)
+                assert(wake and wake.delay <= 1.1, tostring(wake and wake.delay))
+                pace = 100 / seconds
+                join.scripts.OnClick()
+                assert(hud() == "No timed route" and not arrow:IsShown() and not join:IsShown(), hud())
+                local advance
+                C_Timer.NewTicker = function(_, callback)
+                    advance = callback
+                    return { Cancel=function() advance=nil end }
+                end
+                event("PLAYER_STARTED_MOVING")
+                x = 0.5
+                advance()
+                confirm("Confirm party", "Party ready")
+                assert(select(2,hud()) == wings[3].dungeon)
+                event("PLAYER_STOPPED_MOVING")
+                C_Timer.NewTicker = nil
+                x, pace = 0.49, 5
+                meetingOnly()
+                samples[6] = third
+                join.scripts.OnClick()
+                confirm("Confirm party", "Party ready")
+                samples[6] = nil
+                join.scripts.OnClick()
+                confirm("Confirm party", "Party ready")
+                meetingOnly()
+                join.scripts.OnClick()
+                assert(not join:IsShown() and arrow:IsShown() and not state.progress[occurrence], hud())
+                samples[1].seconds,samples[2].seconds,samples[3].seconds = 180,200,210
+                event("QUEST_LOG_UPDATE")
+                SlashCmdList.WHATNOW("details")
+                assert(namedFrame("WhatNowDetailsSummary"):GetText():find(wings[3].dungeon,1,true))
+                SlashCmdList.WHATNOW("details")
+                event("GROUP_ROSTER_UPDATE")
+                expectWing(2)
+                samples[1].seconds,samples[2].seconds,samples[3].seconds = 520,530,540
+                progress, key = 0, 0
+                visits(1,{510,520,530})
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "No timed route" and not join:IsShown() and not action:IsShown()
+                    and not arrow:IsShown(),hud())
+                key = 1
+                expectWing(3)
+                progress = 1
+                for i=8,6,-1 do samples[i]=nil end
+                samples[6] = third
+                expectWing(3)
+                print("PASS partial weekly histories exclude overruns and distinguish meetings from measured runs")
                 for field, bad in pairs({wing="unknown",listing=37,difficulty=2,role="different",size=3,raid=true,
                     mode=321,pack="unknown",faction=faction=="Horde" and "Alliance" or "Horde",build=71346,observedAt=1}) do
                     local original = samples[6][field]
                     samples[6][field] = bad
-                    expectWing(2)
+                    meetingOnly()
                     samples[6][field] = original
                 end
                 key = 0
@@ -23928,7 +23989,7 @@ do
                 expectWing(2)
                 x = 0.49
                 samples[6].observedAt = GetServerTime()-604800+20
-                expectWing(2)
+                meetingOnly()
                 samples[6].observedAt = GetServerTime()-604800+21
                 expectWing(3)
                 samples[6].observedAt = GetServerTime()-60
