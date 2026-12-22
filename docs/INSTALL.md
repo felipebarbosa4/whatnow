@@ -1000,6 +1000,14 @@ For a learned skill recipe, **Map** follows a reviewed local seller when
 available. When Details offers **Auction** or **Vendor** beside that control,
 select it to switch venues and check the current listing or stock.
 
+For a confirmed pattern purchase, open your mailbox. **Open pattern mail**
+shows the page and row of a matching auction attachment with no payment due.
+Follow the arrow to change pages and open the letter. **Take pattern**
+points to the matching attachment when your bags have room. If a control
+cannot be located, the arrow stays beside the cue. You open the letter
+and take the item yourself. WhatNow waits for the pattern in your bags
+before suggesting that you learn it. [#484](https://github.com/felipebarbosa4/whatnow/issues/484)
+
 For a larger stock goal, **Craft items** and **Craft materials** can suggest
 the quantity your bags can support now. A Linen Bag goal can start with
 bolts while you still need thread. Check details for the batch size.

@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Purchased pattern mail [#484](https://github.com/felipebarbosa4/whatnow/issues/484)
+
+On 2026-12-22 the pinned [inbox code](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L320-L361), [page controls](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L438-L444), [attachment lookup](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L704-L724) and [attachment button IDs](https://github.com/Gethe/wow-ui-source/blob/733304ddcbc8d5253be566457fd2e95f59985d76/Interface/AddOns/Blizzard_MailFrame/MailFrame.xml#L1263-L1278) were reviewed as interface references. These sources do not establish which controls a Forever client exposes. The pointer needs a visible enabled control, a readable rectangle and the current page, row identity or exact attachment ID as applicable. It moves only the WhatNow arrow. No sender, subject or letter contents are needed.
+
+The .518 synthetic receipt showed the pattern name and a HUD arrow. The .519 replay shows page 2, row 2 and covers both page controls, a reused row, an open buyer attachment in slot five, unavailable controls, combat, changed payment terms and pending mail operations. Movement rechecks just the matched attachment. Delivery to a bag and recipe learning remain separate. Verify control visibility and placement at native scale, actual mail events and bag arrival under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Task continuity in combat and transit [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
 The reported cue showed **In combat**. Nine simulated 71542 classes on the .517 ZIP kept the prior quest action and destination in the HUD during combat and an untracked taxi ride. Diagnostics still reported protected world reads. A changed quest was reconsidered after combat, the pinned task returned after landing, and the tests checked pause and death separately.
