@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.519 is in verification for purchased pattern mail. [#484](https://github.com/felipebarbosa4/whatnow/issues/484)
+
 - Alpha.518 clears the suspended task on confirmed death and checks it again after safe recovery. Verify the transition in the client. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
 - Alpha.517 keeps the task on the cue through combat and taxi rides. Check live rendering and replanning on recovery. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)

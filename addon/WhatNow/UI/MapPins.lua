@@ -57,12 +57,9 @@ local function flightTarget(offer, mapID)
         and F.name(F.read(TaxiNodeName, offer.slot)) == offer.name then return button end
 end
 
--- Never anchor a guide frame to a protected inventory button. Convert the
--- visible button's rectangle into offsets in the arrow's own scale instead.
-local function bagPosition(target, arrow)
-    local button, container = F.read(ContainerFrameUtil_GetItemButtonAndContainer, target.bag, target.slot)
-    if not visible(button) or not visible(container) or F.plain(button.containerFrame) ~= container
-        or F.read(button.GetBagID, button) ~= target.bag or F.read(button.GetID, button) ~= target.slot then return end
+-- Measure visible native controls without anchoring the guide to them.
+local function buttonPosition(button, arrow)
+    if not visible(button) then return end
     local x, y, width, height = F.read(button.GetRect, button)
     local scale = F.read(button.GetEffectiveScale, button)
     local screen = F.read(UIParent.GetEffectiveScale, UIParent)
@@ -78,6 +75,13 @@ local function bagPosition(target, arrow)
     local above = (y + height) * scale / own
     if above + 32 <= top * screen / own then return center, above, "BOTTOM" end
     if y * scale / own >= 32 then return center, y * scale / own, "TOP" end
+end
+
+local function bagPosition(target, arrow)
+    local button, container = F.read(ContainerFrameUtil_GetItemButtonAndContainer, target.bag, target.slot)
+    if not visible(button) or not visible(container) or F.plain(button.containerFrame) ~= container
+        or F.read(button.GetBagID, button) ~= target.bag or F.read(button.GetID, button) ~= target.slot then return end
+    return buttonPosition(button, arrow)
 end
 
 function MapPins.flightPointer(hud, arrow, tip, label, showDestination)
@@ -108,22 +112,32 @@ function MapPins.flightPointer(hud, arrow, tip, label, showDestination)
         if not step then return end
         arrow:SetPoint("RIGHT", label, "LEFT", -2, 0)
         arrow:Show()
-        if step.bagTarget and not step.weeklyJoin and not step.weeklyPartyButton then
-            local target, elapsed = step.bagTarget, 0
+        if (step.mailTarget or step.bagTarget) and not step.weeklyJoin and not step.weeklyPartyButton then
+            local target, elapsed = step.mailTarget or step.bagTarget, 0
             local lastX, lastY, lastSide
             local function follow(_, delta)
                 elapsed = elapsed + delta
                 if elapsed < 0.2 then return end
                 elapsed = 0
                 if F.travelState() ~= false then return stop() end
-                if not app.Character.matchesBagSlot(target) then
+                local x, y, side
+                if step.mailTarget then
+                    local valid, button = F.read(app.Mail.patternButton, target)
+                    if valid == false then
+                        target.invalid, step.mailLocation = true, nil
+                        showDestination(step)
+                        return stop()
+                    end
+                    if valid and button then x, y, side = F.read(buttonPosition, button, arrow) end
+                elseif not app.Character.matchesBagSlot(target) then
                     point(nil)
                     hud:SetScript("OnUpdate", nil)
                     step.bagTarget, step.bagLocation = nil, nil
                     showDestination(step)
                     return
+                else
+                    x, y, side = F.read(bagPosition, target, arrow)
                 end
-                local x, y, side = F.read(bagPosition, target, arrow)
                 if not side then
                     point(nil)
                 elseif anchor ~= target or x ~= lastX or y ~= lastY or side ~= lastSide then
@@ -135,7 +149,7 @@ function MapPins.flightPointer(hud, arrow, tip, label, showDestination)
                     anchor, lastX, lastY, lastSide = target, x, y, side
                 end
             end
-            if type(ContainerFrameUtil_GetItemButtonAndContainer) == "function" then
+            if step.mailTarget or type(ContainerFrameUtil_GetItemButtonAndContainer) == "function" then
                 hud:SetScript("OnUpdate", follow)
                 follow(nil, 0.2)
             end

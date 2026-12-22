@@ -10,7 +10,7 @@ local function destinationText(step, playerRelative)
     if not playerRelative and step.direction and step.destination then
         return app.Locale.direction(step.direction) .. "  " .. app.Locale.text(step.destination)
     end
-    return step.bagLocation or step.destination
+    return step.mailLocation or step.bagLocation or step.destination
 end
 
 function Guidance.model(plan)
@@ -484,7 +484,7 @@ local function detailText(step, plan, marketNote, compactJourney, expanded)
     end
     local text = "|cfff2b85eWhy|r\n" .. reason
     if not compactJourney then
-        local place = step.bagLocation or step.destination
+        local place = step.mailLocation or step.bagLocation or step.destination
         local action = step.label .. (place and ("  ·  " .. place) or "")
         if step.recipeCard and step.destination == step.recipeCard.name then action = step.label end
         if step.shopping then action = action .. "\n" .. step.shopping end

@@ -65,20 +65,20 @@ local function inboxView()
     return open, letter or 0, open and read(C_Mail and C_Mail.IsCommandPending)
 end
 
-local function matchingAttachment(index, pattern)
+local function matchingAttachment(index, pattern, expectedSlot)
     local cod, attachments = read(function()
         local _, _, _, _, _, cost, _, count = GetInboxHeaderInfo(index)
         return cost, count
     end)
     if cod ~= 0 or not E.integer(attachments) or attachments == 0
         or read(function() return (GetInboxInvoiceInfo(index)) end) ~= "buyer" then return end
-    for slot = 1, maxAttachments do
+    for slot = expectedSlot or 1, expectedSlot or maxAttachments do
         if read(HasInboxItem, index, slot) == true then
             local item, quantity, currency = read(function()
                 local _, id, _, count, _, _, isCurrency = GetInboxItem(index, slot)
                 return id, count, isCurrency
             end)
-            if item == pattern and E.integer(quantity) and quantity > 0 and currency == false then return true end
+            if item == pattern and E.integer(quantity) and quantity > 0 and currency == false then return slot end
         end
     end
 end
@@ -87,10 +87,43 @@ local function patternLetter(pattern, openLetter)
     local count = read(GetInboxNumItems)
     if not E.integer(count) or count > maxInbox then return end
     local atOpenLetter = E.integer(openLetter) and openLetter > 0 and openLetter <= count
-    if atOpenLetter and matchingAttachment(openLetter, pattern) then return openLetter end
+    local slot = atOpenLetter and matchingAttachment(openLetter, pattern)
+    if slot then return openLetter, slot end
     for index = 1, count do
-        if index ~= openLetter and matchingAttachment(index, pattern) then return index end
+        if index ~= openLetter then
+            slot = matchingAttachment(index, pattern)
+            if slot then return index, slot end
+        end
     end
+end
+
+-- Recheck only the previously matched slot. Never follow a reused row
+-- or a different letter just because a native button is still visible.
+function Mail.patternButton(target)
+    local open, letter, pending = inboxView()
+    if not open or pending ~= false or letter ~= target.letter
+        or not matchingAttachment(target.index, target.item, target.slot) then return false end
+    local button, rowButton
+    if target.index == letter then
+        local buttons = field(F.plain(OpenMailFrame), "OpenMailAttachments", "table")
+        button = field(buttons, target.slot, "table")
+    else
+        local inbox = F.plain(InboxFrame)
+        local page = field(inbox, "pageNum", "number")
+        if not E.integer(page) or page < 1 or page > math.ceil(maxInbox / mailPerPage) then return true end
+        if target.page == page then
+            rowButton = true
+            button = F.plain(_G["MailItem" .. target.row .. "Button"])
+        else
+            button = field(inbox, target.page > page and "NextPageButton" or "PrevPageButton", "table")
+        end
+    end
+    if not button or (button.IsForbidden and read(button.IsForbidden, button) ~= false)
+        or read(button.IsEnabled, button) ~= true then return true end
+    if target.index == letter then
+        if read(button.GetID, button) ~= target.slot then return true end
+    elseif rowButton and field(button, "index", "number") ~= target.index then return true end
+    return true, button
 end
 
 local function watchInbox(context, session, open, letter, pending, refresh)
@@ -104,7 +137,8 @@ local function watchInbox(context, session, open, letter, pending, refresh)
             return
         end
         local inboxOpen, openLetter, commandPending = inboxView()
-        if inboxOpen ~= previous.open or openLetter ~= previous.letter or commandPending ~= previous.pending then
+        if (previous.target and previous.target.invalid) or inboxOpen ~= previous.open
+            or openLetter ~= previous.letter or commandPending ~= previous.pending then
             session.watchingPattern = false
             refresh()
         else
@@ -134,10 +168,16 @@ function Mail.guidePattern(step, snapshot, context, refresh)
     if session and visible(F.plain(MailFrame)) then
         local open, letter, pending = inboxView()
         watchInbox(context, session, open, letter, pending, refresh)
-        local index = open and pending == false and patternLetter(step.item, letter)
+        if not open or pending ~= false then return end
+        local index, slot = patternLetter(step.item, letter)
         if not index then return end
+        local target = {item=step.item, index=index, slot=slot, letter=letter}
         if index ~= letter then
+            local capacity = F.plain(INBOXITEMS_TO_DISPLAY)
+            if capacity ~= nil and capacity ~= mailPerPage then return end
             local page, row = math.floor((index - 1) / mailPerPage) + 1, (index - 1) % mailPerPage + 1
+            target.page, target.row = page, row
+            step.mailLocation = "Page " .. page .. ", row " .. row
             step.label = "Open pattern mail"
             step.shopping = "Inbox page " .. page .. ", row " .. row .. " contains the matching auction attachment."
         elseif app.Character.hasGeneralBagSpace() then
@@ -146,7 +186,9 @@ function Mail.guidePattern(step, snapshot, context, refresh)
         else
             step.label = "Check bag space"
             step.shopping = "The matching attachment is open. Check for room in your regular bags."
+            return
         end
+        step.mailTarget, session.patternView.target = target, target
         return
     end
     local mailbox, point = nearestMailbox(snapshot)

@@ -48909,7 +48909,8 @@ do
             and namedFrame("WhatNowMinimapWaypoint"):IsShown(), "A purchased pattern should point to a reviewed mailbox")
         do
             local names = { "C_Mail", "MailFrame", "InboxFrame", "OpenMailFrame", "GetInboxNumItems", "GetInboxHeaderInfo",
-                "GetInboxInvoiceInfo", "HasInboxItem", "GetInboxItem", "TakeInboxItem", "UnitFactionGroup" }
+                "GetInboxInvoiceInfo", "HasInboxItem", "GetInboxItem", "TakeInboxItem", "UnitFactionGroup",
+                "MailItem2Button", "INBOXITEMS_TO_DISPLAY" }
             local originals = {}
             for _, name in ipairs(names) do originals[name] = _G[name] end
             UnitFactionGroup = function() return "Horde" end
@@ -48930,8 +48931,12 @@ do
             InboxFrame = { IsVisible = function() return inbox end }
             OpenMailFrame = { IsVisible = function() return letter end }
             C_Mail = { IsCommandPending = function() return pending end }
-            GetInboxNumItems = function() return 9, 9 end
-            GetInboxHeaderInfo = function(index) return nil, nil, nil, nil, 0, index == 2 and 50 or 0, 1, 1 end
+            GetInboxNumItems = function() return 16, 16 end
+            local changedFee, probes = false, 0
+            GetInboxHeaderInfo = function(index)
+                probes = probes + 1
+                return nil, nil, nil, nil, 0, (index == 2 or (changedFee and index == 9)) and 50 or 0, 1, 1
+            end
             GetInboxInvoiceInfo = function(index) return index ~= 3 and "buyer" or nil end
             HasInboxItem = function(_, slot) return slot == 5 end
             local delivered = false
@@ -48943,18 +48948,93 @@ do
             update("MAIL_SHOW")
             assert(hud() == "Check auction mail" and not namedFrame("WhatNowWorldWaypoint"):IsShown(),
                 "A COD attachment, a gift and a different buyer item are insufficient")
+            local pointer, panel = namedFrame("WhatNowActionArrow"), namedFrame("WhatNowGuidance")
+            local oldScale = UIParent.GetEffectiveScale
+            UIParent.GetEffectiveScale = function() return 1 end
+            pointer.GetEffectiveScale = function() return 0.8 end
+            local function control(left)
+                return { IsVisible = function(self) return not self.hidden end,
+                    IsEnabled = function(self) return not self.disabled end,
+                    IsForbidden = function(self) return self.forbidden == true end,
+                    GetEffectiveScale = function() return 1 end,
+                    GetRect = function() return left, 60, 40, 40 end }
+            end
+            local function follow(left)
+                local before = probes
+                assert(panel.scripts.OnUpdate)(panel, 0.21)
+                assert(probes <= before + 1, "Pointer must not rescan the inbox")
+                if not left then
+                    assert(pointer.points.RIGHT and pointer.width == 22 and not pointer.points.BOTTOM)
+                    return
+                end
+                local pos = assert(pointer.points.BOTTOM)
+                assert(pointer:IsShown() and pos[1] == UIParent and pos[2] == "BOTTOMLEFT"
+                    and pos[3] == (left + 20) / 0.8 and pos[4] == 125)
+            end
+            INBOXITEMS_TO_DISPLAY = 7
+            InboxFrame.pageNum, InboxFrame.NextPageButton, InboxFrame.PrevPageButton = 1, control(220), control(20)
+            MailItem2Button = control(100)
+            MailItem2Button.index = 2
+            local attachment = control(420)
+            attachment.GetID = function() return 5 end
+            OpenMailFrame.OpenMailAttachments = { [5] = attachment }
             delivered = true
+            INBOXITEMS_TO_DISPLAY = 6
+            update("MAIL_INBOX_UPDATE")
+            assert(hud() == "Check auction mail" and pointer.width == 22)
+            INBOXITEMS_TO_DISPLAY = 7
             update("MAIL_INBOX_UPDATE")
             assert(hud() == "Open pattern mail" and WhatNowCharacter.skillPatternDeliveries[pattern] == 90082)
             assert(namedFrame("WhatNowDetailsSummary").text:find("Inbox page 2, row 2", 1, true),
                 "The optional details locate the exact match on the second loaded inbox page")
+            assert(select(2, hud()) == "Page 2, row 2")
+            follow(220)
+            InboxFrame.NextPageButton.disabled = true
+            follow()
+            InboxFrame.pageNum = 3
+            follow(20)
+            InboxFrame.pageNum = 2
+            follow() -- Page changed before the reused button got a new message.
+            MailItem2Button.index = 9
+            follow(100)
+            MailItem2Button.forbidden = true
+            follow()
+            MailItem2Button.forbidden = false
+            follow(100)
+            combat = true
+            local before = probes
+            assert(panel.scripts.OnUpdate)(panel, 0.21)
+            assert(not pointer:IsShown() and probes == before)
+            combat = false
+            update("PLAYER_REGEN_ENABLED")
+            follow(100)
+            changedFee = true
+            assert(panel.scripts.OnUpdate)(panel, 0.21)
+            assert(not pointer:IsShown() and not panel.scripts.OnUpdate and select(2, hud()) ~= "Page 2, row 2")
+            assert(watch)()
+            assert(hud() == "Check auction mail" and mutations == 0)
+            changedFee = false
+            update("MAIL_INBOX_UPDATE")
+            follow(100)
             letter, InboxFrame.openMailID = true, 9
             assert(watch)()
             assert(hud() == "Take pattern" and not next(WhatNowCharacter.progress) and mutations == 0,
                 "An exact open buyer attachment changes the cue while the player controls collection")
+            follow(420)
+            attachment.hidden = true
+            follow()
+            attachment.hidden = false
+            attachment.GetID = function() return 4 end
+            follow()
+            attachment.GetID = function() return 5 end
+            follow(420)
             pending = true
+            assert(panel.scripts.OnUpdate)(panel, 0.21)
+            assert(not pointer:IsShown() and not panel.scripts.OnUpdate and mutations == 0)
             update("MAIL_INBOX_UPDATE")
             assert(hud() == "Check auction mail")
+            UIParent.GetEffectiveScale, pointer.GetEffectiveScale = oldScale, nil
+            print("PASS pattern pointer follows page controls, verified row and attachment and retires on COD or pending mail")
             pending, inbox = false, false
             update("MAIL_INBOX_UPDATE")
             assert(hud() == "Check auction mail")
