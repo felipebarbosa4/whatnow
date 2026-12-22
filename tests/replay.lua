@@ -3008,6 +3008,66 @@ do
             local active = assert(WhatNowCharacter.current)
             local window = WhatNowCharacter.playWindow.start
             SlashCmdList.WHATNOW("pin")
+            local function interrupt(value)
+                combat, onTaxi = not ride and value, ride and value
+                event("QUEST_LOG_UPDATE")
+            end
+            local function retained()
+                assert(hud() == "Do quest objectives" and select(2, hud()) == "Synthetic zone 90001", hud())
+                assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not namedFrame("WhatNowActionArrow"):IsShown())
+                assert(WhatNowCharacter.pinned == active and WhatNowCharacter.playWindow.start == window
+                    and not WhatNowCharacter.progress[active])
+            end
+            interrupt(true)
+            retained()
+            interrupt(secret)
+            retained()
+            local report = readDiagnostic()
+            assert(report:find("world reads=unknown", 1, true) and report:find("decision evidence=readiness unknown", 1, true)
+                and report:find("position=unknown", 1, true) and report:find("quest coverage=unknown", 1, true)
+                and not report:find(first.title, 1, true) and not report:find("90001", 1, true), report)
+            interrupt(secret)
+            retained()
+            interrupt(true)
+            retained()
+            interrupt(false)
+            assert(WhatNowCharacter.current == active and namedFrame("WhatNowActionArrow"):IsShown())
+            -- A pending read before the interruption must not invent a ride or fight.
+            interrupt(secret)
+            assert(hud() == "Waiting")
+            interrupt(true)
+            retained()
+            interrupt(false)
+            if not ride then assert(readDiagnostic():find("first after combat=same task", 1, true)) end
+            interrupt(true)
+            dead = secret
+            interrupt(secret)
+            assert(hud() == "Waiting" and not select(2, hud()))
+            dead = false
+            interrupt(true)
+            assert(hud() == (ride and "In transit" or "In combat"))
+            interrupt(false)
+            assert(WhatNowCharacter.current == active)
+            interrupt(true)
+            interrupt(secret)
+            SlashCmdList.WHATNOW("pause")
+            assert(hud() == "Paused")
+            SlashCmdList.WHATNOW("pause")
+            interrupt(true)
+            assert(hud() == (ride and "In transit" or "In combat"))
+            interrupt(false)
+        end
+        build = oldBuild
+        print("PASS combat and taxi bridge unreadable travel signals without leaking routes or ignoring pause and life state")
+    end
+    do
+        local oldBuild = build
+        build, locale, first.ready = "71542", "enUS", false
+        for _, ride in ipairs({false, true}) do
+            event = start()
+            local active = assert(WhatNowCharacter.current)
+            local window = WhatNowCharacter.playWindow.start
+            SlashCmdList.WHATNOW("pin")
             combat, onTaxi = not ride, ride
             event(ride and "PLAYER_CONTROL_LOST" or "PLAYER_REGEN_DISABLED")
             assert(hud() == "Do quest objectives" and select(2, hud()) == "Synthetic zone 90001")
@@ -18282,6 +18342,16 @@ do
     assert(readDiagnostic():find("tracked flight=departed\nfare=unresolved\nlanding=unknown", 1, true))
     assert(WhatNowCharacter.flight.pending.name == corridor.toNode and hud() == "Do quest objectives"
         and select(2, hud()) == "Synthetic zone", "Keep the objective visible while tracking the landing separately")
+    do
+        local trip = WhatNowCharacter.flight.pending
+        for _, signal in ipairs({secret, true}) do
+            onTaxi = signal
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Do quest objectives" and select(2, hud()) == "Synthetic zone", hud())
+            assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not namedFrame("WhatNowActionArrow"):IsShown())
+            assert(WhatNowCharacter.flight.pending == trip and not trip.arrived and WhatNowCharacter.flight.totalSpent == fare)
+        end
+    end
     land(78, corridor.toMap, 0.65)
     assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.pending)

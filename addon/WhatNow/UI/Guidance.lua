@@ -1474,17 +1474,22 @@ function Guidance.create(dispatch, prefs)
     function view.taskModel(plan, state, snapshot)
         local model = Guidance.model(plan)
         local status = not plan.current and plan.status
-        local riding = status and status.label == "In transit"
+        local waiting = status and status.label == "Waiting" and snapshot and snapshot.awaitingTravelState
+        local interruption = waiting and lastTask and lastTask.interruption or (status and status.label)
+        local riding = interruption == "In transit"
         local held
         local trip = state and state.flight and state.flight.pending
-        if not trip or trip.arrived or app.State.isPaused(state) or not snapshot or snapshot.worldReads == "dead or ghost" then
+        if not trip or trip.arrived or app.State.isPaused(state) or not snapshot or snapshot.worldReads == "dead or ghost"
+            or (snapshot.worldReads == "unknown" and not waiting) then
             boarded = nil
         elseif riding and boarded then
             lastTask = boarded
         end
-        if lastTask and state and status and (riding or status.label == "In combat")
-            and lastTask.goal == state.prefs.goal and lastTask.content == state.prefs.content
-            and lastTask.owner == state.prefs.owner and not (state.progress and state.progress[lastTask.key]) then
+        local matches = lastTask and state and lastTask.goal == state.prefs.goal
+            and lastTask.content == state.prefs.content and lastTask.owner == state.prefs.owner
+            and not (state.progress and state.progress[lastTask.key])
+        if matches and (riding or interruption == "In combat") then
+            lastTask.interruption = interruption
             local underlying = (riding or lastTask.label == "Take flight") and lastTask.objectiveLabel
             held = {
                 label = underlying or lastTask.label, title = lastTask.title, reason = status.reason,
@@ -1493,7 +1498,11 @@ function Guidance.create(dispatch, prefs)
             model.label, model.icon, data = held.label, lastTask.icon, lastTask.card
         else
             data = objectiveCard(plan, snapshot, model)
-            lastTask = rememberedTask(plan, state, snapshot, model, data)
+            -- Before the first confirmed interruption keep the normal Waiting
+            -- status, but preserve the display fields for the next safe decision.
+            if not (waiting and matches) then
+                lastTask = rememberedTask(plan, state, snapshot, model, data)
+            end
         end
         return model, held
     end
