@@ -86,7 +86,7 @@ local function objectiveCard(plan, snapshot, model)
         local art = daily.texture and ("|T" .. daily.texture .. ":12:12|t ") or ""
         model.icon = {texture=daily.texture, title="Tarnished Undermine Reals",
             description="Today's boss reward is open. The number is your current balance."}
-        return {tab="Daily", action="Farm", link=art .. "[Tarnished Undermine Reals]",
+        return {tab="Daily", action=step.dailyInside and not step.bearing and "Reward" or "Farm", link=art .. "[Tarnished Undermine Reals]",
             mob=daily.boss, zone=daily.zone, title="Reals for gear", count=daily.balance .. " held"}
     end
     if drop then

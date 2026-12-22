@@ -148,6 +148,78 @@ function Reals.interruptedPost(snapshot, state, post)
     end
 end
 
+local function wallet()
+    local amount, info = F.characterCurrency(app.Pack.undermineGear.currency)
+    local cap = F.field(info, "maxQuantity", "number")
+    if not E.integer(amount) or not E.integer(cap) or cap == 0
+        or F.field(info, "useTotalEarnedForMaxQty", "boolean") ~= false then
+        return nil, "Room for more Tarnished Undermine Reals is unconfirmed."
+    end
+    if amount >= cap then return nil, "Your Tarnished Undermine Reals are capped." end
+    return amount, info
+end
+
+local function agreedTarget(post, party)
+    local agreed = post and post.agreement
+    if not agreed or agreed.key ~= post.encounter then return end
+    for _, row in ipairs(searches) do
+        if row.encounter == post.encounter and row.target.item == agreed.item
+            and app.Quests.inDungeonWing(row.target, party) then return row.target end
+    end
+end
+
+function Reals.encounterEnded(context, id, mode, result)
+    local post = context.dailyPost
+    if not post or id ~= post.encounter or result ~= 1 or not E.integer(mode) then return end
+    local map, listing = F.partyMap()
+    local _, _, difficulty = F.read(GetInstanceInfo)
+    if difficulty == mode and agreedTarget(post, {map=map, dungeon=listing}) then
+        -- Retire the direction only. Loot and the daily flag arrive independently.
+        context.dailyPost = nil
+        return true
+    end
+end
+
+function Reals.inside(plan, snapshot, state, context, post)
+    local party, agreed = snapshot.weeklyParty, post.agreement
+    local target = agreedTarget(post, party)
+    if not target or not state or not snapshot.compatible or not E.finite(snapshot.observedAt)
+        or state.pinned or state.finish or state.prefs.goal or state.prefs.content == "pvp"
+        or snapshot.worldReads ~= "enabled" or snapshot.groupQuest
+        or post.week ~= snapshot.weeklyWindow or post.mode ~= E.value(snapshot, "gameMode") then return end
+    local roster, size, raid = app.DungeonTiming.party()
+    local loadout = E.value(snapshot, "loadout") or {}
+    if not roster or raid or roster ~= agreed.roster or size ~= agreed.size
+        or loadout.group ~= agreed.group or loadout.config ~= agreed.config then return end
+    local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
+    local day = searchDay(snapshot)
+    if unavailable or (remaining and remaining <= 0) or not day or day.boundary ~= post.day
+        or bossStatus(snapshot, post.encounter, day) ~= "clear" then return end
+    local amount, info = wallet()
+    if not amount then return end
+    context.dailyPost = post
+    if plan.current or not plan.status or plan.status.label ~= "No verified task"
+        or state.prefs.paused or snapshot.questDialogue or F.otherWaypoint(state.prefs) then return end
+    local texture = F.field(info, "iconFileID", "number")
+    local cue = {dailyInside=true, title=target.dungeon, label="No boss marker", destination=target.dungeon,
+        reason=target.boss .. " can drop Tarnished Undermine Reals for gear.\n",
+        dailyReal={boss=target.boss, zone=target.dungeon, balance=amount,
+            texture=E.integer(texture) and texture > 0 and texture or nil}}
+    local position, point = F.dungeonBossMarker(party.map, party.dungeon, post.encounter)
+    if position and app.Routes.distance(position, point) then
+        cue.indoor = {instance=party.map, listing=party.dungeon, position=position}
+        cue.label, cue.travelLabel = "At boss marker", "Reach boss marker"
+        app.Routes.localGuidance(cue, position, point)
+        cue.reason = cue.reason .. "The map marks the boss on this floor. The arrow cannot follow corridors."
+        plan.weeklyMeeting = cue
+    else
+        cue.reason = cue.reason .. "No unique direction on this floor. WhatNow will recheck as you move."
+    end
+    if not cue.bearing then cue.destination = cue.label end
+    plan.status = cue
+    return snapshot.observedAt + math.min(remaining or math.huge, day.resetIn)
+end
+
 function Reals.afterWeekly(plan, snapshot, state, context, post)
     local grouped = E.value(snapshot, "groupSize") ~= 0
     if grouped and not (post and snapshot.outdoorGroup and not snapshot.groupQuest
@@ -169,13 +241,8 @@ function Reals.afterWeekly(plan, snapshot, state, context, post)
     -- Five minutes is a search cutoff, never a promise that a run fits.
     local window = math.min(remaining or math.huge, day.resetIn)
     if window <= 300 then return idle("There is little time to form a dungeon group before reset or session end.") end
-    local amount, info = F.characterCurrency(app.Pack.undermineGear.currency)
-    local cap = F.field(info, "maxQuantity", "number")
-    if not E.integer(amount) or not E.integer(cap) or cap == 0
-        or F.field(info, "useTotalEarnedForMaxQty", "boolean") ~= false then
-        return idle("Room for more Tarnished Undermine Reals is unconfirmed.")
-    end
-    if amount >= cap then return idle("Your Tarnished Undermine Reals are capped.") end
+    local amount, info = wallet()
+    if not amount then return idle(info) end
     local estimate = day.mode and app.DungeonTiming.weeklyEstimates(state, snapshot)
     local best, encounter, late, second
     local covered

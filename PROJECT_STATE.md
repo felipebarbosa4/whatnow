@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.512 is in verification for daily boss directions. [#1208](https://github.com/felipebarbosa4/whatnow/issues/1208)
+
 - Alpha.511 rechecks the agreed daily route after interruptions. Check the live arrow after landing and require fresh consent for a changed party. [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
 
 - Alpha.510 shows the daily boss, dungeon and currency balance together. Verify native wrapping, the posted choice, Party ready and the entrance arrow. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
