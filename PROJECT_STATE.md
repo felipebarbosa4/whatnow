@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.502 is in verification for weekly choices with partial visit history. [#1179](https://github.com/felipebarbosa4/whatnow/issues/1179)
+
 - Alpha.501 compares measured weekly wings before party agreement. Verify the time and selected gate. [#1176](https://github.com/felipebarbosa4/whatnow/issues/1176)
 
 - Alpha.500 keeps the weekly controls and arrow within the screen bounds. Verify the bottom edge with a real button. [#1173](https://github.com/felipebarbosa4/whatnow/issues/1173)

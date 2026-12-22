@@ -570,20 +570,9 @@ local function weeklyRun(snapshot, point, position, sample, left, remote)
     if run and run < left then return run end
 end
 
--- All outstanding items count toward the same reward. Compare only
--- usable approaches, keeping pack order for shared gates and equal costs.
-function Planner.weeklyTarget(snapshot, targets, counts, first, remaining, resetIn, covered)
-    local position = Evidence.value(snapshot, "position")
-    if not position or not resetIn or remaining == 0 then return first end
-    local distinct
-    for _, target in ipairs(targets) do
-        if counts[target.item] == false and target.map ~= first.map and (not covered or covered[target.item]) then
-            distinct = true
-            break
-        end
-    end
-    if not distinct then return first end
-    local left = math.min(remaining or resetIn, resetIn)
+-- Compare verified approaches independently of the time inside. The caller
+-- decides whether a missing comparison permits a default destination.
+local function weeklyWalkChoice(snapshot, targets, counts, position, left, covered, watch)
     local seen, best, bestTime, localStop, crossing, comparable = {}, nil, nil, false, false, 0
     for _, target in ipairs(targets) do
         if counts[target.item] == false and not seen[target.map] and (not covered or covered[target.item]) then
@@ -592,6 +581,9 @@ function Planner.weeklyTarget(snapshot, targets, counts, first, remaining, reset
             local nearby = kind == "zone"
             if kind == "crossing" then crossing = true end
             local seconds = point and weeklyRun(snapshot, point, origin, snapshot, left, true)
+            if watch and point then
+                watch[#watch+1] = { point=point, seconds=seconds, projected=not nearby }
+            end
             if seconds and (nearby or seconds > 0) then
                 comparable = comparable + 1
                 if not best or (nearby and not localStop) or (localStop == nearby and seconds < bestTime) then
@@ -600,11 +592,24 @@ function Planner.weeklyTarget(snapshot, targets, counts, first, remaining, reset
             end
         end
     end
-    if not best then return first end
-    if localStop then return best, "This meeting point is in your current zone." end
-    if crossing then return best, "This stop avoids a boat crossing." end
-    if comparable > 1 then return best, "Shortest straight-line approach among the remaining mapped stops." end
-    return best, "Only this stop has a direct approach within the time left."
+    if not best then return end
+    if localStop then return best, bestTime, "This meeting point is in your current zone." end
+    if crossing then return best, bestTime, "This stop avoids a boat crossing." end
+    if comparable > 1 then return best, bestTime, "Shortest straight-line approach among the remaining mapped stops." end
+    return best, bestTime, "Only this stop has a direct approach within the time left."
+end
+
+function Planner.weeklyTarget(snapshot, targets, counts, first, remaining, resetIn, covered)
+    local position = Evidence.value(snapshot, "position")
+    if not position or not resetIn or remaining == 0 then return first end
+    for _, target in ipairs(targets) do
+        if counts[target.item] == false and target.map ~= first.map and (not covered or covered[target.item]) then
+            local best, _, reason = weeklyWalkChoice(snapshot, targets, counts, position,
+                math.min(remaining or resetIn, resetIn), covered)
+            return best or first, reason
+        end
+    end
+    return first
 end
 
 -- Highlight a real connection for the agreed meeting. The clock here
@@ -734,6 +739,52 @@ local function gateRun(snapshot, step, position, sample, now)
     if run and now + run < (step.dungeonTiming or step.timing).expiresAt then return run end
 end
 
+local function weeklyOption(snapshot, target, week, position, estimate)
+    local keys = app.Forever.weeklyKeyCount(snapshot, target)
+    if app.Quests.weeklyEntrances[target.dungeon] and not (keys and keys > 0) then return end
+    local option = { target=target, keys=keys }
+    local route = app.Forever.weeklySourceRoute(snapshot, { target=target, week=week })
+    local gate = route and route.gate
+    local visit = gate and gate.map == position.map and app.DungeonTiming.target(
+        target.map, target.dungeon, target.dungeonID, target.boss, gate)
+    if not visit then return option end
+    local timing, allowance = estimate(visit)
+    if not allowance then return option end
+    option.timing, option.allowance, option.point = timing, allowance, gate
+    option.walk = gateRun(snapshot, option, position, snapshot, snapshot.serverTime)
+    if option.walk then option.total = option.walk + allowance end
+    return option
+end
+
+-- A missing measurement for one drop cannot make another run affordable.
+-- Limit the proposal to reaching an accessible meeting point.
+local function weeklyMeetingChoice(snapshot, quest, targets, choices, position, left, late, allLate, deadline)
+    local skipped = late.target.dungeon .. " needs about " .. clockText(late.total)
+        .. " including travel and two extra minutes. That leaves no time to spare before " .. deadline .. "."
+    if allLate then
+        choices.blocked, choices.reason = "No run fits", "Even the shortest run takes too long. " .. skipped
+        return
+    end
+    local eligible = {}
+    for _, option in ipairs(choices) do
+        if not option.total then eligible[option.target.item] = option end
+    end
+    choices.approaches, choices.deadline = {}, snapshot.serverTime + left
+    local target, walk = weeklyWalkChoice(snapshot, targets, quest.weeklyObjectives, position, left,
+        eligible, choices.approaches)
+    if not target then
+        choices.blocked, choices.reason = "No timed route", skipped
+            .. "\nNo other meeting point has confirmed access and travel within the time left."
+        return
+    end
+    choices.kind = "meeting"
+    choices.recheckAt = math.min(choices.recheckAt, snapshot.observedAt + left - walk)
+    quest.weeklyTarget, quest.weeklyAutoItem = target, target.item
+    quest.weeklyKeyCount = eligible[target.item].keys
+    local approach = walk == 0 and "At the meeting point." or "About " .. clockText(walk) .. " to the meeting point."
+    quest.weeklyAdvantage = approach .. " Visit time unknown.\n" .. skipped
+end
+
 -- Compare one outstanding drop per visit. Use the same gate and timing
 -- evidence as an agreed run, but leave confirmation and entry to the party.
 function Planner.weeklyProposal(state, snapshot, quest, definition)
@@ -751,56 +802,46 @@ function Planner.weeklyProposal(state, snapshot, quest, definition)
     local estimate = app.DungeonTiming.weeklyEstimates(state, snapshot)
     if not estimate then return end
     local now, left = snapshot.serverTime, math.min(remaining, period.resetIn)
-    local choices, missing, best, other, late = {}, 0
+    local choices, missing, overruns, best, other, late = {}, 0, 0
+    local measured = false
     local refreshIn = left
     for _, target in ipairs(definition.targets) do
         if quest.weeklyObjectives[target.item] == false then
             missing = missing + 1
-            local keys = app.Forever.weeklyKeyCount(snapshot, target)
-            if not app.Quests.weeklyEntrances[target.dungeon] or (keys and keys > 0) then
-                local route = app.Forever.weeklySourceRoute(snapshot, { target = target, week = quest.weeklyWindow })
-                local gate = route and route.gate
-                local visit = gate and gate.map == position.map and app.DungeonTiming.target(
-                    target.map, target.dungeon, target.dungeonID, target.boss, gate)
-                if visit then
-                    local timing, allowance = estimate(visit)
-                    if allowance then
-                        local option = { target=target, keys=keys, timing=timing, allowance=allowance, point=gate }
-                        local walk = gateRun(snapshot, option, position, snapshot, now)
-                        option.walk = walk
-                        choices[#choices + 1] = option
-                        if walk then
-                            option.total = walk + allowance
-                            refreshIn = math.min(refreshIn, timing.expiresAt - now - walk)
-                            if option.total < left then
-                                refreshIn = math.min(refreshIn, left - option.total)
-                                if not best or visitAhead(option, walk, best, best.walk) then
-                                    other, best = best, option
-                                elseif not other or visitAhead(option, walk, other, other.walk) then
-                                    other = option
-                                end
-                            elseif not late or option.total < late.total then
-                                late = option
-                            end
-                        end
-                    end
-                end
+            local option = weeklyOption(snapshot, target, quest.weeklyWindow, position, estimate)
+            if option then
+                choices[#choices+1] = option
+                if option.timing then measured = true end
             end
         end
     end
-    if #choices == 0 then return end
+    if not measured then return end
+    for _, option in ipairs(choices) do
+        if option.total then
+            refreshIn = math.min(refreshIn, option.timing.expiresAt - now - option.walk)
+            if option.total < left then
+                refreshIn = math.min(refreshIn, left - option.total)
+                if not best or visitAhead(option, option.walk, best, best.walk) then
+                    other, best = best, option
+                elseif not other or visitAhead(option, option.walk, other, other.walk) then
+                    other = option
+                end
+            else
+                overruns = overruns + 1
+                if not late or option.total < late.total then late = option end
+            end
+        end
+    end
     quest.weeklyOptions = choices
     choices.recheckAt = snapshot.observedAt + refreshIn
     if not best then
-        if late and #choices == missing then
-            for _, option in ipairs(choices) do if not option.walk then return end end
+        if late then
             local deadline = remaining <= period.resetIn and "your session ends" or "the weekly resets"
-            choices.late = "The shortest option, " .. late.target.dungeon .. ", needs about "
-                .. clockText(late.total) .. " including travel and two extra minutes. That leaves no time to spare before "
-                .. deadline .. "."
+            weeklyMeetingChoice(snapshot, quest, definition.targets, choices, position, left, late, overruns == missing, deadline)
         end
         return
     end
+    choices.kind = "visit"
     local note = "Allow " .. clockText(best.total) .. " including the direct approach (" .. clockText(best.walk)
         .. "), your longest visit and two extra minutes. Average gate to gate " .. clockText(best.timing.mean)
         .. " over " .. best.timing.count .. " visits."
@@ -868,11 +909,19 @@ end
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position, sample)
     sample = sample or {}
-    if plan.weeklyOptions and position then
+    local options = plan.weeklyOptions
+    if options then
         local now = app.Forever.read(GetServerTime)
-        if Evidence.integer(now) then
-            for _, option in ipairs(plan.weeklyOptions) do
-                if gateRun(snapshot, option, position, sample, now) ~= option.walk then return true end
+        if not position or not Evidence.integer(now) then return true end
+        for _, option in ipairs(options) do
+            if option.timing and gateRun(snapshot, option, position, sample, now) ~= option.walk then return true end
+        end
+        if options.approaches then
+            for _, leg in ipairs(options.approaches) do
+                local origin = position
+                if leg.projected then origin = app.Forever.weeklyPosition(position, leg.point.map) end
+                if not origin or weeklyRun(snapshot, leg.point, origin, sample, options.deadline - now, true)
+                    ~= leg.seconds then return true end
             end
         end
     end

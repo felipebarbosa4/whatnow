@@ -1105,9 +1105,9 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     if step.phase ~= "prepare" or (not access and step.label ~= (inside and "Confirm group" or "Prepare dungeon")) then return end
     local gate = weeklyEntrances[target.dungeon]
     local options = plan.weeklyOptions
-    if options and options.late then
-        cue.label, cue.title, cue.destination = "No run fits", step.title, nil
-        cue.reason = options.late
+    if options and options.blocked then
+        cue.label, cue.title, cue.destination = options.blocked, step.title, nil
+        cue.reason = options.reason
         return nil, options.recheckAt
     end
     cue.weeklyPartyButton, cue.title, cue.destination = true, step.title, target.dungeon
@@ -1119,6 +1119,7 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
         .. (remaining and "\nYour session limit still applies." or "")
     local loadout = E.value(snapshot, "loadout") or {}
     return { key = step.key, item = target.item, week = step.weekly, size = E.value(snapshot, "groupSize"),
+        proposal = options and options.kind,
         instance = inside and snapshot.weeklyParty.map, listing = inside and snapshot.weeklyParty.dungeon,
         group = loadout.group, config = loadout.config, mode = access and "access" or "ready" },
         options and options.recheckAt

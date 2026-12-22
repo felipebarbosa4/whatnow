@@ -552,6 +552,7 @@ local function dispatch(command, arg, extra)
         local action = snapshot.weeklyPartyAction
         if not previous or not action or action.mode ~= previous.mode or action.key ~= previous.key
             or action.item ~= previous.item or action.week ~= previous.week or action.size ~= previous.size
+            or action.proposal ~= previous.proposal
             or action.group ~= previous.group or action.config ~= previous.config
             or action.instance ~= previous.instance or action.listing ~= previous.listing then return end
         return dispatch("group", action.mode, action)
