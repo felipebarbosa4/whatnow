@@ -29,6 +29,13 @@ loading screens hide the route until WhatNow can check the party, destination
 and daily reward again. A roster change requires fresh agreement. A login or
 reload clears the in-memory agreement.
 
+**Skip timer** keeps local farm comparisons available in Auto. **Vendor rate**
+shows the low end of your recent solo cash change plus the vendor value of
+unsold gains over the displayed interval. Supplies from stock can reduce your
+profit. Auto requires room in your bags and a rate at least 50% above the
+high end of another positive local option. It uses existing records without
+starting a timer or paying for travel. [#1214](https://github.com/felipebarbosa4/whatnow/issues/1214)
+
 After In Demand is complete, an unknown hand-in fee can wait while Auto
 looks for a verified daily boss. The game must confirm the fee before
 Auto can send you to turn in the quest. An unavailable fee never counts

@@ -2,6 +2,14 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Local rates with Skip timer [#1214](https://github.com/felipebarbosa4/whatnow/issues/1214)
+
+In synthetic 71542 sessions on the published .514 ZIP, all nine classes switched from the stronger local farm to an incidental objective on removing the timer. The comparison depended on time left and could also lack the server clock for sample freshness.
+
+With the .515 ZIP the same sessions retained the stronger rate. Two recent 120-second samples per material yielded a lower bound of 500 copper against an upper bound of 100. The card showed 5s / 2 min. A nearer margin, missing clock, missing comparison, expired sample, group, PvP scope, full bags and unpriced walk all withheld promotion. A nearby payout and a carried upgrade kept priority. These are fixture amounts and locations. A separate check used the packaged Eastwall Tower skinning entries with synthetic ranks and proceeds. Rugged Hide won over Rugged Leather on all nine classes.
+
+On a signed-in character with qualifying history, verify the rate and its explanation, recheck after leaving the site, and confirm the timer stays off. Actual returns, eligibility and rendering remain open in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 ## Deferred charges after In Demand [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
 
 The [signed-in .513 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890) showed The Hidden Chamber, an unconfirmed cost and no direction after weekly completion. It did not establish an eligible daily boss or the native quest tag. A .513 package simulation with a dungeon-tagged return suppressed an eligible Blackrock Depths search. The .514 simulation checks the same fee transition across tagged and ordinary quests, timed and open play, a missing alternative, a stale LFG click and recovery after a confirmed zero charge.

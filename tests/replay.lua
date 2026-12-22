@@ -3445,6 +3445,65 @@ do
     assert(body:find("For 120 seconds here", 1, true) and body:find("500 copper", 1, true)
         and body:find("up to 100", 1, true) and body:find("Supply use from stock is unconfirmed", 1, true), body)
     SlashCmdList.WHATNOW("details")
+    do
+        local original, decision, observed = app.Planner.plan
+        app.Planner.plan = function(current, snapshot, candidates, ...)
+            observed = snapshot
+            decision = original(current, snapshot, candidates, ...)
+            return decision
+        end
+        SlashCmdList.WHATNOW("session auto")
+        assert(hud() == "Gather Felcloth" and not state.prefs.sessionSeconds, hud())
+        assert(not observed.autoFarmWindow and not observed.autoFarmBaseline and observed.farmComparisonRecheck)
+        assert(not decision.current.farmEstimate and not decision.current.exceptionalLocalFarm)
+        assert(not next(decision.reservations) and not (state.flight and state.flight.reservation))
+        local card = namedFrame("WhatNowStepCard")
+        assert(card:IsShown() and card.count.text == "Vendor rate\n5s / 2 min", card.count.text)
+        SlashCmdList.WHATNOW("details")
+        local explanation = namedFrame("WhatNowDetailsSummary"):GetText()
+        assert(explanation:find("Recent solo runs per 120 seconds", 1, true)
+            and explanation:find("500 copper", 1, true) and explanation:find("up to 100", 1, true), explanation)
+        SlashCmdList.WHATNOW("details")
+        local function rejected()
+            update("BAG_UPDATE_DELAYED")
+            assert(hud() ~= "Gather Felcloth" and not (decision.current and decision.current.openFarmRate), hud())
+        end
+        free = 0
+        rejected()
+        free = 8
+        GetNumGroupMembers = function() return 3 end
+        rejected()
+        GetNumGroupMembers = function() return 0 end
+        SlashCmdList.WHATNOW("content pvp")
+        rejected()
+        SlashCmdList.WHATNOW("content both")
+        assert(hud() == "Gather Felcloth")
+        stronger[1].observedAt = now - 7 * 86400
+        rejected()
+        stronger[1].observedAt = now - 90
+        weaker[2].unsoldVendorValue = 330
+        rejected()
+        weaker[2].unsoldVendorValue = 90
+        state.runeclothSamples = nil
+        rejected()
+        state.runeclothSamples = weaker
+        GetServerTime = function() return nil end
+        rejected()
+        GetServerTime = function() return now end
+        local scale, pos = C_Map.GetMapWorldSize, C_Map.GetPlayerMapPosition
+        C_Map.GetMapWorldSize = function() return 1000, 1000 end
+        C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.5, 0.5 end } end
+        rejected()
+        C_Map.GetMapWorldSize, C_Map.GetPlayerMapPosition = scale, pos
+        update("BAG_UPDATE_DELAYED")
+        assert(hud() == "Gather Felcloth" and not state.autoFarmSamples)
+        app.Planner.plan = original
+        SlashCmdList.WHATNOW("session 1")
+        assert(hud() == "Do quest objectives")
+        SlashCmdList.WHATNOW("session 30")
+        assert(hud() == "Gather Felcloth" and card.count.text == "Vendor est.\n5s / 2 min")
+        print("PASS Skip timer keeps exceptional observed local rates without projecting a trip or a session total")
+    end
     app.Locale.use("ptBR")
     update("BAG_UPDATE_DELAYED")
     SlashCmdList.WHATNOW("details")
@@ -3500,6 +3559,10 @@ do
             local function collect()
                 assert(hud() == "Collect quest gold" and not plan.next and plan.current.bearing and not next(plan.reservations), hud())
             end
+            collect()
+            SlashCmdList.WHATNOW("session auto")
+            assert(plan.current.quest == quest.id and not plan.current.openFarmRate, hud())
+            SlashCmdList.WHATNOW("session 30")
             collect()
             do
                 local oldPosition, oldTimer, originalSpeed = C_Map.GetPlayerMapPosition, C_Timer, GetUnitSpeed
@@ -3654,6 +3717,9 @@ do
     update("BAG_UPDATE_DELAYED")
     assert(hud() == "Review upgrade", "A verified free carried improvement keeps priority over the measured farm")
     assert(not namedFrame("WhatNowStepCard"):IsShown(), "A farm estimate cannot follow a gear decision")
+    SlashCmdList.WHATNOW("session auto")
+    assert(hud() == "Review upgrade", "Skipping the timer must preserve confirmed gear gains")
+    SlashCmdList.WHATNOW("session 30")
     app.Planner.plan = compute
     free = 0
     update("BAG_UPDATE_DELAYED")

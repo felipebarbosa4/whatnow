@@ -2621,7 +2621,11 @@ function Character.capture(snapshot, state, context)
     snapshot.farmActive = farm ~= nil
     snapshot.farmItem = farm and farm.item
     snapshot.farmTarget = app.FarmTravel.active(state, snapshot)
-    snapshot.autoFarmWindow = app.Economy.autoFarmWindow(state, snapshot)
+    snapshot.autoFarmWindow, snapshot.openFarmRates = app.Economy.autoFarmWindow(state, snapshot)
+    if snapshot.openFarmRates and not snapshot.serverTime then
+        local now = read(GetServerTime)
+        if E.integer(now) and now > 0 then snapshot.serverTime = now end
+    end
     local observing = context.autoLoot and E.finite(snapshot.observedAt)
         and snapshot.observedAt >= context.autoLoot and snapshot.observedAt - context.autoLoot <= 5
     local farming = not prefs.goal or prefs.goal == "gold" or snapshot.farmActive
@@ -2645,7 +2649,7 @@ function Character.capture(snapshot, state, context)
                 snapshot.gatheringRanks[catalog.skill] = Character.gatheringRank(slots, catalog)
             end
         end
-        if (prefs.goal == "gold" or snapshot.autoFarmWindow or observing or (snapshot.farmTarget and snapshot.farmTarget.autoDeadline))
+        if (prefs.goal == "gold" or snapshot.autoFarmWindow or snapshot.openFarmRates or observing or (snapshot.farmTarget and snapshot.farmTarget.autoDeadline))
             and E.value(snapshot, "groupSize") == 0 and read(IsInInstance) == false then
             for _, herb in ipairs(herbalism.herbs) do
                 for _, site in ipairs(herb.sites) do
@@ -2687,7 +2691,7 @@ function Character.capture(snapshot, state, context)
     local area, localMaterial
     if farming or craft then area, localMaterial = app.Economy.localSource(snapshot) end
     local goldAreas = {}
-    if (prefs.goal == "gold" or snapshot.autoFarmWindow or observing) and position then
+    if (prefs.goal == "gold" or snapshot.autoFarmWindow or snapshot.openFarmRates or observing) and position then
         for _, profile in ipairs(app.Economy.materials) do
             goldAreas[profile.item] = app.Economy.materialArea(snapshot, profile.item, true)
         end
