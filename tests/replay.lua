@@ -23888,13 +23888,15 @@ do
                 end
                 local gate = assert(app.Forever.publicDungeonApproach(429))
                 local samples, wings = {}, app.Quests.weeklyDungeon[questID].targets
+                local faction = UnitFactionGroup("player")
+                assert(faction == "Alliance" or faction == "Horde")
                 local function visits(index, times)
                     local wing = wings[index]
                     local target = assert(app.DungeonTiming.target(wing.map, wing.dungeon, wing.dungeonID, wing.boss, gate))
                     for _, seconds in ipairs(times) do
                         samples[#samples+1] = {encounter=target.encounter, wing=wing.dungeon, listing=wing.dungeonID,
                             gate=gate, size=2, raid=false, difficulty=1, role=state.prefs.role, build=71542,
-                            faction="Alliance", mode=123, seconds=seconds, observedAt=GetServerTime()-60, pack=app.Pack.revision}
+                            faction=faction, mode=123, seconds=seconds, observedAt=GetServerTime()-60, pack=app.Pack.revision}
                     end
                 end
                 local function expectWing(index)
@@ -23914,7 +23916,7 @@ do
                     and reason:find("Dire Maul North",1,true) and reason:find("11 min 20 sec",1,true),reason)
                 SlashCmdList.WHATNOW("details")
                 for field, bad in pairs({wing="unknown",listing=37,difficulty=2,role="different",size=3,raid=true,
-                    mode=321,pack="unknown",faction="Horde",build=71346,observedAt=1}) do
+                    mode=321,pack="unknown",faction=faction=="Horde" and "Alliance" or "Horde",build=71346,observedAt=1}) do
                     local original = samples[6][field]
                     samples[6][field] = bad
                     expectWing(2)
