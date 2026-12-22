@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Alpha.524 candidate](https://github.com/felipebarbosa4/whatnow/issues/1241) keeps the local task while a measured return cools down and rechecks both pickup and delivery when the item may be ready. The focused .523 replay waited 143 and 360 seconds for a 20-second cooldown. Verify both packaged runs and the rollback before installation.
+
 - [Alpha.523 recovery](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the current task visible and retries delayed combat or taxi readings after 1, 2 and 5 seconds. Verify the new direction after landing and after combat on a signed-in character.
 
 - [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.523 the reviewed input is alpha.522. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.

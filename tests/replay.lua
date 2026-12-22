@@ -6058,6 +6058,25 @@ do
     assert(hud() == "Use Hearthstone" and currentPlan.pickupTravelLimit == 70
         and currentPlan.sessionRecheckAt == now + 56,
         "The faster route can reach the pickup before the work evidence expires")
+    do
+        local oldCooldown = C_Item.GetItemCooldown
+        C_Item.GetItemCooldown = function() return now - 10, 30, true end
+        update("BAG_UPDATE_COOLDOWN")
+        assert(currentPlan.current.key == ordinaryKey)
+        assert(currentPlan.sessionRecheckAt == now + 20, "Timed pickup recheck in " .. (currentPlan.sessionRecheckAt - now))
+        for wait = 56, 55, -1 do
+            C_Item.GetItemCooldown = function() return now + wait - 80, 80, true end
+            update("BAG_UPDATE_COOLDOWN")
+            assert(currentPlan.current.key == ordinaryKey and not state.flight.reservation)
+            if wait == 56 then
+                assert(currentPlan.sessionRecheckAt > now + wait, "Work expires on arrival")
+            else
+                assert(currentPlan.sessionRecheckAt == now + wait, "The last second before expiry still counts")
+            end
+        end
+        C_Item.GetItemCooldown = oldCooldown
+        update("BAG_UPDATE_COOLDOWN")
+    end
     local hearthWalk = state.pickupApproachSamples[3]
     assert(hearthWalk.bind == "Fixture inn")
     hearthWalk.observedAt = GetServerTime() - 7 * 86400 + 21
@@ -20913,6 +20932,67 @@ do
         local ordinaryKey = saved.accepted[second.id].key
         assert(hud() == "Turn in quest" and saved.current == ordinaryKey, "One journey cannot prove a timed route")
         saved.hearthSamples[2] = hearthSample(90, 55)
+        do
+            local cooldown, bind, start = C_Item.GetItemCooldown, GetBindLocation, uptime
+            local due = uptime + 20
+            C_Item.GetItemCooldown = function() return due - 100, 100, true end
+            event("BAG_UPDATE_COOLDOWN")
+            assert(hud() == "Turn in quest" and saved.current == ordinaryKey)
+            assert(wake.at == due, "Timed return recheck in " .. (wake.at - uptime))
+            local pending = wake
+            event("BAG_UPDATE_COOLDOWN")
+            assert(wake == pending, "Duplicate events should reuse the deadline")
+            SlashCmdList.WHATNOW("hearth save")
+            assert(wake.at > due)
+            SlashCmdList.WHATNOW("hearth auto")
+            assert(wake.at == due)
+            GetBindLocation = function() return "Different inn" end
+            event("BAG_UPDATE_COOLDOWN")
+            assert(wake.at > due)
+            GetBindLocation = bind
+            map, x = handInMap, first.x
+            event("ZONE_CHANGED_NEW_AREA")
+            SlashCmdList.WHATNOW("bind")
+            map, x = originMap, second.x
+            event("ZONE_CHANGED_NEW_AREA")
+            assert(wake.at == due, "A new observation can restore the return")
+            saved.hearthSamples[2] = nil
+            event("BAG_UPDATE_COOLDOWN")
+            assert(wake.at > due)
+            saved.hearthSamples[2] = hearthSample(90, 7 * 86400 - 20)
+            event("BAG_UPDATE_COOLDOWN")
+            assert(wake.at > due, "Both journeys must still count when the return is ready")
+            saved.hearthSamples[2] = hearthSample(90, 55)
+            due = uptime + 50
+            event("BAG_UPDATE_COOLDOWN")
+            assert(wake.at > due, "Arrival at reset is too late")
+            due = uptime + 20
+            event("BAG_UPDATE_COOLDOWN")
+            assert(wake.at == due)
+            pending = wake
+            SlashCmdList.WHATNOW("pause")
+            pending.run()
+            assert(saved.prefs.paused and hud() == "Paused" and saved.current ~= dailyKey)
+            SlashCmdList.WHATNOW("pause")
+            assert(wake.at == due)
+            uptime, due = due, due + 5
+            wake.run()
+            assert(saved.current == ordinaryKey and wake.at == due, "Re-read a changed cooldown")
+            uptime, hearthReady, C_Item.GetItemCooldown = due, false, cooldown
+            wake.run()
+            assert(saved.current == ordinaryKey, "Expiry cannot prove usability")
+            uptime, hearthReady = start, true
+            C_Item.GetItemCooldown = function() return due - 100, 100, true end
+            event("BAG_UPDATE_COOLDOWN")
+            assert(wake.at == due)
+            uptime, C_Item.GetItemCooldown = due, cooldown
+            wake.run()
+            assert(hud() == "Use Hearthstone" and saved.current == dailyKey)
+            assert(saved.flight == ledger and ledger.spent == 20 and ledger.totalSpent == 35
+                and not ledger.reservation and not saved.progress[dailyKey])
+            uptime = start
+            print("PASS Timed Auto keeps the local task until a fresh usable return fits before reset")
+        end
         event("QUEST_LOG_UPDATE")
         assert(hud() == "Use Hearthstone" and saved.current == dailyKey and not detailsShown(),
             "A measured daily hand-in with a nearer reset should receive priority")

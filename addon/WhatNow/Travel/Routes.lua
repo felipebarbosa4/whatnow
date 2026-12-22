@@ -894,6 +894,34 @@ local function flightTravel(state, snapshot, point, budget, protected, limit, ac
     return nearest.node, estimate, travelSeconds(estimate, nearest.distance)
 end
 
+local function returnEstimate(state, snapshot, position, home, step, forecast)
+    local sameMap = home.point.map == position.map
+    local origin = sameMap and Routes.oppositeFerryShore(position, home.point, E.value(snapshot, "faction"))
+    if sameMap and not origin then return end
+    local ground = step and app.Timing.questApproachEstimate(state, snapshot, step, home.point, nil, home.bind)
+    local estimate = app.Timing.hearthEstimate(state, snapshot, home, nil, ground, origin and origin.stop or nil)
+    estimate = includingApproach(estimate, ground, snapshot.serverTime)
+    if estimate and estimate.count >= 2 then
+        estimate = app.Timing.includeHandIn(state, snapshot, step, estimate, home.point, forecast)
+    end
+    return estimate
+end
+
+-- The candidate can lose before the selected route gets its own timer.
+-- Only schedule a fresh comparison. No forecast enters the route graph.
+local function watchReturn(state, snapshot, step, position, home, hearth, distance, limit)
+    if not (distance and hearth and hearth.present and hearth.usable and E.finite(hearth.recheckAt)
+        and E.finite(snapshot.observedAt) and E.integer(snapshot.serverTime) and state.hearthSamples)
+        or state.prefs.saveHearth or state.finish or state.pinned or (state.flight and state.flight.pending) then return end
+    local wait = math.ceil(hearth.recheckAt - snapshot.observedAt)
+    if wait <= 0 or wait >= limit then return end
+    local estimate = returnEstimate(state, snapshot, position, home, step, true)
+    local seconds = travelSeconds(estimate, distance)
+    if seconds and wait + seconds <= limit and snapshot.serverTime + wait < estimate.expiresAt then
+        step.questRecheckAt = math.min(step.questRecheckAt or hearth.recheckAt, hearth.recheckAt)
+    end
+end
+
 local function hearthTravel(state, snapshot, point, position, home, reserved, questApproach)
     local hearth = E.value(snapshot, "hearth")
     local recall = E.value(snapshot, "astralRecall")
@@ -905,16 +933,8 @@ local function hearthTravel(state, snapshot, point, position, home, reserved, qu
     end
     local distance = home and home.bind == E.value(snapshot, "bind") and Routes.distance(home.point, point)
     local available = label and distance and position and not state.prefs.saveHearth
-    local sameMap = available and home.point.map == position.map
-    local origin = sameMap and Routes.oppositeFerryShore(position, home.point, E.value(snapshot, "faction"))
-    local ground = available and not reserved and label == "Use Hearthstone" and questApproach
-        and app.Timing.questApproachEstimate(state, snapshot, questApproach, home.point, nil, home.bind)
-    local estimate = available and not reserved and label == "Use Hearthstone" and (not sameMap or origin)
-        and app.Timing.hearthEstimate(state, snapshot, home, nil, ground, origin and origin.stop or nil)
-    estimate = includingApproach(estimate, ground, snapshot.serverTime)
-    if estimate and estimate.count >= 2 then
-        estimate = app.Timing.includeHandIn(state, snapshot, questApproach, estimate, home.point)
-    end
+    local estimate = available and not reserved and label == "Use Hearthstone"
+        and returnEstimate(state, snapshot, position, home, questApproach)
     return hearth, label, distance, available, estimate
 end
 
@@ -1080,7 +1100,8 @@ function Routes.measuredApproach(state, snapshot, step, position, home, limit, p
         acceptLanding = function(node) return Routes.ferryShore(node.point) == target end
         if home and Routes.ferryShore(home.point) ~= target then home = nil end
     end
-    local _, _, distance, canReturn, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false, step)
+    local hearth, _, distance, canReturn, hearthEstimate = hearthTravel(state, snapshot, step.point, position, home, false, step)
+    if not payout then watchReturn(state, snapshot, step, position, home, hearth, distance, limit) end
     local hearthSeconds = travelSeconds(hearthEstimate, distance)
     local taxi, flightEstimate, flightSeconds
     if snapshot.taxi then

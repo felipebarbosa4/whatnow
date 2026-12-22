@@ -173,6 +173,10 @@ When a verified Feralas hand-in and the chosen bind finish are on opposite revie
 
 For a single ready quest in a timed solo session without a requested finish, Auto checks the expected arrival point after a measured flight, Hearthstone trip or tram ride and any measured final walk. If three compatible ready-to-reward observations remain fresh on arrival, include the hand-in allowance once. The combined time must end before both the session boundary and any applicable reset. With insufficient evidence, only the travel estimate is available. Arrival never confirms a reward. [#693](https://github.com/felipebarbosa4/whatnow/issues/693)
 
+A timed quest can lose the initial comparison while Hearthstone is cooling down. Keep the winning task and use the existing refresh timer to reconsider the other trip at cooldown expiry. Round the remaining cooldown up for the fit check. The wait, measured return and any measured final walk or work allowance must finish before the play and reset deadlines. Check sample freshness at the point of use. Never reserve the return or spend a fare on a forecast. Read the item, bind, character position and quest again when the timer fires. [#1241](https://github.com/felipebarbosa4/whatnow/issues/1241)
+
+The synthetic build 71346 replay compares a local hand-in with a daily trip and with an attunement pickup. On .523 the next checks were 143 and 360 seconds away for a 20-second cooldown. The regression checks a changed bind, expiring samples, arrival exactly at reset, a saved return, pause, delayed readiness and a second cooldown reading. Native follow-up on build 71542 is tracked in [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 | Situation | Result |
 | --- | --- |
 | Ready, correct bind, saves a meaningful amount over the entire plan | **Use Hearthstone** |
