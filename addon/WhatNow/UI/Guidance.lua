@@ -81,6 +81,13 @@ local function objectiveCard(plan, snapshot, model)
     local tab, mob, zone, have, need = app.Locale.text("Now")
     local shortage, estimate, walk, gain
     local unlock = step.unlockCard
+    if step.spelunkerDungeon and step.inDungeon then
+        local goal = step.legacyPoint
+        local art = goal.icon and ("|T" .. goal.icon .. ":12:12|t ") or ""
+        return {tab="Legacy", action="Goal", link=art .. "[1 Legacy Point]",
+            zone=step.spelunkerDungeon.name, bossFirst=true, title=goal.title,
+            count=goal.dungeonDone .. "/" .. goal.dungeonTotal}
+    end
     local daily = step.dailyReal
     if daily then
         local art = daily.texture and ("|T" .. daily.texture .. ":12:12|t ") or ""
@@ -1447,7 +1454,8 @@ function Guidance.create(dispatch, prefs)
         else join:Hide() end
         minimumCueHeight = model.icon and 52 or 38
         local current = plan.current or (plan.weeklyMeeting and plan.weeklyMeeting.weeklyFlight and plan.weeklyMeeting)
-        local localAction = current and not current.flightBlocked and not app.Evidence.finite(current.bearing)
+        local localAction = current and not (current.spelunkerDungeon and current.inDungeon)
+            and not current.flightBlocked and not app.Evidence.finite(current.bearing)
             and not (current.label == "No confirmed route" or current.label == "Travel time unknown"
                 or current.label == "Fare unknown" or current.label == "Entrance unknown")
         local cue = current or plan.status

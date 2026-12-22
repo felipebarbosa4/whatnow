@@ -71,6 +71,7 @@ function Dungeons.progress(challenge, band, faction)
         end
     end
     challenge.dungeons, challenge.remaining, challenge.dungeonPartial = rows, #band.objectives - done, partial
+    challenge.dungeonDone, challenge.dungeonTotal = done, #band.objectives
     challenge.progress = done .. "/" .. #band.objectives .. " dungeons confirmed"
 end
 
@@ -303,8 +304,19 @@ function Dungeons.candidate(state, snapshot, context)
     }
     if best.matched then
         step.inDungeon, step.fallback = true, false
-        step.destination, step.label = place.boss, "Reach legacy boss"
-        step.reason = reason .. " The game records the dungeon credit when your objective counts."
+        step.destination, step.label = place.boss, "Defeat boss"
+        step.reason = "Defeat " .. place.boss .. " while you're in " .. place.name .. ".\n"
+            .. challenge.title .. " awards 1 Legacy Point for account perks when all "
+            .. challenge.dungeonTotal .. " dungeons count.\n" .. challenge.progress .. "."
+        local id, _, listing = app.DungeonTiming.encounterID(place.map, place.boss)
+        if id and (not listing or listing == place.listing) and not F.otherWaypoint(state.prefs) then
+            local position, point = F.dungeonBossMarker(place.map, instance.listing, id)
+            if position then
+                step.indoor = { instance=place.map, listing=instance.listing, position=position }
+                step.point, step.travelLabel = point, "Reach boss marker"
+            end
+        end
+        if not step.point then step.reason = step.reason .. "\nNo confirmed boss direction on this floor." end
         return step
     end
     if best.ambiguousWing then

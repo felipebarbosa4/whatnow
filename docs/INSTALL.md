@@ -36,6 +36,13 @@ the route. **Loot Reals** appears only for visible currency loot.
 [#1208](https://github.com/felipebarbosa4/whatnow/issues/1208)
 [Example card](preview/daily-card.svg) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201) · [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
 
+For a Spelunker boss in your current dungeon, the **Legacy** card shows
+the full challenge reward, boss, dungeon and confirmed progress. At 9/17,
+credit for Uldaman brings Master Spelunker to 10/17. The Legacy Point comes
+when all 17 count. A matching map marker on your floor gives a direction.
+Right-click the card to see why this visit counts.
+[#312](https://github.com/felipebarbosa4/whatnow/issues/312)
+
 For a ready item in your bags, the card can show **Bag 1 · Slot 3** or a
 backpack slot. Open the bag and the arrow points to the item when the game
 can identify its button. Otherwise the arrow stays on the card. You decide

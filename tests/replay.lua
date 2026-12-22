@@ -38397,27 +38397,73 @@ do
     WhatNowCharacter, quests = nil, {}
     local event = boot()
     local arrow = assert(namedFrame("WhatNowDirectionArrow"))
-    assert(hud() == "Reach legacy boss" and select(2, hud()) == "Durgen Dirgehammer" and not detailsShown(),
+    assert(hud() == "Goal" and select(2, hud()) == "Durgen Dirgehammer" and not detailsShown(),
         "Auto should follow the faction's unfinished Legacy objective in the confirmed dungeon")
+    do
+        local card = assert(namedFrame("WhatNowStepCard"))
+        assert(card:IsShown() and card.tab.text == "Legacy" and card.count.text == "5/6")
+        assert(card.item.text == "Novice Spelunker" and card.extra.text == "The Hall of Thanes")
+        local oldMap, oldGate, oldInfo, oldTypes = map, gateMap, C_Map.GetMapInfo, Enum.UIMapType
+        local journal = EJ_GetEncounterInfo
+        local before = #master
+        for _, creature in ipairs({7358,7267,12201,255702,5709,9019,247234,9568}) do
+            master[#master+1] = {0, creature, true}
+        end
+        master[#master+1] = {0,2748}
+        instance, listing, gateMap, map = 70, 21, 70, 91170
+        Enum.UIMapType = {Dungeon=4, Micro=5}
+        C_Map.GetMapInfo = function() return {mapType=4} end
+        C_EncounterJournal.GetEncountersOnMap = function(floor)
+            if floor == map then return {{encounterID=71070, mapX=0.7, mapY=y}} end
+        end
+        local encounter = 554
+        EJ_GetEncounterInfo = function(id) return "Localized", nil, id, nil, nil, 11111, encounter, 70 end
+        event("ZONE_CHANGED_NEW_AREA")
+        event("CRITERIA_UPDATE")
+        assert(hud() == "Goal" and select(2,hud()) == "Archaedas" and arrow:IsShown(), hud())
+        assert(card:IsShown() and card.extra.text == "Uldaman" and card.count.text == "9/17")
+        assert(card.item.text == "Master Spelunker" and card.link.text:find("[1 Legacy Point]",1,true))
+        assert(not card.tick:IsShown() and not detailsShown() and not namedFrame("WhatNowActionArrow"):IsShown())
+        SlashCmdList.WHATNOW("details")
+        assert(shownText("Defeat Archaedas") and shownText("when all 17 dungeons count"))
+        SlashCmdList.WHATNOW("details")
+        encounter = 555
+        event("PLAYER_MAP_CHANGED")
+        assert(not arrow:IsShown() and not namedFrame("WhatNowActionArrow"):IsShown())
+        assert(card:IsShown() and card.count.text == "9/17" and not card.tick:IsShown())
+        encounter = 554
+        event("PLAYER_MAP_CHANGED")
+        assert(arrow:IsShown())
+        master[#master][3] = true
+        event("CRITERIA_UPDATE")
+        assert(not arrow:IsShown() and not card:IsShown() and earned == 8)
+        for i=#master,before+1,-1 do master[i] = nil end
+        map, gateMap, C_Map.GetMapInfo, Enum.UIMapType = oldMap, oldGate, oldInfo, oldTypes
+        C_EncounterJournal.GetEncountersOnMap, EJ_GetEncounterInfo = nil, journal
+        instance, listing = 3065, 3273
+        event("CRITERIA_UPDATE")
+        event("ZONE_CHANGED_NEW_AREA")
+        print("PASS Spelunker goal card separates the native boss marker, current credit and full point")
+    end
     SlashCmdList.WHATNOW("legacy")
     assert(shownText("5/6 dungeons confirmed") and shownText("Remaining  The Hall of Thanes")
         and shownText("Experienced Spelunker") and shownText("Master Spelunker"))
     SlashCmdList.WHATNOW("legacy")
     faction = "Horde"
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() ~= "Reach legacy boss", "The faction alternative must match the current dungeon")
+    assert(hud() ~= "Goal", "The faction alternative must match the current dungeon")
     instance, listing = 389, 3
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() == "Reach legacy boss" and select(2, hud()) == "Bazzalan")
+    assert(hud() == "Goal" and select(2, hud()) == "Bazzalan")
     SlashCmdList.WHATNOW("content pvp")
-    assert(hud() ~= "Reach legacy boss")
+    assert(hud() ~= "Goal")
     SlashCmdList.WHATNOW("content pve")
     event("ENCOUNTER_END", 2735, "Bazzalan", 1, 5, 1)
     local key = "legacy-dungeon:62031:11519"
-    assert(not WhatNowCharacter.progress[key] and hud() == "Reach legacy boss")
+    assert(not WhatNowCharacter.progress[key] and hud() == "Goal")
     novice[1][3] = true
     event("CRITERIA_UPDATE")
-    assert(hud() ~= "Reach legacy boss" and WhatNowCharacter.progress[key].client)
+    assert(hud() ~= "Goal" and WhatNowCharacter.progress[key].client)
     SlashCmdList.WHATNOW("legacy")
     assert(shownText("6/6 dungeons confirmed") and shownText("Earned on your account  8"))
     complete, earned = true, 9
@@ -38458,16 +38504,16 @@ do
     inside, instance, listing, target = true, 329, 39, 10440
     mode = 124
     event("ZONE_CHANGED_NEW_AREA")
-    assert(hud() ~= "Reach legacy boss", "A shared map and wrong encounter cannot claim the Living wing")
+    assert(hud() ~= "Goal", "A shared map and wrong encounter cannot claim the Living wing")
     target = 10813
     event("PLAYER_TARGET_CHANGED")
-    assert(hud() == "Reach legacy boss" and select(2, hud()) == "Balnazzar")
+    assert(hud() == "Goal" and select(2, hud()) == "Balnazzar")
     variants[6][3][1][4] = false
     event("CRITERIA_UPDATE")
-    assert(hud() ~= "Reach legacy boss", "The exact open criterion needs current eligibility")
+    assert(hud() ~= "Goal", "The exact open criterion needs current eligibility")
     variants[6][3][1][4], ambiguous = true, true
     event("CRITERIA_UPDATE")
-    assert(hud() ~= "Reach legacy boss", "Two valid variants leave the point unverified")
+    assert(hud() ~= "Goal", "Two valid variants leave the point unverified")
     if arg[2] then
         boot(arg[2])
         assert(WhatNowCharacter.progress[key].client and #WhatNowCharacter.dungeonSamples == 3)
