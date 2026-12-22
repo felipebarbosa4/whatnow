@@ -23636,6 +23636,110 @@ do
                     resumed()
                 end
                 agreeAgain()
+                do
+                    local outside, getInstance, mapInfo, types = IsInInstance, GetInstanceInfo, C_Map.GetMapInfo, Enum.UIMapType
+                    local journalInfo, outsideMap = EJ_GetEncounterInfo, map
+                    local listing, instanceMap, journalBoss, xPin = 27, 109, 3584, 0.55
+                    local pins = {{encounterID=71011, mapX=xPin, mapY=y}}
+                    C_EncounterJournal.GetEncountersOnMap = function(floor)
+                        if floor == 91121 then return pins end
+                        return {}
+                    end
+                    EJ_GetEncounterInfo = function(id)
+                        if id == 71011 then return "Localized boss", nil, id, nil, nil, 90110, journalBoss, instanceMap end
+                    end
+                    event("PLAYER_LEAVING_WORLD")
+                    IsInInstance = function() return true, "party" end
+                    GetInstanceInfo = function() return "Synthetic dungeon", "party", 1, nil, 5, nil, nil, instanceMap, 5, listing end
+                    Enum.UIMapType = {Dungeon=4, Micro=5}
+                    C_Map.GetMapInfo = function() return {mapType=4} end
+                    map = 91121
+                    event("PLAYER_ENTERING_WORLD", false, false)
+                    resumed()
+                    assert(card.extra.text == "Shade of Eranikus" and card.count.text == balance .. " held")
+                    local inside, dungeonInfo = IsInInstance, GetInstanceInfo
+                    local function refuse(change, undo)
+                        change()
+                        event("GROUP_ROSTER_UPDATE")
+                        quiet()
+                        undo()
+                        event("GROUP_ROSTER_UPDATE")
+                        quiet()
+                        event("PLAYER_LEAVING_WORLD")
+                        IsInInstance, GetInstanceInfo, map = outside, getInstance, outsideMap
+                        event("PLAYER_ENTERING_WORLD", false, false)
+                        agreeAgain()
+                        event("PLAYER_LEAVING_WORLD")
+                        IsInInstance, GetInstanceInfo, map = inside, dungeonInfo, 91121
+                        event("PLAYER_ENTERING_WORLD", false, false)
+                        resumed()
+                    end
+                    refuse(function() listing = 28 end, function() listing = 27 end)
+                    refuse(function() member = "new" end, function() member = "replacement" end)
+                    refuse(function() C_QuestLog.IsQuestFlaggedCompleted = first end,
+                        function() C_QuestLog.IsQuestFlaggedCompleted = openTemple end)
+                    local function passive()
+                        assert(not arrow:IsShown() and not join:IsShown() and not pointer:IsShown(), hud())
+                        assert(card:IsShown() and hud() == "Reward" and not card.tick:IsShown(), hud())
+                    end
+                    map = 91122
+                    event("PLAYER_MAP_CHANGED")
+                    passive()
+                    map, journalBoss = 91121, 3585
+                    event("PLAYER_MAP_CHANGED")
+                    passive()
+                    journalBoss, pins[2] = 3584, pins[1]
+                    event("ZONE_CHANGED_INDOORS")
+                    passive()
+                    pins[2], pins[1].mapX = nil, 1.5
+                    event("ZONE_CHANGED_INDOORS")
+                    passive()
+                    pins[1].mapX = x
+                    event("ZONE_CHANGED_INDOORS")
+                    passive()
+                    assert(select(2,hud()) == "At boss marker")
+                    pins[1].mapX = xPin
+                    event("PLAYER_STOPPED_MOVING")
+                    resumed()
+                    SlashCmdList.WHATNOW("pause")
+                    quiet()
+                    SlashCmdList.WHATNOW("pause")
+                    resumed()
+                    combat = true
+                    event("PLAYER_REGEN_DISABLED")
+                    quiet()
+                    event("ENCOUNTER_END", 3584, "Boss", 1, 3, 0)
+                    event("ENCOUNTER_END", 3585, "Another", 1, 3, 1)
+                    combat = false
+                    event("PLAYER_REGEN_ENABLED")
+                    resumed()
+                    combat = true
+                    event("PLAYER_REGEN_DISABLED")
+                    event("ENCOUNTER_END", 3584, "Boss", 1, 3, 1)
+                    combat = false
+                    event("PLAYER_REGEN_ENABLED")
+                    quiet()
+                    assert(hud() ~= "Loot Reals", "Boss defeat does not prove loot")
+                    local num, kind, loot, slot = GetNumLootItems, GetLootSlotType, GetLootSlotInfo, Enum.LootSlotType
+                    Enum.LootSlotType = {Currency=4}
+                    GetNumLootItems = function() return 1 end
+                    GetLootSlotType = function() return 4 end
+                    GetLootSlotInfo = function() return 1, "Synthetic currency", 1, 3469, 0, false end
+                    event("LOOT_OPENED", false, false)
+                    assert(hud() == "Loot Reals" and not arrow:IsShown(), hud())
+                    event("LOOT_SLOT_CLEARED", 1)
+                    event("LOOT_CLOSED")
+                    GetNumLootItems, GetLootSlotType, GetLootSlotInfo, Enum.LootSlotType = num, kind, loot, slot
+                    quiet()
+                    event("PLAYER_LEAVING_WORLD")
+                    IsInInstance, GetInstanceInfo, C_Map.GetMapInfo, Enum.UIMapType = outside, getInstance, mapInfo, types
+                    EJ_GetEncounterInfo, map = journalInfo, outsideMap
+                    C_EncounterJournal.GetEncountersOnMap = nil
+                    event("PLAYER_ENTERING_WORLD", false, false)
+                    quiet()
+                    print("PASS daily party follows the exact floor marker until boss defeat with independent loot")
+                end
+                agreeAgain()
                 combat = true
                 event("PLAYER_REGEN_DISABLED")
                 remaining, combat = remaining + 86400, false

@@ -28,6 +28,12 @@ then point to the verified approach. Combat, taxi flights, pauses and outdoor
 loading screens hide the route until WhatNow can check the party, destination
 and daily reward again. A roster change requires fresh agreement. A login or
 reload clears the in-memory agreement.
+
+Inside the matching dungeon, the arrow points straight at the boss marker
+on your floor. It cannot trace corridors. With no clear marker, the card
+keeps the boss and reward visible without a direction. A boss defeat ends
+the route. **Loot Reals** appears only for visible currency loot.
+[#1208](https://github.com/felipebarbosa4/whatnow/issues/1208)
 [Example card](preview/daily-card.svg) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201) · [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
 
 For a ready item in your bags, the card can show **Bag 1 · Slot 3** or a

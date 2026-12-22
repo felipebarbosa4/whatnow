@@ -1090,6 +1090,9 @@ function Quests.describeWeeklyWait(plan, snapshot, state, context)
         -- the weekly, daily, party and route before publishing any direction.
         context.dailyPost = app.DailyReals.interruptedPost(snapshot, state, post)
     end
+    if post and post.agreement and snapshot.weeklyParty then
+        return app.DailyReals.inside(plan, snapshot, state, context, post)
+    end
     if idle and (idle.label == "No verified task" or (post and idle.groupIdle))
         and not plan.current and state and not state.prefs.goal
         and not state.pinned and not state.finish and not snapshot.questDialogue then

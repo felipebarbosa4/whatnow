@@ -2568,6 +2568,34 @@ function Forever.dungeonPosition(instance, listing, uiMap, raid)
     end
 end
 
+-- Map pins identify journal entries, not the combat encounter. Resolve
+-- the two namespaces without changing the player's journal selection.
+function Forever.dungeonBossMarker(instance, listing, encounter)
+    local map = read(C_Map and C_Map.GetBestMapForUnit, "player")
+    if not E.integer(map) or map == 0 then return end
+    local position = Forever.dungeonPosition(instance, listing, map)
+    if not position then return end
+    local api = C_EncounterJournal
+    local journal = read(api and api.GetInstanceForGameMap, instance)
+    if not E.integer(journal) or journal == 0 then return end
+    local rows = read(api.GetEncountersOnMap, map)
+    if type(rows) ~= "table" or #rows > 64 then return end
+    local point
+    for _, row in ipairs(rows) do
+        row = plain(row)
+        local id = field(row, "encounterID", "number")
+        if not E.integer(id) or id == 0 then return end
+        local _, _, entry, _, _, book, boss, gameMap = read(EJ_GetEncounterInfo, id)
+        if entry ~= id or book ~= journal or gameMap ~= instance or not E.integer(boss) then return end
+        if boss == encounter then
+            if point then return end
+            point = mapPoint(map, field(row, "mapX", "number"), field(row, "mapY", "number"))
+            if not point then return end
+        end
+    end
+    if point then return position, point end
+end
+
 local function timbermawDungeon(route, snapshot, partyMap)
     local target = route.dungeon
     if not target then return end

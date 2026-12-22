@@ -469,6 +469,7 @@ local function decisionEvidence(step)
     local cue = step or plan.status
     if cue and cue.weeklySource then return "dungeon source" end
     if cue and cue.weeklyPartyButton then return "weekly party" end
+    if cue and cue.dailyInside then return cue.bearing and "daily boss marker" or "daily boss floor" end
     if cue and cue.dailyReal then return "daily Real LFG" end
     if cue and cue.weeklyWait then return "weekly pickup" end
     if cue and cue.indoor and cue.weekly then return "weekly marker" end
@@ -2009,11 +2010,12 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if not inWorld then return end
             local F = app.Forever
             local id, mode, result = F.plain(value), F.plain(difficulty), F.plain(success)
+            local daily = event == "ENCOUNTER_END" and app.DailyReals.encounterEnded(context, id, mode, result)
             local raid = event == "ENCOUNTER_END" and app.RaidInfo.encounterEnded(context, id, mode, result)
             local measured = app.DungeonTiming.encounter(context, event, id, mode, result)
             local set = app.DungeonSets.observeEncounter(state, snapshot, context, event, id, mode, result)
             if not app.Character.observeGearEncounter(state, context, event, value, difficulty, success)
-                and not (raid or measured or set) then return end
+                and not (raid or measured or set or daily) then return end
         elseif event == "UNIT_DIED" then
             local guid = app.Forever.plain(value)
             if not app.DungeonTiming.creatureDied(context, guid) then return end
