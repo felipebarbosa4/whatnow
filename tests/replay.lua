@@ -39604,8 +39604,9 @@ do
 end
 
 do
-    local savedState, savedCombat, savedTaxi = WhatNowCharacter, combat, onTaxi
-    WhatNowCharacter = nil
+    local savedState, savedCombat, savedTaxi, savedQuests = WhatNowCharacter, combat, onTaxi, quests
+    -- This timer-only login has no task to keep. Do not inherit an earlier quest fixture.
+    WhatNowCharacter, quests = nil, {}
     local event = boot()
     local state = WhatNowCharacter
     local function option(label)
@@ -39660,14 +39661,14 @@ do
     onTaxi = true
     event("PLAYER_CONTROL_LOST")
     SlashCmdList.WHATNOW("session skip")
-    assert(hud() == "Turn in quest" and not state.playWindow and not state.prefs.sessionSeconds)
+    assert(hud() == "In transit" and not state.playWindow and not state.prefs.sessionSeconds, hud())
     onTaxi = false
     event("PLAYER_CONTROL_GAINED")
     assert(hud() ~= "In transit" and not state.playWindow and not prompt:IsShown())
     event("PLAYER_ENTERING_WORLD", true, false)
     assert(prompt:IsShown() and option("Skip timer"))
 
-    WhatNowCharacter, combat, onTaxi = savedState, savedCombat, savedTaxi
+    WhatNowCharacter, combat, onTaxi, quests = savedState, savedCombat, savedTaxi, savedQuests
     print("PASS the login play-time prompt waits for safety, keeps the play window on reload and preserves manual pause")
 end
 
