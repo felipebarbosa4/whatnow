@@ -2230,7 +2230,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         return col.key < other.key
     end
     local deferred, needsEvidence, missingEvidence, missingDestination, retainedDestination, retainedPaidCheck, dungeonObservation
-    local missingStage, localStart, blockedItems, blockedCost, untimedObjective, heldBook
+    local missingStage, localStart, blockedItems, blockedCost, untimedObjective, heldBook, heldUnlock
     local questMarker, markerDistance, pendingHandIn, deferredQuest, listedTurnIn, missedRun
     local questRanges, missedRuns
     local function qualifies(step)
@@ -2256,7 +2256,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and (app.Routes.distance(position, step.point) or math.huge) <= app.Routes.arrivalRange
         -- Check the action independently of frequency, solo flags and saved Auto selection.
         local skipQuest = not preference and step.key ~= state.pinned and not (finishing or currentFlight)
-            and (step.weeklyPending or step.bookHold
+            and (step.weeklyPending or step.bookHold or step.unlockWait
                 or (step.unresolvedQuest and (step.label == "Check quest log" or step.label == "Check turn-in"))
                 or (step.needsQuestBenefit and step.goal == "quests" and not (step.progressionGoal
                     or step.legacyPoint or step.gearComparison or step.resetKind or step.questTiming
@@ -2322,6 +2322,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             elseif skipQuest then
                 deferredQuest = true
                 if step.bookHold then heldBook = step end
+                -- Group readiness permits a route, never an unconfirmed hand-in.
+                if step.unlockWait and (not heldUnlock or ahead(step, heldUnlock)) then heldUnlock = step end
                 if retainedQuest and hasPaidRoute then retainedPaidCheck = step end
                 if retainedQuest then retainedDestination = true end
                 if step.incompleteHandIn then pendingHandIn = true end
@@ -3134,6 +3136,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             plan.status = status("Check requirements", reason)
         elseif missedRun then
             plan.status = skippedQuest(missedRun, snapshot)
+        elseif heldUnlock and not state.pinned then
+            plan.status = status(heldUnlock.unlockWait.label, heldUnlock.unlockWait.reason)
+            plan.status.title = heldUnlock.title
         elseif heldBook and not state.pinned then
             plan.status = status("Book on hold", heldBook.bookHold .. " WhatNow will retry automatically.")
             plan.status.title = heldBook.title

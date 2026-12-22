@@ -410,6 +410,20 @@ local function journeyObjective(quest, stage, snapshot)
     return "Check PvP objective", "Review the current objective in your quest log."
 end
 
+-- Keep one concrete shortage in Details. A hidden count is never a zero.
+local function materialWait(items, counts)
+    local missing = firstMissingItem(items, counts)
+    for _, item in ipairs(items) do
+        if item.id == missing then
+            local F = app.Forever
+            local name = item.name or F.name(F.read(C_Item and C_Item.GetItemNameByID, item.id)) or "Required item"
+            return { label = "Materials missing", reason = name .. "  " .. counts[missing] .. "/" .. item.quantity
+                .. " in your bags. WhatNow will retry when your inventory changes." }
+        end
+    end
+    return { label = "Inventory pending", reason = "A required item count is unavailable. WhatNow will recheck your bags." }
+end
+
 local function candidate(quest, occurrence, snapshot, state)
     if occurrence.removed or occurrence.rewarded or quest.failed ~= false or quest.task ~= false then return end
     local fishing = app.Pack.fishingTournament
@@ -455,13 +469,14 @@ local function candidate(quest, occurrence, snapshot, state)
         end
         location, collectionItem = reviewed or location, item
     end
-    local requiredItem, requiredName, unconfirmedQuestItems
+    local requiredItem, requiredName, unconfirmedQuestItems, unlockWait
     local followingMatch
     local labelCount = trade and authored.startItem and (snapshot.chainItems or {})[authored.startItem]
     if weeklyQuest then
         phase, label, detail, priority, location = weeklyAction(quest, occurrence, snapshot, weeklyQuest)
     elseif ready and authored.handInItems and quest.carriesHandInItems ~= true then
         unconfirmedQuestItems = true
+        if accessReward then unlockWait = materialWait(authored.handInItems, quest.handInCounts) end
         label, detail, location = "Check quest items", "Confirm the required items in your carried inventory before the hand-in.", nil
         requiredItem = firstMissingItem(authored.handInItems, quest.handInCounts)
     elseif ready and trade and authored.startItem and not (labelCount and labelCount > 0) then
@@ -505,12 +520,18 @@ local function candidate(quest, occurrence, snapshot, state)
     elseif quest.complete == true then
         phase, label, priority = "completeObjectives", "Check turn-in", 3
         detail = "Objectives are complete. The game has yet to confirm readiness to turn in."
+        if entry and entry.chain.rewardItem then
+            unlockWait = { label = "Awaiting turn-in", reason = detail }
+        end
         location = nil
     elseif journey and quest.ready == false and quest.complete == false then
         phase, priority = "objectives", 4
         label, detail, location, followingMatch = journeyObjective(quest, journey, snapshot)
     elseif quest.carriesHandInItems == true then
         label, detail, priority = "Check turn-in", "You carry the required items. Check the quest log for readiness to turn in.", 1
+        if accessReward then
+            unlockWait = { label = "Awaiting turn-in", reason = "You have the items. WhatNow will resume when the quest is ready." }
+        end
         location = nil
     elseif authored.objectiveSupplies and quest.carriesObjectiveSupplies ~= true then
         local supplies = authored.objectiveSupplies
@@ -521,6 +542,7 @@ local function candidate(quest, occurrence, snapshot, state)
             requiredItem, requiredName = supplies.container, supplies.name
         else
             requiredItem = firstMissingItem(supplies.items, quest.supplyCounts)
+            if entry.chain.rewardItem then unlockWait = materialWait(supplies.items, quest.supplyCounts) end
         end
     elseif trade and authored.activity then
         location = nil
@@ -789,7 +811,10 @@ local function candidate(quest, occurrence, snapshot, state)
         step.item, step.itemLink, step.itemTexture = trackerItem.id, trackerItem.link, trackerItem.texture
         step.reason = step.reason .. " The quest tracker shows this item for the current quest."
     end
-    if entry and Quests.applies(entry.chain, snapshot) then attunementTarget(step, entry.chain) end
+    if entry and Quests.applies(entry.chain, snapshot) then
+        attunementTarget(step, entry.chain)
+        if not conflict then step.unlockWait = unlockWait end
+    end
     if step.ordinaryObjective and step.shareable and quest.objectiveText and step.goal == "quests"
         and not (step.item or step.travelLabel or step.costs)
         and step.label == "Do quest objectives" then

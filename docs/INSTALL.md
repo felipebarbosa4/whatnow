@@ -14,6 +14,12 @@ The [compact item card](preview/step-card.svg) shows the action, boss in orange,
 
 On a farm, orange identifies the enemy or resource node. **Stock** shows how many more units you need for the current craft after reserves. A timed collection target tracks new units gained since the start. **Vendor est.** shows the conservative value Auto compared over the displayed time, including travel and fare where applicable. It includes vendor value for unsold drops. Only actual transactions change your balance. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
 
+On a dungeon unlock, **Materials missing** means a confirmed shortage.
+**Inventory pending** means a count is unavailable. **Awaiting turn-in**
+means the game has yet to clear the hand-in. Auto looks for another useful
+step while it waits. You can still open **Attunements** to see the full
+list. [#1193](https://github.com/felipebarbosa4/whatnow/issues/1193)
+
 Auto can follow a class book to the Dire Maul North entrance with a confirmed
 Crescent Key and a usable approach. **Book on hold** is a status. Your quest
 stays active while Auto looks for another task. Inside, a floor marker guides
