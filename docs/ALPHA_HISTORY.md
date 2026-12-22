@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.498**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.499**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **493 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.498 are the published updates after project recovery.
+GitHub lists **494 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.499 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.498
+## Alpha.271–alpha.499
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -538,3 +538,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.496](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.496) | Counts upgrades at one stop | Weighs independent gear rewards and their combined payout against farming or another trip. |
 | [alpha.497](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.497) | Checks the fare for weaker gear | Finds a cheaper route or skips a flight that would cost the full payout even after a vendor sale. |
 | [alpha.498](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.498) | Locates the better item | Shows its bag, slot and stat gain before a trip for equipment and coin. |
+| [alpha.499](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.499) | Reopens a weekly post | Keeps the next meeting arrow and lets you review an existing LFG post when its dungeons no longer match. |
