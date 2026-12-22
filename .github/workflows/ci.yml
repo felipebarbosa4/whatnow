@@ -54,6 +54,10 @@ jobs:
         run: python3 tests/run_addon.py
       - name: Build and verify the installable candidate
         run: python3 tools/build_addon.py
+      - name: Check every supported class in the release ZIP
+        run: |
+          python3 tests/run_coverage.py build/WhatNow-*.zip
+          cat build/coverage-report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve generated catalog and evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -64,6 +68,8 @@ jobs:
             build/validation-report.json
             build/regression-report.json
             build/build-report.json
+            build/coverage-report.json
+            build/coverage-report.md
             build/WhatNow-*.zip
           if-no-files-found: error
           retention-days: 7
