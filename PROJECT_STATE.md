@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.500 is in verification for weekly button and pointer placement at the screen edge. [#1173](https://github.com/felipebarbosa4/whatnow/issues/1173)
+
 - Alpha.499 keeps the weekly meeting arrow and offers Open LFG for an existing post with no match. Verify the post after a drop. [#1170](https://github.com/felipebarbosa4/whatnow/issues/1170)
 
 - Alpha.498 locates a stronger carried upgrade before a gear and coin trip. Verify the bag, arrow, stat gain and new decision after equipping. [#1167](https://github.com/felipebarbosa4/whatnow/issues/1167)

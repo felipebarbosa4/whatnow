@@ -8,6 +8,8 @@ Include English and Brazilian Portuguese whenever a change adds or revises playe
 
 ## Visual direction
 
+Fit the weekly button and local arrow together with the cue when the player drags it to the bottom edge or changes display scale. The button occupies one row below either cue layout. Release that space when the button disappears. Preserve the saved location and scale preference. [#1173](https://github.com/felipebarbosa4/whatnow/issues/1173)
+
 For a ready role upgrade selected by timed Auto, use the existing item card. The right column shows the first positive stat in the role's comparison order and the approximate direct run. Keep the direction and item tooltip. Only the current turn-in contributes a gear gain, even when other deliveries at that point add coin. Hide the estimate without valid speed or a direct route. Show no receipt checkbox for a projected upgrade. [#1149](https://github.com/felipebarbosa4/whatnow/issues/1149)
 
 Use a compact indigo cue with a fine blue rim. Show the action in ivory, the boss in orange and the location in gold. A named item has a cyan line with native art. A read-only checkbox and count appear only for confirmed quantities. A weekly step number counts completed drops plus the current one when all objectives are readable. This number can change as the log updates. The route can choose any outstanding wing. Keep the floating arrow independent and the LFG button accessible. The compass on a plain status is decorative. [Simulated Hunter card](../preview/step-card.svg) · [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143)
