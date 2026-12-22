@@ -80,6 +80,7 @@ local function objectiveCard(plan, snapshot, model)
     local drop, counts, targets, collected = weeklyDrop(plan, snapshot)
     local tab, mob, zone, have, need = app.Locale.text("Now")
     local shortage, estimate, walk, gain
+    local unlock = step.unlockCard
     if drop then
         mob, zone = drop.boss, drop.dungeon
         if not icon or icon.item ~= drop.item then
@@ -99,6 +100,9 @@ local function objectiveCard(plan, snapshot, model)
         end
     elseif not icon or not icon.item then
         return
+    elseif unlock then
+        tab, mob, zone = "Step " .. unlock.stage, unlock.source, unlock.place
+        have, need = unlock.have, unlock.need
     elseif step.setItem == icon.item then
         tab, mob, zone = app.Locale.text("Gear"), step.setBoss, step.gearActivity
         have, need = 0, 1
@@ -133,13 +137,46 @@ local function objectiveCard(plan, snapshot, model)
         end
     end
     local F = app.Forever
-    local title = F.name(icon.itemName) or F.name(F.read(C_Item and C_Item.GetItemNameByID, icon.item))
+    local title = (unlock and unlock.name) or F.name(icon.itemName) or F.name(F.read(C_Item and C_Item.GetItemNameByID, icon.item))
         or (drop and "Weekly item")
     if not title then return end
     local progress = app.Evidence.integer(have) and app.Evidence.integer(need) and need > 0 and have <= need
-    return {title=title, tab=tab, mob=mob, zone=zone, bossFirst=mob and step.destination == mob,
+    local link
+    if progress and (unlock or drop or step.setItem == icon.item) then
+        local texture = icon.itemTexture or F.read(C_Item and C_Item.GetItemIconByID, icon.item)
+        local art = app.Evidence.integer(texture) and texture > 0 and ("|T" .. texture .. ":12:12|t ") or ""
+        link = art .. "[" .. title .. "]"
+        if unlock and unlock.materials then title = "Materials" end
+    end
+    if unlock and mob and app.Locale.language == "enUS" then
+        if step.label == "Check quest pickup" then model.label = "Ask about"
+        elseif unlock.item and step.label == "Do quest objectives" then model.label = "Collect" end
+    elseif step.setItem == icon.item and step.label == "Find set boss" and app.Locale.language == "enUS" then
+        model.label = "Obtain"
+    end
+    return {title=title, link=link, unlock=unlock, tab=tab, mob=mob, zone=zone, bossFirst=mob and step.destination == mob,
         count=shortage or (progress and (have .. "/" .. need)), checked=progress and have == need,
         estimate=estimate, walk=walk, gain=gain, seconds=walk and walk.seconds}
+end
+
+-- Keep warnings, fares and special instructions in the regular detail view.
+local function shortUnlock(step, model)
+    local card = step.unlockCard
+    if not card or not card.stage or step.flightBlocked or step.conflict or app.Locale.language ~= "enUS" then return end
+    local pickup = step.label == "Check quest pickup"
+    if not (pickup or step.label == "Accept quest" or step.label == "Review quest offer"
+        or (card.item and step.label == "Do quest objectives")) then return end
+    local lines = {"|cffffcc52Step " .. card.stage .. "/" .. card.stages .. "|r   Opens " .. step.unlockDestination .. "."}
+    if card.name then
+        lines[#lines+1] = "|cff52dbff" .. card.name .. "|r  " .. card.have .. "/" .. card.need
+    end
+    local place = card.place or model.destination
+    if card.source or place then
+        lines[#lines+1] = (card.source and ("|cffff7933" .. card.source .. "|r  ") or "")
+            .. (place and ("|cffffcc52" .. place .. "|r") or "")
+    end
+    if pickup then lines[#lines+1] = "Offer unconfirmed." end
+    return table.concat(lines, "\n")
 end
 
 -- The checkbox is an indicator. Only the game can confirm a receipt.
@@ -148,7 +185,7 @@ local function createCard(hud)
     card:SetAllPoints()
     card:EnableMouse(false)
     local function text(name, r, g, b)
-        local line = card:CreateFontString(name, "OVERLAY", "GameFontHighlight")
+        local line = card:CreateFontString(name, "OVERLAY", "GameFontHighlightSmall")
         line:SetJustifyH("LEFT")
         line:SetWordWrap(true)
         line:SetTextColor(r, g, b)
@@ -161,24 +198,23 @@ local function createCard(hud)
         block:SetColorTexture(r, g, b, 1)
         return block
     end
-    fill(0, 9, 62, 20, .32,.42,.63)
-    fill(1, 10, 60, 18, .10,.15,.30, "ARTWORK")
+    fill(0, 7, 50, 15, .32,.42,.63)
+    fill(1, 8, 48, 13, .07,.11,.24, "ARTWORK")
     card.tab = text("WhatNowStepTab", .20,.90,1)
-    card.tab:SetPoint("TOPLEFT", 10, -3)
-    card.tab:SetWidth(60)
+    card.tab:SetPoint("TOPLEFT", 8, -2)
+    card.tab:SetWidth(48)
     card.tab:SetJustifyH("CENTER")
     card.extra = text("WhatNowStepSource", 1,.47,.20)
-    card.extra:SetWidth(302)
+    card.link = text("WhatNowStepLink", .20,.90,1)
     card.item = text("WhatNowStepItem", .30,.87,1)
     card.count = text("WhatNowStepCount", .96,.97,1)
     card.count:SetJustifyH("RIGHT")
-    card.rule = fill(0, 0, 302, 1, .29,.34,.51)
-    card.box = fill(0, 0, 14, 14, .45,.55,.77)
-    card.inset = fill(0, 0, 12, 12, .034,.05,.14, "ARTWORK")
+    card.box = fill(0, 0, 10, 10, .45,.55,.77)
+    card.inset = fill(0, 0, 8, 8, .034,.05,.14, "ARTWORK")
     card.tick = card:CreateTexture(nil, "OVERLAY")
     card.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
     card.tick:SetPoint("CENTER", card.box, "CENTER", 0, 0)
-    card.tick:SetSize(21, 21)
+    card.tick:SetSize(16, 16)
     card:Hide()
     return card
 end
@@ -241,7 +277,7 @@ local function farmTripText(travel, mode, fare)
         .. (mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(fare) .. " fare")
 end
 
-local function detailText(step, plan, marketNote, compactJourney)
+local function detailText(step, plan, marketNote, compactJourney, expanded)
     local payout = plan.payout and plan.payout.step == step and step.phase == "turnIn" and plan.payout
     local rationale = step.reason or ""
     local run = plan.runReturn and plan.runReturn.step == step and plan.runReturn
@@ -252,7 +288,7 @@ local function detailText(step, plan, marketNote, compactJourney)
     if step.pvpObjective then reason, rest = rationale:match("^(.-)\n\n(.+)$") end
     reason = reason or rationale
     if step.unlockSummary then reason = step.unlockSummary .. "\n" .. reason end
-    if step.unlockStock then reason = reason .. "\n" .. step.unlockStock end
+    if expanded and step.unlockStock then reason = reason .. "\n" .. step.unlockStock end
     if plan.selectionNote then
         reason = (plan.sessionNote and (plan.sessionNote .. "\n") or "") .. plan.selectionNote
             .. (reason ~= "" and ("\n" .. reason) or "")
@@ -1058,35 +1094,37 @@ function Guidance.create(dispatch, prefs)
         local width = hud:GetSize()
         local hasDestination = displayedDestination and displayedDestination ~= ""
         if data then
-            local top = math.max(24, 9 + math.ceil(label:GetStringHeight()))
+            local left = data.link and 24 or 10
+            local top = data.link and 17 + math.ceil(math.max(label:GetStringHeight(), card.link:GetStringHeight()))
+                or math.max(18, 5 + math.ceil(label:GetStringHeight()))
             local extra = data.bossFirst and data.zone or data.mob
-            if extra and not data.bossFirst and data.zone and displayedDestination
-                and not displayedDestination:find(data.zone, 1, true) then
-                extra = extra .. "  |cffffcc52" .. data.zone .. "|r"
+            if not data.bossFirst and data.zone and (extra or data.link)
+                and not (displayedDestination or ""):find(data.zone, 1, true) then
+                extra = (extra and (extra .. "  ") or "") .. "|cffffcc52" .. data.zone .. "|r"
             end
+            card.extra:SetWidth(width - left - 8)
             card.extra:SetText(extra or "")
             card.extra:SetTextColor(1, data.bossFirst and .80 or .47, data.bossFirst and .32 or .20)
             destination:SetTextColor(1, data.bossFirst and .47 or .80, data.bossFirst and .20 or .32)
             if extra and not data.bossFirst then
-                card.extra:SetPoint("TOPLEFT", 13, -top)
-                top = top + math.ceil(card.extra:GetStringHeight()) + 2
+                card.extra:SetPoint("TOPLEFT", left, -top)
+                top = top + math.ceil(card.extra:GetStringHeight()) + 1
             end
-            destination:SetPoint("TOPLEFT", 13, -top)
-            destination:SetPoint("TOPRIGHT", -13, -top)
-            if hasDestination then top = top + math.ceil(destination:GetStringHeight()) + 2 end
+            destination:SetPoint("TOPLEFT", left, -top)
+            destination:SetPoint("TOPRIGHT", -8, -top)
+            if hasDestination then top = top + math.ceil(destination:GetStringHeight()) + 1 end
             if data.bossFirst then
-                card.extra:SetPoint("TOPLEFT", 13, -top)
-                top = top + math.ceil(card.extra:GetStringHeight()) + 2
+                card.extra:SetPoint("TOPLEFT", left, -top)
+                top = top + math.ceil(card.extra:GetStringHeight()) + 1
             end
-            card.rule:SetPoint("TOPLEFT", 13, -top-3)
-            local rows = math.ceil(math.max(18, card.item:GetStringHeight(), card.count:GetStringHeight()))
-            local center = math.floor(top + 9 + rows / 2)
-            card.box:SetPoint("TOPLEFT", 13, 7-center)
-            card.inset:SetPoint("TOPLEFT", 14, 6-center)
-            objective:SetPoint("LEFT", hud, "TOPLEFT", data.count and 33 or 13, -center)
-            card.item:SetPoint("LEFT", hud, "TOPLEFT", data.count and 58 or 38, -center)
-            card.count:SetPoint("RIGHT", hud, "TOPRIGHT", -13, -center)
-            sizeCue(width, top + rows + 17)
+            local rows = math.ceil(math.max(14, card.item:GetStringHeight(), card.count:GetStringHeight()))
+            local center = math.floor(top + 3 + rows / 2)
+            card.box:SetPoint("TOPLEFT", 8, 5-center)
+            card.inset:SetPoint("TOPLEFT", 9, 4-center)
+            objective:SetPoint("LEFT", hud, "TOPLEFT", data.count and 23 or 9, -center)
+            card.item:SetPoint("LEFT", hud, "TOPLEFT", data.count and 42 or 28, -center)
+            card.count:SetPoint("RIGHT", hud, "TOPRIGHT", -9, -center)
+            sizeCue(width, top + rows + 8)
             return
         end
         local rows = label:GetStringHeight()
@@ -1401,27 +1439,37 @@ function Guidance.create(dispatch, prefs)
         local shortcut = cue and (cue.weeklyJoin or cue.weeklyPartyButton)
         actionStep = shortcut and cue or (localAction and current or nil)
         local arrowInset = localAction and not shortcut and model.icon and 22 or 0
-        hud:SetWidth(data and 328 or model.icon and 276 + arrowInset or 250)
+        local cardWidth = data and (data.estimate and 328 or 260)
+        hud:SetWidth(cardWidth or model.icon and 276 + arrowInset or 250)
         if model.icon or localAction then compass:Hide() else compass:Show() end
         textInset = model.icon and 56 + arrowInset or 42
         -- Establish both wrapping widths before measuring either line.
         label:ClearAllPoints()
+        label:SetText(app.Locale.cue(model.label))
         objective:ClearAllPoints()
+        destination:SetFontObject(data and GameFontHighlightSmall or GameFontHighlight)
+        card.link:SetText(data and data.link or "")
         if data then
             card.tab:SetText(data.tab)
-            local valueWidth = data.estimate and 134 or 70
+            local valueWidth = data.estimate and 134 or 50
             card.count:SetWidth(valueWidth)
             -- Leave a gap even when the count or value wraps on a narrow card.
-            card.item:SetWidth((data.count and 257 or 277) - ((data.count or data.estimate) and valueWidth + 6 or 0))
+            card.item:SetWidth(cardWidth - ((data.count or data.estimate) and 51 + valueWidth + 6 or 37))
             card.item:SetText(data.title)
             card.count:SetText(data.count or data.estimate or "")
             if data.count then card.box:Show() card.inset:Show() else card.box:Hide() card.inset:Hide() end
             if data.checked then card.tick:Show() else card.tick:Hide() end
             card:Show()
-            objective:SetSize(19, 19)
-            label:SetFontObject(GameFontHighlight)
-            label:SetPoint("TOPLEFT", 80 + arrowInset, -5)
-            label:SetPoint("TOPRIGHT", -13, -5)
+            objective:SetSize(14, 14)
+            label:SetFontObject(GameFontHighlightSmall)
+            if data.link then
+                label:SetPoint("TOPLEFT", 24, -16)
+                card.link:SetPoint("TOPLEFT", label, "TOPRIGHT", 4, 0)
+                card.link:SetPoint("TOPRIGHT", hud, "TOPRIGHT", -8, -16)
+            else
+                label:SetPoint("TOPLEFT", 62 + arrowInset, -4)
+                label:SetPoint("TOPRIGHT", -8, -4)
+            end
         else
             card:Hide()
             objective:SetSize(36, 36)
@@ -1431,7 +1479,6 @@ function Guidance.create(dispatch, prefs)
             label:SetPoint("BOTTOMLEFT", textInset, 0)
             label:SetPoint("BOTTOMRIGHT", -26, 0)
         end
-        label:SetText(app.Locale.cue(model.label))
         destination:SetPoint("TOPLEFT", data and 13 or textInset, 0)
         destination:SetPoint("TOPRIGHT", data and -13 or -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
@@ -1451,6 +1498,12 @@ function Guidance.create(dispatch, prefs)
         local settings = view.mode == "settings"
         local comparing = view.mode == "rewards"
         local reviewingLegacy = view.mode == "legacy"
+        local currentKey = reviewingLegacy and "legacy" or (step.key or step.label)
+        if detailKey ~= currentKey then
+            detailKey, moreInfo = currentKey, false
+            bodyScroll:SetVerticalScroll(0)
+        end
+        local short = view.mode == "details" and not moreInfo and shortUnlock(step, model)
         local compactJourney = not (settings or comparing or reviewingLegacy) and (step.journeyStage or step.pvpPurchase)
         local showRewardsButton = not settings and not reviewingLegacy and step.questRewards ~= nil
         local showLearningButton = view.mode == "details" and step.recipeLearning ~= nil and not showRewardsButton
@@ -1501,7 +1554,7 @@ function Guidance.create(dispatch, prefs)
             rewards.render(step, width - 53, state, snapshot)
         else
             if preferences then preferences.hide() end
-            local width = math.min(394, UIParent:GetWidth() - 20)
+            local width = math.min(short and 302 or 394, UIParent:GetWidth() - 20)
             local limit = math.min((step.recipeCard or step.recipeLearning) and not reviewingLegacy and 490 or 379,
                 UIParent:GetHeight() - 20)
             details:SetWidth(width)
@@ -1526,22 +1579,21 @@ function Guidance.create(dispatch, prefs)
             end
             body:SetPoint("TOPLEFT", 0, -offset)
             body:SetPoint("TOPRIGHT", 0, -offset)
-            local currentKey = reviewingLegacy and "legacy" or (step.key or step.label)
-            if detailKey ~= currentKey then
-                detailKey, moreInfo = currentKey, false
-                bodyScroll:SetVerticalScroll(0)
-            end
             if reviewingLegacy then
                 renderLegacy(snapshot, step)
             else
-                local text, notes = detailText(step, plan, state and app.Economy.cachedMarketNote(state, snapshot, step), compactJourney)
+                local text, notes = short
+                if not text then
+                    text, notes = detailText(step, plan, state and app.Economy.cachedMarketNote(state, snapshot, step),
+                        compactJourney, moreInfo)
+                end
                 local trip = state and state.flight and state.flight.pending
                 if trip and not trip.paid and app.Evidence.value(snapshot, "flying") == false then
                     text = text .. "\n\nCheck the pending flight fare. Use /whatnow fare paid if you paid,"
                         .. " or /whatnow fare release if no charge was made."
                 end
                 text = app.Locale.text(text)
-                local progress = app.Forever.objectiveProgress(step)
+                local progress = not short and app.Forever.objectiveProgress(step)
                 if progress then
                     -- The objective description already follows the game locale.
                     text = progress.done .. "/" .. progress.required .. "  " .. progress.text .. "\n\n" .. text
@@ -1565,14 +1617,14 @@ function Guidance.create(dispatch, prefs)
             bodyScroll:SetPoint("BOTTOMRIGHT", -34, bottom)
             local _, contentHeight = bodyContent:GetSize()
             local needed = top + contentHeight + bottom
-            details:SetHeight(math.min(limit, math.max(166, needed)))
+            details:SetHeight(math.min(limit, math.max(short and 132 or 166, needed)))
             if bodyScroll.ScrollBar then
                 if needed > limit then bodyScroll.ScrollBar:Show() else bodyScroll.ScrollBar:Hide() end
             end
         end
         placeDetails(state and state.prefs or prefs)
         local canFollow = view.mode == "details" and step.canFollowWhatNow
-        local compactAuto = view.mode == "details" and not moreInfo and state and not state.prefs.goal
+        local compactAuto = short or (view.mode == "details" and not moreInfo and state and not state.prefs.goal)
         controls.pause:ClearAllPoints()
         if compactAuto and not canFollow then
             controls.pause:SetPoint("BOTTOMLEFT", 16, 13)
@@ -1639,6 +1691,10 @@ function Guidance.create(dispatch, prefs)
         if details:IsShown() and view.mode == mode then
             details:Hide()
         else
+            if mode == "details" and not details:IsShown() and data and data.unlock then
+                moreInfo = false
+                bodyScroll:SetVerticalScroll(0)
+            end
             view.mode = mode
             details:Show()
         end

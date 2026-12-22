@@ -1,13 +1,15 @@
 {
   "contract": 1,
-  "revision": "forever-71542.159",
-  "predecessor": "forever-71542.158",
+  "revision": "forever-71542.160",
+  "predecessor": "forever-71542.159",
   "timingPredecessor": {
-    "revision": "forever-71542.158",
-    "digest": "1ba1ad367cebdd0861b47bc28b5258ed67c2cc7916728bc2a862df9de4d203bc",
+    "revision": "forever-71542.159",
+    "digest": "e5221b1c3dbd2f42e08ee66aec31b894541694202f6dd98cd6b68d6ac4269865",
     "addedCreatures": [],
-    "addedMeetingLandmarks": true,
+    "addedUnlockCaptions": true,
     "earlier": [
+      {"revision": "forever-71542.158", "digest": "1ba1ad367cebdd0861b47bc28b5258ed67c2cc7916728bc2a862df9de4d203bc",
+        "addedCreatures": [], "addedMeetingLandmarks": true},
       {"revision": "forever-71542.157", "digest": "87b275b65a595dba6a2d9ee47cbcc9f76289c396b19de5ff748dc9e94b64ad19",
         "addedCreatures": [], "addedEncounters": [450]},
       {"revision": "forever-71542.156", "digest": "19f122d39500bc59c73744245a2ecf9a3e9ceba99e3693debdcfb44331aaa2c3",
@@ -1815,6 +1817,15 @@
       "id": 5903, "source": "https://db.icy-veins.com/wow-forever/quests/5903",
       "items": [{"id": 15043, "name": "Plagueland Termites", "quantity": 100}]
     }
+  ],
+  "unlockCaptions": [
+    {"quest": 4742, "pickup": "Scarshield Infiltrator", "turnIn": "Vaelan",
+      "source": "https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever",
+      "items": [
+        {"id": 12336, "sourceName": "Highlord Omokk"},
+        {"id": 12335, "sourceName": "War Master Voone"},
+        {"id": 12337, "sourceName": "Overlord Wyrmthalak"}
+      ]}
   ],
   "questChains": [
     {
@@ -4714,7 +4725,7 @@
     },
     {
       "url": "https://db.icy-veins.com/wow-forever/quests/4742",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-21",
       "scope": "Forever level-57 Seal of Ascension part one for both factions, four material IDs and names, Vaelan and Lower Blackrock Spire objectives",
       "reuse": "Quest, item, destination and encounter facts only. No guide text or media reused."
     },
@@ -4732,9 +4743,9 @@
     },
     {
       "url": "https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever",
-      "reviewed": "2026-12-09",
-      "scope": "Forever live Seal of Ascension used to open Upper Blackrock Spire, both quest stops, gift contents and group preparation for the forge",
-      "reuse": "Entrance and item relationship only. No guide prose or media reused."
+      "reviewed": "2026-12-21",
+      "scope": "Forever Seal of Ascension, Scarshield Infiltrator pickup, three gemstone sources in Lower Blackrock Spire, quest stops, gift contents and group preparation for the forge",
+      "reuse": "NPC names and item relationships only. No guide prose or media reused."
     },
     {
       "url": "https://wowfwiki.com/index.php?title=Scholomance&oldid=131978",

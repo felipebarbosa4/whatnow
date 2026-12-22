@@ -2,6 +2,23 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Compact unlock cues [#1182](https://github.com/felipebarbosa4/whatnow/issues/1182)
+
+Reviewed 2026-12-21 for pack `forever-71542.160`. The
+[Forever guide](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever)
+and [quest 4742](https://db.icy-veins.com/wow-forever/quests/4742) inform the
+Scarshield Infiltrator and Vaelan captions and the three gem sources. Compare
+the stage against carried quantities. One material type counts as ready when its
+quantity is met. An unreadable total has no aggregate checkbox. The captions
+add no eligibility, map points, timing evidence or automatic completion. The
+builder checks the existing timing inputs against pack .159 and its predecessors.
+
+Replay the pickup with an unconfirmed offer, accept, prepare a group and change
+the carried gems. Check a single source, the collapsed view, **More**, unknown
+counts and the final reward separately. The [preview](../preview/unlock-card.svg)
+uses simulated icons and fonts. Confirm wrapping, pointing, interaction and
+visibility at actual game scale on a signed-in client.
+
 ## Floating approach labels [#1151](https://github.com/felipebarbosa4/whatnow/issues/1151)
 
 In a synthetic approach to Alexandra Constantine, Doras or Gryfe, the alpha.492 ZIP displayed only distance below the arrow. The new fixture expects the master and the intended connection. At 125 yards and 7.5 yards per second the estimate rounds up to 0:17. A restricted speed removes the clock. A mismatched node removes the NPC name. No fare or receipt arises from these labels.

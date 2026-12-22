@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="816" height="350" viewBox="0 0 612 262.5">
+  <title>Simulated WhatNow steps displayed at different times</title>
+  <defs>
+    <g id="frame">
+      <rect width="260" height="75" fill="#090c19"/>
+      <rect x="1.5" y="1.5" width="257" height="72" fill="#1d2038" stroke="#525e89"/>
+      <rect x="7.5" y=".5" width="49" height="14" fill="#101d3a" stroke="#566ea1"/>
+      <rect x="8.5" y="57.5" width="9" height="9" fill="#080c22" stroke="#738bc2"/>
+    </g>
+    <g id="ring" stroke="#deb56c">
+      <rect width="13" height="13" fill="#211d20" stroke="#948571"/>
+      <ellipse cx="6" cy="7" rx="3.4" ry="4" fill="none" stroke-width="1.6"/>
+      <path d="M6 2 10 1 12 5 8 7Z" fill="#aacefd"/>
+    </g>
+    <g id="gem">
+      <rect width="13" height="13" fill="#10101c" stroke="#8077b3"/>
+      <path d="M1 6 6 1 11 4 12 8 6 12Z" fill="#9b61e8"/>
+      <path d="M1 6 6 1 7 6Z" fill="#e5d8ff"/>
+      <path d="M7 6 11 4 6 12Z" fill="#5322a0"/>
+    </g>
+    <g id="pants">
+      <rect width="13" height="13" fill="#101319" stroke="#717973"/>
+      <path d="M3 2H10L12 12H8L6 6 5 12H1Z" fill="#536b71" stroke="#b3c2ad"/>
+      <path d="M3 3H10M2 9H5M8 9H11" stroke="#c69663"/>
+    </g>
+  </defs>
+  <rect width="612" height="263" fill="#10121c"/>
+  <g font-family="Segoe UI, sans-serif" fill="#ebebf1">
+    <text x="27" y="25" font-size="14" font-weight="600">WhatNow  /  Simulated steps</text>
+    <text x="586" y="25" font-size="11" text-anchor="end" fill="#aab6ce">One card at a time</text>
+    <g transform="translate(27 60)" font-size="11">
+      <text y="-8" fill="#aab6ce">Before pickup</text>
+      <use xlink:href="#frame"/>
+      <text x="32" y="11" text-anchor="middle" fill="#36eaff">Step 1</text>
+      <text x="24" y="26">Ask about</text>
+      <use xlink:href="#ring" x="82" y="15"/>
+      <text x="98" y="26" fill="#36eaff">[Seal of Ascension]</text>
+      <text x="24" y="38" fill="#ff883b">Scarshield Infiltrator</text>
+      <text x="24" y="50" fill="#ffcc52">Lower Blackrock Spire</text>
+      <use xlink:href="#ring" x="23" y="55"/>
+      <text x="42" y="66" fill="#4ddfff">Materials</text>
+      <text x="251" y="66" text-anchor="end">0/4</text>
+    </g>
+    <g transform="translate(325 60)" font-size="11">
+      <text y="-8" fill="#aab6ce">After accepting and preparing a group</text>
+      <use xlink:href="#frame"/>
+      <text x="32" y="11" text-anchor="middle" fill="#36eaff">Step 1</text>
+      <text x="24" y="26">Collect</text>
+      <use xlink:href="#gem" x="64" y="15"/>
+      <text x="80" y="26" fill="#36eaff">[Gemstone of Spirestone]</text>
+      <text x="24" y="38" fill="#ff883b">Highlord Omokk</text>
+      <text x="24" y="50" fill="#ffcc52">Lower Blackrock Spire</text>
+      <use xlink:href="#gem" x="23" y="55"/>
+      <text x="42" y="66" fill="#4ddfff">Gemstone of Spirestone</text>
+      <text x="251" y="66" text-anchor="end">0/1</text>
+    </g>
+    <g transform="translate(27 170)" font-size="11">
+      <text y="-8" fill="#aab6ce">Inside the dungeon</text>
+      <use xlink:href="#frame"/>
+      <text x="32" y="11" text-anchor="middle" fill="#36eaff">Gear</text>
+      <text x="24" y="26">Obtain</text>
+      <use xlink:href="#pants" x="64" y="15"/>
+      <text x="80" y="26" fill="#36eaff">[Beaststalker's Pants]</text>
+      <text x="24" y="38" fill="#ff883b">Baron Rivendare</text>
+      <text x="24" y="50" fill="#ffcc52">Stratholme Undead</text>
+      <use xlink:href="#pants" x="23" y="55"/>
+      <text x="42" y="66" fill="#4ddfff">Beaststalker's Pants</text>
+      <text x="251" y="66" text-anchor="end">0/1</text>
+    </g>
+    <g transform="translate(325 189)" font-size="11">
+      <text fill="#ffcc52">Full checklist</text>
+      <text y="18">Right-click the card and choose More.</text>
+      <text y="42" fill="#aab6ce">Illustrative icons, fonts and counts.</text>
+    </g>
+  </g>
+</svg>

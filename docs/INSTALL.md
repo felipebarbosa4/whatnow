@@ -1088,6 +1088,11 @@ version, screen layout, or individual class behavior. Keep the save local.
 
 ## Build and verify
 
+In alpha.503 the small checkbox reports progress automatically. Right-click
+the cue and choose **More** for the full unlock checklist. A pickup count
+shows how many material types are ready. Once a specific item is targeted,
+the count shows how many of that item you have. [Simulated examples](preview/unlock-card.svg).
+
 From the repository root:
 
 ```sh

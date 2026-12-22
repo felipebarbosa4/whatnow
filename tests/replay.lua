@@ -4790,6 +4790,9 @@ do
     assert(hasText("Chave de Scholomance") and hasText("Acesso à Onyxia")
         and hasText("Confira se você tem Skeleton Key nas bolsas."))
     assert(not hasText(key.name) and not hasText(raid.name))
+    assert(not hasText("Synthetic reagent"))
+    access.toggleMore()
+    access.render(plan, state, snapshot)
     assert(hasText("Item da missão 1  Quantidade desconhecida") and hasText("Synthetic reagent  Quantidade desconhecida"))
     app.Locale.use("enUS")
     access.render(plan, state, snapshot)
@@ -12367,11 +12370,11 @@ do
         event = boot()
         SlashCmdList.WHATNOW("content pve")
         SlashCmdList.WHATNOW("followset " .. boots)
-        assert(hud() == "Find set boss")
+        assert(hud() == "Obtain")
         encounter("ENCOUNTER_END", 480, 2, 1)
         encounter("ENCOUNTER_END", 480, 1, 0)
         encounter("ENCOUNTER_END", 269, 1, 1)
-        assert(hud() == "Find set boss" and not WhatNowCharacter.progress[bootReceipt])
+        assert(hud() == "Obtain" and not WhatNowCharacter.progress[bootReceipt])
         local corpse = UnitGUID("target")
         encounter("ENCOUNTER_END", 480, 1, 1)
         creature = nil
@@ -12386,15 +12389,16 @@ do
         assert(hud() == "Review another run" and WhatNowCharacter.prefs.setItem == boots
             and not WhatNowCharacter.progress[bootReceipt], "Checking exact loot ends the stop while preserving the requested item")
         SlashCmdList.WHATNOW("followset all")
-        assert(hud() == "Find set boss" and WhatNowCharacter.current == "set:" .. pants)
+        assert(hud() == "Obtain" and WhatNowCharacter.current == "set:" .. pants)
         SlashCmdList.WHATNOW("goal auto")
-        assert(hud() == "Find set boss" and WhatNowCharacter.current == "set:" .. pants,
+        assert(hud() == "Obtain" and WhatNowCharacter.current == "set:" .. pants,
             "PvE Auto should use the next same-wing source when it fits the current instance")
         do
             local card, icon = namedFrame("WhatNowStepCard"), namedFrame("WhatNowObjectiveIcon")
             local _, boss = hud()
             assert(card:IsShown() and boss == "Baron Rivendare" and card.extra.text == "Stratholme Undead")
             assert(card.item.text == "Beaststalker's Pants" and icon.target.item == pants and icon.art.texture == 134583)
+            assert(card.link.text == "|T134583:12:12|t [Beaststalker's Pants]")
             assert(card.count.text == "0/1" and card.box:IsShown() and not card.tick:IsShown())
             assert(card.item.textColor[3] > card.item.textColor[1] and card.extra.textColor[1] > card.extra.textColor[3])
         end
@@ -12407,7 +12411,7 @@ do
         carried[boots], creature = nil, 10437
         event("PLAYER_ENTERING_WORLD")
         SlashCmdList.WHATNOW("followset " .. boots)
-        assert(hud() == "Find set boss" and WhatNowCharacter.prefs.setItem == boots,
+        assert(hud() == "Obtain" and WhatNowCharacter.prefs.setItem == boots,
             "The previous attempt cannot retire a source in a newly observed visit")
         encounter("ENCOUNTER_END", 480, 1, 1)
         creature = 10813
@@ -12463,7 +12467,7 @@ do
 
         instanceMap, listing, creature = 329, 39, 10437
         event("ZONE_CHANGED_NEW_AREA")
-        assert(hud() == "Find set boss" and gearPlan.current.key == bootKey)
+        assert(hud() == "Obtain" and gearPlan.current.key == bootKey)
         local gearCorpse = UnitGUID("target")
         encounter("ENCOUNTER_END", 480, 1, 1)
         creature = nil
@@ -26716,6 +26720,8 @@ end
 
 do
     local first, second, ring = 4742, 4743, 12344
+    local oldTexture = C_Item.GetItemIconByID
+    C_Item.GetItemIconByID = function(id) if id == ring or id == 12336 then return 987654 end end
     local faction, level, offer, full = "Alliance", 60, first, false
     local detail = false
     local priorDetail, priorAccept = QuestFrameDetailPanel, QuestFrameAcceptButton
@@ -26778,10 +26784,31 @@ do
     detail = true
     event("QUEST_DETAIL")
     assert(hud() == "Accept quest")
+    detail, offer = false, nil
+    event("QUEST_FINISHED")
+    event("GOSSIP_CLOSED")
+    SlashCmdList.WHATNOW("goal unlocks")
+    local card, cue = namedFrame("WhatNowStepCard"), namedFrame("WhatNowGuidance")
+    local cueAction, cuePlace = hud()
+    assert(cueAction == "Ask about" and cuePlace == "Lower Blackrock Spire" and card.tab.text == "Step 1")
+    assert(card.link.text == "|T987654:12:12|t [Seal of Ascension]" and card.extra.text == "Scarshield Infiltrator")
+    assert(card.item.text == "Materials" and card.count.text == "0/4" and card.box:IsShown() and not card.tick:IsShown())
+    assert(cue.width <= 260 and cue.height <= 90, "The pickup needs one compact objective")
+    SlashCmdList.WHATNOW("details")
+    local summary = namedFrame("WhatNowDetailsSummary")
+    assert(summary.text:find("Offer unconfirmed.",1,true) and not summary.text:find("Gemstone",1,true))
+    assert(namedFrame("WhatNowDetails").width <= 302 and namedFrame("WhatNowDetails").height < 220)
+    SlashCmdList.WHATNOW("details")
+    detail, offer = true, first
+    event("GOSSIP_SHOW")
+    event("QUEST_DETAIL")
     carried[12219], carried[12336] = 1, secret
     SlashCmdList.WHATNOW("goal unlocks")
     assert(hud() == "Accept quest" and not detailsShown())
+    assert(not card.box:IsShown() and card.count.text == "" and card.link.text == "")
     SlashCmdList.WHATNOW("details")
+    assert(not summary.text:find("Turn-in items", 1, true) and summary.text:find("Scarshield Infiltrator", 1, true))
+    SlashCmdList.WHATNOW("detailmore")
     local explanation
     for _, object in ipairs(frames) do
         if object.text and object.text:find("Opens Upper Blackrock Spire.", 1, true) then explanation = object.text end
@@ -26819,9 +26846,14 @@ do
         end
     end
     assert(hud() == "Prepare dungeon")
+    SlashCmdList.WHATNOW("details")
+    assert(not summary.text:find("Turn-in items", 1, true), "Group preparation should reopen collapsed")
+    SlashCmdList.WHATNOW("details")
     SlashCmdList.WHATNOW("group ready")
-    assert(hud() == "Do quest objectives" and objective.target.item == 12336,
+    assert(hud() == "Collect" and objective.target.item == 12336,
         "A known missing gem should identify the collection cue, got " .. hud())
+    assert(card.extra.text:find("Highlord Omokk",1,true) and card.count.text == "0/1")
+    assert(card.link.text == "|T987654:12:12|t [Gemstone of Spirestone]")
     objective.scripts.OnClick(objective)
     local panel = assert(namedFrame("WhatNowAttunements"))
     assert(panel:IsShown() and not detailsShown())
@@ -26830,6 +26862,7 @@ do
     carried[12336], carried[12337] = 1, secret
     event("BAG_UPDATE_DELAYED")
     assert(objective.target.item == 12335 and gem.quantity.text == "1")
+    assert(card.extra.text:find("War Master Voone",1,true) and card.link.text == "[Gemstone of Smolderthorn]")
     assert(materialIcon(quests[1].title, 12337).quantity.text == "?")
     carried[12219], carried[12335] = 1, 1
     event("BAG_UPDATE_DELAYED")
@@ -26891,6 +26924,8 @@ do
     GetQuestID, GetTitleText, QuestGetAutoAccept = priorID, priorTitle, priorAutoAccept
     UnitFactionGroup, UnitLevel, C_Item.GetItemCount = getFaction, getLevel, getItemCount
     C_Map = priorMap
+    C_Item.GetItemIconByID = oldTexture
+    print("PASS compact unlock pickup, hidden checklist, unknown counts and changing gem sources")
     print("PASS Seal of Ascension item cues, observed material counts, group readiness and separate completion")
 end
 

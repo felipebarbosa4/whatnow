@@ -8,6 +8,13 @@ Include English and Brazilian Portuguese whenever a change adds or revises playe
 
 ## Visual direction
 
+For [#1182](https://github.com/felipebarbosa4/whatnow/issues/1182) use one 260-unit
+indigo card for a counted item. Keep the compact stage tab, cyan item and icon,
+orange source, gold place and one read-only progress row together. Let long names
+wrap. Measured comparisons retain additional space for the value and time.
+The existing direction follows the current route. A named source alone supplies
+no bearing. [Simulated examples](../preview/unlock-card.svg) show separate moments.
+
 Fit the weekly button and local arrow together with the cue when the player drags it to the bottom edge or changes display scale. The button occupies one row below either cue layout. Release that space when the button disappears. Preserve the saved location and scale preference. [#1173](https://github.com/felipebarbosa4/whatnow/issues/1173)
 
 For a ready role upgrade selected by timed Auto, use the existing item card. The right column shows the first positive stat in the role's comparison order and the approximate direct run. Keep the direction and item tooltip. Only the current turn-in contributes a gear gain, even when other deliveries at that point add coin. Hide the estimate without valid speed or a direct route. Show no receipt checkbox for a projected upgrade. [#1149](https://github.com/felipebarbosa4/whatnow/issues/1149)
