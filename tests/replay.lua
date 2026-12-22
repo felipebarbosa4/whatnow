@@ -2897,9 +2897,11 @@ do
         event("PLAYER_REGEN_DISABLED")
         event("QUEST_LOG_UPDATE")
         local suspended = readDiagnostic()
-        assert(hud() == "In combat" and not select(2, hud()) and suspended:find("decision evidence=combat", 1, true)
+        assert(hud() == "Do quest objectives" and select(2, hud()) == "Synthetic zone 90001" and suspended:find("decision evidence=combat", 1, true)
             and suspended:find("first after combat=waiting", 1, true) and suspended:find("position=unknown", 1, true)
             and not suspended:find("quest point=", 1, true), suspended)
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not namedFrame("WhatNowActionArrow"):IsShown())
+        assert(not suspended:find(first.title, 1, true) and not suspended:find("90001", 1, true))
         SlashCmdList.WHATNOW("details")
         assert(namedFrame("WhatNowDetailsSummary"):GetText():find("automatically after combat", 1, true))
         SlashCmdList.WHATNOW("details")
@@ -2932,9 +2934,10 @@ do
         locale = "ptBR"
         event = boot(nil, nil, nil, nil, {false, true})
         assert(not readDiagnostic():find("first after combat=", 1, true))
+        local translated = hud()
         combat = true
         event("PLAYER_REGEN_DISABLED")
-        assert(hud() == "Em combate")
+        assert(hud() == translated and translated ~= "Em combate")
         SlashCmdList.WHATNOW("details")
         assert(namedFrame("WhatNowDetailsSummary"):GetText():find("automaticamente após o combate", 1, true))
         SlashCmdList.WHATNOW("details")
@@ -2955,13 +2958,15 @@ do
         onTaxi = true
         event("PLAYER_CONTROL_LOST")
         local report = readDiagnostic()
-        assert(hud() == "In transit" and not select(2, hud()) and not detailsShown(), hud())
+        assert(hud() == "Do quest objectives" and select(2, hud()) == "Synthetic zone 90001" and not detailsShown(), hud())
         assert(report:find("world reads=taxi flight", 1, true) and report:find("taxi=unknown", 1, true)
             and report:find("quest coverage=unknown", 1, true) and report:find("position=unknown", 1, true)
             and report:find("play window=readable", 1, true) and not report:find("tracked flight=", 1, true)
             and not report:find(first.title, 1, true) and not report:find(tostring(first.id), 1, true), report)
         SlashCmdList.WHATNOW("details")
         assert(namedFrame("WhatNowDetailsSummary"):GetText():find("after landing", 1, true))
+        assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not namedFrame("WhatNowActionArrow"):IsShown())
+        print("PASS combat and taxi retain the task and destination without stale directions or extra world data")
         locale = "ptBR"
         event = boot(nil, nil, nil, nil, {false, true})
         assert(hud() == "Em voo" and readDiagnostic():find("world reads=taxi flight", 1, true))
@@ -4104,7 +4109,7 @@ do
     combat = true
     ticker.sample()
     finishFrame()
-    assert(hud() == "In combat" and ticker.cancelled)
+    assert(hud() == "Go to destination" and select(2, hud()) == "Synthetic zone 90001" and ticker.cancelled)
     combat = false
     event("PLAYER_REGEN_ENABLED")
     finishFrame()
@@ -10970,7 +10975,7 @@ do
                         fly("QUEST_LOG_UPDATE")
                         combat = true
                         event("PLAYER_REGEN_DISABLED")
-                        assert(hud() == "In combat" and not plan.current)
+                        assert(hud() ~= "In combat" and hud() ~= "Take flight" and not namedFrame("WhatNowActionArrow"):IsShown() and not plan.current)
                         combat = false
                         fly("PLAYER_REGEN_ENABLED")
                         links = {lower, higher}
@@ -17979,7 +17984,7 @@ do
         "A command before the deferred departure refresh must preserve the confirmed charge")
     refreshOffer()
     C_Timer = originalTimer
-    assert(hud() == "In transit" and WhatNowCharacter.flight.spent == 126)
+    assert(hud() == "Do quest objectives" and select(2, hud()) ~= nil and WhatNowCharacter.flight.spent == 126)
     playerMap, playerX, onTaxi = corridor.toMap, 0.65, false
     local questKey = WhatNowCharacter.accepted[900105].key
     event("PLAYER_CONTROL_GAINED")
@@ -18021,7 +18026,7 @@ do
         event("TAXIMAP_CLOSED")
         cash, onTaxi = cash - debit, true
         event("PLAYER_CONTROL_LOST")
-        assert(hud() == "In transit" and not detailsShown())
+        assert(readDiagnostic():find("world reads=taxi flight", 1, true) and hud() ~= "Take flight" and not namedFrame("WhatNowDirectionArrow"):IsShown() and not namedFrame("WhatNowActionArrow"):IsShown() and not detailsShown())
     end
     local function land(seconds, map, x)
         playerMap, playerX, onTaxi = map, x, false
@@ -18187,14 +18192,16 @@ do
     openAtOrigin()
     depart(0)
     assert(readDiagnostic():find("tracked flight=departed\nfare=unresolved\nlanding=unknown", 1, true))
-    assert(WhatNowCharacter.flight.pending.name and select(2, hud()) == WhatNowCharacter.flight.pending.name)
+    assert(WhatNowCharacter.flight.pending.name == corridor.toNode and hud() == "Do quest objectives"
+        and select(2, hud()) == "Synthetic zone", "Keep the objective visible while tracking the landing separately")
     land(78, corridor.toMap, 0.65)
     assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.pending)
     local originalPending = WhatNowCharacter.flight.pending
     openAtOrigin()
     depart(fare)
-    assert(originalPending.arrived and originalPending.name and not select(2, hud()),
+    assert(originalPending.arrived and originalPending.name and hud() == "Do quest objectives"
+        and select(2, hud()) == "Synthetic zone" and select(2, hud()) ~= originalPending.name,
         "A pending fare from a completed ride supplied a stale destination on the next flight")
     assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(WhatNowCharacter.flight.pending == originalPending and not originalPending.paid,
@@ -21798,7 +21805,7 @@ do
         and WhatNowCharacter.flight.totalSpent == 12)
     onTaxi = true
     event("PLAYER_CONTROL_LOST")
-    assert(hud() == "In transit" and not WhatNowCharacter.progress[key])
+    assert(hud() == "Do quest objectives" and select(2,hud()) == "Stranglethorn Vale" and not WhatNowCharacter.progress[key])
     onTaxi, map = false, 90001
     event("PLAYER_CONTROL_GAINED")
     assert(hud() == "No confirmed route" and not WhatNowCharacter.progress[key])
@@ -21918,7 +21925,7 @@ do
             event("TAXIMAP_CLOSED")
             cash, onTaxi = cash - fare, true
             event("PLAYER_CONTROL_LOST")
-            assert(hud() == "In transit" and not WhatNowCharacter.progress[key])
+            assert(hud() == "Do quest objectives" and select(2,hud()) ~= nil and not WhatNowCharacter.progress[key])
         end
         depart()
         map, onTaxi = 90009, false
@@ -23740,22 +23747,26 @@ do
                     assert(card:IsShown() and select(2,hud()) == "Sunken Temple")
                     assert(not WhatNowCharacter.dailyPost and opens == 0 and updates == 0)
                 end
-                local function quiet()
+                local function quiet(keepTask)
                     assert(not arrow:IsShown() and not pointer:IsShown() and not join:IsShown(), hud())
-                    assert(not card:IsShown(), "Hide the previous boss and wallet during an interruption")
+                    if keepTask then
+                        assert(card:IsShown() and card.extra.text == "Shade of Eranikus" and card.count.text == "", hud())
+                    else
+                        assert(not card:IsShown(), "Retire the card on pause, invalidation or completion")
+                    end
                 end
                 combat = true
                 event("PLAYER_REGEN_DISABLED")
-                quiet()
+                quiet(true)
                 combat = false
                 event("PLAYER_REGEN_ENABLED")
                 resumed()
                 onTaxi = true
                 event("PLAYER_CONTROL_LOST")
-                quiet()
+                quiet(true)
                 event("PLAYER_LEAVING_WORLD")
                 event("PLAYER_ENTERING_WORLD", false, false)
-                quiet()
+                quiet(true)
                 onTaxi = false
                 event("PLAYER_CONTROL_GAINED")
                 resumed()
@@ -23775,7 +23786,7 @@ do
                 event("PLAYER_REGEN_DISABLED")
                 member = "replacement"
                 event("GROUP_ROSTER_UPDATE")
-                quiet()
+                quiet(true)
                 combat = false
                 event("PLAYER_REGEN_ENABLED")
                 assert(join:IsShown() and not arrow:IsShown(), "Require agreement after a roster change in combat")
@@ -23866,7 +23877,7 @@ do
                     resumed()
                     combat = true
                     event("PLAYER_REGEN_DISABLED")
-                    quiet()
+                    quiet(true)
                     event("ENCOUNTER_END", 3584, "Boss", 1, 3, 0)
                     event("ENCOUNTER_END", 3585, "Another", 1, 3, 1)
                     combat = false
@@ -30280,7 +30291,7 @@ do
     cash, onTaxi, clock = cash - price, true, clock + 1
     event("TAXIMAP_CLOSED")
     event("PLAYER_CONTROL_LOST")
-    assert(hud() == "In transit" and ledger.spent == 30 and not WhatNowCharacter.progress[savedTrip.intent])
+    assert(hud() == "Find Runecloth" and select(2,hud()) == "Winterfall Village" and ledger.spent == 30 and not WhatNowCharacter.progress[savedTrip.intent])
     map, x, y, subzone, onTaxi, clock = 1452, landingX, landingY, "Everlook", false, clock + 180
     event("PLAYER_CONTROL_GAINED")
     assert(hud() == "Find Runecloth" and namedFrame("WhatNowDirectionArrow"):IsShown()
@@ -37827,7 +37838,7 @@ do
         cash, onTaxi, clock = cash - fare, true, clock + 1
         event("TAXIMAP_CLOSED")
         event("PLAYER_CONTROL_LOST")
-        assert(hud() == "In transit" and ledger.spent == fare and not WhatNowCharacter.progress[intent])
+        assert(hud() == "Check PvP quests" and select(2,hud()) == "Wizzik Dustfizz" and ledger.spent == fare and not WhatNowCharacter.progress[intent])
         onTaxi, clock = false, clock + 190
         map, x, y, zone = 1446, 0.51, landingY, "Tanaris"
         event("PLAYER_CONTROL_GAINED")
@@ -39593,8 +39604,9 @@ do
 end
 
 do
-    local savedState, savedCombat, savedTaxi = WhatNowCharacter, combat, onTaxi
-    WhatNowCharacter = nil
+    local savedState, savedCombat, savedTaxi, savedQuests = WhatNowCharacter, combat, onTaxi, quests
+    -- This timer-only login has no task to keep. Do not inherit an earlier quest fixture.
+    WhatNowCharacter, quests = nil, {}
     local event = boot()
     local state = WhatNowCharacter
     local function option(label)
@@ -39649,14 +39661,14 @@ do
     onTaxi = true
     event("PLAYER_CONTROL_LOST")
     SlashCmdList.WHATNOW("session skip")
-    assert(hud() == "In transit" and not state.playWindow and not state.prefs.sessionSeconds)
+    assert(hud() == "In transit" and not state.playWindow and not state.prefs.sessionSeconds, hud())
     onTaxi = false
     event("PLAYER_CONTROL_GAINED")
     assert(hud() ~= "In transit" and not state.playWindow and not prompt:IsShown())
     event("PLAYER_ENTERING_WORLD", true, false)
     assert(prompt:IsShown() and option("Skip timer"))
 
-    WhatNowCharacter, combat, onTaxi = savedState, savedCombat, savedTaxi
+    WhatNowCharacter, combat, onTaxi, quests = savedState, savedCombat, savedTaxi, savedQuests
     print("PASS the login play-time prompt waits for safety, keeps the play window on reload and preserves manual pause")
 end
 
@@ -40330,7 +40342,7 @@ do
     arrow.scripts.OnDragStart(arrow)
     combat = true
     event("PLAYER_REGEN_DISABLED")
-    assert(hud() == "In combat" and not arrow:IsShown() and not arrow.moving, "Suspending guidance ends the arrow drag")
+    assert(hud() == "Go to destination" and select(2,hud()) == "Tran'rek" and not arrow:IsShown() and not arrow.moving, "Suspending guidance ends the arrow drag")
     combat = false
     event("PLAYER_REGEN_ENABLED")
     assert(arrow:IsShown())

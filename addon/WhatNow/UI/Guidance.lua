@@ -1434,9 +1434,72 @@ function Guidance.create(dispatch, prefs)
         npcMarker.update(approach, position, localStep)
     end
 
-    function view.render(plan, state, snapshot)
+    -- Only display fields survive an interruption. Never feed a previous step,
+    -- item query, bearing or action handler back to the planner or the map.
+    local lastTask, boarded
+    function view.boardFlight()
+        -- Booking may cause a grounded refresh before UnitOnTaxi becomes true.
+        boarded = lastTask
+    end
+
+    function view.forgetQuest(id)
+        if lastTask and lastTask.quest == id then lastTask = nil end
+        if boarded and boarded.quest == id then boarded = nil end
+    end
+
+    local function rememberedTask(plan, state, snapshot, model, cardData)
+        local step = plan.current or plan.status
+        if not (state and snapshot and snapshot.worldReads == "enabled" and step
+            and (plan.current or step.dailyReal or step.weeklySource or step.weeklyJoin or step.weeklyPartyButton)) then return end
+        local task = {
+            label = model.label, destination = step.destination or step.title, title = step.title,
+            key = step.key, quest = step.quest, icon = model.icon ~= nil,
+            goal = state.prefs.goal, content = state.prefs.content, owner = state.prefs.owner,
+        }
+        if plan.current and step.key == plan.objectiveKey and plan.objectiveLabel then
+            local farm = step.farmTravel and app.Economy.byItem[step.item]
+            task.objectiveLabel = farm and ("Find " .. farm.term) or plan.objectiveLabel
+            task.objectiveDestination = plan.objectiveDestination or step.title
+        end
+        if cardData then
+            task.card = {
+                action = cardData.action, link = cardData.link, tab = cardData.tab, title = cardData.title,
+                count = not step.dailyReal and cardData.count or nil, checked = cardData.checked, zone = cardData.zone,
+                mob = cardData.mob, bossFirst = cardData.bossFirst,
+            }
+        end
+        return task
+    end
+
+    function view.taskModel(plan, state, snapshot)
         local model = Guidance.model(plan)
-        data = objectiveCard(plan, snapshot, model)
+        local status = not plan.current and plan.status
+        local riding = status and status.label == "In transit"
+        local held
+        local trip = state and state.flight and state.flight.pending
+        if not trip or trip.arrived or app.State.isPaused(state) or not snapshot or snapshot.worldReads == "dead or ghost" then
+            boarded = nil
+        elseif riding and boarded then
+            lastTask = boarded
+        end
+        if lastTask and state and status and (riding or status.label == "In combat")
+            and lastTask.goal == state.prefs.goal and lastTask.content == state.prefs.content
+            and lastTask.owner == state.prefs.owner and not (state.progress and state.progress[lastTask.key]) then
+            local underlying = (riding or lastTask.label == "Take flight") and lastTask.objectiveLabel
+            held = {
+                label = underlying or lastTask.label, title = lastTask.title, reason = status.reason,
+                destination = underlying and lastTask.objectiveDestination or lastTask.destination,
+            }
+            model.label, model.icon, data = held.label, lastTask.icon, lastTask.card
+        else
+            data = objectiveCard(plan, snapshot, model)
+            lastTask = rememberedTask(plan, state, snapshot, model, data)
+        end
+        return model, held
+    end
+
+    function view.render(plan, state, snapshot)
+        local model, held = view.taskModel(plan, state, snapshot)
         choosePlayTime = not plan.current and plan.status and plan.status.choosePlayTime
         hud:Show()
         local size = state and state.prefs.scale
@@ -1506,9 +1569,18 @@ function Guidance.create(dispatch, prefs)
         destination:SetPoint("TOPRIGHT", data and -13 or -26, 0)
         if state then placeArrow(state.prefs.arrowX, state.prefs.arrowY) end
         local indoor = cue and cue.indoor
-        view.updateDirection(cue, indoor and indoor.position or (cue and cue.weeklyCompass) or app.Evidence.value(snapshot, "position"), state, snapshot)
+        view.updateDirection(held or cue, indoor and indoor.position or (cue and cue.weeklyCompass) or app.Evidence.value(snapshot, "position"), state, snapshot)
         view.reflowCue()
-        Icon.render(objective, model.icon)
+        if held then
+            Icon.dismiss(objective)
+            Icon.render(objective, lastTask.art)
+            objective.target = nil
+        else
+            local texture = Icon.render(objective, model.icon)
+            if lastTask and model.icon then
+                lastTask.art = {texture=texture, quest=model.icon.quest, turnIn=model.icon.turnIn}
+            end
+        end
         local forecastRecheck
         if timeline and timeline.visible() then
             local tracks, notice = app.Quests.attunements(state, snapshot, plan.current or plan.deferredDungeon)
@@ -1516,7 +1588,7 @@ function Guidance.create(dispatch, prefs)
         end
         if journal and journal.visible() then journal.render(plan, state, snapshot) end
         if not details:IsShown() then return forecastRecheck end
-        local step = plan.current or plan.status
+        local step = held or plan.current or plan.status
         if view.mode == "rewards" and not step.questRewards then view.mode = "details" end
         local settings = view.mode == "settings"
         local comparing = view.mode == "rewards"
@@ -1750,6 +1822,7 @@ function Guidance.create(dispatch, prefs)
         return journal and journal.gearPlanVisible()
     end
     function view.hide()
+        lastTask, boarded = nil, nil
         hud:Hide()
         view.updateDirection()
         details:Hide()

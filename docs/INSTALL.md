@@ -409,11 +409,14 @@ and `over allowance`. The last two distinguish money set aside from the
 remaining flight budget. This line omits names and amounts and clears when
 the map closes or an eligible flight replaces the check.
 
-During a taxi ride the cue says **In transit** (**Em voo** in ptBR).
-An expected destination appears only for a tracked departure that has
-yet to arrive. A previous unpaid or unconfirmed fare can remain on the
-report without supplying a destination. Check the new cue and the log
-after landing before treating a quest as ready.
+In combat and on a taxi, the cue keeps your last task and its destination.
+When you board a suggested flight, the cue shows the objective behind
+the trip. The destination names your goal and may differ from the landing.
+The arrow and live controls wait for fresh information. Right-click for
+the reason. The report still describes the suspended planner. If you
+reload mid-flight or have no previous task, **In transit** can appear.
+After combat or landing, WhatNow checks the task again.
+[#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
 For a flight check, open the native map and run the report before
 selecting a route. `flight quote=reserved` means the planner has set

@@ -2,6 +2,14 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Task continuity in combat and transit [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
+
+The reported cue showed **In combat**. Nine simulated 71542 classes on the .517 ZIP kept the prior quest action and destination in the HUD during combat and an untracked taxi ride. Diagnostics still reported protected world reads. A changed quest was reconsidered after combat, the pinned task returned after landing, and pause and death retained precedence.
+
+A separate simulated booking switched the underlying plan between selection and takeoff. The cue kept the booked farm or PvP objective, without another boarding instruction. The destination describes the task, with no inferred landing or reward.
+
+Check the visible cue, arrow removal, retained card, controls and replanning on the signed-in client for WN-S01, WN-S02, WN-S04 and WN-T15 under [#11](https://github.com/felipebarbosa4/whatnow/issues/11). The remembered cue is local to this UI load.
+
 ## Flight approaches after an unaffordable quote [#1217](https://github.com/felipebarbosa4/whatnow/issues/1217)
 
 In the .515 ZIP with a synthetic 100-copper allowance, a 101-copper quote correctly removed the reservation. Closing the map still sent all nine classes back to the recorded departure.
