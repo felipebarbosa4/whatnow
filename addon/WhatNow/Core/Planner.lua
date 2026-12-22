@@ -3203,6 +3203,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         elseif blockedCost then
             plan.status = status("Hand-in pending", blockedCost.reason)
             plan.status.title = blockedCost.title
+            -- A specialized hand-in can be idle too. Keep charge evidence for
+            -- recovery without treating this status as a player commitment.
+            if not (preference or state.pinned or state.finish or committedTravel or itemGoal
+                or selectedKey or snapshot.questDialogue) then
+                plan.status.deferredCharge = true
+                plan.status.chargeState, plan.status.chargeRead = blockedCost.chargeState, blockedCost.chargeRead
+            end
         elseif listedTurnIn and not (state.pinned or preference) then
             plan.status = skippedQuest(listedTurnIn, snapshot)
         elseif listedTurnIn then

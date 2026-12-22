@@ -29,6 +29,11 @@ loading screens hide the route until WhatNow can check the party, destination
 and daily reward again. A roster change requires fresh agreement. A login or
 reload clears the in-memory agreement.
 
+After In Demand is complete, an unknown hand-in fee can wait while Auto
+looks for a verified daily boss. The game must confirm the fee before
+Auto can send you to turn in the quest. An unavailable fee never counts
+as zero. [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
+
 Inside the matching dungeon, the arrow points straight at the boss marker
 on your floor. It cannot trace corridors. With no clear marker, the card
 keeps the boss and reward visible without a direction. A boss defeat ends

@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Deferred charges after In Demand [#828](https://github.com/felipebarbosa4/whatnow/issues/828)
+
+The [signed-in .513 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890) showed The Hidden Chamber, an unconfirmed cost and no direction after weekly completion. It did not establish an eligible daily boss or the native quest tag. A .513 package simulation with a dungeon-tagged return suppressed an eligible Blackrock Depths search. The .514 simulation checks the same fee transition across tagged and ordinary quests, timed and open play, a missing alternative, a stale LFG click and recovery after a confirmed zero charge.
+
+On the signed-in client check that a verified daily choice can appear with a pending charge and the completed weekly stays retired. If no boss qualifies, check the reason in Details. Confirm that the actual charge and separate reward still need live evidence. Keep pins, existing travel and spending limits intact.
+
 ## Spelunker boss card [#312](https://github.com/felipebarbosa4/whatnow/issues/312)
 
 The reported Archaedas cue named the dungeon credit without explaining the award. The card uses the [verified Spelunker criteria](FOREVER_71346.md#spelunker-challenges) and the current one-point eligibility check. [Blizzard's Legacy overview](https://news.blizzard.com/en-us/article/24307383/get-to-know-the-world-of-warcraft-forever-legacy-system), reviewed 2026-12-22, describes the account perks. Each fraction counts confirmed dungeons. Only the completed challenge can earn the point.
