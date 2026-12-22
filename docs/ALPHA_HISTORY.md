@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.504**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.505**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **499 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.504 are the published updates after project recovery.
+GitHub lists **500 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.505 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.504
+## Alpha.271–alpha.505
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -544,3 +544,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.502](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.502) | Skips weekly runs that take too long | Shows travel to another entrance separately when its dungeon time is still unknown. |
 | [alpha.503](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.503) | Shows one item and its source | Keeps the full material checklist under More. |
 | [alpha.504](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.504) | Reserves time for distant weekly wings | Keeps the direction to the agreed gate when the approach still fits. |
+| [alpha.505](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.505) | Skips blocked class book checks | Keeps the quest and restores the North arrow when access and the route are confirmed. |
