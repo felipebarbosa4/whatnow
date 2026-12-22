@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.513**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.514**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **508 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.513 are the published updates after project recovery.
+GitHub lists **509 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.514 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.513
+## Alpha.271–alpha.514
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -553,3 +553,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.511](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.511) | Recovers daily party directions | The arrow returns after combat, flight or outdoor loading if the party and reward still match. |
 | [alpha.512](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.512) | Keeps the agreed daily boss inside the dungeon | Follow its marker on your floor. A confirmed defeat ends the arrow and loot is checked separately. |
 | [alpha.513](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.513) | Explains Spelunker credit | One card shows the boss, dungeon, progress and full reward. A matching marker guides you on the current floor. |
+| [alpha.514](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.514) | Defers blocked hand-ins | Auto can show an eligible daily boss after weekly completion while it waits for a confirmed quest cost. |
