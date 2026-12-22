@@ -331,6 +331,13 @@ When completion is confirmed, promote the next feasible step without asking whet
 
 When a combat or taxi signal becomes unreadable and the character is confirmed alive, preserve an already interrupted objective. Keep a prior safe cue in memory only if the interruption has yet to be confirmed. Show **Waiting** in that case. Never infer a landing, payment, quest credit or fresh action from a missing signal. A pause or a gap with unreadable life state clears the held cue.
 
+When the character is alive but travel flags are unreadable, retry at
+1, 2 and 5 seconds from the first wait. The same schedule applies if the
+matching combat or taxi flag remains set when control returns. Repeated
+recovery events do not extend the window. Use the existing refresh timer
+and keep earlier deadlines. Return to event-driven updates after the last
+retry. Only fresh observations can restore a direction or advance a task.
+
 **Later** defers a step; it does not complete it. **Skip** changes the plan; it does not remove prerequisites. Automatic completion and manual completion keep distinct evidence.
 
 ## Details only on request

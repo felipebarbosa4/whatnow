@@ -114,6 +114,31 @@ local function watchRecheck(at)
     cooldownCheck = pending
 end
 
+local function boundedRetry(start, now)
+    local elapsed = now - start
+    if elapsed >= 5 then
+        snapshot.autoRetry = "events"
+        return
+    end
+    snapshot.autoRetry = "pending"
+    return start + (elapsed < 1 and 1 or elapsed < 2 and 2 or 5)
+end
+
+-- A control event can precede the updated travel flags. It only requests
+-- another capture. The adapter still gates every world read and action.
+local function recoveryRecheck()
+    local now, status = snapshot.observedAt, not plan.current and plan.status
+    local waiting = status and status.label == "Waiting" and snapshot.awaitingTravelState
+    local stale = status and (status.label == "In transit" or status.label == "In combat")
+        and context.releasedTravel == snapshot.worldReads
+    if not ((waiting or stale) and app.Evidence.finite(now) and C_Timer and type(C_Timer.NewTimer) == "function") then
+        context.releasedTravel, context.recoverySince = nil, nil
+        return
+    end
+    if not context.recoverySince or now < context.recoverySince then context.recoverySince = now end
+    return boundedRetry(context.recoverySince, now)
+end
+
 -- Loading a zone can leave an idle plan without a position or a price.
 -- Allow one fixed retry window per outdoor map during a continuous wait.
 -- Trust the sampled player map, never a zone event or its payload.
@@ -151,12 +176,7 @@ local function idleRecheck()
         step.label = elapsed < 5 and "Finding route" or "Waiting for position"
         step.reason = "Your outdoor position is unavailable. WhatNow will update the route automatically."
     end
-    if elapsed >= 5 then
-        snapshot.autoRetry = "events"
-        return
-    end
-    snapshot.autoRetry = "pending"
-    return start + (elapsed < 1 and 1 or elapsed < 2 and 2 or 5)
+    return boundedRetry(start, now)
 end
 
 local function watchMovement()
@@ -1418,7 +1438,8 @@ refresh = function()
     plan.merchantNote = app.Economy.merchantNote(state, snapshot)
     app.Quests.decorateCollection(current, snapshot, context.questCollections)
     app.Quests.describeUnlock(current)
-    local retry = idleRecheck()
+    local recovery = recoveryRecheck()
+    local retry = idleRecheck() or recovery
     app.Planner.describeQuest(plan, snapshot)
     local taskRecheck = current and (current.questRecheckAt or current.recipeRecheckAt or current.raidRecheckAt
         or current.fishingSkillRecheckAt or current.enchantRecheckAt)
@@ -1843,6 +1864,13 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             view.nameplateChanged(unit, event == "NAME_PLATE_UNIT_REMOVED")
         end
     elseif view and state and canGuide() then
+        if event == "PLAYER_REGEN_ENABLED" then
+            context.releasedTravel = "combat"
+        elseif event == "PLAYER_CONTROL_GAINED" then
+            context.releasedTravel = "taxi flight"
+        elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_CONTROL_LOST" then
+            context.releasedTravel, context.recoverySince = nil, nil
+        end
         if context.autoFarm or context.autoLoot then
             local inventory = event == "BAG_UPDATE_DELAYED" or event == "PLAYER_MONEY"
             local observed = inventory and app.Forever.read(GetTime)

@@ -3061,6 +3061,102 @@ do
         print("PASS combat and taxi bridge unreadable travel signals without leaking routes or ignoring pause and life state")
     end
     do
+        local oldBuild, oldTimer, oldTime, oldClass = build, C_Timer, GetTime, class
+        build, locale, first.ready = "71542", "enUS", false
+        local now, nextTimer = 247
+        GetTime = function() return now end
+        C_Timer = {NewTimer=function(delay, callback)
+            local timer = {at=now + delay, callback=callback}
+            function timer:Cancel() self.cancelled = true end
+            nextTimer = timer
+            return timer
+        end}
+        local function fire(seconds)
+            local timer = assert(nextTimer, "No recovery timer")
+            assert(not timer.cancelled and timer.at == now + seconds,
+                "Expected recovery in " .. seconds .. "s, got " .. (timer.at - now))
+            now, nextTimer = timer.at, nil
+            timer.callback()
+        end
+        local function noRetry()
+            assert(not nextTimer or nextTimer.cancelled or nextTimer.at > now + 5)
+        end
+        for _, ride in ipairs({false, true}) do
+            local lost = ride and "PLAYER_CONTROL_LOST" or "PLAYER_REGEN_DISABLED"
+            local back = ride and "PLAYER_CONTROL_GAINED" or "PLAYER_REGEN_ENABLED"
+            local function signal(value)
+                combat, onTaxi = not ride and value, ride and value
+            end
+            local function interrupt()
+                signal(false)
+                event = start()
+                SlashCmdList.WHATNOW("pin")
+                signal(true)
+                event(lost)
+                noRetry()
+                assert(hud() == "Do quest objectives")
+            end
+            for _, token in ipairs(app.Pack.classes) do
+                class = token
+                interrupt()
+                local pinned, window = WhatNowCharacter.pinned, WhatNowCharacter.playWindow.start
+                signal(secret)
+                event(back)
+                assert(hud() == "Do quest objectives" and not namedFrame("WhatNowActionArrow"):IsShown())
+                signal(false)
+                fire(1) -- No further game event.
+                assert(namedFrame("WhatNowActionArrow"):IsShown() and WhatNowCharacter.current == pinned, token)
+                assert(WhatNowCharacter.pinned == pinned and not WhatNowCharacter.progress[pinned]
+                    and WhatNowCharacter.playWindow.start == window)
+                noRetry()
+            end
+            interrupt()
+            event(back) -- The first read still reports combat or flight.
+            local pending = nextTimer
+            event(back)
+            assert(nextTimer == pending and readDiagnostic():find("auto recheck=pending", 1, true))
+            fire(1)
+            assert(hud() == "Do quest objectives" and not namedFrame("WhatNowActionArrow"):IsShown())
+            signal(secret)
+            fire(1)
+            assert(readDiagnostic():find("quest coverage=unknown", 1, true))
+            signal(false)
+            first.ready = true
+            fire(3)
+            assert(readDiagnostic():find("guidance=quest hand-in", 1, true))
+            assert(not WhatNowCharacter.progress[WhatNowCharacter.pinned])
+            first.ready = false
+            interrupt()
+            signal(secret)
+            event(back)
+            fire(1)
+            fire(1)
+            fire(3)
+            event(back)
+            assert(readDiagnostic():find("auto recheck=events", 1, true))
+            noRetry()
+            signal(false)
+            event("QUEST_LOG_UPDATE")
+            assert(namedFrame("WhatNowActionArrow"):IsShown())
+            for _, stop in ipairs({"pause", "dead", "exit"}) do
+                interrupt()
+                signal(secret)
+                event(back)
+                local stale = nextTimer
+                if stop == "pause" then SlashCmdList.WHATNOW("pause")
+                elseif stop == "dead" then dead = true event("PLAYER_DEAD")
+                else event("PLAYER_LEAVING_WORLD") end
+                assert(stale.cancelled)
+                signal(false)
+                stale.callback()
+                assert(not namedFrame("WhatNowActionArrow"):IsShown())
+                dead = false
+            end
+        end
+        build, C_Timer, GetTime, class = oldBuild, oldTimer, oldTime, oldClass
+        print("PASS bounded recovery restores fresh guidance after delayed combat and taxi reads across nine classes")
+    end
+    do
         local oldBuild = build
         build, locale, first.ready = "71542", "enUS", false
         for _, ride in ipairs({false, true}) do

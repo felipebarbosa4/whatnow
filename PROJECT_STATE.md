@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- Alpha.523 candidate under [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220) adds bounded rechecks for delayed combat and taxi flags. The focused replay passed. Verify release CI, publication and rollback before changing the installed checkpoint.
+
 - [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.522 the reviewed input is alpha.521. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
 
 - [Release coverage #1235](https://github.com/felipebarbosa4/whatnow/issues/1235) expands the [class report](docs/validation/RELEASE_COVERAGE.md) on the unchanged public alpha.522 ZIP. All 54 profiles passed both isolated scenarios (108 simulations) and the validator rejected 13 invalid inputs. The second scenario covers a carried upgrade, faction-specific linen gathering, protected crafting stock, Hearthstone readiness, changing flight quotes and quest credit. WN-C03 still requires signed-in evidence.
