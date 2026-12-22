@@ -53,6 +53,25 @@ def validate(lines):
     return [rows[key] for key in CASES]
 
 
+def validate_routines(lines):
+    farms = {"Alliance": "Jangolode Mine", "Horde": "The Merchant Coast"}
+    results = {}
+    for line in lines:
+        build, token, faction, level, *observations = line.split("|")
+        key = int(build), token, faction
+        if key not in CASES or key in results or level != "60":
+            raise ValueError(f"Unexpected or duplicate routine {key}")
+        if observations != ["5", farms[faction], "3", "8", "Use Hearthstone", "40", "55", "0", "true", "true"]:
+            raise ValueError(f"Unexpected routine evidence for {key}: {observations}")
+        gain, farm, reserved, kept, hearth, first, second, spent, crafted, rewarded = observations
+        results[key] = dict(agility_gain=int(gain), farm=farm, linen_reserved=int(reserved),
+                            linen_kept=int(kept), return_action=hearth, fare_quotes=[int(first), int(second)],
+                            fare_spent=int(spent), output_observed=crafted == "true", rewarded=rewarded == "true")
+    if len(results) != len(CASES):
+        raise ValueError(f"Missing routines {sorted(set(CASES) - results.keys())}")
+    return results
+
+
 def replay(script, path, root, args):
     lua = shutil.which("lua5.1")
     if lua:
@@ -67,6 +86,23 @@ def replay(script, path, root, args):
     vm.globals().print = output.append
     vm.execute(script)
     return output
+
+
+def run_scenario(stage, prefix, filename, version):
+    script = prefix + "\n" + (ROOT / "tests" / filename).read_text(encoding="utf-8")
+    path = stage / filename
+    path.write_text(script, encoding="utf-8")
+    lines = []
+    for build, token, faction in CASES:
+        args = [(stage / "WhatNow").as_posix(), token, faction, str(build), version]
+        try:
+            line, = replay(script, path, stage, args)
+            if line.split("|")[:3] != [str(build), token, faction]:
+                raise ValueError(f"Wrong profile returned {line}")
+            lines.append(line)
+        except Exception as error:
+            raise RuntimeError(f"Failed {filename} {build} {token} {faction}") from error
+    return lines
 
 
 def run(archive):
@@ -86,35 +122,30 @@ def run(archive):
             z.extractall(stage)
         source = (ROOT / "tests/replay.lua").read_text(encoding="utf-8")
         prefix, _ = source.split("\n-- Synthetic client setup ends here.\n")
-        scenario = (ROOT / "tests/coverage.lua").read_text(encoding="utf-8")
-        script = prefix + "\n" + scenario
-        path = stage / "coverage.lua"
-        path.write_text(script, encoding="utf-8")
-        lines = []
-        for build, token, faction in CASES:
-            args = [(stage / "WhatNow").as_posix(), token, faction, str(build), manifest["addon_version"]]
-            try:
-                line, = replay(script, path, stage, args)
-                if line.split("|")[:3] != [str(build), token, faction]:
-                    raise ValueError(f"Wrong profile returned {line}")
-                lines.append(line)
-            except Exception as error:
-                raise RuntimeError(f"Failed {build} {token} {faction}") from error
+        lines = run_scenario(stage, prefix, "coverage.lua", manifest["addon_version"])
         rows = validate(lines)
-        check_failures(pack, lines)
+        routine_lines = run_scenario(stage, prefix, "coverage_routine.lua", manifest["addon_version"])
+        routines = validate_routines(routine_lines)
+        for row in rows:
+            row["routine"] = routines[row["build"], row["token"], row["faction"]]
+        rejected = check_failures(pack, lines, routine_lines)
         return dict(addon=manifest["addon_version"], pack=pack["revision"], edition=pack["edition"],
                     interface=manifest["interface"], sha256=hashlib.sha256(candidate.read_bytes()).hexdigest(),
                     evidence="Synthetic Lua 5.1", region="unspecified", levels=[59, 60],
                     domains=["onboarding", "session", "equipment roles", "quests", "class books", "bag pointer",
-                             "navigation", "pause and reload", "compatibility"], cases=rows)
+                             "navigation", "pause and reload", "compatibility", "carried gear", "local farm",
+                             "profession stock", "Hearthstone", "taxi offers"],
+                    cases=rows, rejection_checks=rejected)
 
 
-def check_failures(pack, lines):
+def check_failures(pack, lines, routines):
+    rejected = 0
     # Exercise the same validators against omissions and corrupt evidence.
     for bad in (BUILDS[:-1], (*BUILDS, BUILDS[0]), (*BUILDS, 99999)):
         try:
             check_scope({**pack, "builds": bad})
         except ValueError:
+            rejected += 1
             continue
         raise RuntimeError("Release build mismatch passed coverage checks")
     for bad in (lines[1:], lines + lines[:1], [lines[0].replace("Alliance", "Unknown"), *lines[1:]],
@@ -122,15 +153,27 @@ def check_failures(pack, lines):
         try:
             validate(bad)
         except ValueError:
+            rejected += 1
             continue
         raise RuntimeError("Invalid coverage passed verification")
+    for bad in (routines[1:], routines + routines[:1],
+                [routines[0].replace("Jangolode Mine", "The Merchant Coast"), *routines[1:]],
+                [routines[0].replace("|55|0|", "|55|55|"), *routines[1:]],
+                [routines[0].rsplit("|", 1)[0], *routines[1:]]):
+        try:
+            validate_routines(bad)
+        except ValueError:
+            rejected += 1
+            continue
+        raise RuntimeError("Invalid routine passed verification")
+    return rejected
 
 
 def markdown(report):
     lines = [
         "# WhatNow class coverage",
         "",
-        f"**{len(report['cases'])} synthetic cases passed** for {report['addon']} on WoW {report['edition']} "
+        f"**{len(report['cases'])} synthetic profiles passed** for {report['addon']} on WoW {report['edition']} "
         f"with pack `{report['pack']}` and interface {report['interface']}.",
         "",
         f"ZIP SHA-256 `{report['sha256']}`",
@@ -149,7 +192,10 @@ def markdown(report):
                      f" {roles} | {row['book']} → {row['quest']} → {row['reward']} |")
     lines.extend([
         "",
-        "## What each case covers",
+        "Each profile runs two separate Lua clients. The routine starts from a new character state "
+        "with setup complete. Each JSON case includes the observed routine values.",
+        "",
+        "## Class and quest scenario",
         "",
         "- No guide at 59. At 60, complete the welcome, skip the timer, start Auto for 30 minutes, open settings, "
         "switch to Quests and back, reload with 29 minutes left, skip on return and reload without a timer.",
@@ -165,6 +211,21 @@ def markdown(report):
         "entrance arrow and the reward item, reject the wrong wing and NPC, and use an indoor arrow "
         "only with a waypoint. Withdraw it when the marker disappears. Require the turn-in event for progress.",
         "- Preserve progress on a simulated unsupported build.",
+        "",
+        "## Equipment, gathering, crafting and travel scenario",
+        "",
+        "- Auto locates the stronger cloak in backpack slot 2 and shows +5 Agility. Equipping it ends that review.",
+        "- On changing zones, Alliance goes to Jangolode Mine and Horde to The Merchant Coast. "
+        "A full bag prevents gathering. A partial stack makes linen eligible again.",
+        "- Request three Linen Bandages, keep eight cloth protected and reserve only three more. "
+        "Wait for the output before granting credit.",
+        "- Wait for observed Hearthstone readiness and respect the choice to save it. "
+        "Withdraw an unreadable taxi fare between quotes of 40 and 55 copper. Closing the map spends nothing.",
+        "- Restore automatic Hearthstone guidance, simulate an arrival and require a separate quest receipt. "
+        "Keep the observed craft completion.",
+        "",
+        f"**{report['rejection_checks']} rejection checks** cover invalid build sets, missing and duplicate results, "
+        "wrong profiles, malformed evidence, faction mismatch and incorrect spending.",
         "",
         "## Limits and reproduction",
         "",
@@ -189,4 +250,5 @@ if __name__ == "__main__":
     output.mkdir(exist_ok=True)
     for suffix, text in (("json", json.dumps(report, indent=2, sort_keys=True) + "\n"), ("md", markdown(report))):
         (output / f"coverage-report.{suffix}").write_bytes(text.encode("utf-8"))
-    print(f"PASS {len(report['cases'])} synthetic class cases and 8 rejection checks for {report['sha256']}")
+    print(f"PASS {len(report['cases'])} profiles with two isolated scenarios each "
+          f"and {report['rejection_checks']} rejection checks for {report['sha256']}")
