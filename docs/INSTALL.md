@@ -14,6 +14,13 @@ The [compact item card](preview/step-card.svg) shows the action, boss in orange,
 
 On a farm, orange identifies the enemy or resource node. **Stock** shows how many more units you need for the current craft after reserves. A timed collection target tracks new units gained since the start. **Vendor est.** shows the conservative value Auto compared over the displayed time, including travel and fare where applicable. It includes vendor value for unsold drops. Only actual transactions change your balance. [#1146](https://github.com/felipebarbosa4/whatnow/issues/1146)
 
+After **In Demand**, solo Auto can point to **Join LFG** for a dungeon
+where a boss can still drop Tarnished Undermine Reals for gear. The card
+names one dungeon. Right-click it for the boss and timing. Clicking the
+button opens Group Finder and can select the matching activity. Confirm
+your role and post there yourself. A matching active post can show
+**Browse LFG** instead. [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
+
 For a ready item in your bags, the card can show **Bag 1 · Slot 3** or a
 backpack slot. Open the bag and the arrow points to the item when the game
 can identify its button. Otherwise the arrow stays on the card. You decide

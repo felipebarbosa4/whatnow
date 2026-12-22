@@ -8,8 +8,8 @@ local encounters, byEncounter = {}, {}
 for _, entry in ipairs(app.Pack.dungeonTiming.encounters) do encounters[entry.id] = entry end
 for _, entry in ipairs(profile.encounters) do byEncounter[entry.encounter] = entry end
 
-function Reals.status(snapshot, encounter)
-    local row, day = byEncounter[encounter], snapshot.dailyWindow
+local function bossStatus(snapshot, encounter, day)
+    local row = byEncounter[encounter]
     if not row or not snapshot.compatible or not (day and day.boundary and day.resetIn)
         or day.build ~= snapshot.build or day.mode ~= E.value(snapshot, "gameMode")
         or E.value(snapshot, "unsafe") ~= false then return "unknown" end
@@ -27,6 +27,10 @@ function Reals.status(snapshot, encounter)
     local status = flag == true and "recorded" or (flag == false and "clear" or "unknown")
     observations[encounter] = status
     return status
+end
+
+function Reals.status(snapshot, encounter)
+    return bossStatus(snapshot, encounter, snapshot.dailyWindow)
 end
 
 local function openBeforeReset(snapshot, encounter, budget)
@@ -55,6 +59,100 @@ function Reals.describeSetRoutes(snapshot, candidates)
             step.reason = step.reason .. "\nThis boss can also drop today's Tarnished Undermine Reals."
         end
     end
+end
+
+-- Match the catalog's named boss and instance, never a weekly item, to
+-- the separate daily record. No receipt or active group is implied.
+local searches = {}
+for _, quest in ipairs(app.Pack.weeklyDungeons.quests) do
+    for _, target in ipairs(quest.targets) do
+        for _, entry in ipairs(profile.encounters) do
+            local boss = encounters[entry.encounter]
+            if boss and boss.map == target.map and boss.name == target.boss then
+                searches[#searches + 1] = {target=target, encounter=boss.id}
+            end
+        end
+    end
+end
+
+-- The live, read-only search can use today's native clock even if the
+-- client omits its mode. Never save or qualify timing with this window.
+local function searchDay(snapshot)
+    local day = snapshot.dailyWindow
+    if not day or day.mode ~= nil or day.boundary then return day end
+    local now = F.read(GetServerTime)
+    local left = F.read(C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset)
+    if E.integer(now) and now > 0 and now == snapshot.serverTime and now == F.read(GetServerTime)
+        and E.integer(left) and left > app.QuestCalendar.dailyClockMargin then
+        return {build=snapshot.build, boundary=now + left, resetIn=left}
+    end
+end
+
+local function preferred(option, best)
+    if not best then return true end
+    if option.total ~= best.total then return (option.total or math.huge) < (best.total or math.huge) end
+    return (option.distance or math.huge) < (best.distance or math.huge)
+end
+
+function Reals.afterWeekly(plan, snapshot, state)
+    if state.prefs.paused or state.prefs.content == "pvp" or plan.itinerary or snapshot.weeklyListing
+        or snapshot.worldReads ~= "enabled" or snapshot.questCoverage ~= "visible log"
+        or not snapshot.weeklyWindow or E.value(snapshot, "groupSize") ~= 0
+        or F.read(IsInInstance) ~= false or (state.flight and (state.flight.pending or state.flight.reservation))
+        or not E.finite(snapshot.observedAt) then return end
+    for _, quest in ipairs(snapshot.quests) do if app.Quests.weeklyDungeon[quest.id] then return end end
+    local function idle(reason)
+        plan.status.reason = "In Demand is complete. " .. reason .. " Auto will keep checking for other work."
+    end
+    local remaining, unavailable = app.State.sessionRemaining(state, snapshot.serverTime)
+    local day = searchDay(snapshot)
+    if unavailable or not (day and day.resetIn and day.boundary) then
+        return idle("Today's boss rewards are unconfirmed.")
+    end
+    -- Five minutes is a search cutoff, never a promise that a run fits.
+    local window = math.min(remaining or math.huge, day.resetIn)
+    if window <= 300 then return idle("There is little time to form a dungeon group before reset or session end.") end
+    local amount, info = F.characterCurrency(app.Pack.undermineGear.currency)
+    local cap = F.field(info, "maxQuantity", "number")
+    if not E.integer(amount) or not E.integer(cap) or cap == 0
+        or F.field(info, "useTotalEarnedForMaxQty", "boolean") ~= false then
+        return idle("Room for more Tarnished Undermine Reals is unconfirmed.")
+    end
+    if amount >= cap then return idle("Your Tarnished Undermine Reals are capped.") end
+    local estimate = day.mode and app.DungeonTiming.weeklyEstimates(state, snapshot)
+    local best, encounter, late
+    for _, row in ipairs(searches) do
+        if bossStatus(snapshot, row.encounter, day) == "clear" then
+            local option = app.Planner.dungeonSearchOption(snapshot, row.target, estimate)
+            if option then
+                if (option.total or option.allowance or 0) >= window then
+                    late = true
+                elseif preferred(option, best) then
+                    best, encounter = option, row.encounter
+                end
+            end
+        end
+    end
+    if not best then
+        return idle(late and "The measured dungeon visits exceed your available time."
+            or "No accessible dungeon boss has a confirmed open daily reward.")
+    end
+    local target = best.target
+    local listing, why = F.weeklyListing(snapshot, state, {
+        daily=day.boundary, encounter=encounter, week=snapshot.weeklyWindow, targets={target},
+    })
+    if not listing then return idle(why == "no match" and "Your group listing covers another activity."
+        or "Group Finder is unavailable for this dungeon.") end
+    local time = best.total and ("Estimated approach and visit: " .. math.ceil(best.total / 60) .. " min. Group search time varies.")
+        or "Group search and full run time are unknown."
+    local reason = target.boss .. " can drop Tarnished Undermine Reals for gear. Today's boss record is clear."
+    snapshot.weeklyListing, snapshot.weeklyLFGState = listing, why
+    plan.status = {label="Earn Reals", title=target.dungeon, destination=target.dungeon,
+        reason=reason .. "\n" .. time, dailyReal=true, weeklyJoin=true}
+    local cutoff = math.max(300, best.total or best.allowance or 0)
+    local left = window - cutoff
+    if best.timing then left = math.min(left, best.timing.expiresAt - snapshot.serverTime) end
+    return snapshot.observedAt + math.max(1, left)
 end
 
 local labels = { clear = "Still open", recorded = "Recorded today", unknown = "Check status" }

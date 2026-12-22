@@ -1078,14 +1078,23 @@ local weeklyWait = {
     ["active flag"] = {"Weekly already active", "The game reports In Demand is active. Waiting for its objectives in the quest log."},
     accepted = {"Weekly in log", "In Demand is in your log. WhatNow will recheck its objectives and the current group before suggesting the next step."},
     group = {"Weekly pickup pending", "The weekly route needs a confirmed solo player or an outdoor dungeon party."},
-    ["completion flag"] = {"Weekly flagged complete", "The game marks an In Demand quest complete. WhatNow will recheck after reset."},
-    rewarded = {"Weekly reward collected", "You already collected this week's In Demand reward."},
     ["no offer"] = {"Weekly unavailable", "Pix Xizzix had no In Demand quest for you this week."},
     map = {"Weekly route pending", "The game has not supplied a direction to Pix Xizzix in Booty Bay from here. WhatNow will recheck as your location updates."},
 }
 
 function Quests.describeWeeklyWait(plan, snapshot, state)
     local idle = plan.status
+    if idle and idle.label == "No verified task" and not plan.current and state and not state.prefs.goal
+        and not state.pinned and not state.finish and not snapshot.questDialogue then
+        local done = snapshot.weeklyPickupState == "completion flag" or snapshot.weeklyPickupState == "rewarded"
+        if not done and not snapshot.weeklyPickupState and snapshot.weeklyWindow then
+            for _, row in ipairs(weekly.quests) do
+                local saved = state.accepted[row.id]
+                if saved and saved.rewarded and saved.weeklyWindow == snapshot.weeklyWindow then done = true break end
+            end
+        end
+        if done then return app.DailyReals.afterWeekly(plan, snapshot, state) end
+    end
     local wait = weeklyWait[snapshot.weeklyPickupState]
     if not wait or plan.current or not idle or idle.label ~= "No verified task" or not state
         or (snapshot.weeklyPickupState == "accepted" and idle.skippedQuest ~= "quest charge")

@@ -23359,7 +23359,7 @@ do
             pix()
             C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == questID end
             event("QUEST_LOG_UPDATE")
-            assert(hud() == "Weekly flagged complete" and not arrow:IsShown(), hud())
+            assert(hud() == "No verified task" and not arrow:IsShown(), hud())
             C_QuestLog.IsQuestFlaggedCompleted, IsInRaid = nil, raidState
             quests, map = {}, 1455
             C_QuestLog.GetRequiredMoney, C_QuestLog.GetNextWaypoint = getMoney, getPoint
@@ -23439,6 +23439,67 @@ do
         local join
         for _, widget in ipairs(frames) do if widget.text == "Join LFG" then join = widget end end
         assert(join and not join:IsShown())
+        do
+            local money, flag, account = C_CurrencyInfo, C_QuestLog.IsQuestFlaggedCompleted, C_QuestLog.IsAccountQuest
+            local daily, instance = C_DateAndTime.GetSecondsUntilDailyReset, IsInInstance
+            local remaining, open, balance = 4000, 83937, 10
+            C_DateAndTime.GetSecondsUntilDailyReset = function() return remaining end
+            C_CurrencyInfo = {GetCurrencyInfo=function(id)
+                if id == 3469 then return {currencyID=id, discovered=true, isAccountWide=false, quantity=balance,
+                    maxQuantity=100, useTotalEarnedForMaxQty=false} end
+            end}
+            C_QuestLog.IsAccountQuest = function() return false end
+            C_QuestLog.IsQuestFlaggedCompleted = function(id)
+                if app.Quests.weeklyDungeon[id] then return id == questID end
+                return id ~= open
+            end
+            local pointer = namedFrame("WhatNowActionArrow")
+            local function search()
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Earn Reals" and select(2,hud()) == "Blackrock Depths", hud())
+                assert(pointer:IsShown() and pointer.points.RIGHT[1] == join and join:IsShown() and not arrow:IsShown())
+            end
+            local function withheld()
+                event("QUEST_LOG_UPDATE")
+                assert(not join:IsShown() and not pointer:IsShown() and hud() ~= "Earn Reals", hud())
+            end
+            search()
+            local mode = C_GameRules.GetActiveGameMode
+            C_GameRules.GetActiveGameMode = nil
+            search()
+            C_GameRules.GetActiveGameMode = mode
+            assert(opens == 0 and not WhatNowCharacter.accepted[questID])
+            open = 96189
+            join.scripts.OnClick()
+            assert(opens == 0 and select(2,hud()) == "Sunken Temple", "A changed daily opportunity needs a fresh click")
+            active = true
+            withheld()
+            active, open = false, nil
+            withheld()
+            open, remaining = 83937, 120
+            withheld()
+            remaining, balance = 4000, 100
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Review Real gear" and not join:IsShown(), "A ready gear review wins over another currency run")
+            balance, permitted = 10, false
+            withheld()
+            permitted, IsInInstance = true, function() return true end
+            withheld()
+            IsInInstance, C_QuestLog.IsAccountQuest = instance, function() return secret end
+            withheld()
+            C_QuestLog.IsAccountQuest = function() return false end
+            search()
+            join.scripts.OnClick()
+            assert(opens == 1 and updates == 1 and frame.activities[333] and not frame.activities[111] and not frame.activities[222])
+            join.scripts.OnClick()
+            assert(updates == 1 and frame.activities[333], "Keep an existing draft")
+            frame.activities, frame.dirty, frame.visible, opens, updates = {}, nil, false, 0, 0
+            C_CurrencyInfo, C_QuestLog.IsQuestFlaggedCompleted, C_QuestLog.IsAccountQuest = money, flag, account
+            C_DateAndTime.GetSecondsUntilDailyReset = daily
+            event("QUEST_LOG_UPDATE")
+            assert(hud() == "Talk to Pix" and not join:IsShown())
+            print("PASS completed weekly yields a live daily Real dungeon, guarded LFG click and return after reset")
+        end
         local requests, cached, nameFor = 0, {}, C_Item.GetItemNameByID
         -- The outer client may return zero for every item. This cold-cache
         -- case must lack both names and independent stock evidence.

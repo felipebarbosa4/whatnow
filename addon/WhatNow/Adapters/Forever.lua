@@ -1195,7 +1195,7 @@ local function weeklyActivities(activities, listing)
     local selected, missing, covered = {}, {}, {}
     local uncertain = false
     for _, target in ipairs(listing.targets) do
-        if listing.counts[target.item] == false then
+        if listing.daily or listing.counts[target.item] == false then
             local exact, whole
             local expected = listingName(target.dungeon)
             local localized = listingName(read(GetLFGDungeonInfo, target.dungeonID))
@@ -1242,7 +1242,7 @@ local function weeklySearch(listing)
     if #posted == 0 or #posted ~= #ids then return end
     local selected, _, covered, uncertain = weeklyActivities(activities, listing)
     if not next(selected) then
-        if uncertain then return nil, "no match" end
+        if uncertain or listing.daily then return nil, "no match" end
         local remaining = {}
         for _, target in ipairs(listing.targets) do
             if listing.counts[target.item] == false then remaining[#remaining + 1] = target.item end
@@ -1269,13 +1269,16 @@ local function canViewWeeklyPost(frame)
             and (not frame.dirty or readOne(frame.IsVisible, frame) == true))
 end
 
-function Forever.weeklyListing(snapshot, state)
-    local listing, reason = weeklyListingQuest(snapshot, state)
+function Forever.weeklyListing(snapshot, state, daily)
+    local listing, reason
+    if daily then listing = daily
+    else listing, reason = weeklyListingQuest(snapshot, state) end
     if not listing then return nil, reason end
     local posted, access = weeklyPostActive()
     -- The optional Vanilla shortcut cannot displace ordinary preparation
     -- on a client without this Group Finder interface.
     if access == "style" then return nil, access end
+    if daily and posted == false and not canViewWeeklyPost(LFGListingFrame) then return nil, "browser" end
     if posted == nil then return nil, access, listing end
     if listing.openOnly then
         if posted and not canViewWeeklyPost(LFGListingFrame) then return nil, "browser", listing end
@@ -1316,7 +1319,8 @@ end
 
 function Forever.openWeeklyListing(listing)
     if not listing or Forever.travelState() ~= false or Forever.weeklyWindow() ~= listing.week
-        or readOne(C_QuestLog.IsOnQuest, listing.id) ~= true or readOne(GetNumGroupMembers) ~= 0
+        or (not listing.daily and readOne(C_QuestLog.IsOnQuest, listing.id) ~= true)
+        or readOne(GetNumGroupMembers) ~= 0
         or weeklyPostActive() ~= (listing.posted or listing.search ~= nil) then return end
     if listing.search then return browseWeeklyListing(listing) end
     if not LFGListingFrame and type(GroupFinderVanillaStyle_LoadUI) == "function" then GroupFinderVanillaStyle_LoadUI() end
@@ -1351,6 +1355,7 @@ function Forever.openWeeklyListing(listing)
     for id, checked in pairs(frame.activities) do if checked and not selected[id] then return end end
     if #missing > 0 then return "No unique LFG match for " .. table.concat(missing, ", ") .. "." end
     if not next(selected) then return end
+    if listing.daily then return "Dungeon selected. Confirm your role and post in Group Finder." end
     return "Weekly dungeons selected. Confirm your role and post in Group Finder."
 end
 
