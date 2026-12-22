@@ -908,6 +908,24 @@ local function arrowCaption(arrow, pointer)
     end
 end
 
+-- Compare in UIParent units only for an explicit report. Never persist or
+-- print coordinates. Frame bounds cannot prove occlusion or clickability.
+local function frameBounds(frame)
+    local read, finite = app.Forever.read, app.Evidence.finite
+    local visible = read(frame.IsVisible, frame)
+    if visible == false then return "hidden" end
+    if visible ~= true then return "unknown" end
+    local x, y, width, height = read(frame.GetRect, frame)
+    local scale = read(frame.GetEffectiveScale, frame)
+    local parentScale = read(UIParent.GetEffectiveScale, UIParent)
+    if not finite(x) or not finite(y) or not finite(width) or width <= 0 or not finite(height) or height <= 0
+        or not finite(scale) or scale <= 0 or not finite(parentScale) or parentScale <= 0 then return "unknown" end
+    local ratio = scale / parentScale
+    if x < 0 or y < 0 or (x + width) * ratio > UIParent:GetWidth()
+        or (y + height) * ratio > UIParent:GetHeight() then return "clipped" end
+    return "inside"
+end
+
 function Guidance.create(dispatch, prefs)
     local view = {}
     local timeline, preferences, rewards, journal
@@ -939,7 +957,8 @@ function Guidance.create(dispatch, prefs)
     local card, data = createCard(hud)
     local partyAction
     local join = button(hud, "Join LFG", 90, function() dispatch(partyAction and "weeklyParty" or "weeklyLFG") end, true)
-    join:SetPoint("TOPRIGHT", hud, "BOTTOMRIGHT", 0, -2)
+    local joinGap = 2
+    join:SetPoint("TOPRIGHT", hud, "BOTTOMRIGHT", 0, -joinGap)
     join:Hide()
     local compass = Theme.compass(hud, 24)
     compass:SetPoint("LEFT", 10, 0)
@@ -1026,6 +1045,15 @@ function Guidance.create(dispatch, prefs)
 
     local directedStep, drawnAngle, displayedDestination, displayedLanguage
     local preferredScale, minimumCueHeight, textInset = 1, 38, 42
+    local function sizeCue(width, height)
+        -- The weekly shortcut and its pointer sit outside the parent frame.
+        local _, buttonHeight = join:GetSize()
+        local below = join:IsShown() and buttonHeight + joinGap or 0
+        hud:SetHeight(height)
+        hud:SetClampRectInsets(0, 0, 0, -below)
+        hud:SetScale(math.min(preferredScale, math.max(1, UIParent:GetWidth() - 16) / width,
+            math.max(1, UIParent:GetHeight() - 16) / (height + below)))
+    end
     function view.reflowCue()
         local width = hud:GetSize()
         local hasDestination = displayedDestination and displayedDestination ~= ""
@@ -1058,11 +1086,7 @@ function Guidance.create(dispatch, prefs)
             objective:SetPoint("LEFT", hud, "TOPLEFT", data.count and 33 or 13, -center)
             card.item:SetPoint("LEFT", hud, "TOPLEFT", data.count and 58 or 38, -center)
             card.count:SetPoint("RIGHT", hud, "TOPRIGHT", -13, -center)
-            local height = top + rows + 17
-            hud:SetHeight(height)
-            local available = math.max(1, UIParent:GetHeight() - 16)
-            hud:SetScale(math.min(preferredScale, math.max(1, UIParent:GetWidth()-16) / width,
-                available / (height + (join:IsShown() and 26 or 0))))
+            sizeCue(width, top + rows + 17)
             return
         end
         local rows = label:GetStringHeight()
@@ -1073,10 +1097,7 @@ function Guidance.create(dispatch, prefs)
         destination:SetPoint("TOPRIGHT", -26, -pad)
         label:SetPoint("BOTTOMLEFT", textInset, pad)
         label:SetPoint("BOTTOMRIGHT", -26, pad)
-        local availableWidth = math.max(1, UIParent:GetWidth() - 16)
-        local availableHeight = math.max(1, UIParent:GetHeight() - 16)
-        hud:SetHeight(height)
-        hud:SetScale(math.min(preferredScale, availableWidth / width, availableHeight / height))
+        sizeCue(width, height)
     end
 
     local function showDestination(step, playerRelative)
@@ -1309,6 +1330,17 @@ function Guidance.create(dispatch, prefs)
     end
 
     local actionStep
+    function view.weeklyLayout()
+        if not join:IsShown() then return "" end
+        local pointer = "none"
+        if arrow:IsShown() then
+            pointer = "mapped " .. frameBounds(arrow)
+        elseif actionArrow:IsShown() then
+            local shortcut = actionStep and (actionStep.weeklyJoin or actionStep.weeklyPartyButton)
+            pointer = (shortcut and "button " or "action ") .. frameBounds(actionArrow)
+        end
+        return " | weekly button=" .. frameBounds(join) .. " | cue arrow=" .. pointer
+    end
     local showAction, stopAction = app.MapPins.flightPointer(hud, actionArrow, actionTip, label)
     function view.clearFlight()
         if actionStep and (actionStep.label == "Take flight" or actionStep.weeklyFlight) then stopAction() end

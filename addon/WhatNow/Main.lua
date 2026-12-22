@@ -654,6 +654,7 @@ local function dispatch(command, arg, extra)
             .. " | weekly window=" .. (snapshot.weeklyWindow and "readable" or "unknown")
             .. (snapshot.weeklyPickupState and " | weekly pickup=" .. snapshot.weeklyPickupState or "")
             .. (snapshot.weeklyLFGState and " | weekly LFG=" .. snapshot.weeklyLFGState or "")
+            .. (view and view.weeklyLayout() or "")
             .. (snapshot.weeklySourceState and " | dungeon source=" .. snapshot.weeklySourceState or "")
             .. (state and state.prefs.sessionSeconds and (" | play window="
                 .. (app.State.sessionRemaining(state, snapshot.serverTime) and "readable" or "unknown")) or "")

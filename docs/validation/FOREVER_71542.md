@@ -36,6 +36,14 @@ On December 21 the packaged replay started a 30-minute window, logged out after 
 
 ## Weekly login and Group Finder
 
+### Button placement [#1173](https://github.com/felipebarbosa4/whatnow/issues/1173)
+
+Reviewed December 21. The cue uses [clamp insets](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua#L1135) to reserve the [lower edge](https://warcraft.wiki.gg/wiki/API_Frame_SetClampRectInsets). The explicit diagnostic compares [frame bounds](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua#L183) using [effective scale](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua#L361) and [visibility](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua#L555). No placement report is saved or uploaded.
+
+In game, Shift-drag the cue to the lower edge. Check both 0.8 and 1.6 scale, display resizing and the wider party button. Verify the button and pointer are reachable beside a long objective, including after reload. Confirm that the control disappears when unavailable and that the preferred scale returns when space allows. Check the mapped and local arrow cases separately. Synthetic geometry alone cannot pass WN-S11.
+
+### Weekly objectives and listing access
+
 ### Accepted weekly with status but no direction [#1137](https://github.com/felipebarbosa4/whatnow/issues/1137)
 
 The [alpha.487 report](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7922516901) showed [Titan Relics](https://guide.wow4ever.se/uppdrag/96088), a visible log and `dungeon source=status`. Replays with scheduler frequency, daily frequency, a task flag or a positive failure each reproduced the same message. The report does not distinguish those cases. The pinned [frequency enum](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1417-L1428) includes ResetByScheduler. [QuestInfo](https://raw.githubusercontent.com/Gethe/wow-ui-source/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua#L1478-L1496) identifies a task separately. Neither field alone proves the boss, the current reset or completion.

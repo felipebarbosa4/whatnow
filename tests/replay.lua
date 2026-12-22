@@ -23441,6 +23441,61 @@ do
         C_Item.GetItemNameByID, C_Item.IsItemDataCachedByID, C_Item.RequestLoadItemDataByID = nameFor, nil, nil
         C_Item.GetItemCount = countFor
         assert(hud() == "3 dungeons left" and action:IsShown() and action.points.RIGHT[1] == join, hud())
+        local function weeklyLayout()
+            local panel = namedFrame("WhatNowGuidance")
+            local anchor = join.points.TOPRIGHT
+            assert(anchor[1] == panel and anchor[2] == "BOTTOMRIGHT")
+            local extra = join:IsShown() and join.height - anchor[4] or 0
+            local clearance = panel.clampInsets and -panel.clampInsets[4] or 0
+            assert(clearance == extra, "Weekly control at bottom edge needs " .. extra .. " units, reserved " .. clearance)
+            assert((panel.height + extra) * panel.scale <= UIParent:GetHeight() + 0.01)
+            if join:IsShown() and action:IsShown() and action.points.RIGHT[1] == join then
+                assert(action.height <= join.height and action.width + join.width + 2 <= panel.width)
+            end
+        end
+        do
+            local panel = namedFrame("WhatNowGuidance")
+            local height, scale = UIParent.GetHeight, UIParent.GetEffectiveScale
+            local beforeX, beforeY = WhatNowCharacter.prefs.x, WhatNowCharacter.prefs.y
+            UIParent.GetHeight = function() return 80 end
+            for _, size in ipairs({"0.8", "1.6"}) do
+                SlashCmdList.WHATNOW("scale " .. size)
+                event("DISPLAY_SIZE_CHANGED")
+                weeklyLayout()
+            end
+            UIParent.GetHeight = height
+            event("UI_SCALE_CHANGED")
+            assert(panel.scale == 1.6 and WhatNowCharacter.prefs.x == beforeX and WhatNowCharacter.prefs.y == beforeY)
+            local reads, bottom, shown = 0, 0, true
+            UIParent.GetEffectiveScale = function() return 0.8 end
+            for _, part in ipairs({join, action}) do
+                part.GetEffectiveScale = function() return 0.8 * panel.scale end
+                part.IsVisible = function() return shown end
+                part.GetRect = function(self)
+                    reads = reads + 1
+                    return 110, bottom, self.width, self.height
+                end
+            end
+            event("QUEST_LOG_UPDATE")
+            assert(reads == 0, "Layout diagnostics must be explicit")
+            local report = readDiagnostic()
+            assert(report:find("weekly button=inside", 1, true) and report:find("cue arrow=button inside", 1, true), report)
+            assert(report:find("direction=none", 1, true) and reads == 2)
+            bottom = -2
+            assert(readDiagnostic():find("weekly button=clipped", 1, true))
+            bottom = 370
+            assert(readDiagnostic():find("cue arrow=button clipped", 1, true))
+            bottom = secret
+            assert(readDiagnostic():find("weekly button=unknown", 1, true))
+            shown = false
+            assert(readDiagnostic():find("weekly button=hidden", 1, true))
+            for _, part in ipairs({join, action}) do
+                part.GetEffectiveScale, part.IsVisible, part.GetRect = nil, nil, nil
+            end
+            UIParent.GetEffectiveScale = scale
+            SlashCmdList.WHATNOW("scale 1")
+            print("PASS weekly layout fits the lower edge at both scales and only diagnoses frame bounds on demand")
+        end
         assert(not arrow:IsShown() and not WhatNowCharacter.progress[WhatNowCharacter.accepted[questID].key])
         do
             local clock, info = C_DateAndTime.GetSecondsUntilWeeklyReset, C_QuestLog.GetInfo
@@ -23587,6 +23642,7 @@ do
             }
             local function listed()
                 assert(hud() == "Listed in LFG" and join:IsShown() and join.text == "Browse LFG", hud())
+                weeklyLayout()
                 assert(action:IsShown() and action.points.RIGHT[1] == join and not arrow:IsShown())
                 assert(opens == priorOpens and updates == oldUpdates)
             end
@@ -23616,6 +23672,7 @@ do
                 event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
                 local function review()
                     assert(join:IsShown() and join.text == "Open LFG", "Missing weekly shortcut: " .. hud())
+                    weeklyLayout()
                     assert(hud() == "Review LFG post" and action:IsShown() and action.points.RIGHT[1] == join, hud())
                     assert(not arrow:IsShown() and calls == 2 and updates == oldUpdates)
                     assert(readDiagnostic():find("weekly LFG=no match", 1, true))
@@ -23732,6 +23789,8 @@ do
                 event("QUEST_LOG_UPDATE")
                 assert(join:IsShown() and join.text == "Browse LFG" and calls == 4, hud())
                 assert(hud() == "Turn in quest" and action:IsShown() and action.points.RIGHT[1] ~= join)
+                weeklyLayout()
+                assert(readDiagnostic():find("cue arrow=action unknown", 1, true))
                 posted = {111}
                 event("LFG_LIST_ACTIVE_ENTRY_UPDATE")
                 assert(join:IsShown() and join.text == "Open LFG" and calls == 4)
@@ -23803,6 +23862,7 @@ do
             local occurrence = WhatNowCharacter.accepted[questID].key
             local function confirm(label, text)
                 assert(hud() == label and join:IsShown() and join.text == text, hud() .. " " .. join.text)
+                weeklyLayout()
                 assert(action:IsShown() and action.points.RIGHT[1] == join and not arrow:IsShown())
                 assert(not WhatNowCharacter.progress[occurrence])
             end
@@ -23978,6 +24038,7 @@ do
             event("GROUP_ROSTER_UPDATE")
             assert(not join:IsShown())
             raid = false
+            weeklyLayout()
             event("GROUP_ROSTER_UPDATE")
             confirm("Confirm party", "Party ready")
             combat = true
@@ -24499,6 +24560,16 @@ do
                     posted = {111,222,333}
                     event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
                     assert(captured.weeklyBearing.destination == "Blackmaw Hold" and join.text == "Browse LFG")
+                    weeklyLayout()
+                    assert(readDiagnostic():find("cue arrow=mapped unknown", 1, true))
+                    local width, height = UIParent.GetWidth, UIParent.GetHeight
+                    UIParent.GetWidth, UIParent.GetHeight = function() return 240 end, function() return 95 end
+                    event("DISPLAY_SIZE_CHANGED")
+                    weeklyLayout()
+                    local panel = namedFrame("WhatNowGuidance")
+                    assert(panel.width * panel.scale <= 240 and arrow:IsShown() and join:IsShown())
+                    UIParent.GetWidth, UIParent.GetHeight = width, height
+                    event("UI_SCALE_CHANGED")
                     posted = {555}
                     event("LFG_LIST_ACTIVE_ENTRY_UPDATE", true)
                     assert(join:IsShown() and join.text == "Open LFG" and arrow:IsShown() and not action:IsShown(), hud())
@@ -24515,6 +24586,7 @@ do
                     group = 3
                     event("GROUP_ROSTER_UPDATE")
                     assert(captured.status.destination == "Blackmaw Hold" and join.text == "Party ready")
+                    weeklyLayout()
                     map, x, y = 1449,0.41,0.057
                     join.scripts.OnClick()
                     assert(captured.status.destination == "The Shaper's Terrace" and join:IsShown(),
