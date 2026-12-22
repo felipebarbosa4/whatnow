@@ -1126,7 +1126,8 @@ function Quests.describeWeeklyParty(plan, snapshot, state)
     if ready and not access then
         if not plan.current and step.phase == "objectives" then
             cue.label, cue.title, cue.destination = "Party ready", step.title, target.dungeon
-            cue.reason = "Your party agreed to " .. target.dungeon .. ". The run has no confirmed time for this session.\n"
+            cue.reason = "Your party agreed to " .. target.dungeon .. ". "
+                .. (step.dungeonAllowance and "The full trip is unconfirmed." or "The run has no confirmed time for this session.") .. "\n"
                 .. target.boss .. "  ·  " .. weekly.reward.name
             if route and not app.Forever.otherWaypoint(state.prefs) then
                 return nil, app.Planner.weeklyMeeting(plan, snapshot, remaining, state, route, meetingLimit)

@@ -1088,6 +1088,11 @@ version, screen layout, or individual class behavior. Keep the save local.
 
 ## Build and verify
 
+With a timed weekly and a party in alpha.504, Auto can use past visits to
+compare distant wings. **Party ready** confirms the destination. The arrow
+guides you to the meeting point when enough time remains. A straight-line
+estimate cannot predict detours. You still choose flights and enter the dungeon.
+
 In alpha.503 the small checkbox reports progress automatically. Right-click
 the cue and choose **More** for the full unlock checklist. A pickup count
 shows how many material types are ready. Once a specific item is targeted,
