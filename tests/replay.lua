@@ -18192,14 +18192,16 @@ do
     openAtOrigin()
     depart(0)
     assert(readDiagnostic():find("tracked flight=departed\nfare=unresolved\nlanding=unknown", 1, true))
-    assert(WhatNowCharacter.flight.pending.name and select(2, hud()) == WhatNowCharacter.flight.pending.name)
+    assert(WhatNowCharacter.flight.pending.name == corridor.toNode and hud() == "Do quest objectives"
+        and select(2, hud()) == "Synthetic zone", "Keep the objective visible while tracking the landing separately")
     land(78, corridor.toMap, 0.65)
     assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(#WhatNowCharacter.flightSamples == 2 and WhatNowCharacter.flight.pending)
     local originalPending = WhatNowCharacter.flight.pending
     openAtOrigin()
     depart(fare)
-    assert(originalPending.arrived and originalPending.name and not select(2, hud()),
+    assert(originalPending.arrived and originalPending.name and hud() == "Do quest objectives"
+        and select(2, hud()) == "Synthetic zone" and select(2, hud()) ~= originalPending.name,
         "A pending fare from a completed ride supplied a stale destination on the next flight")
     assert(readDiagnostic():find("tracked flight=landed\nfare=unresolved\nlanding=expected", 1, true))
     assert(WhatNowCharacter.flight.pending == originalPending and not originalPending.paid,
