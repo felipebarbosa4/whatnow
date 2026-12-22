@@ -81,6 +81,14 @@ local function objectiveCard(plan, snapshot, model)
     local tab, mob, zone, have, need = app.Locale.text("Now")
     local shortage, estimate, walk, gain
     local unlock = step.unlockCard
+    local daily = step.dailyReal
+    if daily then
+        local art = daily.texture and ("|T" .. daily.texture .. ":12:12|t ") or ""
+        model.icon = {texture=daily.texture, title="Tarnished Undermine Reals",
+            description="Today's boss reward is open. The number is your current balance."}
+        return {tab="Daily", action="Farm", link=art .. "[Tarnished Undermine Reals]",
+            mob=daily.boss, zone=daily.zone, title="Reals for gear", count=daily.balance .. " held"}
+    end
     if drop then
         mob, zone = drop.boss, drop.dungeon
         if not icon or icon.item ~= drop.item then
@@ -160,7 +168,14 @@ local function objectiveCard(plan, snapshot, model)
 end
 
 -- Keep warnings, fares and special instructions in the regular detail view.
-local function shortUnlock(step, model)
+local function compactDetails(step, model)
+    if step.dailyReal and (step.weeklyPartyButton or step.weeklyJoin) then
+        local daily = step.dailyReal
+        local prompt = step.weeklyPartyButton and "Confirm only if your party agreed to this dungeon.\n" or ""
+        return prompt .. "|cffff7933" .. daily.boss .. "|r can drop |cff52dbffReals|r for gear.\n"
+            .. "Weekly complete. Daily reward open.\n" .. daily.choice
+            .. (daily.minutes and ("\n~" .. daily.minutes .. " min excluding group search.") or "")
+    end
     local card = step.unlockCard
     if not card or not card.stage or step.flightBlocked or step.conflict or app.Locale.language ~= "enUS" then return end
     local pickup = step.label == "Check quest pickup"
@@ -1445,13 +1460,13 @@ function Guidance.create(dispatch, prefs)
         textInset = model.icon and 56 + arrowInset or 42
         -- Establish both wrapping widths before measuring either line.
         label:ClearAllPoints()
-        label:SetText(app.Locale.cue(model.label))
+        label:SetText(app.Locale.cue(data and data.action or model.label))
         objective:ClearAllPoints()
         destination:SetFontObject(data and GameFontHighlightSmall or GameFontHighlight)
         card.link:SetText(data and data.link or "")
         if data then
             card.tab:SetText(data.tab)
-            local valueWidth = data.estimate and 134 or 50
+            local valueWidth = data.estimate and 134 or data.action and 78 or 50
             card.count:SetWidth(valueWidth)
             -- Leave a gap even when the count or value wraps on a narrow card.
             card.item:SetWidth(cardWidth - ((data.count or data.estimate) and 51 + valueWidth + 6 or 37))
@@ -1503,7 +1518,7 @@ function Guidance.create(dispatch, prefs)
             detailKey, moreInfo = currentKey, false
             bodyScroll:SetVerticalScroll(0)
         end
-        local short = view.mode == "details" and not moreInfo and shortUnlock(step, model)
+        local short = view.mode == "details" and not moreInfo and compactDetails(step, model)
         local compactJourney = not (settings or comparing or reviewingLegacy) and (step.journeyStage or step.pvpPurchase)
         local showRewardsButton = not settings and not reviewingLegacy and step.questRewards ~= nil
         local showLearningButton = view.mode == "details" and step.recipeLearning ~= nil and not showRewardsButton

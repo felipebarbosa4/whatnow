@@ -1257,6 +1257,12 @@ local function weeklySearch(listing)
     return { ids = filter, key = table.concat(filter, ","), covered = covered }
 end
 
+function Forever.postedDailyTargets(targets)
+    if weeklyPostActive() ~= true then return end
+    local search = weeklySearch({daily=true, targets=targets})
+    return search and search.covered or {}
+end
+
 local function weeklyBrowserReady(frame)
     return frame and type(frame.SetSelectedSearchActivities) == "function"
         and frame.CategoryDropdown and frame.ActivityDropdown and type(LFGVanilla_ShowFrame) == "function"

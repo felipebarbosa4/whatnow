@@ -2,6 +2,10 @@
 
 Reviewed 2026-12-17 for [#820](https://github.com/felipebarbosa4/whatnow/issues/820).
 
+## Daily dungeon handoff [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) ? [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
+
+After In Demand, verify the compact card against the current currency, boss and dungeon. Check a narrow screen and right-click for the reason. Inspect a matching posted dungeon and a separate unrelated search. Confirm the arrow moves from Join or Browse LFG to Party ready after the matching post and an outdoor party. Confirm only after agreement. Check the actual entrance arrow, roster change, stale button and reset. Record actual loot separately in #11. The [preview](../preview/daily-card.svg) uses a sample balance and placeholder art.
+
 ## Optional play time [#1202](https://github.com/felipebarbosa4/whatnow/issues/1202)
 
 At a safe login choose **Skip timer**. Check that the prompt closes, the cue updates and Details has no countdown. Reload and check that the choice stays quiet. Start 30 minutes, log out early and skip directly on return. Repeat at expiry and with `/whatnow session skip` on a taxi. Check that guidance resumes on landing, saved progress survives and the next login offers time again. Where two free turn-ins improve the same worn item, compare the displayed gains, arrow and actual rewards. Record signed-in results separately under #11.

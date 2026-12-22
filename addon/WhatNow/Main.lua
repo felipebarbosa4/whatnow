@@ -556,6 +556,11 @@ local function dispatch(command, arg, extra)
             or action.proposal ~= previous.proposal
             or action.group ~= previous.group or action.config ~= previous.config
             or action.instance ~= previous.instance or action.listing ~= previous.listing then return end
+        if action.mode == "daily" then
+            if not context.dailyPost or not action.roster or previous.roster ~= action.roster then return end
+            context.dailyPost.agreement = action
+            return refresh()
+        end
         return dispatch("group", action.mode, action)
     end
     if command == "weeklyLFG" then
@@ -1470,7 +1475,7 @@ refresh = function()
     local sourceRecheck = app.Quests.describeWeeklySource(plan, snapshot, state)
         or (snapshot.weeklySource and snapshot.weeklySource.recheckAt)
     if sourceRecheck then recheck = math.min(recheck or math.huge, sourceRecheck) end
-    local finderRecheck = app.Quests.describeWeeklyWait(plan, snapshot, state)
+    local finderRecheck = app.Quests.describeWeeklyWait(plan, snapshot, state, context)
     if finderRecheck then recheck = math.min(recheck or math.huge, finderRecheck) end
     if meetingRecheck then recheck = math.min(recheck or math.huge, meetingRecheck) end
     app.Character.locateBagAction(plan.current, context)
