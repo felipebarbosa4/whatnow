@@ -31,6 +31,10 @@ The archive targets interface 16001 and builds 71346, 71427 and 71542. Use `/wha
 and `/whatnow settings` for optional controls. The development replay runs with
 `python3 tests/run_addon.py` and Lua 5.1.
 
+The [class coverage report](docs/validation/RELEASE_COVERAGE.md) lists the exact
+ZIP tested, simulated build and faction inputs, and remaining live checks.
+To reproduce it on a trusted build, run `python3 tests/run_coverage.py path/to/trusted.zip`.
+
 Open Journal > Gear with `/whatnow gearplan` to see covered acquisition opportunities. Select a role and focus for the active
 talent loadout, then use **Follow** to make Gear the current goal. Select a row to inspect costs, compare equipment, or copy
 a TomTom `/way` command for a verified destination.

@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [#1188](https://github.com/felipebarbosa4/whatnow/issues/1188) adds a [release class matrix](docs/validation/RELEASE_COVERAGE.md) for the unchanged alpha.504 ZIP. Each CI build checks nine classes, three builds and both synthetic faction inputs. WN-C03 still needs signed-in class evidence under [#16](https://github.com/felipebarbosa4/whatnow/issues/16) and [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
+
 - Alpha.504 reserves visit time for distant weekly approaches. Check the gate arrow and clock. [#1185](https://github.com/felipebarbosa4/whatnow/issues/1185)
 
 - Alpha.503 shows one compact unlock step. Check the source, count and More. [#1182](https://github.com/felipebarbosa4/whatnow/issues/1182)

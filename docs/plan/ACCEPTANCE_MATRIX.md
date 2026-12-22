@@ -227,7 +227,7 @@ The integrated [foundation PR #14](https://github.com/felipebarbosa4/whatnow/pul
 | --- | --- | --- | --- |
 | WN-C01 | Same native identifier appears in another WoW ruleset | Reject incompatible use; do not merge by name or numeric ID alone | Catalog + core |
 | WN-C02 | Unknown client build or missing critical capability | Show supported coverage and targeted verification; keep neutral planning useful | Adapter + live client |
-| WN-C03 | Every class declared supported in the ruleset manifest | Auto startup, optional settings, goals, route, pause and completion work for each; no Hunter defaults | Parameterized core + live class matrix |
+| WN-C03 | Every class declared supported in the ruleset manifest | Auto startup, optional settings, goals, route, pause and completion work for each; no Hunter defaults | [Parameterized ZIP replay](../validation/RELEASE_COVERAGE.md) + live class matrix |
 | WN-C04 | Hybrid build, unreadable talents or ambiguous spec | Preserve uncertainty; user role is distinct from detected class/build | Core + adapter |
 | WN-C05 | Role/loadout changes during a plan | Re-evaluate dependent gear/group/capability choices without deleting quest history | Core replay |
 | WN-C06 | Class ability exists in a guide but is unlearned or lacks reagent | Capability unavailable; no executable transport or acquisition step depends on it | Core + adapter |
