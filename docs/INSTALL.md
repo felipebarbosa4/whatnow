@@ -25,7 +25,7 @@ your role and post there yourself. A matching active post can show
 **Browse LFG** instead. When that search turns into a party, click
 **Party ready** only after the group agrees on the dungeon. WhatNow can
 then point to the verified approach. A roster change requires fresh agreement.
-[Example card](preview/daily-card.svg) ? [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201) ? [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
+[Example card](preview/daily-card.svg) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201) · [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
 
 For a ready item in your bags, the card can show **Bag 1 · Slot 3** or a
 backpack slot. Open the bag and the arrow points to the item when the game

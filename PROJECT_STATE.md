@@ -14,7 +14,7 @@
 
 ## Current changes and evidence
 
-- Alpha.510 shows the daily boss, dungeon and currency balance together. Verify native wrapping, the posted choice, Party ready and the entrance arrow. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) ? [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
+- Alpha.510 shows the daily boss, dungeon and currency balance together. Verify native wrapping, the posted choice, Party ready and the entrance arrow. [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143) · [#1201](https://github.com/felipebarbosa4/whatnow/issues/1201)
 - Alpha.509 passed 631 packaged checks for optional play time in [#1203](https://github.com/felipebarbosa4/whatnow/pull/1203). [Installation and rollback](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7939147738). Verify Skip timer, the untimed gear choice and landing after a mid-flight skip. [#1202](https://github.com/felipebarbosa4/whatnow/issues/1202)
 
 - Alpha.508 offers a daily dungeon search after weekly completion in idle solo Auto. Verify the boss, LFG selection and separate loot receipt. [#1198](https://github.com/felipebarbosa4/whatnow/issues/1198)
