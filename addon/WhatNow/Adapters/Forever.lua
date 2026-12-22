@@ -1554,6 +1554,16 @@ function Forever.weeklySource(snapshot, state, plan, context)
     return source
 end
 
+function Forever.weeklyKeyCount(snapshot, target)
+    local entrance = app.Quests.weeklyEntrances[target.dungeon]
+    if not entrance then return end
+    if entrance.acquisition then
+        local key = snapshot.dungeonKeys and snapshot.dungeonKeys[entrance.acquisition.id]
+        return key and key.count
+    end
+    return Forever.itemCount(entrance.item)
+end
+
 function Forever.weeklySourceRoute(snapshot, source)
     -- A solo approach must never mark a party's gate reached.
     return weeklyApproach(source.target, E.value(snapshot, "position"), {}, source.week)
@@ -1802,15 +1812,7 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 and nextTarget.item ~= context.weeklyPartyItem then
                 snapshot.groupQuest, context.groupQuest, context.weeklyGate = nil, nil, nil
             end
-            local entrance = nextTarget and app.Quests.weeklyEntrances[nextTarget.dungeon]
-            local weeklyKeyCount
-            if entrance and not inside then
-                if entrance.acquisition then
-                    weeklyKeyCount = snapshot.dungeonKeys[entrance.acquisition.id].count
-                else
-                    weeklyKeyCount = Forever.itemCount(entrance.item)
-                end
-            end
+            local weeklyKeyCount = nextTarget and not inside and Forever.weeklyKeyCount(snapshot, nextTarget) or nil
             local tradeFollowUp = followUp and id == followUp.id and followUp.active == true and oneTimeFrequency(info)
             local entry = app.Quests.chainByID[id]
             local journey = app.Quests.pvpJourney[id]

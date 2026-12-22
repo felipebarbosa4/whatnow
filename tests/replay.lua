@@ -23872,6 +23872,115 @@ do
             confirm("Confirm party", "Party ready")
             C_GameRules.GetActiveGameMode = activeMode
             print("PASS weekly preparation without a mode needs fresh objective and reset evidence and explains blocked LFG")
+            do
+                local savedGUID, difficulty, count, speed = UnitGUID, GetDungeonDifficultyID, C_Item.GetItemCount, GetUnitSpeed
+                local state, oldX = WhatNowCharacter, x
+                local previous, key, pace = state.dungeonSamples, 1, 5
+                UnitGUID = function(unit)
+                    if unit == "player" or unit == "party1" then return "Synthetic-" .. unit end
+                    return savedGUID(unit)
+                end
+                GetDungeonDifficultyID = function() return 1 end
+                GetUnitSpeed = function() return 0, pace end
+                C_Item.GetItemCount = function(item, ...)
+                    if item == 18249 then return key end
+                    if count then return count(item, ...) end
+                end
+                local gate = assert(app.Forever.publicDungeonApproach(429))
+                local samples, wings = {}, app.Quests.weeklyDungeon[questID].targets
+                local function visits(index, times)
+                    local wing = wings[index]
+                    local target = assert(app.DungeonTiming.target(wing.map, wing.dungeon, wing.dungeonID, wing.boss, gate))
+                    for _, seconds in ipairs(times) do
+                        samples[#samples+1] = {encounter=target.encounter, wing=wing.dungeon, listing=wing.dungeonID,
+                            gate=gate, size=2, raid=false, difficulty=1, role=state.prefs.role, build=71542,
+                            faction="Alliance", mode=123, seconds=seconds, observedAt=GetServerTime()-60, pack=app.Pack.revision}
+                    end
+                end
+                local function expectWing(index)
+                    event("QUEST_LOG_UPDATE")
+                    confirm("Confirm party", "Party ready")
+                    local _, destination = hud()
+                    assert(destination == wings[index].dungeon, "Expected " .. wings[index].dungeon .. ", got " .. tostring(destination))
+                end
+                visits(2, {520,530,540})
+                visits(3, {240,270,300})
+                state.dungeonSamples, x = samples, 0.49
+                SlashCmdList.WHATNOW("session 10")
+                expectWing(3)
+                SlashCmdList.WHATNOW("details")
+                local reason = namedFrame("WhatNowDetailsSummary"):GetText()
+                assert(reason:find("7 min 20 sec",1,true) and reason:find("4 min 30 sec",1,true)
+                    and reason:find("Dire Maul North",1,true) and reason:find("11 min 20 sec",1,true),reason)
+                SlashCmdList.WHATNOW("details")
+                for field, bad in pairs({wing="unknown",listing=37,difficulty=2,role="different",size=3,raid=true,
+                    mode=321,pack="unknown",faction="Horde",build=71346,observedAt=1}) do
+                    local original = samples[6][field]
+                    samples[6][field] = bad
+                    expectWing(2)
+                    samples[6][field] = original
+                end
+                key = 0
+                expectWing(2)
+                key, x = 1, 0.30
+                expectWing(2)
+                x = 0.49
+                samples[6].observedAt = GetServerTime()-604800+20
+                expectWing(2)
+                samples[6].observedAt = GetServerTime()-604800+21
+                expectWing(3)
+                samples[6].observedAt = GetServerTime()-60
+                SlashCmdList.WHATNOW("session 7")
+                local function tooLate()
+                    event("QUEST_LOG_UPDATE")
+                    assert(hud() == "No run fits" and not join:IsShown() and not arrow:IsShown() and not action:IsShown(), hud())
+                end
+                tooLate()
+                SlashCmdList.WHATNOW("session 10")
+                samples[6].seconds = C_DateAndTime.GetSecondsUntilWeeklyReset() - 120 - 20
+                tooLate()
+                samples[6].seconds = samples[6].seconds - 1
+                expectWing(3)
+                assert(wake and wake.delay <= 1.1, tostring(wake and wake.delay))
+                local tick
+                C_Timer.NewTicker = function(_, callback)
+                    tick = callback
+                    return {Cancel=function() tick=nil end}
+                end
+                event("PLAYER_STARTED_MOVING")
+                x = 0.48
+                tick()
+                assert(hud() == "No run fits" and not join:IsShown(), hud())
+                x = 0.49
+                tick()
+                confirm("Confirm party", "Party ready")
+                event("PLAYER_STOPPED_MOVING")
+                C_Timer.NewTicker = nil
+                samples[6].seconds = 300
+                expectWing(3)
+                samples[1].seconds,samples[2].seconds,samples[3].seconds = 290,295,300
+                expectWing(3)
+                samples[1].seconds = 100
+                join.scripts.OnClick()
+                confirm("Confirm party", "Party ready")
+                expectWing(2)
+                samples[1].seconds = 520
+                expectWing(3)
+                join.scripts.OnClick()
+                assert(not join:IsShown() and not state.progress[occurrence])
+                samples[1].seconds,samples[2].seconds,samples[3].seconds = 60,70,80
+                event("QUEST_LOG_UPDATE")
+                SlashCmdList.WHATNOW("details")
+                assert(namedFrame("WhatNowDetailsSummary"):GetText():find("Dire Maul West",1,true))
+                SlashCmdList.WHATNOW("details")
+                assert(not state.progress[occurrence] and not state.flight.reservation)
+                UnitGUID, GetDungeonDifficultyID, C_Item.GetItemCount, GetUnitSpeed = savedGUID, difficulty, count, speed
+                state.dungeonSamples, x = previous, oldX
+                event("GROUP_ROSTER_UPDATE")
+                SlashCmdList.WHATNOW("session 60")
+                confirm("Confirm party", "Party ready")
+                print("PASS measured weekly wings use the current party, gate, key, approach and confirmed choice")
+            end
             group = 3
             join.scripts.OnClick()
             confirm("Confirm party", "Party ready")
