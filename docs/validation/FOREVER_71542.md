@@ -20,6 +20,22 @@ On 2026-12-22 the pinned [inbox code](https://github.com/Gethe/wow-ui-source/blo
 
 The .518 synthetic receipt showed the pattern name and a HUD arrow. The .519 replay shows page 2, row 2 and covers both page controls, a reused row, an open buyer attachment in slot five, unavailable controls, combat, changed payment terms and pending mail operations. Movement rechecks just the matched attachment. Delivery to a bag and recipe learning remain separate. Verify control visibility and placement at native scale, actual mail events and bag arrival under [#11](https://github.com/felipebarbosa4/whatnow/issues/11).
 
+## Deciding stat on carried gear [#1232](https://github.com/felipebarbosa4/whatnow/issues/1232)
+
+In the .521 packaged Hunter replay, two bag choices both gained one
+Agility. The cue showed that shared gain even though Ranged Attack
+Power decided the choice. With no gear role the value was blank.
+The .522 cue shows **+5 Ranged Attack Power** against the equipped item
+(8 versus 3). The weaker bag item has 5. The same comparison also
+covers ring and trinket replacements. A bow case checks listed DPS.
+Neutral armor checks cover all nine classes and a mixed comparison
+must clear the old value. The comparison changes what the cue
+highlights and leaves selection and trip policy unchanged.
+
+Verify the exact slot, tooltip and displayed gain after a bag move,
+an equipment change and combat in the live client. These inputs are
+synthetic and do not measure character damage.
+
 ## Interrupted combat and flight signals [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 
 On the released .520 ZIP, removing the combat signal in a simulated fight

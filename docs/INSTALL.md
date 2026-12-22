@@ -889,8 +889,13 @@ the actual reward in the quest window.
 When Auto shows **Review stat gain** without a gear role, it can point
 to the stronger of two pieces for the same occupied armor slot. For
 example, if one cloak gives more Agility and all other stats match,
-Details names Agility. A tradeoff keeps the existing selection.
+the cue shows the Agility gain. A tradeoff keeps the existing selection.
 You choose whether to equip it. [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
+
+When comparing two pieces in your bags, the green value shows the gain
+over your equipped item. If both cloaks add the same Agility and one
+has more Ranged Attack Power, the cue highlights Ranged Attack Power.
+Open Details to compare the other stats. [#1232](https://github.com/felipebarbosa4/whatnow/issues/1232)
 
 **Review carried gear** can appear when a usable item in your bags fits an
 empty equipment slot or offers a confirmed gain across the supported stats.

@@ -125,7 +125,8 @@ local function objectiveCard(plan, snapshot, model)
         have, need = step.collectionItem.count, step.collectionItem.required
     elseif step.bagLocation and step.item == icon.item then
         if step.gearCarried then tab = app.Locale.text("Gear") end
-        local stats = step.autoRoleStats
+        -- A neutral comparison has no preferred stat outside a proven tie-break.
+        local stats = step.autoRoleStats or (step.advantageField and step.neutralArmorStats)
         if stats then
             for _, field in ipairs(stats.fields) do
                 if stats.deltas[field] > 0 and (not step.advantageField or step.advantageField == field) then

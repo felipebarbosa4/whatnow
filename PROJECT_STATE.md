@@ -14,6 +14,7 @@
 
 ## Current changes and evidence
 
+- Alpha.522 is in verification for the deciding bag stat. [#1232](https://github.com/felipebarbosa4/whatnow/issues/1232)
 - Alpha.521 keeps an interrupted task visible across missing combat or taxi updates while alive. Verify the next fresh direction in the client. [#1220](https://github.com/felipebarbosa4/whatnow/issues/1220)
 - Alpha.520 compares carried armor without assigning a role. Verify bag targets and the updated task after equipping in the client. [#1227](https://github.com/felipebarbosa4/whatnow/issues/1227)
 - Alpha.519 points to a purchased pattern in the inbox. Verify page changes, row reuse and attachment placement in the client. [#484](https://github.com/felipebarbosa4/whatnow/issues/484)
