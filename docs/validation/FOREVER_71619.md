@@ -16,6 +16,24 @@ Alpha.525 pack `forever-71619.161` adds 71619 to the existing list of 71346, 714
 
 The .526 replay holds the same pinned objective across both orders for every class. It checks that an unrelated event cannot start or cancel a pending check, that a matching new interruption invalidates the old callback, and that overlapping restrictions share the 1, 2 and 5 second deadlines. Safe recovery uses fresh observations. No game event ordering or actual latency is inferred from this simulation.
 
+## Listed gear rewards
+
+On the published .526 ZIP, skipping the timer lost a nearby listed upgrade
+in a simulated Hunter session. A second case showed the same Stamina gain
+on two capes even when Block Value decided the choice. The .527 replay
+covers [untimed delivery](https://github.com/felipebarbosa4/whatnow/issues/1248)
+on simulated 71619 and [the deciding stat](https://github.com/felipebarbosa4/whatnow/issues/1249)
+with both timer settings. It exercises all nine classes, competing rewards,
+changed equipment, insufficient space, missing fees, mixed rewards,
+ambiguous locations and independent receipts.
+
+A separate offline check read one quest's finisher, spawn and zone mapping
+from the installed Forever QuestieDB 1.1.16 provider in an isolated Lua 5.1
+runtime. Replaying those fields with a synthetic character and synthetic
+rewards produced a listed destination, bearing and **Claim gear upgrade**
+without a speed sample. This checks the provider format only. It establishes
+no in-game reward or signed-in behavior.
+
 ## Verification
 
 The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.

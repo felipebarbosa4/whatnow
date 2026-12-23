@@ -688,13 +688,13 @@ function Forever.objectiveProgress(step)
     return step.countedObjective
 end
 
-local function questStopEvidence(api, quest, captureProgress, timedAuto)
+local function questStopEvidence(api, quest, captureProgress, compareListed)
     local location = quest.location
     local waypoint = location and location.questWaypoint and location.point
     local pin = location and location.mapPin and location.point
     -- A unique local listing may support a payout comparison. It cannot
     -- establish a native waypoint, a shared stop or a timing observation.
-    local listed = timedAuto and not location and quest.databaseStop and quest.databaseStop.point
+    local listed = compareListed and not location and quest.databaseStop and quest.databaseStop.point
         and quest.ready == true and quest.requiredMoney == 0 and E.integer(quest.money)
         and quest.trivial == false and quest.ordinaryFrequency and not quest.dungeonTag
     if not (waypoint or pin or quest.mapMarker or listed) or quest.failed ~= false
@@ -1918,8 +1918,10 @@ local function questSnapshot(playerMap, prefs, snapshot, limit, context, detail)
                 and ((quest.calendar and quest.calendar.boundary) or (entry and entry.chain.rewardItem))
                 and (context.questTiming and context.questTiming[id] or (context.questTimingHistory and prefs.sessionSeconds))
             if not weekly and (not entry or timedObjective) then
-                local shareable, progress = questStopEvidence(api, quest, timedObjective,
-                    not prefs.goal and prefs.sessionSeconds)
+                local listedPoint = quest.databaseStop and quest.databaseStop.point
+                local compareListed = not prefs.goal and (prefs.sessionSeconds or (listedPoint and not location
+                    and (app.Routes.distance(E.value(snapshot, "position"), listedPoint) or math.huge) <= app.Routes.serviceRange))
+                local shareable, progress = questStopEvidence(api, quest, timedObjective, compareListed)
                 quest.timingObjective = progress
                 quest.shareable = not entry and shareable or nil
             end

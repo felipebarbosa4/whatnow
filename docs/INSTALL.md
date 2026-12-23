@@ -223,6 +223,13 @@ If the only item is a verified upgrade for your role, Auto can prefer
 it when the walk takes no longer and the coin reward is at least as
 high. Details shows the stat gain. You choose and equip the item.
 
+With **Skip timer**, a free, ready gear upgrade can still get an arrow
+when QuestieDB lists a single local turn-in within 250 yards. The same
+item, bag and quest checks apply. Auto needs no running speed and shows
+no travel estimate for this choice. When one stat decides between two
+rewards for the same slot, the card shows that stat's gain over what
+you wear. Details compares the two rewards.
+
 When the game places several ready deliveries at the exact same point,
 Auto can count their coin together with one confirmed gear upgrade.
 Details shows the combined payout, your current quest's share and the

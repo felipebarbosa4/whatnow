@@ -1153,26 +1153,6 @@ local function coinStops(eligible, ranks, runs, limit, first)
     return best, second, ordered
 end
 
--- Without a play window, a direct walk needs a destination but no speed
--- sample. Only compare free personal upgrades with no other obligations.
-local function openUpgrades(state, snapshot, eligible, position, companion)
-    local gains = {}
-    for _, step in ipairs(eligible) do
-        if step.phase == "turnIn" and step.ordinaryQuest and step.oneTimeQuest and step.soloQuest
-            and step.shareable and step.questWaypoint and step.point and step.goal == "gear"
-            and step.gearComparison and step.gearRewardSlots == 1 and step.gearRewardMoney ~= nil
-            and not (step.fallback or step.conflict or step.costs or step.progressionGoal or step.resetKind
-                or step.attunement or step.legacyPoint or step.handInContinuation or step.conversationHandIn
-                or step.key == companion or step.road or step.sessionWork or step.npcApproach or step.travelLabel)
-            and app.Routes.distance(position, step.point)
-            and not app.Routes.requiresApproach(position, step.point, snapshot)
-            and app.GearPlan.readyRoleGain(state, snapshot, step) and app.Character.emptyQuestExtras(step.quest) then
-            gains[step] = true
-        end
-    end
-    return gains
-end
-
 local function promoteStop(eligible, best)
     -- Keep one current cue and one follow-up. Further receipts trigger a
     -- fresh plan, never automatic completion of the other quests here.
@@ -1228,6 +1208,46 @@ local function groupHandIns(eligible, point)
     return stops, ordered
 end
 
+-- Without a play window, a direct walk needs a destination but no speed
+-- sample. Only compare free personal upgrades with no other obligations.
+local function openUpgrades(state, snapshot, eligible, position, companion)
+    local gains, listed, measuredFarm = {}, nil, false
+    for _, step in ipairs(eligible) do
+        if step.openFarmRate or step.measuredAutoFarm then measuredFarm = true end
+        if step.phase == "turnIn" and step.ordinaryQuest and step.oneTimeQuest and step.soloQuest and step.point
+            and not (step.fallback or step.conflict or step.costs or step.progressionGoal or step.resetKind
+                or step.attunement or step.legacyPoint or step.handInContinuation or step.conversationHandIn
+                or step.key == companion or step.road or step.sessionWork or step.npcApproach) then
+            if step.shareable and step.questWaypoint and not step.travelLabel and step.goal == "gear"
+                and step.gearComparison and step.gearRewardSlots == 1 and step.gearRewardMoney ~= nil
+                and app.Routes.distance(position, step.point)
+                and not app.Routes.requiresApproach(position, step.point, snapshot)
+                and app.GearPlan.readyRoleGain(state, snapshot, step) and app.Character.emptyQuestExtras(step.quest) then
+                gains[step] = true
+            elseif step.listedReward and step.databasePoint and step.localRange and step.goal == "quests"
+                and not (step.questTiming or step.item or step.questRewards or step.gearComparison or step.chainNext
+                    or step.tradeFollowUp or step.readyHandIn or step.trivialQuest or step.inDungeon) then
+                listed = listed or {}
+                listed[#listed + 1] = step
+            end
+        end
+    end
+    -- A provider point can locate one reward. Never bundle it, use it
+    -- as timing evidence, or replace a measured farm on its authority.
+    if listed and not measuredFarm then
+        local stops = groupHandIns(eligible, position)
+        for _, step in ipairs(listed) do
+            local point = step.point
+            local group = stops and point and stops[point.x] and stops[point.x][point.y]
+            if group and #group == 1 and group[1] == step and app.Character.emptyQuestExtras(step.quest)
+                and app.GearPlan.applyListedReward(state, snapshot, step) then
+                gains[step] = true
+            end
+        end
+    end
+    return gains
+end
+
 -- A different destination adds a time trade-off. Compare only unbundled
 -- deliveries with a direct run and the same priority and equipment slot.
 local function compareGearRuns(state, snapshot, eligible, ranks, times, first, limit)
@@ -1244,12 +1264,12 @@ local function compareGearRuns(state, snapshot, eligible, ranks, times, first, l
             rewards[#rewards + 1] = step
         end
     end
-    local index, stat, alternative = app.GearPlan.bestReadyReward(state, snapshot, rewards, times)
+    local index, stat, alternative, field = app.GearPlan.bestReadyReward(state, snapshot, rewards, times)
     if not index then return end
     local winner = rewards[index]
     return winner, stat .. " for the same slot. No hand-in fee. Estimated direct run "
         .. clockText(times[winner]) .. " vs " .. clockText(times[alternative]) .. "."
-        .. (alternative.databasePoint and " The other run uses a listed turn-in." or "") .. " Terrain can add time."
+        .. (alternative.databasePoint and " The other run uses a listed turn-in." or "") .. " Terrain can add time.", field
 end
 
 local function questTrip(snapshot, point)
@@ -1575,8 +1595,12 @@ local function bestUpgradeStop(state, snapshot, upgrades, gear, stops)
         if stops[step].gearCount > 1 or step.priority ~= base.priority
             or step.gearComparison.inventorySlot ~= base.gearComparison.inventorySlot then return end
     end
-    local index, advantage, other = app.GearPlan.bestReadyReward(state, snapshot, upgrades, gear, stops)
-    if index then return stops[upgrades[index]], advantage, stops[other] end
+    local index, advantage, other, field = app.GearPlan.bestReadyReward(state, snapshot, upgrades, gear, stops)
+    if index then
+        local winner = stops[upgrades[index]]
+        winner.statField = field
+        return winner, advantage, stops[other]
+    end
 end
 
 -- Compare complete destinations. Never compare a gear delivery against
@@ -1648,14 +1672,17 @@ local function gearWithCoin(state, snapshot, eligible, ranks, gear, runs, limit,
     -- When coin leads, the first upgrade that beats it is only a baseline.
     -- Apply the same comparison as on the next refresh with gear leading.
     if not shared and coin and not gear[first] and #upgrades > 1 then
-        local winner, reason = compareGearRuns(state, snapshot, eligible, ranks, gear, best.lead, limit)
-        if winner then best, note = stops[winner], reason end
+        local winner, reason, field = compareGearRuns(state, snapshot, eligible, ranks, gear, best.lead, limit)
+        if winner then
+            best, note = stops[winner], reason
+            best.statField = field
+        end
     end
     promoteStop(eligible, best)
     return { step = best.lead, gear = true, gearCount = best.gearCount, amount = best.total, count = best.count, follow = best.follow,
         time = clockText(best.seconds), alternative = alternative.total, otherCount = alternative.count,
         otherTime = clockText(alternative.seconds), listedAlternative = alternative.lead.databasePoint,
-        statComparison = stat }, note
+        statComparison = stat, statField = best.statField }, note
 end
 
 local function resolveWalkTie(state, snapshot, gear, best, tied)
@@ -1747,7 +1774,7 @@ local function compareHandInTrip(state, snapshot, eligible, ranks, gear, runs, p
     if not best then return end
     watchTrip(plan, snapshot, remaining, timing)
     promoteStop(eligible, best)
-    return { step = best.lead, gear = best.gear, gearCount = best.gearCount, statComparison = stat, count = best.count, follow = best.follow,
+    return { step = best.lead, gear = best.gear, gearCount = best.gearCount, statComparison = stat, statField = best.statField, count = best.count, follow = best.follow,
         time = clockText(best.seconds), amount = best.total, otherTime = clockText(timing.minimum),
         farm = estimate, material = farm and farm.itemName, farmTime = estimate and clockText(estimate.window),
         mode = estimate and estimate.mode, travelTime = estimate and estimate.mode and clockText(estimate.travel),
@@ -1795,7 +1822,7 @@ local function preferPayoutToFarm(state, snapshot, eligible, ranks, gear, runs, 
         if other.gear then other.tied = other.amount * best.seconds == best.total * other.seconds end
     end
     promoteStop(eligible, best)
-    return { step = best.lead, gear = best.gear, gearCount = best.gearCount, statComparison = stat, amount = best.total, time = clockText(best.seconds),
+    return { step = best.lead, gear = best.gear, gearCount = best.gearCount, statComparison = stat, statField = best.statField, amount = best.total, time = clockText(best.seconds),
         count = best.count, follow = best.follow,
         farm = estimate, otherTime = clockText(estimate.window), material = farm.itemName, mode = farm.farmTravelMode,
         travelTime = estimate.travel > 0 and clockText(estimate.travel) or nil }
@@ -2234,6 +2261,11 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
     local function priorityOrder(col, other)
         local first, second = ranks[col] or tier(col), ranks[other] or tier(other)
         if first ~= second then return first < second end
+        -- Start with native evidence. A stronger listed same-slot item
+        -- still has to win the normal role and payout comparison.
+        if first == 8.5 and (col.databasePoint == true) ~= (other.databasePoint == true) then
+            return not col.databasePoint
+        end
         if first == 8 and (col.measuredAutoFarm == true) ~= (other.measuredAutoFarm == true) then
             return not col.measuredAutoFarm
         end
@@ -2603,7 +2635,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             and not (step.costs or step.progressionGoal or step.attunement or step.legacyPoint
                 or step.handInContinuation or step.conversationHandIn or step.key == companion)
     end
-    local firstReward, payoutLeader, runnerUp, gearWinner, gearNote = eligible[1]
+    local firstReward, payoutLeader, runnerUp, gearWinner, gearNote, gearField = eligible[1]
     if openGains and openGains[firstReward] then
         local rewards = {}
         for _, step in ipairs(eligible) do
@@ -2611,7 +2643,8 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 rewards[#rewards + 1] = step
             end
         end
-        local index, note = app.GearPlan.bestReadyReward(state, snapshot, rewards, nil, nil, true)
+        local index, note, _, field = app.GearPlan.bestReadyReward(state, snapshot, rewards, nil, nil, true)
+        gearField = field
         gearWinner, gearNote = rewards[index or 1], note or "This improves your role stats. No hand-in fee."
         promoteStop(eligible, { lead = gearWinner })
         firstReward = gearWinner
@@ -2697,7 +2730,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if runReturn and runReturn.gear then gearWinner = runReturn.step end
         elseif gearRuns[eligible[1]] then
             if gearCount > 1 then
-                gearWinner, gearNote = compareGearRuns(state, snapshot, eligible, ranks, gearRuns, eligible[1], limit)
+                gearWinner, gearNote, gearField = compareGearRuns(state, snapshot, eligible, ranks, gearRuns, eligible[1], limit)
                 if gearWinner then promoteStop(eligible, { lead = gearWinner }) end
             end
         elseif runs[eligible[1]] then
@@ -2713,7 +2746,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         if not (runReturn and runReturn.farm) and runCount > 0 and gearCount > 0 then
             local mixed, note = gearWithCoin(state, snapshot, eligible, ranks, gearRuns, runs, limit, plan)
             if mixed then
-                if not note and gearWinner == mixed.step then note = gearNote end
+                if not note and gearWinner == mixed.step then note = gearNote else gearField = nil end
                 runReturn, gearWinner, gearNote = mixed, mixed.step, note
             end
         end
@@ -3087,12 +3120,13 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         end
         if (gearRuns[current] or (openGains and openGains[current])) and current.travelLabel == "Claim gear upgrade"
             and app.Character.emptyQuestExtras(current.quest) then
-            -- A winning comparison may describe the runner-up. Only show
-            -- the selected item's gain against the actual worn variant.
+            -- The reason compares two rewards. The card uses the same
+            -- field but measures it against the equipped item.
+            local deciding = (plan.runReturn and plan.runReturn.statField) or (current == gearWinner and gearField)
             local valid, stats = app.GearPlan.readyRoleGain(state, snapshot, current)
             if valid then
                 for _, field in ipairs(stats.fields) do
-                    if stats.deltas[field] > 0 then
+                    if stats.deltas[field] > 0 and (not deciding or field == deciding) then
                         plan.upgradeWalk = { step = current, seconds = gearRuns[current],
                             stat = app.Gear.statNames[field], gain = stats.deltas[field] }
                         break

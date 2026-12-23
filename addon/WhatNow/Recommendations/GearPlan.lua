@@ -712,7 +712,7 @@ function GearPlan.bestReadyReward(state, snapshot, rewards, times, stops, showGa
     if gain then
         if times or showGain then
             local note = Gear.statNames[gain] .. " +" .. stats.deltas[gain] .. " vs +" .. compared.deltas[gain]
-            return index, note, alternative
+            return index, note, alternative, gain
         end
         return index, "More " .. Gear.statNames[gain] .. " than another ready reward for the same slot here."
     end
