@@ -31794,6 +31794,46 @@ do
         hearthTrip.seconds = 150
         event("PLAYER_MONEY")
         assert(hud() == "Use Hearthstone" and plan.current.reason:find("150 seconds of travel", 1, true))
+        do
+            local original, due = C_Item.GetItemCooldown, clock + 8
+            C_Item.GetItemCooldown = function()
+                if clock < due then return due - 120, 120, true end
+                return 0, 0, true
+            end
+            local character = WhatNowCharacter
+            character.prefs.saveHearth = true
+            event("PLAYER_MONEY")
+            assert(hud() == "Take flight" and wake.at > due)
+            character.prefs.saveHearth = false
+            due = clock + 90
+            event("PLAYER_MONEY")
+            assert(wake.at < due, "Keep the earlier paid-route comparison")
+            due = clock + 8
+            local stamp = hearthTrip.observedAt
+            hearthTrip.observedAt = GetServerTime() - 7 * 86400 + 8
+            event("PLAYER_MONEY")
+            assert(wake.at > due, "Both return samples must survive the cooldown")
+            hearthTrip.observedAt = stamp
+            event("PLAYER_MONEY")
+            assert(hud() == "Take flight" and wake.at == due and character.flight.reservation.fare == 10)
+            clock, due = due, due + 4
+            wake.callback()
+            assert(hud() == "Take flight" and wake.at == due, "Re-read an extended cooldown before changing travel")
+            clock = due
+            wake.callback()
+            assert(hud() == "Use Hearthstone" and not character.flight.reservation
+                and not character.flight.pending and character.flight.spent == 0 and character.runeclothSamples == runs, hud())
+            hearthTrip.seconds, due = 200, clock + 5
+            event("PLAYER_MONEY")
+            assert(hud() == "Take flight" and wake.at == due)
+            clock = due
+            wake.callback()
+            assert(hud() == "Take flight" and character.flight.reservation.fare == 10,
+                "A ready return must still compete against the current fare")
+            hearthTrip.seconds = 150
+            C_Item.GetItemCooldown = original
+            SlashCmdList.WHATNOW("session 5")
+        end
         hearthTrip.seconds, price = 200, 110
         event("TAXI_NODE_STATUS_CHANGED")
         assert(hud() == "Use Hearthstone" and not WhatNowCharacter.flight.reservation,
@@ -32057,6 +32097,29 @@ do
             hearth, auto.hearthSamples = true, hearths
             event("BAG_UPDATE_DELAYED")
             verifyTravel("38c", "2 min 20 sec of travel by Hearthstone")
+            do
+                local original, due = C_Item.GetItemCooldown, clock + 8
+                quests[1].ready = false
+                C_Item.GetItemCooldown = function()
+                    if clock < due then return due - 120, 120, true end
+                    return 0, 0, true
+                end
+                due = clock + 100
+                event("QUEST_LOG_UPDATE")
+                assert(wake.at > due, "One minute after arrival is too short to switch farms")
+                due = clock + 8
+                event("QUEST_LOG_UPDATE")
+                assert(hud() == "Gather Runecloth" and wake.at == due, hud())
+                clock, combat = due, true
+                wake.callback()
+                assert(hud() == "Gather Runecloth", hud())
+                combat = false
+                event("PLAYER_REGEN_ENABLED")
+                assert(hud() == "Use Hearthstone" and not auto.flight.reservation, hud())
+                quests[1].ready, C_Item.GetItemCooldown = true, original
+                SlashCmdList.WHATNOW("session 5")
+                print("PASS farm returns recheck a changing cooldown, release unused fares and keep local work through combat")
+            end
             reward = 39
             event("QUEST_LOG_UPDATE")
             verifyTravel("38c", "2 min 20 sec of travel by Hearthstone")

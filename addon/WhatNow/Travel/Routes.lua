@@ -909,12 +909,17 @@ end
 
 -- The candidate can lose before the selected route gets its own timer.
 -- Only schedule a fresh comparison. No forecast enters the route graph.
-local function watchReturn(state, snapshot, step, position, home, hearth, distance, limit)
+local function returnWait(state, snapshot, hearth, distance, limit)
     if not (distance and hearth and hearth.present and hearth.usable and E.finite(hearth.recheckAt)
         and E.finite(snapshot.observedAt) and E.integer(snapshot.serverTime) and state.hearthSamples)
         or state.prefs.saveHearth or state.finish or state.pinned or (state.flight and state.flight.pending) then return end
     local wait = math.ceil(hearth.recheckAt - snapshot.observedAt)
-    if wait <= 0 or wait >= limit then return end
+    if wait > 0 and wait < limit then return wait end
+end
+
+local function watchReturn(state, snapshot, step, position, home, hearth, distance, limit)
+    local wait = returnWait(state, snapshot, hearth, distance, limit)
+    if not wait then return end
     local estimate = returnEstimate(state, snapshot, position, home, step, true)
     local seconds = travelSeconds(estimate, distance)
     if seconds and wait + seconds <= limit and snapshot.serverTime + wait < estimate.expiresAt then
@@ -967,13 +972,13 @@ function Routes.canReachHyjal(state, snapshot, step, home)
     return available and (not limit or (seconds and seconds < limit))
 end
 
-local function giverTravelChoice(state, snapshot, step, home, budget, protected, mode)
+local function giverTravelChoice(state, snapshot, step, home, budget, protected, mode, remote)
     local remaining, unknownTime = app.State.sessionRemaining(state, snapshot.serverTime)
     if unknownTime or remaining == 0 or state.finish or (state.flight and state.flight.pending) then return end
     local farming = step.farmTravel ~= nil
     local range = farming and step.farmApproachRange or Routes.serviceRange
     local workTime = farming and app.FarmTravel.minimumWorkTime or 0
-    local function fits(point, distance, estimate, landing, bind)
+    local function fits(point, distance, estimate, landing, bind, forecast)
         if not distance or distance > range then return end
         if not remaining then return true end
         local seconds = travelSeconds(estimate, distance)
@@ -982,7 +987,7 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected,
             approach = app.FarmTravel.approachEstimate(state, snapshot, step.farmTravel.site, point, landing, bind)
             if approach then seconds = estimate.maximum + approach.maximum end
         end
-        if seconds and farming and snapshot.autoFarmBaseline then
+        if seconds and farming and snapshot.autoFarmBaseline and not forecast then
             app.Economy.watchFarmExpiry(snapshot, estimate)
             app.Economy.watchFarmExpiry(snapshot, approach)
         end
@@ -990,10 +995,29 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected,
     end
     local position = E.value(snapshot, "position")
     if mode ~= "taxi" and home and (home.origin == "client" or home.origin == "arrival") then
-        local _, label, distance, available, estimate = hearthTravel(state, snapshot, step.point, position, home, false)
+        local hearth, label, distance, available, estimate = hearthTravel(state, snapshot, step.point, position, home, false)
         if available and (not farming or label == "Use Hearthstone") then
             local usable, seconds, approach = fits(home.point, distance, estimate, nil, home.bind)
             if usable then return label, nil, seconds, estimate, approach end
+        elseif farming and remaining and position and distance and distance <= range then
+            -- A paid flight or local farm can win now. Only wake the planner if
+            -- the measured return will still leave time to gather at this site.
+            local wait = returnWait(state, snapshot, hearth, distance, remaining - workTime)
+            if wait then
+                local projected = returnEstimate(state, snapshot, position, home, nil, true)
+                local _, seconds, approach = fits(home.point, distance, projected, nil, home.bind, true)
+                local window = remaining - wait
+                local expiry = step.farmTravel.evidenceUntil or math.huge
+                if remote then
+                    local here = snapshot.autoFarmBaseline
+                    window = math.min(window, here.seconds, math.floor(remote.shortest))
+                    expiry = math.min(expiry, here.expiresAt, remote.expiresAt)
+                end
+                if seconds and seconds + workTime < window and snapshot.serverTime + wait <
+                    math.min(expiry, projected.expiresAt, approach and approach.expiresAt or math.huge) then
+                    snapshot.farmComparisonRecheck = math.min(snapshot.farmComparisonRecheck or math.huge, hearth.recheckAt)
+                end
+            end
         end
     end
     if mode == "hearth" then return end
@@ -1013,9 +1037,9 @@ local function giverTravelChoice(state, snapshot, step, home, budget, protected,
     if usable then return "Take flight", landing, seconds, estimate, approach end
 end
 
-function Routes.serviceTravelOption(state, snapshot, step, home, mode)
+function Routes.serviceTravelOption(state, snapshot, step, home, mode, remote)
     local budget = app.Budget.preview(state, step.flightIntent, snapshot, 0)
-    return giverTravelChoice(state, snapshot, step, home, budget, 0, mode)
+    return giverTravelChoice(state, snapshot, step, home, budget, 0, mode, remote)
 end
 
 function Routes.canReachGiver(state, snapshot, step, home)

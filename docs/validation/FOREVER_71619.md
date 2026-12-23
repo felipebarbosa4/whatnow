@@ -95,6 +95,16 @@ share on the cue and advance on separate receipts. All amounts are
 fixtures. Verify actual text fit, icon, controls and revalidation in
 the client. The [preview](../preview/quest-gold.svg) is illustrative.
 
+### Timed farm returns (#1263)
+
+In the synthetic client, the .531 archive kept a paid flight for Gold or
+local work for Auto when a measured return came off cooldown without a
+client event. Alpha.532 schedules a fresh comparison if the trip and
+gathering still fit and the matching observations will remain current.
+Replay covers a changed cooldown, a better flight, quote release, saving
+the stone, the work cutoff, expiring history and recovery after combat.
+Check the native timer and the actual trip in game under #11.
+
 ## Verification
 
 The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.

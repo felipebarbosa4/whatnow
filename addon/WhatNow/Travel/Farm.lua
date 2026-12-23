@@ -223,7 +223,7 @@ local function collectDepartures(options, state, snapshot, step, home, remote)
     local here = snapshot.autoFarmBaseline
     local window = math.min(here.seconds, math.floor(remote.shortest))
     for _, mode in ipairs({ "hearth", "taxi" }) do
-        local label, quote, seconds, estimate, approach = Routes.serviceTravelOption(state, snapshot, step, home, mode)
+        local label, quote, seconds, estimate, approach = Routes.serviceTravelOption(state, snapshot, step, home, mode, remote)
         if label and seconds and estimate then
             local fare = quote and quote.fare or 0
             local low, high = Economy.autoTripValue(here, remote, seconds, fare, window)
