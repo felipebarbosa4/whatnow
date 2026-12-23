@@ -187,6 +187,7 @@ local function watchMovement()
     local step = plan and (plan.current or plan.weeklyMeeting)
     local search = context.farm and context.farm.searchPoint
     local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search
+        or (snapshot and snapshot.farmRunWatch)
         or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks or plan.tripWalks or plan.queueWalks
             or plan.dungeonApproach or plan.weeklyOptions))
     if not (canGuide() and playerMoving and tracking) then
@@ -205,13 +206,14 @@ local function watchMovement()
         local changed, position, guideBearing
         local farm = context.farm
         local boundary = farm and farm.searchPoint
+        local farmRun = snapshot.farmRunWatch
         local objective = current and current.activeObjectiveTiming
         local approachPoint = current and current.approachPoint
         local ranges = plan.questRanges
         local idleWatch = ranges or plan.missedRuns or plan.weeklyOptions or (not current and (plan.queueWalks or plan.dungeonApproach))
         if F.travelState() == false then
             guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
-            if boundary or objective or guideBearing or idleWatch or plan.farmWalks or plan.tripWalks then
+            if boundary or farmRun or objective or guideBearing or idleWatch or plan.farmWalks or plan.tripWalks then
                 local indoor = current and current.indoor
                 if indoor then
                     position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
@@ -219,6 +221,11 @@ local function watchMovement()
                     position = F.playerPosition(F.playerMap())
                 end
             end
+        end
+        local movement = {}
+        if farmRun and app.Economy.searchRunChanged(snapshot, position, movement) then
+            schedule()
+            return
         end
         if boundary then
             local distance = app.Routes.distance(position, boundary)
@@ -237,12 +244,12 @@ local function watchMovement()
             end
             if not approachPoint then return end
         end
-        local movement = {}
         if app.Planner.localRunChanged(state, snapshot, plan, position, movement) then
             schedule()
             return
         end
         if (plan.farmWalks or plan.tripWalks) and not approachPoint then return end
+        if farmRun and not approachPoint and not idleWatch then return end
         if idleWatch then
             -- A radius crossing also needs fresh costs and quest evidence.
             if ranges and position then

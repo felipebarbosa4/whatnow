@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Alpha.529 candidate](https://github.com/felipebarbosa4/whatnow/issues/1254) deducts the direct run to a nearby farm before comparing it with a ready payout. Movement updates the estimate. Verify archives and rollback before advancing the release marker.
+
 - [Alpha.528](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the confirmed gear gain during combat and taxi travel. Verify the item, hidden time and [fresh slot](https://github.com/felipebarbosa4/whatnow/issues/1196) after moving the item.
 
 - [Alpha.527](https://github.com/felipebarbosa4/whatnow/issues/1248) retains nearby eligible QuestieDB gear upgrades without a timer. Verify the arrow and [deciding stat](https://github.com/felipebarbosa4/whatnow/issues/1249) against worn gear on the signed-in character.

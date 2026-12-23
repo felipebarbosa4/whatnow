@@ -3824,6 +3824,94 @@ do
             SlashCmdList.WHATNOW("session 30")
             collect()
             do
+                local oldPosition, oldTimer, oldClass, priorSpeed = C_Map.GetPlayerMapPosition, C_Timer, class, GetUnitSpeed
+                local player, ticker, speed, reads = 0.5, nil, 5, 0
+                local site = app.Economy.byItem[14256].areas[1]
+                site.point.map = site.map
+                C_Map.GetPlayerMapPosition = function() return {GetXY = function() return player, 0.5 end} end
+                C_Timer = {NewTicker = function(_, cb)
+                    ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+                    return ticker
+                end}
+                GetUnitSpeed = function() reads = reads + 1 return 0, speed end
+                target = 0.65
+                local function compare(amount)
+                    reward, reads = amount, 0
+                    update("QUEST_LOG_UPDATE")
+                    assert(not next(plan.reservations) and not next(state.progress))
+                    assert(reads <= 1, reads)
+                end
+                local function find()
+                    local card = namedFrame("WhatNowStepCard")
+                    assert(hud() == "Find Felcloth" and plan.current.bearing and plan.current.farmTravelMode == "run", hud())
+                    assert(namedFrame("WhatNowDirectionArrow"):IsShown() and card:IsShown())
+                    assert(card.count.text == "Vendor est.\n4s 16c / 2 min", card.count.text)
+                end
+                for _, token in ipairs({"HUNTER", "DRUID", "PALADIN", "MAGE", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"}) do
+                    class = token
+                    compare(10000)
+                    collect()
+                    local estimate = plan.runReturn.farm
+                    assert(estimate.window == 120 and estimate.travel == 20 and estimate.low == 416 and estimate.high == 500)
+                    compare(500)
+                    find()
+                end
+                class = oldClass
+                SlashCmdList.WHATNOW("details")
+                local summary = namedFrame("WhatNowDetailsSummary")
+                assert(summary:GetText():find("20 seconds of running", 1, true))
+                SlashCmdList.WHATNOW("details")
+                compare(501)
+                collect()
+                SlashCmdList.WHATNOW("details")
+                assert(summary:GetText():find("20 sec of running", 1, true) and not summary:GetText():find("fare", 1, true))
+                SlashCmdList.WHATNOW("details")
+                update("PLAYER_STARTED_MOVING")
+                local stable = plan
+                player = 0.4999
+                ticker.run()
+                assert(plan == stable)
+                player = 0.49
+                ticker.run()
+                assert(hud() == "Find Felcloth" and plan.current.farmEstimate.travel == 18, hud())
+                player = 0.5
+                ticker.run()
+                collect()
+                update("PLAYER_STOPPED_MOVING")
+                assert(ticker.cancelled)
+                stronger[1].unsoldVendorValue = 170
+                compare(120)
+                assert(plan.current.farmEstimate.low == 150)
+                stronger[1].unsoldVendorValue = 169
+                compare(120)
+                assert(plan.current.quest == quest.id)
+                stronger[1].unsoldVendorValue = 490
+                for _, value in ipairs({0, secret, 1}) do
+                    speed = value
+                    compare(120)
+                    assert(plan.current.quest == quest.id, hud())
+                end
+                player, speed = 0.52, 2
+                compare(120)
+                assert(plan.current.quest == quest.id)
+                player = 0.517
+                compare(120)
+                assert(plan.current.farmEstimate.travel == 59)
+                player, speed = 0.5, 5
+                local oldZone = site.zone
+                site.searchArea, site.wholeMap, site.zone = nil, true, site.destination
+                compare(500)
+                find()
+                SlashCmdList.WHATNOW("session auto")
+                assert(plan.current.quest == quest.id and not plan.current.openFarmRate)
+                site.searchArea, site.wholeMap, site.zone, site.point.map = true, nil, oldZone, nil
+                C_Map.GetPlayerMapPosition, C_Timer, GetUnitSpeed = oldPosition, oldTimer, priorSpeed
+                target, reward = 0.5, 10000
+                SlashCmdList.WHATNOW("session 30")
+                collect()
+                print("PASS timed local farm walks deduct travel before comparing vendor value and hand-in gold")
+            end
+            do
                 local oldPosition, oldTimer, originalSpeed = C_Map.GetPlayerMapPosition, C_Timer, GetUnitSpeed
                 local player, ticker, speed = 0.4, nil, 5
                 C_Map.GetPlayerMapPosition = function() return {GetXY = function() return player, 0.5 end} end
