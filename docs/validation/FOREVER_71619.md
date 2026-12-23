@@ -79,6 +79,22 @@ rewards, movement, combat and taxi recovery. Amounts are synthetic.
 On a signed-in client verify the direction, payment, Details and
 separate receipts before and after moving or landing.
 
+## Quest gold cue through interruptions
+
+[Issue #1260](https://github.com/felipebarbosa4/whatnow/issues/1260)
+reproduced a single listed 600 copper delivery on the .530 ZIP. The
+benefit became Reach turn-in when the other candidate disappeared and
+Turn in quest on a taxi. The name and payment were absent from the cue.
+
+The .531 simulation checks all nine classes on a narrow 286-unit
+viewport, with and without a play timer. Combat and taxi retain the
+mission and suppress the old value and direction. On recovery, a new
+12,345 copper observation replaces 600. The local action takes over
+at arrival. Two native payments at one stop show only the current
+share on the cue and advance on separate receipts. All amounts are
+fixtures. Verify actual text fit, icon, controls and revalidation in
+the client. The [preview](../preview/quest-gold.svg) is illustrative.
+
 ## Verification
 
 The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.

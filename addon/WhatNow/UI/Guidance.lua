@@ -75,6 +75,16 @@ local function rewardValue(gain, seconds)
     return gain .. "\n~" .. time .. " run"
 end
 
+local function coinAmount(amount)
+    if amount == 0 then return "0c" end
+    local units = {}
+    local gold, silver, copper = math.floor(amount / 10000), math.floor(amount / 100) % 100, amount % 100
+    if gold > 0 then units[#units + 1] = "|cffffd36a" .. gold .. "g|r" end
+    if silver > 0 then units[#units + 1] = "|cffd6e3ee" .. silver .. "s|r" end
+    if copper > 0 then units[#units + 1] = "|cffffb683" .. copper .. "c|r" end
+    return table.concat(units, " ")
+end
+
 local function objectiveCard(plan, snapshot, model)
     local step, icon = plan.current or plan.status, model.icon
     local drop, counts, targets, collected = weeklyDrop(plan, snapshot)
@@ -95,6 +105,20 @@ local function objectiveCard(plan, snapshot, model)
             description="Today's boss reward is open. The number is your current balance."}
         return {tab="Daily", action=step.dailyInside and not step.bearing and "Reward" or "Farm", link=art .. "[Tarnished Undermine Reals]",
             mob=daily.boss, zone=daily.zone, title="Reals for gear", count=daily.balance .. " held"}
+    end
+    -- Show this quest's confirmed reward. Stop totals and fare comparisons
+    -- belong in Details. Never cache a payout while reads are suspended.
+    if not drop and plan.current and step.phase == "turnIn" and step.goal == "quests"
+        and step.oneTimeQuest and step.ordinaryQuest and step.soloQuest
+        and (step.noRewardItems or step.listedCoinOnly) and not (step.costs or step.fallback or step.conflict)
+        and app.Evidence.integer(step.coinReward) and step.coinReward > 0 then
+        local walking = step.label == "Collect quest gold" and step.approachPoint == step.point
+            and app.Evidence.finite(step.bearing)
+        local here = step.label == "Turn in quest" and plan.payout and plan.payout.step == step and not plan.payout.walk
+        local quest = (walking or here) and app.Forever.name(step.title)
+        if quest then
+            return { tab = app.Locale.text("Gold"), title = quest, estimate = coinAmount(step.coinReward), payment = true }
+        end
     end
     if drop then
         mob, zone = drop.boss, drop.dungeon
@@ -279,16 +303,6 @@ end
 local function stepTitle(step)
     if step.attunement and not step.quest and step.title then return app.Locale.unlockTitle(step.title) end
     return step.title or step.label
-end
-
-local function coinAmount(amount)
-    if amount == 0 then return "0c" end
-    local units = {}
-    local gold, silver, copper = math.floor(amount / 10000), math.floor(amount / 100) % 100, amount % 100
-    if gold > 0 then units[#units + 1] = "|cffffd36a" .. gold .. "g|r" end
-    if silver > 0 then units[#units + 1] = "|cffd6e3ee" .. silver .. "s|r" end
-    if copper > 0 then units[#units + 1] = "|cffffb683" .. copper .. "c|r" end
-    return table.concat(units, " ")
 end
 
 local function stopAmount(amount, count)
@@ -1581,7 +1595,7 @@ function Guidance.create(dispatch, prefs)
         card.link:SetText(data and data.link or "")
         if data then
             card.tab:SetText(data.tab)
-            local valueWidth = data.estimate and 134 or data.action and 78 or 50
+            local valueWidth = data.payment and 96 or data.estimate and 134 or data.action and 78 or 50
             card.count:SetWidth(valueWidth)
             -- Leave a gap even when the count or value wraps on a narrow card.
             card.item:SetWidth(cardWidth - ((data.count or data.estimate) and 51 + valueWidth + 6 or 37))

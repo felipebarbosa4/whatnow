@@ -2995,13 +2995,15 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 end
             end
             if plan.gearOffer and plan.gearOffer.step == current then current.travelLabel = "Claim gear upgrade" end
-        elseif runs[current] and not current.travelLabel then
+        elseif runs[current] and (not current.travelLabel or current.listedCoinOnly) then
             current.travelLabel = "Collect quest gold"
         end
         if openGold and openGold.best.lead == current then
-            current.label, current.travelLabel = "Collect quest gold", "Collect quest gold"
+            current.travelLabel = "Collect quest gold"
             plan.payout = { step = current, amount = openGold.best.total, walk = openGold }
         end
+        -- Keep the benefit behind the route when a taxi hides the walking leg.
+        if current.travelLabel == "Collect quest gold" then current.label = current.travelLabel end
         local payout = immediateRewards[current] and current.coinReward
         if payout then
             plan.payout = { step = current, amount = payout,

@@ -223,6 +223,12 @@ If the only item is a verified upgrade for your role, Auto can prefer
 it when the walk takes no longer and the coin reward is at least as
 high. Details shows the stat gain. You choose and equip the item.
 
+The [Gold card](preview/quest-gold.svg) names the current quest and
+shows its confirmed payment on the way and at the hand-in. If you have
+several quests for one stop, open Details for the combined estimate.
+During combat and taxi travel the card keeps the quest and hides the
+amount. WhatNow checks the payment again when guidance resumes.
+
 With **Skip timer**, **Collect quest gold** points to a free hand-in
 within 250 yards. For comparable payments, Auto chooses the most gold
 per yard of direct travel. A closer stop wins an equal rate. Details
