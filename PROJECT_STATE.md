@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.529` · **Pack:** `forever-71619.161` · **Last saved planner marker:** [alpha.522 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969971356) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
+**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.530` · **Pack:** `forever-71619.161` · **Last saved planner marker:** [alpha.522 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969971356) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
 
-[Alpha.529](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.529) is installed for WoW Forever 1.60.1 build 71619, interface 16001. The verified backup is alpha.528, which also supports 71619. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7975348002) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.530](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.530) is installed for WoW Forever 1.60.1 build 71619, interface 16001. The verified backup is alpha.529, which also supports 71619. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7976389510) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -14,7 +14,7 @@
 
 ## Current changes and evidence
 
-- [Alpha.530 candidate](https://github.com/felipebarbosa4/whatnow/issues/1257) compares free local payments by gold per yard when skipping the timer. Keep the benefit during a taxi ride. Verify the packages and rollback before changing the installed version.
+- [Alpha.530](https://github.com/felipebarbosa4/whatnow/issues/1257) compares confirmed local gold per yard without a deadline. Verify the payment, destination and retained cue during combat or flight.
 
 - [Alpha.529](https://github.com/felipebarbosa4/whatnow/issues/1254) deducts the run to a nearby farm before comparing a ready payout. Verify the estimate, direction and hand-in crossover during movement.
 
@@ -29,7 +29,7 @@
 
 - [Alpha.523 recovery](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the current task visible and retries delayed combat or taxi readings after 1, 2 and 5 seconds. Verify the new direction after landing and after combat on a signed-in character.
 
-- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.529 the reviewed input is alpha.528. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
+- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.530 the reviewed input is alpha.529. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
 
 - [Release coverage #1235](https://github.com/felipebarbosa4/whatnow/issues/1235) expands the [class report](docs/validation/RELEASE_COVERAGE.md) on the unchanged public alpha.522 ZIP. All 54 profiles passed both isolated scenarios (108 simulations) and the validator rejected 13 invalid inputs. The second scenario covers a carried upgrade, faction-specific linen gathering, protected crafting stock, Hearthstone readiness, changing flight quotes and quest credit. WN-C03 still requires signed-in evidence.
 
@@ -178,6 +178,7 @@ The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
+- Alpha.530 passed 652 packaged groups with the .529 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7976389510) covers the public archive and all 79 files in both the installation and .529 backup. SHA-256 `dde66968a991f1ed49374f3b2482c90a28baac4410acb5e62cb6d91f3bf64dfd`.
 - Alpha.529 passed 651 packaged groups with the .528 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7975348002) covers the public archive and all 79 files in both the installation and .528 backup. SHA-256 `66889ffd6399e38d1eafd577999fa6f19f545b5c5cbc047de2b487a60da31c85`.
 - Alpha.528 passed 650 packaged groups with the .527 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7974237878) covers the public archive and all 79 files in both the installation and .527 backup. SHA-256 `993230fd507750bd73f9a67d436b3306be14beee1e987df7dbd65acd32a99abf`.
 - Alpha.527 passed 648 packaged groups with the .526 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7973177434) covers the public archive and all 79 files in both the installation and .526 backup. SHA-256 `8577a765f662e6db222ffc875903543fa7565651629773938aebc4279f84ce4f`.
