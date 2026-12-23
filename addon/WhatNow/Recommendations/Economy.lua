@@ -143,22 +143,23 @@ end
 
 function Economy.guideSource(step, snapshot, area)
     step.materialSource = area
-    local landmark = area.point
+    local running = step.farmTravelMode == "run"
+    local landmark = running and snapshot.farmRunWatch.point or area.point
     local position = landmark and E.value(snapshot, "position")
     if not position or position.map ~= landmark.map
         or (not (area.wholeMap or area.searchArea) and atMeasurementSite(snapshot, area, position)) then return end
-    local point = app.Forever.mapPoint(landmark.map, landmark.x, landmark.y)
+    local point = running and landmark or app.Forever.mapPoint(landmark.map, landmark.x, landmark.y)
     local distance = app.Routes.distance(position, point)
     local profile = Economy.byItem[step.item]
     if distance and (profile.gathering or distance <= app.Routes.serviceRange) then
-        if (profile.mining or profile.herb) and distance <= 40 then return end
+        if not running and (profile.mining or profile.herb) and distance <= 40 then return end
         step.point = point
         if profile.gathering then
             step.worldPin = point
         else
             step.localRange = app.Routes.serviceRange
         end
-        if area.searchArea then step.localRange = app.Routes.serviceRange end
+        if running or area.searchArea then step.localRange = app.Routes.serviceRange end
         step.travelLabel = "Find " .. profile.term
     end
 end
@@ -756,13 +757,39 @@ local function measuredLocalFarm(state, snapshot, area, profile)
         end
         -- Only a timed comparison can fund a journey. Open rates are for work already at hand.
         if snapshot.autoFarmWindow and here.high > 0 then snapshot.autoFarmBaseline = here end
-        if snapshot.openFarmRates and bestArea and (bestArea.searchArea or bestArea.wholeMap) then
-            local point = searchPoint(bestArea, position)
-            local distance = point and app.Routes.distance(position, point)
-            if not distance or distance > app.Routes.arrivalRange then return end
-        end
     end
     if best and baseline then return bestArea, bestProfile, best, baseline, baselineProfile end
+end
+
+-- A search radius identifies a sample site. It does not make the trip
+-- to the marked working area free. Use the same speed sample as quests.
+local function searchRun(snapshot, watch, position, sample)
+    local yards = app.Routes.distance(position, watch.point)
+    if not yards or yards > app.Routes.serviceRange
+        or app.Routes.requiresApproach(position, watch.point, snapshot) then return end
+    if yards <= app.Routes.arrivalRange then return 0 end
+    if watch.timed then
+        local seconds = app.Planner.runSeconds(yards, sample)
+        if seconds and seconds + app.FarmTravel.minimumWorkTime < watch.window then return seconds end
+    end
+end
+
+function Economy.searchRunChanged(snapshot, position, sample)
+    local watch = snapshot.farmRunWatch
+    if not watch then return end
+    local seconds = searchRun(snapshot, watch, position, sample)
+    return seconds ~= watch.seconds
+end
+
+local function localTravel(snapshot, area, window)
+    if not (area.searchArea or area.wholeMap) then return 0 end
+    local position = E.value(snapshot, "position")
+    local point = searchPoint(area, position)
+    if not point then return end
+    local watch = { point = point, timed = snapshot.autoFarmWindow ~= nil, window = window }
+    watch.seconds = searchRun(snapshot, watch, position, snapshot)
+    snapshot.farmRunWatch = watch
+    return watch.seconds
 end
 
 local function describeRange(area, range, material)
@@ -1079,11 +1106,12 @@ function Economy.candidate(state, snapshot)
         -- Normalize to the shortest observation, never to a fictional play window.
         local seconds = math.floor(math.min(snapshot.autoFarmWindow or comparisonPeriod, comparisonPeriod,
             betterRange.shortest, baseline.shortest))
-        local low = math.floor(betterRange.vendorLow * seconds / comparisonPeriod)
+        local travel = localTravel(snapshot, betterArea, seconds)
+        local low = travel and math.floor(betterRange.vendorLow * (seconds - travel) / comparisonPeriod)
         local high = math.ceil(math.max(0, baseline.vendorHigh) * seconds / comparisonPeriod)
-        if high <= 0 or low < high * 1.5 or seconds < app.FarmTravel.minimumWorkTime then
-            if snapshot.autoFarmWindow then
-                Economy.watchFarmPremium(snapshot, baseline.vendorHigh, betterRange.vendorLow, 0, 0, seconds)
+        if not low or high <= 0 or low < high * 1.5 or seconds < app.FarmTravel.minimumWorkTime then
+            if travel and snapshot.autoFarmWindow then
+                Economy.watchFarmPremium(snapshot, baseline.vendorHigh, betterRange.vendorLow, travel, 0, seconds)
             end
             betterArea, betterProfile, betterRange = nil, nil, nil
         elseif snapshot.openFarmRates then
@@ -1091,15 +1119,15 @@ function Economy.candidate(state, snapshot)
         else
             -- Rounding down proceeds and up for the alternative can erase
             -- a narrow advantage as the window shrinks. At most ten minutes.
-            local cutoff = app.FarmTravel.minimumWorkTime
+            local cutoff = app.FarmTravel.minimumWorkTime + travel
             for window = seconds - 1, cutoff + 1, -1 do
-                local estimate = math.floor(betterRange.vendorLow * window / comparisonPeriod)
+                local estimate = math.floor(betterRange.vendorLow * (window - travel) / comparisonPeriod)
                 if estimate < 1.5 * math.ceil(baseline.vendorHigh * window / comparisonPeriod) then
                     cutoff = window
                     break
                 end
             end
-            autoValue = { seconds = seconds, low = low, high = high, cutoff = cutoff }
+            autoValue = { seconds = seconds, low = low, high = high, cutoff = cutoff, travel = travel }
         end
     end
     if betterArea then area, profile = betterArea, betterProfile end
@@ -1177,6 +1205,11 @@ function Economy.candidate(state, snapshot)
             local summary = snapshot.openFarmRates
                 and "Recent solo runs per %d seconds here, counting cash and vendor value, showed at least %d copper for %s and up to %d for %s."
                 or "For %d seconds here, the observed vendor estimate is at least %d copper for %s and up to %d for %s."
+            if autoValue.travel and autoValue.travel > 0 then
+                step.farmTravelMode = "run"
+                summary = "Over %d seconds, the vendor estimate is at least %d copper for %s versus up to %d for %s. "
+                    .. "Includes about " .. autoValue.travel .. " seconds of running. Terrain can add time."
+            end
             step.reason = source .. "\n" .. string.format(summary,
                 autoValue.seconds, autoValue.low, profile.name, autoValue.high, baselineProfile.name)
                 .. "\n" .. string.format(
@@ -1276,9 +1309,9 @@ function Economy.candidate(state, snapshot)
         step.localFarm = step.farmAtSite
         if autoValue and step.localFarm and not step.openFarmRate then
             local distance = step.point and app.Routes.distance(position, step.point)
-            step.exceptionalLocalFarm = not step.point or (distance and distance <= app.Routes.arrivalRange)
-            if step.exceptionalLocalFarm then
-                step.farmEstimate = Economy.farmEstimate(betterRange, autoValue.seconds, 0, 0)
+            step.exceptionalLocalFarm = autoValue.travel == 0 and (not step.point or (distance and distance <= app.Routes.arrivalRange))
+            if step.exceptionalLocalFarm or step.farmTravelMode == "run" then
+                step.farmEstimate = Economy.farmEstimate(betterRange, autoValue.seconds, autoValue.travel, 0)
                 step.farmEstimate.low = autoValue.low
                 step.farmEstimate.lowRate = betterRange.vendorLow
             end

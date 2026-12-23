@@ -48,6 +48,22 @@ They check the held item, stat, hidden arrows and inactive tooltip target,
 then the new equipped baseline or changed bag position. The simulated
 order of events establishes no timing guarantee for the live client.
 
+## Timed farm approaches
+
+[Issue #1254](https://github.com/felipebarbosa4/whatnow/issues/1254) uses
+synthetic maps, speeds, sample values and rewards. On the public .528 ZIP,
+a farm 100 yards away displaced a ready 1 gold payment while its card lost
+the value. On .529 at 5 yards per second, the 20 seconds of travel leave
+100 of 120 seconds for work. The projected 500 to 600 copper becomes
+416 to 500 after rounding. At 500 the farm holds the tie. At 501 the
+payment wins. The fixture exercises all nine class inputs, both search
+area shapes, the 50 percent threshold, movement, missing speed, short
+windows and skipping the timer.
+
+In the client, check the bearing, lower estimate, Details and crossover
+during movement. The fixture establishes neither live earnings nor the
+walkability of terrain.
+
 ## Verification
 
 The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.

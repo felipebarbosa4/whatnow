@@ -1095,6 +1095,12 @@ recent, comparable observations per option and a clear advantage before it
 promotes a farm. Details explains when automatic observations contributed.
 Other activity can affect the recorded changes in bags and money.
 
+For a nearby search area, timed Auto deducts the estimated run to the
+marker from the time available for gathering. The card shows the lower
+estimate. Details show the run time or, when a hand-in pays more, the
+higher farm estimate it beat. Terrain can add time. Without a reliable
+approach or with the timer skipped, the rate comparison stays at the site.
+
 Auto compares whole copper after allowing for travel and any flight fare.
 As your remaining time shrinks, rounding can change which farms qualify.
 Auto checks again when that can happen. A suggested flight still needs a

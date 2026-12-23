@@ -297,6 +297,7 @@ end
 
 local function farmTripText(travel, mode, fare)
     if not travel then return " here" end
+    if mode == "run" then return " after about " .. travel .. " of running" end
     return " after " .. travel .. " of travel"
         .. (mode == "hearth" and " by Hearthstone" or " and a " .. coinAmount(fare) .. " fare")
 end
