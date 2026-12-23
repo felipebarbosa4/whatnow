@@ -9606,8 +9606,7 @@ do
                         class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
                         upgrade(compare({a, b}), b)
                         local card = namedFrame("WhatNowStepCard")
-                        local gain = (class == "WARRIOR" or class == "PALADIN") and "+2 Stamina"
-                            or ("+5 " .. app.Gear.statNames[stat])
+                        local gain = "+5 " .. app.Gear.statNames[stat]
                         assert(card:IsShown() and card.tab.text == "Gear" and card.extra.text == b.title, class)
                         assert(card.count.text == "|cff83e89b" .. gain .. "|r\n~20s run", card.count.text)
                         assert(not card.box:IsShown() and namedFrame("WhatNowObjectiveIcon").target.itemLink == higher)
@@ -10128,6 +10127,8 @@ do
                         assert(run.time == "20 sec" and run.amount == 750 and run.alternative == 750)
                         assert(plan.current.quest == b.id and plan.current.bearing and not next(plan.reservations))
                         assert(hud() == "Claim gear upgrade" and not detailsShown())
+                        local gain = "+5 " .. app.Gear.statNames[stat]
+                        assert(namedFrame("WhatNowStepCard").count.text:find(gain, 1, true), gain)
                         if listed then
                             assert(run.count == 1 and run.otherCount == 2 and run.otherTime == "1 min 20 sec")
                             assert(plan.current.databasePoint and not plan.sharedQuestStop and not run.follow)
@@ -10210,6 +10211,124 @@ do
                     print("PASS a single QuestieDB upgrade competes with a distinct shared native stop for all nine classes")
                 end
                 a.reward, b.reward = 600, 700
+                do
+                    local priorBuild, priorSpeed, ax, previousCount = build, speed, a.x, GetNumQuestLogRewards
+                    build, speed = "71619", 0
+                    local function open()
+                        addReward()
+                        SlashCmdList.WHATNOW("session skip")
+                    end
+                    local function upgraded()
+                        local current = plan.current
+                        assert(current and current.quest == b.id and plan.openUpgrade and current.databasePoint
+                            and current.bearing and not current.shareable and not current.questWaypoint, class .. " " .. hud())
+                        assert(hud() == "Claim gear upgrade" and not next(plan.reservations))
+                        assert(not plan.sessionRecheckAt and not plan.gearRun and not plan.runReturn
+                            and not plan.sharedQuestStop and (not plan.next or plan.next.quest == a.id))
+                        assert(plan.upgradeWalk.gain > 0 and not plan.upgradeWalk.seconds)
+                        local card = namedFrame("WhatNowStepCard")
+                        assert(card.count.text:find("+" .. plan.upgradeWalk.gain .. " " .. plan.upgradeWalk.stat, 1, true))
+                        assert(not card.count.text:find("run", 1, true))
+                    end
+                    local function withheld()
+                        open()
+                        assert(not plan.openUpgrade and hud() ~= "Claim gear upgrade", hud())
+                    end
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        open()
+                        upgraded()
+                    end
+                    SlashCmdList.WHATNOW("details")
+                    local why = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                    assert(why:find("Ranged Attack Power +5", 1, true) and why:find("Listed turn-in", 1, true)
+                        and not why:find("Direct run", 1, true) and not why:find("play window", 1, true), why)
+                    SlashCmdList.WHATNOW("details")
+                    proc = higher
+                    event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                    assert(not plan.openUpgrade and hud() ~= "Claim gear upgrade")
+                    proc, protected = nil, true
+                    withheld()
+                    protected, room = false, 0
+                    withheld()
+                    room, ambiguous = 1, true
+                    withheld()
+                    ambiguous, points[b.id] = false, 80
+                    withheld()
+                    points[b.id], fee = 50, secret
+                    withheld()
+                    fee = 100
+                    withheld()
+                    fee, group = 0, 2
+                    insideParty(withheld)
+                    group = 0
+                    fee, b.reward = 0, secret
+                    withheld()
+                    b.reward, a.x = 0, 0.5
+                    withheld()
+                    a.x = ax
+                    local currencies = C_QuestLog.GetQuestRewardCurrencies
+                    C_QuestLog.GetQuestRewardCurrencies = function(q) return q == b.id and {{}} or {} end
+                    withheld()
+                    C_QuestLog.GetQuestRewardCurrencies = currencies
+                    open()
+                    upgraded()
+                    quests = {a}
+                    timed()
+                    SlashCmdList.WHATNOW("session skip")
+                    SlashCmdList.WHATNOW("pin")
+                    quests = {a, b}
+                    event("QUEST_LOG_UPDATE")
+                    assert(plan.current.quest == a.id and not plan.openUpgrade)
+                    SlashCmdList.WHATNOW("pin")
+                    upgraded()
+                    b.reward, GetNumQuestLogRewards = 700, oldCount
+                    event("QUEST_LOG_UPDATE")
+                    upgraded()
+                    assert(plan.priorityNote:find("+5 vs +2", 1, true))
+                    b.reward = 599
+                    event("QUEST_LOG_UPDATE")
+                    assert(plan.current.quest == a.id and not plan.current.databasePoint)
+                    b.reward, speed, GetNumQuestLogRewards = 700, 5, previousCount
+                    SlashCmdList.WHATNOW("session 30")
+                    assert(plan.current.quest == b.id and plan.current.databasePoint and plan.gearRun and not plan.openUpgrade)
+                    SlashCmdList.WHATNOW("session skip")
+                    upgraded()
+                    local paid, pending = plan.current.key, WhatNowCharacter.accepted[a.id].key
+                    quests = {a}
+                    event("QUEST_TURNED_IN", b.id, 0, b.reward)
+                    assert(WhatNowCharacter.progress[paid].client and not WhatNowCharacter.progress[pending])
+                    assert(plan.current.quest == a.id and not plan.openUpgrade)
+                    build, speed, quests = priorBuild, priorSpeed, {a, b}
+                    print("PASS untimed Auto keeps independent verified QuestieDB gear upgrades without assuming travel time")
+                end
+                do
+                    local priorCount = GetNumQuestLogRewards
+                    GetNumQuestLogRewards = oldCount
+                    local function checkStat()
+                        local card = namedFrame("WhatNowStepCard")
+                        local name = app.Gear.statNames[stat]
+                        assert(plan.current.quest == b.id and plan.priorityNote:find(name .. " +5 vs +2", 1, true))
+                        assert(card.count.text:find("+5 " .. name, 1, true), card.count.text)
+                        assert(not card.count.text:find("+2 Stamina", 1, true))
+                    end
+                    for i = #roleCases, 1, -1 do
+                        local row = roleCases[i]
+                        class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
+                        native[b.id] = true
+                        addReward()
+                        checkStat()
+                        SlashCmdList.WHATNOW("session skip")
+                        checkStat()
+                        native[b.id] = nil
+                        addReward()
+                        SlashCmdList.WHATNOW("session skip")
+                        checkStat()
+                    end
+                    GetNumQuestLogRewards = priorCount
+                    print("PASS the ready reward card shows the deciding role stat against worn gear across nine classes")
+                end
                 for i = #roleCases, 1, -1 do
                     local row = roleCases[i]
                     class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"

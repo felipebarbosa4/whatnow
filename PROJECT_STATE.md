@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Alpha.527 candidate](https://github.com/felipebarbosa4/whatnow/issues/1248) keeps nearby eligible QuestieDB gear rewards in untimed Auto. The [item cue](https://github.com/felipebarbosa4/whatnow/issues/1249) shows the deciding stat against worn gear. Verify both CI packages and rollback before advancing the release marker.
+
 - [Alpha.526 recovery](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps a pending arrow check when combat and taxi signals arrive together. Verify the current task during each interruption and the refreshed direction after both clear.
 
 - [Alpha.525 compatibility](https://github.com/felipebarbosa4/whatnow/issues/1243) adds 71619 to the three prior builds. Check signed-in guidance, retained time, the current quest and the direction after combat and landing. [Evidence](docs/validation/FOREVER_71619.md)
