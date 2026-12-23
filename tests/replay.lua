@@ -682,6 +682,89 @@ do
             update("QUEST_LOG_UPDATE")
             return selected.current and selected.current.quest
         end
+        do
+            local savedX, initial, oldSpeed = far.x, build, speed
+            far.x, build, speed = 0.6, "71619", nil
+            for _, token in ipairs({"DRUID", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR", "HUNTER"}) do
+                class, WhatNowCharacter = token, nil
+                update = boot()
+                local choose = app.Planner.plan
+                app.Planner.plan = function(...) selected = choose(...) return selected end
+                SlashCmdList.WHATNOW("session auto")
+                assert(refresh() == near.id and selected.current.databasePoint and selected.payout.amount == 600, token)
+                assert(selected.payout.walk.second.total == 300 and selected.payout.walk.best.yards == 100)
+                assert(hud() == "Collect quest gold" and namedFrame("WhatNowDirectionArrow"):IsShown())
+                assert(not selected.runReturn and not selected.sharedQuestStop and not next(selected.reservations))
+                assert(not WhatNowCharacter.prefs.sessionSeconds and not next(WhatNowCharacter.progress))
+            end
+            SlashCmdList.WHATNOW("details")
+            local info = namedFrame("WhatNowDetailsSummary"):GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            assert(info:find("Collect 6s in 100 yd", 1, true) and info:find("More gold per yard than 3s in 200 yd", 1, true)
+                and info:find("Listed turn-in", 1, true) and not info:find("sec", 1, true), info)
+            SlashCmdList.WHATNOW("details")
+            local arrow = namedFrame("WhatNowDirectionArrow")
+            combat = true
+            update("PLAYER_REGEN_DISABLED")
+            assert(hud() == "Collect quest gold" and not arrow:IsShown())
+            combat = false
+            update("PLAYER_REGEN_ENABLED")
+            onTaxi = true
+            update("PLAYER_CONTROL_LOST")
+            assert(hud() == "Collect quest gold" and not arrow:IsShown())
+            near.fee, onTaxi = 1, false
+            update("PLAYER_CONTROL_GAINED")
+            assert(refresh() == far.id and selected.payout.amount == far.reward and arrow:IsShown())
+            near.fee, extras = nil, true
+            assert(refresh() == far.id and not selected.payout.walk.second)
+            extras, near.reward = false, nil
+            assert(refresh() == far.id and not selected.payout.walk.second)
+            near.reward, far.x = 600, near.x
+            refresh()
+            assert(not selected.payout and not selected.sharedQuestStop)
+            far.x, native[near.id], speed = 0.6, true, 5
+            far.reward, near.reward = 10000, 100
+            assert(refresh() == far.id and selected.payout.amount == 10000)
+            local nearKey, farKey = WhatNowCharacter.accepted[near.id].key, WhatNowCharacter.accepted[far.id].key
+            WhatNowCharacter.pinned = nearKey
+            assert(refresh() == near.id and not selected.payout)
+            WhatNowCharacter.pinned, far.reward, near.reward = nil, 300, 600
+            assert(refresh() == near.id and not selected.current.databasePoint)
+            local ticker
+            C_Timer = {NewTicker = function(_, cb)
+                ticker = {run = cb, Cancel = function(self) self.cancelled = true end}
+                return ticker
+            end}
+            update("PLAYER_STARTED_MOVING")
+            local stable = selected
+            player = 0.41
+            ticker.run()
+            assert(selected == stable)
+            player = 0.569
+            ticker.run()
+            assert(selected.current.quest == far.id and selected.payout.amount == 300)
+            player = 0.32
+            ticker.run()
+            assert(selected.current.quest == near.id and not selected.payout.walk.second)
+            player = 0.4
+            ticker.run()
+            assert(selected.payout.walk.second.total == 300)
+            player = 0.49
+            ticker.run()
+            assert(selected.current.quest == near.id and not selected.payout.walk)
+            update("PLAYER_STOPPED_MOVING")
+            C_Timer, player = nil, 0.4
+            local companion = {id = 973483, title = "Same location", ready = true, reward = 800, x = far.x}
+            native[companion.id], quests = true, {far, near, companion}
+            assert(refresh() == near.id and selected.payout.walk.second.total == 1100)
+            companion.reward = 1000
+            assert(refresh() == companion.id and selected.sharedQuestStop and selected.payout.amount == 1300)
+            assert(selected.next.quest == far.id)
+            native[companion.id], quests = nil, {far, near}
+            update("QUEST_TURNED_IN", companion.id, 0, 1000)
+            assert(not WhatNowCharacter.progress[farKey] and not WhatNowCharacter.progress[nearKey])
+            far.x, native[near.id], speed, build = savedX, nil, oldSpeed, initial
+            print("PASS open Auto compares local gold per yard with native and listed stops, movement and interruptions")
+        end
         for _, token in ipairs({"DRUID", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR", "HUNTER"}) do
             class, WhatNowCharacter = token, nil
             update = boot()
@@ -773,7 +856,7 @@ do
         C_Map.GetAreaInfo, Enum.UIMapType, GetLibQuestieDB = oldArea, oldTypes, oldProvider
         print("PASS timed Auto compares local listed coin stops across nine classes without sharing or assuming rewards")
     end
-    assert(check() == far.id and not plan.runReturn)
+    assert(check() == near.id and plan.payout.walk and plan.payout.amount == 600 and not plan.runReturn)
     SlashCmdList.WHATNOW("session 30")
     assert(check() == near.id and plan.runReturn and hud() == "Collect quest gold", hud())
     do

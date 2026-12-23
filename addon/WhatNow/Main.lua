@@ -189,7 +189,7 @@ local function watchMovement()
     local tracking = (step and (step.approachPoint or step.activeObjectiveTiming)) or search
         or (snapshot and snapshot.farmRunWatch)
         or (plan and (plan.questRanges or plan.missedRuns or plan.farmWalks or plan.tripWalks or plan.queueWalks
-            or plan.dungeonApproach or plan.weeklyOptions))
+            or plan.dungeonApproach or plan.weeklyOptions or plan.goldRanges))
     if not (canGuide() and playerMoving and tracking) then
         if movementTicker then
             movementTicker:Cancel()
@@ -213,7 +213,7 @@ local function watchMovement()
         local idleWatch = ranges or plan.missedRuns or plan.weeklyOptions or (not current and (plan.queueWalks or plan.dungeonApproach))
         if F.travelState() == false then
             guideBearing = approachPoint and not F.otherWaypoint(state.prefs)
-            if boundary or farmRun or objective or guideBearing or idleWatch or plan.farmWalks or plan.tripWalks then
+            if boundary or farmRun or plan.goldRanges or objective or guideBearing or idleWatch or plan.farmWalks or plan.tripWalks then
                 local indoor = current and current.indoor
                 if indoor then
                     position = F.dungeonPosition(indoor.instance, indoor.listing, indoor.position.map, indoor.raid)
@@ -249,7 +249,7 @@ local function watchMovement()
             return
         end
         if (plan.farmWalks or plan.tripWalks) and not approachPoint then return end
-        if farmRun and not approachPoint and not idleWatch then return end
+        if (farmRun or plan.goldRanges) and not approachPoint and not idleWatch then return end
         if idleWatch then
             -- A radius crossing also needs fresh costs and quest evidence.
             if ranges and position then
@@ -515,7 +515,9 @@ local function decisionEvidence(step)
     if step.measuredAutoFarm then return step.farmTravel and "measured farm trip" or "measured local farm" end
     if step.autoRoleStats then return "carried role stats" end
     if step.gearComparison then return "gear comparison" end
-    if plan.runReturn and plan.runReturn.step == step then return "local quest return" end
+    if (plan.runReturn and plan.runReturn.step == step) or (plan.payout and plan.payout.walk and plan.payout.step == step) then
+        return "local quest return"
+    end
     if plan.payout and plan.payout.step == step then return plan.payout.lead and "higher nearby payout" or "nearby payout" end
     if step.queueVisit then return "timed Battlemaster visit" end
     if step.matchBudget or step.dungeonBudget or step.questBudget then return "activity timing" end

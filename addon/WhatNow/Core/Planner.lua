@@ -954,9 +954,48 @@ local function bestTripWalk(watch, snapshot, position, sample)
     return best, false, tied
 end
 
+-- Skip timer removes the deadline. Compare the gold per direct yard
+-- without assuming a running speed, route duration or session length.
+local function localGoldLeaders(stops, position, snapshot)
+    local best, second
+    local function better(a, b)
+        if not b then return true end
+        local left, right = a.total * b.yards, b.total * a.yards
+        if left ~= right then return left > right end
+        if a.yards ~= b.yards then return a.yards < b.yards end
+        if a.lead.databasePoint ~= b.lead.databasePoint then return not a.lead.databasePoint end
+        return a.lead.key < b.lead.key
+    end
+    for _, stop in ipairs(stops) do
+        local point = stop.lead.point
+        local yards = app.Routes.distance(position, point)
+        if yards and yards <= app.Routes.serviceRange and not app.Routes.requiresApproach(position, point, snapshot) then
+            if yards <= app.Routes.arrivalRange then return end
+            stop.yards = math.floor(yards + 0.5)
+            if better(stop, best) then
+                best, second = stop, best
+            elseif better(stop, second) then
+                second = stop
+            end
+        end
+    end
+    return best, second
+end
+
 -- Movement can cross a time boundary without crossing the search or
 -- arrival radius. Share one fresh speed read across this tick only.
 function Planner.localRunChanged(state, snapshot, plan, position, sample)
+    if position and plan.goldRanges then
+        for _, point in ipairs(plan.goldRanges) do
+            local yards = app.Routes.distance(position, point)
+            if yards and yards <= app.Routes.serviceRange then return true end
+        end
+    end
+    local gold = plan.payout and plan.payout.walk
+    if gold and plan.current == gold.best.lead then
+        local best, second = localGoldLeaders(gold.stops, position, snapshot)
+        if best ~= gold.best or second ~= gold.second then return true end
+    end
     sample = sample or {}
     local options = plan.weeklyOptions
     if options then
@@ -1206,6 +1245,41 @@ local function groupHandIns(eligible, point)
         end
     end
     return stops, ordered
+end
+
+-- A listed destination proves no shared stop. Only total complete,
+-- independent native payments at exactly the same point.
+local function openGoldWalk(eligible, snapshot, position, companion, plan)
+    local _, groups = groupHandIns(eligible, position)
+    if not groups then return end
+    local stops = {}
+    for _, group in ipairs(groups) do
+        local stop = { total = 0, count = #group }
+        local remote = app.Routes.distance(position, group[1].point) > app.Routes.serviceRange
+        for _, step in ipairs(group) do
+            local native = step.questWaypoint and step.shareable and step.noRewardItems and not step.travelLabel
+            local listed = #group == 1 and step.databasePoint and step.listedCoinOnly and step.localRange
+            if not ((native or listed) and step.goal == "quests" and step.ordinaryQuest and step.oneTimeQuest
+                and step.soloQuest and step.coinReward and step.coinReward > 0)
+                or step.key == companion or step.fallback or step.conflict or step.costs or step.progressionGoal
+                or step.attunement or step.resetKind or step.legacyPoint or step.handInContinuation or step.conversationHandIn
+                or step.road or step.sessionWork or step.npcApproach or step.inDungeon or step.trivialQuest
+                or step.item or step.questRewards or step.gearComparison or step.chainNext or step.tradeFollowUp
+                or step.readyHandIn or (not remote and not app.Character.emptyQuestExtras(step.quest)) then
+                stop.lead = nil
+                break
+            end
+            addCoin(stop, step)
+        end
+        if stop.lead and remote then
+            plan.goldRanges = plan.goldRanges or {}
+            plan.goldRanges[#plan.goldRanges + 1] = stop.lead.point
+        elseif stop.lead then
+            stops[#stops + 1] = stop
+        end
+    end
+    local best, second = localGoldLeaders(stops, position, snapshot)
+    if best then return { best = best, second = second, stops = stops } end
 end
 
 -- Without a play window, a direct walk needs a destination but no speed
@@ -2204,7 +2278,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             or (step.phase == "review" and step.fallback and not step.point)
             or (step.phase == "prepare" and step.attunement and not step.point)
     end
-    local openGains
+    local openGains, openGold
     local function tier(step)
         if step.finish then return 0 end
         if state.pinned and (step.key == state.pinned or step.realFunding == state.pinned) then return 1 end
@@ -2245,6 +2319,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or step.argentReward or step.blastedReady
                 or step.fishingTournament or step.darkmoonReady or (limited and step.readyAttunementOffer)
                 or (step.writForDelivery and not step.fallback))) then return 9 end
+        if openGold and openGold.best.lead == step then return 9.25 end
         if canImproveRoutine and step.plannedDungeon then return 10 end
         if canImproveRoutine and (timedFit[step] or (limited and remaining and knownGear and step.phase == "objectives"
             and nearbyObjectiveDistance(step, position, snapshot))) then return 9 end
@@ -2547,6 +2622,7 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
         and not (state.pinned or state.finish or itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop
             or (state.flight and (state.flight.reservation or (state.flight.spent or 0) > 0))) then
         openGains = openUpgrades(state, snapshot, eligible, position, companion)
+        if not next(openGains) then openGold = openGoldWalk(eligible, snapshot, position, companion, plan) end
     end
     local priceTrips = timedTravel and canImproveRoutine and next(handInLimits)
         and not (itemGoal or selectedKey or snapshot.questDialogue or continuingQuestStop)
@@ -2636,7 +2712,9 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
                 or step.handInContinuation or step.conversationHandIn or step.key == companion)
     end
     local firstReward, payoutLeader, runnerUp, gearWinner, gearNote, gearField = eligible[1]
-    if openGains and openGains[firstReward] then
+    if openGold and openGold.best.lead == firstReward then
+        promoteStop(eligible, openGold.best)
+    elseif openGains and openGains[firstReward] then
         local rewards = {}
         for _, step in ipairs(eligible) do
             if openGains[step] and step.gearComparison.inventorySlot == firstReward.gearComparison.inventorySlot then
@@ -2919,6 +2997,10 @@ function Planner.plan(state, snapshot, candidates, previous, pendingFinish, home
             if plan.gearOffer and plan.gearOffer.step == current then current.travelLabel = "Claim gear upgrade" end
         elseif runs[current] and not current.travelLabel then
             current.travelLabel = "Collect quest gold"
+        end
+        if openGold and openGold.best.lead == current then
+            current.label, current.travelLabel = "Collect quest gold", "Collect quest gold"
+            plan.payout = { step = current, amount = openGold.best.total, walk = openGold }
         end
         local payout = immediateRewards[current] and current.coinReward
         if payout then
