@@ -201,18 +201,27 @@ local function checkBagAction(event, item, action)
     local previous, indexes = C_Container, Enum.BagIndex
     Enum.BagIndex = indexes or {Backpack=0}
     local bag = Enum.BagIndex.Backpack
+    local slotNow = 4
     local row = { itemID=item, hyperlink="item:" .. item, stackCount=1, isLocked=false }
     C_Container = setmetatable({
         GetContainerNumSlots=function(id) return id == bag and 4 or 0 end,
-        GetContainerItemID=function(id,slot) if id == bag and slot == 4 then return item end end,
-        GetContainerItemInfo=function(id,slot) if id == bag and slot == 4 then return row end end,
+        GetContainerItemID=function(id,slot) if id == bag and slot == slotNow then return item end end,
+        GetContainerItemInfo=function(id,slot) if id == bag and slot == slotNow then return row end end,
     }, {__index=previous})
     event("BAG_UPDATE_DELAYED")
     local label, location = hud()
     assert(label == action and location == "Backpack  ·  Slot 4", action .. " got " .. label .. " / " .. tostring(location))
     assert(namedFrame("WhatNowActionArrow"):IsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    assert(not namedFrame("WhatNowActionArrow"):IsShown() and select(2, hud()) ~= location)
+    combat, slotNow = false, 2
+    event("PLAYER_REGEN_ENABLED")
+    label, location = hud()
+    assert(label == action and location and location:find("Slot 2", 1, true), "Recheck local item on recovery " .. label)
+    assert(namedFrame("WhatNowActionArrow"):IsShown())
     row.isLocked = true
-    event("ITEM_LOCK_CHANGED", bag, 4)
+    event("ITEM_LOCK_CHANGED", bag, slotNow)
     assert(select(2,hud()) ~= location, "A locked stack must lose its slot")
     C_Container, Enum.BagIndex = previous, indexes
     event("BAG_UPDATE_DELAYED")
@@ -9110,6 +9119,49 @@ do
         assert(not selected())
         staged, links = false, { lower, higher }
     end
+    do
+        local oldBuild = build
+        build = "71619"
+        for _, row in ipairs(roleCases) do
+            class, talent, stat, WhatNowCharacter = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT", nil
+            start()
+            bagGain(stat, 5)
+            local card = namedFrame("WhatNowStepCard")
+            local item = card.item.text
+            local function held()
+                assert(not plan.current and not select(2, hud()), "No stale slot or repeated title")
+                assert(card:IsShown() and card.item.text == item and not card.box:IsShown())
+                assert(not namedFrame("WhatNowObjectiveIcon").target)
+                assert(not namedFrame("WhatNowActionArrow"):IsShown() and not namedFrame("WhatNowDirectionArrow"):IsShown())
+            end
+            combat = true
+            event("PLAYER_REGEN_DISABLED")
+            held()
+            assert(hud() == "Review stat gain" and card.count.text == "|cff83e89b+5 " .. app.Gear.statNames[stat] .. "|r", class)
+            links = {higher, lower}
+            event("BAG_UPDATE_DELAYED")
+            held()
+            assert(hud() == "Review gear" and card.count.text == "")
+            combat = false
+            event("PLAYER_REGEN_ENABLED")
+            bagGain(stat, 5)
+            assert(select(2, hud()):find("Slot 1", 1, true))
+            onTaxi = true
+            event("PLAYER_CONTROL_LOST")
+            held()
+            assert(hud() == "Review stat gain" and card.count.text:find("+5 ", 1, true))
+            event("TRAIT_CONFIG_UPDATED", 98001)
+            held()
+            assert(hud() == "Review gear" and card.count.text == "")
+            -- The move is visible on landing before the delayed bag event.
+            links, onTaxi = {lower, higher}, false
+            event("PLAYER_CONTROL_GAINED")
+            bagGain(stat, 5)
+            assert(select(2, hud()):find("Slot 2", 1, true))
+        end
+        build = oldBuild
+        print("PASS interrupted carried upgrades retain the deciding gain without duplicating the item or pointing at a stale slot")
+    end
     -- Every committed group also gets a timed comparison. False denotes an intentionally neutral profile.
     local caster, healer, melee = "SPELL_DAMAGE_DONE", "SPELL_HEALING_DONE", "MELEE_ATTACK_POWER"
     local expected = {
@@ -9176,7 +9228,8 @@ do
         bagGain(stat, 2)
         combat = true
         event("PLAYER_REGEN_DISABLED")
-        assert(namedFrame("WhatNowStepCard").count.text == "" and not namedFrame("WhatNowActionArrow"):IsShown())
+        assert(namedFrame("WhatNowStepCard").count.text == "|cff83e89b+2 Ranged Attack Power|r")
+        assert(not namedFrame("WhatNowActionArrow"):IsShown() and not select(2, hud()))
         combat, secondGain = false, 8
         event("PLAYER_REGEN_ENABLED")
         assert(selected() == higher and select(2, hud()):find("Slot 2", 1, true))
@@ -10313,19 +10366,48 @@ do
                         assert(card.count.text:find("+5 " .. name, 1, true), card.count.text)
                         assert(not card.count.text:find("+2 Stamina", 1, true))
                     end
+                    local function interruptReward(timedRun)
+                        local card = namedFrame("WhatNowStepCard")
+                        local item, key = card.item.text, plan.current.key
+                        local gain = "|cff83e89b+5 " .. app.Gear.statNames[stat] .. "|r"
+                        local destination = plan.current.destination
+                        assert((card.count.text:find("run", 1, true) ~= nil) == timedRun)
+                        combat = timedRun
+                        onTaxi = not timedRun
+                        event(timedRun and "PLAYER_REGEN_DISABLED" or "PLAYER_CONTROL_LOST")
+                        event("BAG_UPDATE_DELAYED")
+                        assert(not plan.current and hud() == "Claim gear upgrade" and select(2, hud()) == destination, hud())
+                        assert(card:IsShown() and card.count.text == gain and card.item.text == item, class)
+                        assert(not namedFrame("WhatNowObjectiveIcon").target and not namedFrame("WhatNowActionArrow"):IsShown())
+                        assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not WhatNowCharacter.progress[key])
+                        wornValue = 4
+                        event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                        assert(card.count.text == "" and card.item.text == item and hud() == "Turn in quest", hud())
+                        combat, onTaxi = false, false
+                        event(timedRun and "PLAYER_REGEN_ENABLED" or "PLAYER_CONTROL_GAINED")
+                        assert(plan.current.key == key and plan.current.bearing and namedFrame("WhatNowDirectionArrow"):IsShown())
+                        assert(card.count.text:find("+4 " .. app.Gear.statNames[stat], 1, true), card.count.text)
+                        assert((card.count.text:find("run", 1, true) ~= nil) == timedRun)
+                        wornValue = 3
+                        event("PLAYER_EQUIPMENT_CHANGED", 15, true)
+                        checkStat()
+                    end
                     for i = #roleCases, 1, -1 do
                         local row = roleCases[i]
                         class, talent, stat = row[1], row[2], "ITEM_MOD_" .. row[3] .. "_SHORT"
                         native[b.id] = true
                         addReward()
                         checkStat()
+                        interruptReward(true)
                         SlashCmdList.WHATNOW("session skip")
                         checkStat()
                         native[b.id] = nil
                         addReward()
                         SlashCmdList.WHATNOW("session skip")
                         checkStat()
+                        interruptReward(false)
                     end
+                    print("PASS quest upgrades preserve the benefit without a timer or a stale direction during combat and flight")
                     GetNumQuestLogRewards = priorCount
                     print("PASS the ready reward card shows the deciding role stat against worn gear across nine classes")
                 end

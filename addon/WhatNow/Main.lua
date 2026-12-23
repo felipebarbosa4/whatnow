@@ -1106,6 +1106,12 @@ refresh = function()
     context.pinnedQuestOffer = state and tonumber((state.pinned or ""):match("^quest%-offer:(%d+)$"))
     snapshot = app.Forever.capture(revision, state and state.prefs or {}, context, home)
     snapshot.playerMoving = playerMoving
+    -- A move can become visible before BAG_UPDATE_DELAYED. Forget only the
+    -- active item's lookup, so recovery locates it once on a safe snapshot.
+    if plan and plan.current and plan.current.bagLocation and snapshot.worldReads ~= "enabled" then
+        if plan.current.gearCarried then context.carriedGearLocations = nil end
+        if plan.current.bagAction then context.localItemSlot = nil end
+    end
     app.Timing.observeQuestProgress(context, snapshot)
     if state and snapshot.pvpGiverEmptyUpdate ~= nil then state.pvpGiverEmpty = snapshot.pvpGiverEmptyUpdate or nil end
     if state then app.DungeonTiming.arrive(state, context, snapshot) end
@@ -1924,6 +1930,11 @@ events:SetScript("OnEvent", function(_, event, value, ...)
             if context.battlegroundTiming and not context.battlegroundTiming.inMatch then context.battlegroundTiming = nil end
         elseif event == "PVP_MATCH_INACTIVE" and context.battlegroundTiming and context.battlegroundTiming.inMatch then
             context.battlegroundTiming = nil
+        end
+        if event == "PLAYER_EQUIPMENT_CHANGED" or event == "EQUIPMENT_SETS_CHANGED" or event == "TRAIT_CONFIG_UPDATED" then
+            view.forgetGearGain(false)
+        elseif event == "BAG_UPDATE_DELAYED" then
+            view.forgetGearGain(true)
         end
         if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
             if event == "PLAYER_EQUIPMENT_CHANGED" then context.spelunkerGroup = nil end

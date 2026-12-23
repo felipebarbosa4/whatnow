@@ -356,6 +356,11 @@ During combat or a taxi ride, your current task stays on screen. The arrow
 returns when WhatNow can confirm the route again. If combat ends as you
 land, the two updates share the same checks for up to five seconds.
 
+The item card keeps the last confirmed gear gain. It hides the walk time
+and bag slot until the route or item can be checked again. Equipment,
+saved set or talent changes clear the comparison. A bag update also clears
+a carried item's gain. WhatNow checks the current slot before pointing to it.
+
 After a combat snapshot, `first after combat` stays at `waiting` until world
 reads resume. It then records whether the first plan had the same task,
 a different task, no task or a task without a prior comparison. Later changes

@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Alpha.528 candidate](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the last confirmed gear gain through combat and flight without the old running estimate. [Bag recovery](https://github.com/felipebarbosa4/whatnow/issues/1196) locates moved items on the first safe refresh. Verify both CI packages and rollback before advancing the installed version.
+
 - [Alpha.527](https://github.com/felipebarbosa4/whatnow/issues/1248) retains nearby eligible QuestieDB gear upgrades without a timer. Verify the arrow and [deciding stat](https://github.com/felipebarbosa4/whatnow/issues/1249) against worn gear on the signed-in character.
 
 - [Alpha.526 recovery](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps a pending arrow check when combat and taxi signals arrive together. Verify the current task during each interruption and the refreshed direction after both clear.
