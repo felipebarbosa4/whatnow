@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.532` · **Pack:** `forever-71619.161` · **Last saved planner marker:** [alpha.522 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969971356) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
+**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.533` · **Pack:** `forever-71619.161` · **Last saved planner marker:** [alpha.522 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969971356) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
 
-[Alpha.532](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.532) is installed for WoW Forever 1.60.1 build 71619, interface 16001. The verified backup is alpha.531, which also supports 71619. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7978241372) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.533](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.533) is installed for WoW Forever 1.60.1 build 71619, interface 16001. The verified backup is alpha.532, which also supports 71619. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7979329205) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -13,14 +13,13 @@
 
 ## Current changes and evidence
 
-- [Alpha.533 candidate](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the objective behind a travel step during combat and names the quest on the cue. Verify both archives and rollback before advancing the installed version.
+- [Alpha.533](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the objective and destination in combat before a travel leg. Check the quest title, hidden controls and refreshed travel after combat.
 - [Alpha.532](https://github.com/felipebarbosa4/whatnow/issues/1263) rechecks timed farm travel when Hearthstone becomes ready. Verify the current task during combat and the fresh destination and fare on recovery.
 - [Alpha.531](https://github.com/felipebarbosa4/whatnow/issues/1260) shows the current [quest payment](docs/preview/quest-gold.svg) and retains the objective during combat or a taxi. Confirm the refreshed amount and direction when guidance resumes.
 - [Alpha.530](https://github.com/felipebarbosa4/whatnow/issues/1257) compares confirmed local gold per yard without a deadline. Verify the payment, destination and retained cue during combat or flight.
-- [Alpha.529](https://github.com/felipebarbosa4/whatnow/issues/1254) deducts the run to a nearby farm before comparing a ready payout. Verify the estimate, direction and hand-in crossover during movement.
 
-- Alpha.532 passed 654 packaged groups with the .531 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7978241372) covers the public archive and all 79 files in both the installation and .531 backup. SHA-256 `b359df70843a71c1631cf79a49cb63e48557151a90994f5b797cf16aae3d8ce1`.
-- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.532 the reviewed input is alpha.531. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
+- Alpha.533 passed 655 packaged groups with the .532 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7979329205) covers the public archive and all 79 files in both the installation and .532 backup. SHA-256 `45bb8b24627cb08c1418e4a498932f1460b7f1ec1ce48efc15311b5a4d30c0da`.
+- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.533 the reviewed input is alpha.532. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
 
 The [class report](docs/validation/RELEASE_COVERAGE.md) exercises startup, quest credit, carried upgrades, linen gathering, protected crafting stock, Hearthstone readiness and changing flight quotes. These fixtures do not satisfy signed-in WN-C03. [Coverage scope](https://github.com/felipebarbosa4/whatnow/issues/1235)
 

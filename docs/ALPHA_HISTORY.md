@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.532**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.533**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **527 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.532 are the published updates after project recovery.
+GitHub lists **528 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.533 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.532
+## Alpha.271–alpha.533
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -572,3 +572,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.530](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.530) | Compares gold per yard after Skip timer | The payment stays clear during combat and taxi travel. |
 | [alpha.531](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.531) | Shows the current quest and its payment | Combat and taxi rides keep the objective visible until guidance resumes. |
 | [alpha.532](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.532) | Rechecks measured farm trips when Hearthstone becomes ready | Auto and Gold can switch from a paid flight or local work without waiting for another game event. |
+| [alpha.533](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.533) | Keeps the objective visible in combat before a trip | The same card names the quest and restores the travel instruction only if the route still works. |
