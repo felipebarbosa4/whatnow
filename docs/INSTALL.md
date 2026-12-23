@@ -447,6 +447,10 @@ remaining flight budget. This line omits names and amounts and clears when
 the map closes or an eligible flight replaces the check.
 
 In combat and on a taxi, the cue keeps your last task and its destination.
+For example, if combat interrupts a Hearthstone trip to gather Runecloth,
+the cue shows **Find Runecloth** and the farm location. A quest trip
+keeps the quest name in the same card unless an item or other objective already fills it.
+After combat the route is checked again before you see a travel action.
 When you board a suggested flight, the cue shows the objective behind
 the trip. The destination names your goal and may differ from the landing.
 The arrow and live controls wait for fresh information. Right-click for

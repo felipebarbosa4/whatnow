@@ -1411,7 +1411,7 @@ refresh = function()
         end
         app.Character.captureMageTeleport(snapshot, state, plan.current.point)
         app.Character.captureDruidTeleport(snapshot, plan.current.point)
-        -- Route selection can replace the objective with a temporary boarding instruction.
+        -- Preserve the objective before routing adds a temporary travel instruction.
         plan.objectiveLabel, plan.objectiveDestination = plan.current.label, plan.current.destination
         plan.objectiveKey = plan.current.key
         if not plan.current.giverFlightNode then
@@ -1422,6 +1422,12 @@ refresh = function()
         end
     end
     local routeUnconfirmed = app.Routes.guidance(state, plan, snapshot, currentHome)
+    -- Local guidance can also change the label on a direct walk. Only
+    -- replace a separate travel leg with the objective behind it.
+    local routed = plan.current
+    plan.travelLeg = not routeUnconfirmed and routed and routed.point and routed.approachPoint ~= routed.point
+        and not (routed.questCheck or routed.mapMarker or routed.flightBlocked)
+        and (routed.farmTravel ~= nil or routed.label ~= plan.objectiveLabel)
     if routeUnconfirmed and app.Forever.weeklyFallback(snapshot, state.prefs, plan.current) then
         routeUnconfirmed = false
     end

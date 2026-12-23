@@ -32098,6 +32098,31 @@ do
             event("BAG_UPDATE_DELAYED")
             verifyTravel("38c", "2 min 20 sec of travel by Hearthstone")
             do
+                local originalClass, card = class, namedFrame("WhatNowStepCard")
+                local ledger, current = auto.flight, auto.current
+                quests[1].ready = false
+                for _, token in ipairs(app.Pack.classes) do
+                    class = token
+                    event("QUEST_LOG_UPDATE")
+                    assert(hud() == "Use Hearthstone" and select(2, hud()) == "Synthetic farm inn", token)
+                    assert(card:IsShown() and card.count.text:find("Vendor", 1, true))
+                    combat = true
+                    event("PLAYER_REGEN_DISABLED")
+                    event("BAG_UPDATE_DELAYED")
+                    assert(hud() == "Find Runecloth" and select(2, hud()) == "Winterfall Village", token)
+                    assert(card:IsShown() and card.item.text == "Runecloth" and card.count.text == "")
+                    assert(not namedFrame("WhatNowDirectionArrow"):IsShown() and not namedFrame("WhatNowActionArrow"):IsShown()
+                        and not namedFrame("WhatNowObjectiveIcon").target and not detailsShown())
+                    assert(auto.flight == ledger and not ledger.reservation and not ledger.pending and auto.current == current)
+                    combat = false
+                    event("PLAYER_REGEN_ENABLED")
+                    assert(hud() == "Use Hearthstone" and card.count.text:find("Vendor", 1, true), token)
+                end
+                class, quests[1].ready = originalClass, true
+                event("QUEST_LOG_UPDATE")
+                print("PASS combat holds the farm objective behind Hearthstone and rechecks travel across all classes")
+            end
+            do
                 local original, due = C_Item.GetItemCooldown, clock + 8
                 quests[1].ready = false
                 C_Item.GetItemCooldown = function()
@@ -34693,6 +34718,20 @@ do
     event = boot()
     local key = WhatNowCharacter.accepted[quest.id].key
     assert(hud() == "Use Teleport" and not detailsShown())
+    do
+        local card = namedFrame("WhatNowStepCard")
+        assert(card:IsShown() and card.item.text == quest.title)
+        combat = true
+        event("PLAYER_REGEN_DISABLED")
+        assert(hud() == "Turn in quest" and select(2, hud()) ~= "Moonglade" and card.item.text == quest.title)
+        assert(not namedFrame("WhatNowActionArrow"):IsShown() and not WhatNowCharacter.progress[key])
+        cooldown, combat = true, false
+        event("PLAYER_REGEN_ENABLED")
+        assert(hud() ~= "Use Teleport" and not card:IsShown() and writes == 0)
+        cooldown = false
+        event("SPELL_UPDATE_COOLDOWN")
+        assert(hud() == "Use Teleport" and card:IsShown())
+    end
     faction = "Horde"
     event("QUEST_LOG_UPDATE")
     assert(hud() == "Use Teleport")
@@ -47283,6 +47322,19 @@ do
     instance, interiorMap, north, west, height = 369, 369, 80, 2491, -2
     update("ZONE_CHANGED_NEW_AREA")
     expect("Ride tram", "Ironforge")
+    do
+        local card = namedFrame("WhatNowStepCard")
+        assert(card:IsShown() and card.item.text == task.title and card.count.text == "")
+        combat = true
+        update("PLAYER_REGEN_DISABLED")
+        expect("Turn in quest", "Ironforge")
+        assert(card:IsShown() and card.item.text == task.title and not card.box:IsShown())
+        assert(not arrow:IsShown() and not namedFrame("WhatNowActionArrow"):IsShown()
+            and not worldPin:IsShown() and not miniPin:IsShown() and not WhatNowCharacter.progress[key])
+        combat = false
+        update("PLAYER_REGEN_ENABLED")
+        expect("Ride tram", "Ironforge")
+    end
     assert(not worldPin:IsShown() and not miniPin:IsShown() and not arrow:IsShown())
     north, west, height = 76.027, 70.5043, -4.29659
     update("ZONE_CHANGED_INDOORS")

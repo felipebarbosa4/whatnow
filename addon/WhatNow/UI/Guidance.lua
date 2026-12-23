@@ -120,6 +120,15 @@ local function objectiveCard(plan, snapshot, model)
             return { tab = app.Locale.text("Gold"), title = quest, estimate = coinAmount(step.coinReward), payment = true }
         end
     end
+    -- Keep the actual quest visible when a travel instruction replaces
+    -- its action. The same card can then be held without a live tooltip.
+    if plan.travelLeg and plan.current and not drop and step.goal == "quests" and step.quest
+        and icon and not icon.item and not unlock then
+        local quest = app.Forever.name(step.title)
+        if quest and quest ~= step.destination and quest ~= plan.objectiveDestination then
+            return { tab = tab, title = quest }
+        end
+    end
     if drop then
         mob, zone = drop.boss, drop.dungeon
         if not icon or icon.item ~= drop.item then
@@ -1499,6 +1508,7 @@ function Guidance.create(dispatch, prefs)
         }
         if plan.current and step.key == plan.objectiveKey and plan.objectiveLabel then
             local farm = step.farmTravel and app.Economy.byItem[step.item]
+            task.travelLeg = plan.travelLeg
             task.objectiveLabel = farm and ("Find " .. farm.term) or plan.objectiveLabel
             task.objectiveDestination = plan.objectiveDestination or step.title
         end
@@ -1538,7 +1548,7 @@ function Guidance.create(dispatch, prefs)
             and not (state.progress and state.progress[lastTask.key])
         if matches and (riding or interruption == "In combat") then
             lastTask.interruption = interruption
-            local underlying = (riding or lastTask.label == "Take flight") and not lastTask.carried
+            local underlying = (riding or lastTask.travelLeg) and not lastTask.carried
                 and not (lastTask.card and lastTask.card.estimate) and lastTask.objectiveLabel
             held = {
                 label = underlying or lastTask.label, title = lastTask.title, reason = status.reason,
