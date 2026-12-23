@@ -1,8 +1,8 @@
 # WhatNow project state
 
-**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.527` · **Pack:** `forever-71619.161` · **Last saved planner marker:** [alpha.522 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969971356) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
+**Checkpoint:** 2026-12-22 · **Current release:** `0.1.0-alpha.528` · **Pack:** `forever-71619.161` · **Last saved planner marker:** [alpha.522 on 71542](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7969971356) · **Latest versioned player report:** [0.1.0-alpha.513 on a level-60 Hunter](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7954390890)
 
-[Alpha.527](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.527) is installed for WoW Forever 1.60.1 build 71619, interface 16001. The verified backup is alpha.526, which also supports 71619. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7973177434) · [Changes by alpha](docs/ALPHA_HISTORY.md)
+[Alpha.528](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.528) is installed for WoW Forever 1.60.1 build 71619, interface 16001. The verified backup is alpha.527, which also supports 71619. [Installation and rollback](docs/INSTALL.md) · [QA record](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7974237878) · [Changes by alpha](docs/ALPHA_HISTORY.md)
 
 ## Resume here
 
@@ -14,7 +14,7 @@
 
 ## Current changes and evidence
 
-- [Alpha.528 candidate](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the last confirmed gear gain through combat and flight without the old running estimate. [Bag recovery](https://github.com/felipebarbosa4/whatnow/issues/1196) locates moved items on the first safe refresh. Verify both CI packages and rollback before advancing the installed version.
+- [Alpha.528](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the confirmed gear gain during combat and taxi travel. Verify the item, hidden time and [fresh slot](https://github.com/felipebarbosa4/whatnow/issues/1196) after moving the item.
 
 - [Alpha.527](https://github.com/felipebarbosa4/whatnow/issues/1248) retains nearby eligible QuestieDB gear upgrades without a timer. Verify the arrow and [deciding stat](https://github.com/felipebarbosa4/whatnow/issues/1249) against worn gear on the signed-in character.
 
@@ -25,7 +25,7 @@
 
 - [Alpha.523 recovery](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the current task visible and retries delayed combat or taxi readings after 1, 2 and 5 seconds. Verify the new direction after landing and after combat on a signed-in character.
 
-- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.527 the reviewed input is alpha.526. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
+- [Upgrade and rollback #1237](https://github.com/felipebarbosa4/whatnow/issues/1237) adds the published predecessor to PR and main replay. For alpha.528 the reviewed input is alpha.527. When advancing the addon version, rotate [the previous ZIP digest](tests/previous_release.sha256) in the same PR using the [release procedure](docs/design/UPDATE_POLICY.md#published-predecessor-in-ci). The offline candidate-only command skips predecessor checks.
 
 - [Release coverage #1235](https://github.com/felipebarbosa4/whatnow/issues/1235) expands the [class report](docs/validation/RELEASE_COVERAGE.md) on the unchanged public alpha.522 ZIP. All 54 profiles passed both isolated scenarios (108 simulations) and the validator rejected 13 invalid inputs. The second scenario covers a carried upgrade, faction-specific linen gathering, protected crafting stock, Hearthstone readiness, changing flight quotes and quest credit. WN-C03 still requires signed-in evidence.
 
@@ -174,6 +174,7 @@ The [live alpha.454 report](https://github.com/felipebarbosa4/whatnow/issues/11#
 - Alpha.418 compares a free local hand-in with the high estimate for a measured farm. An unbooked [farm flight](https://github.com/felipebarbosa4/whatnow/issues/915) keeps its quote through a money refresh while the earlier quest stays saved. Verify the fare, estimated window, actual reward and next decision in game. [#913](https://github.com/felipebarbosa4/whatnow/issues/913)
 - Alpha.417 prefers an eligible gear upgrade that pays at least as much as the coin-only option and takes no longer to reach. Check both payouts, the role gain, the travel estimate and the actual reward in game. [#910](https://github.com/felipebarbosa4/whatnow/issues/910)
 - Alpha.416 shows Add play time at expiry. In a covered raid, check Details for the current personal save, extend the window and verify the outside task survives departure. [#907](https://github.com/felipebarbosa4/whatnow/issues/907)
+- Alpha.528 passed 650 packaged groups with the .527 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7974237878) covers the public archive and all 79 files in both the installation and .527 backup. SHA-256 `993230fd507750bd73f9a67d436b3306be14beee1e987df7dbd65acd32a99abf`.
 - Alpha.527 passed 648 packaged groups with the .526 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7973177434) covers the public archive and all 79 files in both the installation and .526 backup. SHA-256 `8577a765f662e6db222ffc875903543fa7565651629773938aebc4279f84ce4f`.
 - Alpha.526 passed 646 packaged groups with the .525 predecessor locally and in both CI runs, 144 isolated scenarios on 72 profiles and 13 rejection checks. [QA evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7971947381) covers the public archive and all 79 files in both the installation and .525 backup. SHA-256 `b577b45ab20cc63a15f7214f1b22409c04668531f5f4e72171732a9fe6091cd5`.
 - Alpha.525 passed 645 packaged groups with .524 locally and in both CI runs. The expanded [class matrix](docs/validation/RELEASE_COVERAGE.md) passed 144 synthetic scenarios on 72 profiles and 13 rejection checks. A separate direct .523 upgrade simulation passed for all nine classes. [Release evidence](https://github.com/felipebarbosa4/whatnow/issues/11#issuecomment-7971002249) covers all 79 installed files and the 79-file .523 backup. SHA-256 `752057de40253699523caf7d63d4bc80e7a9b024062b0fbdbada5432c57285e8`.
