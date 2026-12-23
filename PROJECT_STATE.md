@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Alpha.530 candidate](https://github.com/felipebarbosa4/whatnow/issues/1257) compares free local payments by gold per yard when skipping the timer. Keep the benefit during a taxi ride. Verify the packages and rollback before changing the installed version.
+
 - [Alpha.529](https://github.com/felipebarbosa4/whatnow/issues/1254) deducts the run to a nearby farm before comparing a ready payout. Verify the estimate, direction and hand-in crossover during movement.
 
 - [Alpha.528](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the confirmed gear gain during combat and taxi travel. Verify the item, hidden time and [fresh slot](https://github.com/felipebarbosa4/whatnow/issues/1196) after moving the item.

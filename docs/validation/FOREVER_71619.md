@@ -64,6 +64,21 @@ In the client, check the bearing, lower estimate, Details and crossover
 during movement. The fixture establishes neither live earnings nor the
 walkability of terrain.
 
+## Open-ended local gold deliveries
+
+[Issue #1257](https://github.com/felipebarbosa4/whatnow/issues/1257) covers
+the case where skipping the timer preserved a low-value destination. In
+a simulation the .529 package kept a 1 silver delivery 100 yards away
+over 1 gold at 200 yards. It also preferred a native 3 silver point to
+a 6 silver listed point at half the distance. On .530 the second quest
+wins both comparisons. The planner uses confirmed payment per direct
+yard, including with no speed reading. Tests exercise nine classes,
+a shared native location, a single provider location, fees, missing
+rewards, movement, combat and taxi recovery. Amounts are synthetic.
+
+On a signed-in client verify the direction, payment, Details and
+separate receipts before and after moving or landing.
+
 ## Verification
 
 The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.

@@ -223,6 +223,17 @@ If the only item is a verified upgrade for your role, Auto can prefer
 it when the walk takes no longer and the coin reward is at least as
 high. Details shows the stat gain. You choose and equip the item.
 
+With **Skip timer**, **Collect quest gold** points to a free hand-in
+within 250 yards. For comparable payments, Auto chooses the most gold
+per yard of direct travel. A closer stop wins an equal rate. Details
+shows both payouts and distances. The walk estimate appears only when
+the game provides a usable speed. Terrain can make the trip longer.
+A ready gear upgrade or a payment already within reach can take priority.
+
+Auto can add payments at one exact game waypoint. A unique nearby
+QuestieDB location counts for a single quest only. The game must still
+confirm readiness, reward and zero fee. Each hand-in needs its own receipt.
+
 With **Skip timer**, a free, ready gear upgrade can still get an arrow
 when QuestieDB lists a single local turn-in within 250 yards. The same
 item, bag and quest checks apply. Auto needs no running speed and shows

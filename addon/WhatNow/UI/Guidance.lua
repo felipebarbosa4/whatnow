@@ -407,6 +407,17 @@ local function detailText(step, plan, marketNote, compactJourney, expanded)
                 .. (offer.listedAlternative and " The other run uses a listed turn-in." or "")
         end
         reason = summary .. " No hand-in fees. Terrain can add time.\n" .. reason
+    elseif payout and payout.walk then
+        local best, other = payout.walk.best, payout.walk.second
+        local summary = "Collect " .. stopAmount(best.total, best.count) .. " in " .. best.yards .. " yd. No hand-in fee."
+        if best.count > 1 then summary = summary .. " This quest pays " .. coinAmount(step.coinReward) .. "." end
+        if other then
+            local tied = best.total * other.yards == other.total * best.yards
+            summary = summary .. "\n" .. (tied and "Same gold per yard as " or "More gold per yard than ")
+                .. stopAmount(other.total, other.count) .. " in " .. other.yards .. " yd."
+            if other.lead.databasePoint then summary = summary .. " The other stop is listed." end
+        end
+        reason = summary .. (reason ~= "" and ("\n" .. reason) or "")
     elseif payout then
         local summary = "Collect " .. coinAmount(payout.amount) .. " nearby. No coin required."
         if payout.lead then
