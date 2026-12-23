@@ -1,8 +1,8 @@
 # WhatNow alpha changelog
 
-One short entry per version through **0.1.0-alpha.528**. Each row links to the published release or to the commit for a version recorded only in Git.
+One short entry per version through **0.1.0-alpha.529**. Each row links to the published release or to the commit for a version recorded only in Git.
 
-GitHub lists **523 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.528 are the published updates after project recovery.
+GitHub lists **524 published prereleases**. Alpha.1, .2, .3, .46 and .97 have version commits and no individual GitHub release. Alpha.271–.529 are the published updates after project recovery.
 
 The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatnow/pull/551) added replay coverage for opening coin, intermediate materials and recipe cycles without a new addon version.
 
@@ -306,7 +306,7 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.269](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.269) | Pinned coin-vendor gear tracked through exact possession | Retain the pursuit after closing the vendor until the item is observed |
 | [alpha.270](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.270) | Late Gold samples honor the farm and play-window deadlines | Preserve timely evidence without crediting late stock or coin |
 
-## Alpha.271–alpha.528
+## Alpha.271–alpha.529
 
 | Version | What changed | What improved |
 | --- | --- | --- |
@@ -568,3 +568,4 @@ The alpha.283 [craft-funding follow-up](https://github.com/felipebarbosa4/whatno
 | [alpha.526](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.526) | Keeps combat and landing checks independent | The arrow can return even when both updates arrive together. |
 | [alpha.527](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.527) | Keeps verified local gear turn-ins without a timer | The card shows the stat that decided the upgrade. |
 | [alpha.528](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.528) | Keeps the gear benefit during combat and flights | The arrow finds the current bag slot when guidance resumes. |
+| [alpha.529](https://github.com/felipebarbosa4/whatnow/releases/tag/v0.1.0-alpha.529) | Deducts the walk to nearby farms | Auto favors a ready payout when it beats the adjusted farm estimate. |
