@@ -130,7 +130,8 @@ local function objectiveCard(plan, snapshot, model)
         if stats then
             for _, field in ipairs(stats.fields) do
                 if stats.deltas[field] > 0 and (not step.advantageField or step.advantageField == field) then
-                    estimate = "|cff83e89b+" .. stats.deltas[field] .. " " .. app.Locale.text(app.Gear.statNames[field]) .. "|r"
+                    gain = "|cff83e89b+" .. stats.deltas[field] .. " " .. app.Locale.text(app.Gear.statNames[field]) .. "|r"
+                    estimate = gain
                     break
                 end
             end
@@ -1448,6 +1449,19 @@ function Guidance.create(dispatch, prefs)
         if boarded and boarded.quest == id then boarded = nil end
     end
 
+    -- The same display snapshot may be referenced by both a booking and
+    -- the current task. Drop the comparison without reading any items.
+    local function clearGain(task, bagsOnly)
+        if not (task and task.card and task.card.estimate) or (bagsOnly and not task.carried) then return end
+        task.card.estimate = nil
+        task.label = task.carried and "Review gear" or task.objectiveLabel or task.label
+    end
+
+    function view.forgetGearGain(bagsOnly)
+        clearGain(lastTask, bagsOnly)
+        clearGain(boarded, bagsOnly)
+    end
+
     local function rememberedTask(plan, state, snapshot, model, cardData)
         local step = plan.current or plan.status
         if not (state and snapshot and snapshot.worldReads == "enabled" and step
@@ -1463,7 +1477,14 @@ function Guidance.create(dispatch, prefs)
             task.objectiveDestination = plan.objectiveDestination or step.title
         end
         if cardData then
+            if cardData.gain and step.bagLocation then
+                -- The card already names the item. Do not repeat its title
+                -- or point at an unverified slot while reads are suspended.
+                task.carried, task.destination, task.objectiveDestination = true, nil, nil
+            end
             task.card = {
+                -- Keep the confirmed stat alone, never a run time or farm estimate.
+                estimate = cardData.gain,
                 action = cardData.action, link = cardData.link, tab = cardData.tab, title = cardData.title,
                 count = not step.dailyReal and cardData.count or nil, checked = cardData.checked, zone = cardData.zone,
                 mob = cardData.mob, bossFirst = cardData.bossFirst,
@@ -1491,7 +1512,8 @@ function Guidance.create(dispatch, prefs)
             and not (state.progress and state.progress[lastTask.key])
         if matches and (riding or interruption == "In combat") then
             lastTask.interruption = interruption
-            local underlying = (riding or lastTask.label == "Take flight") and lastTask.objectiveLabel
+            local underlying = (riding or lastTask.label == "Take flight") and not lastTask.carried
+                and not (lastTask.card and lastTask.card.estimate) and lastTask.objectiveLabel
             held = {
                 label = underlying or lastTask.label, title = lastTask.title, reason = status.reason,
                 destination = underlying and lastTask.objectiveDestination or lastTask.destination,

@@ -34,6 +34,20 @@ rewards produced a listed destination, bearing and **Claim gear upgrade**
 without a speed sample. This checks the provider format only. It establishes
 no in-game reward or signed-in behavior.
 
+## Gear cards during interrupted reads
+
+On the public .527 archive a simulated Hunter lost the displayed gain in
+combat and on a taxi. The carried cape name appeared twice. A direct gear
+delivery changed to **Turn in quest** in flight. Swapping two capes while
+reads were suspended left **No verified task** after combat when the
+inventory notification had yet to arrive.
+
+The .528 regressions cover [task continuity](https://github.com/felipebarbosa4/whatnow/issues/1220)
+and [bag recovery](https://github.com/felipebarbosa4/whatnow/issues/1196).
+They check the held item, stat, hidden arrows and inactive tooltip target,
+then the new equipped baseline or changed bag position. The simulated
+order of events establishes no timing guarantee for the live client.
+
 ## Verification
 
 The [release matrix](RELEASE_COVERAGE.md) covers the four builds, nine class tokens and two simulated factions. The upgrade replay checks pins, flight expenses, session time, quest receipts and rejection of an unlisted build. A separate local replay exercised a direct .523 to .525 upgrade and file rollback. Delayed combat and flight recovery run on simulated 71619.
