@@ -1,0 +1,50 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="768" height="710" viewBox="0 0 384 355">
+  <title>WhatNow simulated quest payout</title>
+  <desc>Three moments on the same cue. The name and destination stay visible on a taxi. A new game reading restores the reward on arrival. All names, amounts and art are illustrative.</desc>
+  <defs>
+    <linearGradient id="panel" x2="0" y2="1">
+      <stop stop-color="#2b3355"/><stop offset="1" stop-color="#20243e"/>
+    </linearGradient>
+    <g id="quest">
+      <rect x="8" y="0" width="48" height="14" fill="#101d3a" stroke="#566ea1"/>
+      <text x="32" y="10.8" fill="#33e6ff" text-anchor="middle">Gold</text>
+      <text x="10" y="30" fill="#ffcc52">Harbor quartermaster</text>
+      <rect x="9" y="37" width="14" height="14" rx="1" fill="#483321" stroke="#ac8646"/>
+      <path d="M13.2 41.6c0-3.6 6.1-3.6 5.7-.2-.3 2-2.9 1.9-2.9 4.1" fill="none" stroke="#ffda43" stroke-width="2"/>
+      <circle cx="16" cy="48.2" r="1.15" fill="#ffda43"/>
+      <text x="28" y="48" fill="#4cdcff">A Courier's Fee</text>
+    </g>
+    <g id="ready">
+      <rect width="328" height="58" fill="url(#panel)" stroke="#060910" stroke-width="3"/>
+      <rect x=".5" y=".5" width="327" height="57" fill="none" stroke="#6579a7"/>
+      <use xlink:href="#quest"/>
+      <text x="319" y="48" text-anchor="end" font-weight="600"><tspan fill="#ffd36a">1g </tspan><tspan fill="#d6e3ee">23s </tspan><tspan fill="#ffb683">45c</tspan></text>
+    </g>
+  </defs>
+  <rect width="384" height="355" fill="#101423"/>
+  <g font-family="Segoe UI" font-size="11.5" fill="#fff6dc">
+    <g fill="#abbadc" font-size="10" letter-spacing="1.2" font-weight="600">
+      <text x="28" y="23" fill="#78e4f1">WHATNOW</text>
+      <text x="356" y="23" text-anchor="end">SIMULATED EXAMPLE</text>
+      <path d="M28 35H356" stroke="#36405c"/>
+      <text x="28" y="58">01   WALKING</text>
+      <text x="28" y="160">02   IN COMBAT OR ON A FLIGHT</text>
+      <text x="28" y="262">03   AT THE HAND-IN</text>
+    </g>
+    <g transform="translate(28 68)">
+      <use xlink:href="#ready"/>
+      <text x="62" y="13">Collect quest gold</text>
+    </g>
+    <g transform="translate(28 170)">
+      <rect width="260" height="58" fill="url(#panel)" stroke="#060910" stroke-width="3"/>
+      <rect x=".5" y=".5" width="259" height="57" fill="none" stroke="#6579a7"/>
+      <use xlink:href="#quest"/>
+      <text x="62" y="13">Collect quest gold</text>
+    </g>
+    <g transform="translate(28 272)">
+      <use xlink:href="#ready"/>
+      <path d="M62 2 78 9 62 16 66 9Z" fill="#ffae76" stroke="#381e21" stroke-width="1"/>
+      <text x="84" y="13">Turn in quest</text>
+    </g>
+  </g>
+</svg>

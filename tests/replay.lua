@@ -683,6 +683,73 @@ do
             return selected.current and selected.current.quest
         end
         do
+            local savedBuild, savedWidth = build, UIParent.GetWidth
+            build, quests = "71619", {near}
+            UIParent.GetWidth = function() return 286 end
+            for _, token in ipairs({"DRUID", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR", "HUNTER"}) do
+                class, WhatNowCharacter = token, nil
+                update = boot()
+                local choose = app.Planner.plan
+                app.Planner.plan = function(...) selected = choose(...) return selected end
+                local card = namedFrame("WhatNowStepCard")
+                local icon, arrow = namedFrame("WhatNowObjectiveIcon"), namedFrame("WhatNowDirectionArrow")
+                local action = namedFrame("WhatNowActionArrow")
+                local function payment(q, value)
+                    assert(card:IsShown() and card.tab.text == "Gold" and card.item.text == q.title, token)
+                    assert(card.count.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") == value, card.count.text)
+                    assert(not card.box:IsShown() and not card.tick:IsShown() and not detailsShown())
+                    assert(card.parent.width * card.parent.scale <= 270.01)
+                end
+                local function held()
+                    payment(near, "")
+                    assert(hud() == "Collect quest gold" and select(2, hud()) == "Delivery 973483")
+                    assert(not icon.target and not arrow:IsShown() and not action:IsShown())
+                end
+                for _, mode in ipairs({"30", "auto"}) do
+                    SlashCmdList.WHATNOW("session " .. mode)
+                    assert(refresh() == near.id and selected.current.databasePoint)
+                    assert(hud() == "Collect quest gold" and arrow:IsShown() and not action:IsShown())
+                    payment(near, "6s")
+                    combat = true
+                    update("PLAYER_REGEN_DISABLED")
+                    held()
+                    combat = false
+                    update("PLAYER_REGEN_ENABLED")
+                    assert(arrow:IsShown())
+                    payment(near, "6s")
+                    onTaxi = true
+                    update("PLAYER_CONTROL_LOST")
+                    held()
+                    near.reward, onTaxi = 12345, false
+                    update("PLAYER_CONTROL_GAINED")
+                    assert(refresh() == near.id and arrow:IsShown())
+                    payment(near, "1g 23s 45c")
+                    player = 0.49
+                    assert(refresh() == near.id and hud() == "Turn in quest" and action:IsShown() and not arrow:IsShown())
+                    payment(near, "1g 23s 45c")
+                    near.reward, player = nil, 0.4
+                    refresh()
+                    assert(not card:IsShown() and hud() ~= "Collect quest gold")
+                    near.reward, near.fee = 600, 1
+                    refresh()
+                    assert(not card:IsShown() and hud() ~= "Collect quest gold")
+                    near.fee = nil
+                end
+                local same = {id = 973486, title = "Another payment", ready = true, reward = 700, x = near.x}
+                quests, native[near.id], native[same.id] = {near, same}, true, true
+                assert(refresh() == same.id and selected.sharedQuestStop and selected.payout.amount == 1300)
+                payment(same, "7s")
+                local key = selected.next.key
+                quests, native[same.id] = {near}, nil
+                update("QUEST_TURNED_IN", same.id, 0, 700)
+                assert(refresh() == near.id and not WhatNowCharacter.progress[key])
+                payment(near, "6s")
+                native[near.id] = nil
+            end
+            quests, build, UIParent.GetWidth = {far, near}, savedBuild, savedWidth
+            print("PASS the compact quest payment follows the current receipt through combat, flight and arrival across classes")
+        end
+        do
             local savedX, initial, oldSpeed = far.x, build, speed
             far.x, build, speed = 0.6, "71619", nil
             for _, token in ipairs({"DRUID", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR", "HUNTER"}) do

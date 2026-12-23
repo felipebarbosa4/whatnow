@@ -1,5 +1,7 @@
 # WhatNow design preview
 
+[View the Gold card](quest-gold.svg) before, during and after an interruption. These are three states of one cue. The quest, NPC, amount and icon are illustrative. [#1260](https://github.com/felipebarbosa4/whatnow/issues/1260)
+
 [Preview the current Hunter card](step-card.svg) for [#1143](https://github.com/felipebarbosa4/whatnow/issues/1143). This simulation uses a stand-in icon, browser fonts and the Beaststalker's Pants objective from the catalog. The game supplies its own fonts and item art. The older interactive demo below focuses on planner behavior.
 
 This English GUI preview uses a simulated session. Its single cue demonstrates the addon's default presentation.

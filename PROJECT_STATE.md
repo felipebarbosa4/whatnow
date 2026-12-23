@@ -14,6 +14,8 @@
 
 ## Current changes and evidence
 
+- [Alpha.531 candidate](https://github.com/felipebarbosa4/whatnow/issues/1260) names the current quest and shows its payment on one compact card. Combat and taxi keep the objective while suppressing the amount. Verify archives and rollback before advancing the installed version.
+
 - [Alpha.530](https://github.com/felipebarbosa4/whatnow/issues/1257) compares confirmed local gold per yard without a deadline. Verify the payment, destination and retained cue during combat or flight.
 
 - [Alpha.529](https://github.com/felipebarbosa4/whatnow/issues/1254) deducts the run to a nearby farm before comparing a ready payout. Verify the estimate, direction and hand-in crossover during movement.
