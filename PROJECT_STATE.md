@@ -13,6 +13,7 @@
 
 ## Current changes and evidence
 
+- [Alpha.533 candidate](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the objective behind a travel step during combat and names the quest on the cue. Verify both archives and rollback before advancing the installed version.
 - [Alpha.532](https://github.com/felipebarbosa4/whatnow/issues/1263) rechecks timed farm travel when Hearthstone becomes ready. Verify the current task during combat and the fresh destination and fare on recovery.
 - [Alpha.531](https://github.com/felipebarbosa4/whatnow/issues/1260) shows the current [quest payment](docs/preview/quest-gold.svg) and retains the objective during combat or a taxi. Confirm the refreshed amount and direction when guidance resumes.
 - [Alpha.530](https://github.com/felipebarbosa4/whatnow/issues/1257) compares confirmed local gold per yard without a deadline. Verify the payment, destination and retained cue during combat or flight.

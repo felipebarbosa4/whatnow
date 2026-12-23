@@ -331,6 +331,12 @@ When completion is confirmed, promote the next feasible step without asking whet
 
 [Task continuity #1220](https://github.com/felipebarbosa4/whatnow/issues/1220) keeps the last confirmed objective in the same cue during combat and taxi travel. A booked ride keeps the task behind the flight even if the taxi map closes before takeoff. Hide bearings, live estimates, markers, group actions and balance information. Details may explain why updates are suspended. Keep the planner inactive until fresh evidence is available. An interruption without a prior task can still show a short status.
 
+A temporary route action can hide the reason for a trip. When a quest has
+no item or other card, keep its name in the compact title row. In combat
+show the underlying task and destination in place of a cast, boarding
+instruction or other travel leg. Keep the title and suppress the pointer.
+A new route decision on recovery can change the travel action.
+
 For a carried upgrade or a ready gear reward, keep the item's confirmed
 stat gain as text. A direct gear delivery keeps its benefit label during a
 taxi ride. Hide walk time and slot information. Keep an item name in one
