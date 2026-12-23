@@ -13,6 +13,7 @@
 
 ## Current changes and evidence
 
+- [Alpha.532 candidate](https://github.com/felipebarbosa4/whatnow/issues/1263) rechecks timed farm trips at Hearthstone readiness. Verify both archives and rollback before advancing the installed version.
 - [Alpha.531](https://github.com/felipebarbosa4/whatnow/issues/1260) shows the current [quest payment](docs/preview/quest-gold.svg) and retains the objective during combat or a taxi. Confirm the refreshed amount and direction when guidance resumes.
 - [Alpha.530](https://github.com/felipebarbosa4/whatnow/issues/1257) compares confirmed local gold per yard without a deadline. Verify the payment, destination and retained cue during combat or flight.
 - [Alpha.529](https://github.com/felipebarbosa4/whatnow/issues/1254) deducts the run to a nearby farm before comparing a ready payout. Verify the estimate, direction and hand-in crossover during movement.
